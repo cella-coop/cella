@@ -1,5 +1,5 @@
 import { lazy, icons, collection, tabs } from '@cella/org-ui'
-import { categories, type Expense } from '../../shared/models/expense.ts'
+import type { Expense } from '../../shared/models/expense.ts'
 import { status } from '../../shared/models/status.ts'
 
 // The feat's collections that other slices extend or list, by their
@@ -8,8 +8,6 @@ import { status } from '../../shared/models/status.ts'
 
 // Its components, each fetched only by a route that draws it.
 const Capture = lazy(() => import('../components/Capture.svelte'))
-
-export const category = (e: Expense) => categories.find((c) => c.code === e.category)?.label ?? e.category
 
 // The expenses as a board by status, on which a card dragged into the
 // next column is that column's write, and a new claim as the acting

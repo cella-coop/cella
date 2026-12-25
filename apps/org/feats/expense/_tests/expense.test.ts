@@ -4,7 +4,7 @@
 // says; and its handlers write what evolve leaves, refusing before the
 // append what its lifecycle or its rules refuse, and a levy its
 // jurisdiction does not stack on its VAT, a Quebec claim keeping its QST
-// apart. Run by `cella test slice expense`.
+// apart, and a category its jurisdiction's data does not offer. Run by `cella test slice expense`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -15,8 +15,11 @@ import { actions, replay, type Acted, type Captured, type Updated } from '../sha
 import { approve, capture, refuse, reimburse, submit, update } from '../server/handlers/expense.ts'
 import { saveBody } from '../server/handlers/body.ts'
 import { postgres } from '../server/drivers/pg/expenses.ts'
+import { categories, offered } from '../server/drivers/pg/expense.ts'
 import { logged } from '../server/drivers/pg/replay.ts'
 import type { Open } from '../server/ports/index.ts'
+import canada from '../shared/models/jurisdictions/ca.ts'
+import france from '../shared/models/jurisdictions/fr.ts'
 
 const db = new pg.Client()
 const sofia = 'sofia@lanterne.example'
@@ -249,8 +252,8 @@ test('a move its lifecycle does not make, and a write its rules refuse, are refu
 
 test('a claim in Quebec keeps its QST apart from its GST, comes to both, and replays to its row; a levy its jurisdiction does not stack is refused before the append', async () => {
   const { open: base, seen } = counted()
-  const quebec: Open = (tx) => ({ ...base(tx), levying: async () => 'CA-QC' })
-  const made = settledOf<Captured>(await once(capture, { member: claimant, day: '2026-10-22', label: 'Taxi to the printer', category: '6251', net: 100_00, vat: 5_00, levies: [{ levy: 'qst', cents: 9_98 }], receipt: null }, as(claimant), quebec))
+  const quebec: Open = (tx) => ({ ...base(tx), levying: async () => 'CA-QC', categories: async () => canada.CA.categories })
+  const made = settledOf<Captured>(await once(capture, { member: claimant, day: '2026-10-22', label: 'Taxi to the printer', category: '6200', net: 100_00, vat: 5_00, levies: [{ levy: 'qst', cents: 9_98 }], receipt: null }, as(claimant), quebec))
   assert.deepEqual(made.levies, [{ levy: 'qst', cents: 9_98 }])
   assert.equal(made.amount, 114_98, 'it comes to the net, the GST and the QST')
   const { rows } = await db.query(`SELECT e.levies, expense.total(e) AS total FROM expense.expense e WHERE e.id = $1`, [made.expense])
@@ -259,14 +262,30 @@ test('a claim in Quebec keeps its QST apart from its GST, comes to both, and rep
   assert.deepEqual(levied.rows, [{ levy: 'qst', cents: '998' }, { levy: 'vat', cents: '500' }])
   const evolved = replay(await logged(db), 'EUR').get(made.expense)
   assert.deepEqual(evolved?.levies, [{ levy: 'qst', cents: 998 }], 'its entry replays to its levies')
-  const plain = settledOf<Captured>(await once(capture, { member: claimant, day: '2026-10-22', label: 'Pens', category: '606', net: 4_00, vat: null, levies: [], receipt: null }, as(claimant), quebec))
+  const plain = settledOf<Captured>(await once(capture, { member: claimant, day: '2026-10-22', label: 'Pens', category: '6300', net: 4_00, vat: null, levies: [], receipt: null }, as(claimant), quebec))
   assert.equal('levies' in plain, false, 'a claim naming no levy keeps no levies member, so its entry is what it was')
   seen.appends = 0
-  const wrong = await once(capture, { member: claimant, day: '2026-10-22', label: 'x', category: '606', net: 1_00, vat: null, levies: [{ levy: 'pst', cents: 7 }], receipt: null }, as(claimant), quebec)
+  const wrong = await once(capture, { member: claimant, day: '2026-10-22', label: 'x', category: '6300', net: 1_00, vat: null, levies: [{ levy: 'pst', cents: 7 }], receipt: null }, as(claimant), quebec)
   assert.equal(reason(wrong), 'the jurisdiction stacks no levy pst on its VAT. Name only qst, and carry the VAT as its own amount.')
   const abroad = await once(capture, { member: claimant, day: '2026-10-22', label: 'x', category: '606', net: 1_00, vat: null, levies: [{ levy: 'qst', cents: 7 }], receipt: null }, as(claimant), base)
   assert.equal(reason(abroad), 'the jurisdiction stacks no levy qst on its VAT. Carry the tax as the VAT\'s amount.', 'a jurisdiction that stacks nothing refuses every levy')
   assert.equal(seen.appends, 0, 'no refused claim reached the append')
+})
+
+test('a claim is charged only to a category its jurisdiction\'s data offers, refused otherwise before the append, naming them; the build\'s are France\'s, which its form offers', async () => {
+  const { open: base, seen } = counted()
+  const quebec: Open = (tx) => ({ ...base(tx), categories: async () => canada.CA.categories })
+  assert.equal(
+    reason(await once(capture, { member: claimant, day: '2026-10-22', label: 'Train', category: '6251', net: 1_00, vat: null, receipt: null }, as(claimant), quebec)),
+    'the jurisdiction charges no expense to 6251. Name one of its categories: 6200 Travel, 6210 Meals and entertainment, 6300 Office supplies, 6400 Telephone, internet and postage, 6410 Software and subscriptions.',
+  )
+  assert.match(
+    reason(await once(capture, { member: claimant, day: '2026-10-22', label: 'Taxi', category: '6200', net: 1_00, vat: null, receipt: null }, as(claimant), base)),
+    /^the jurisdiction charges no expense to 6200\. Name one of its categories: 6251 Travel, 6256 Missions, /,
+  )
+  assert.equal(seen.appends, 0, 'no refused claim reached the append')
+  assert.deepEqual(await categories(db), france.FR.categories, 'the build\'s data, read from its SQL')
+  assert.deepEqual((await offered(db)).categories, france.FR.categories)
 })
 
 test('an append over an expense another write moved since its load is refused', async () => {

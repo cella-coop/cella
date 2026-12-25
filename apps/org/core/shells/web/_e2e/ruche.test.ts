@@ -16,7 +16,9 @@
 // stacks no QST; a levy Quebec does not stack is refused. A member
 // records a supplier's bill taxed alike and another approves it, its GST
 // and QST each posted to its own input credit, 1250 and 1260; a worker
-// claims a taxi taxed alike, its QST a levy of its own beside the GST,
+// claims a taxi taxed alike, charged to one of the Canadian categories
+// its form offers, a French code refused, its QST a levy of its own
+// beside the GST,
 // which another approves, each tax posted to its own input credit and
 // what is owed the worker the whole, while a PST, which Quebec does not
 // stack, is refused before the claim; and the return reads each levy apart, month by month, what it collected, what
@@ -282,6 +284,16 @@ test('a member records a printer\'s bill, its GST and the QST stacked on it, and
 })
 
 test('a worker claims a taxi, its GST and the QST beside it each a levy of its own, and another approves it, each tax posted to its own input credit', async () => {
+  const offered = await expenseApi.slice.collections!.expenses!.about!(su)
+  assert.deepEqual(
+    (offered as { categories: { code: string }[] }).categories.map((c) => c.code),
+    ['6200', '6210', '6300', '6400', '6410'],
+    'the form offers Canada\'s categories and no French code',
+  )
+  const french = await capture({
+    member: youssef, day: '2026-10-20', label: 'Taxi to the printer', category: '6251', net: 40_00, vat: 2_00, receipt: null,
+  }, as(youssef))
+  assert.match(reason(french), /^the jurisdiction charges no expense to 6251\. Name one of its categories: 6200 Travel, 6210 Meals and entertainment, /)
   const pst = await capture({
     member: youssef, day: '2026-10-20', label: 'Taxi to the printer', category: '6200', net: 40_00, vat: 2_00,
     levies: [{ levy: 'pst', cents: 2_80 }], receipt: null,
@@ -299,6 +311,7 @@ test('a worker claims a taxi, its GST and the QST beside it each a levy of its o
   assert.equal(submitted.state, 'settled', reason(submitted))
   const approved = await decide({ expense: made?.expense ?? '' }, as(camille))
   assert.equal(approved.state, 'settled', reason(approved))
+  assert.equal((await expenseApi.expense(su, [made?.expense ?? '']))[0]?.named, 'Travel', 'its page names its category as Canada\'s data labels it')
   const entry = (await one<{ entry: string }>(`SELECT entry FROM expense_transaction.posting WHERE expense = $1 AND event = 'charge'`, [made?.expense])).entry
   assert.deepEqual(
     await all('SELECT account, side, cella.minor(amount) AS cents FROM transaction.line WHERE entry = $1 ORDER BY account', [entry]),

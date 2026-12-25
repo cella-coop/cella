@@ -61,14 +61,24 @@ const decided = (op: Command, s: Evolved, by: By, asked?: { currency: string; am
   return s
 }
 
+// A category its jurisdiction's data offers none of, refused, naming
+// those it does.
+const charged = async (port: ReturnType<Open>, category: string): Promise<void> => {
+  const offered = await port.categories()
+  if (!offered.some((c) => c.code === category)) {
+    throw refusal(`the jurisdiction charges no expense to ${category}`, `Name one of its categories: ${offered.map((c) => `${c.code} ${c.label}`).join(', ')}.`)
+  }
+}
+
 // The member's label and receipt stand as commitments the notary makes
 // as it settles; evolve reads only that they are there.
 const pending = { $commit: '' }
 
 // Captures a member's expense as a draft, in the circle it names, or the
 // root's, and in the currency it names, or the coop's base: its number
-// reserved, evolved from none, judged by the rules, then inserted. The
-// levies it names on its VAT are refused first where its jurisdiction
+// reserved, evolved from none, judged by the rules, then inserted. Its
+// category is refused first where its jurisdiction's data offers none of
+// that code, and the levies it names on its VAT where its jurisdiction
 // does not stack them, before a number is spent; a claim naming none
 // keeps no `levies`, so its entry is what it was before levies were held.
 // `expense.captures` checks again it is the actor's own and spent on a
@@ -80,6 +90,7 @@ export const capturing = (input: Capture, open: Open): Write<Captured> => ({
   state: async (tx) => {
     const op = 'expense:expense:capture'
     const port = open(tx)
+    await charged(port, input.category)
     const levies = input.levies?.length ? input.levies : null
     const wrong = levies && unlevied(levies, await port.levying())
     if (wrong) {
@@ -114,7 +125,8 @@ export async function capture(items: readonly Capture[], deps: Deps, open: Open,
 // circle, claimant and currency the claim's: loaded as its reader,
 // evolved by the edit, judged by the rules, and written only where it is
 // still a draft, so one over a draft submitted since changes no row and
-// is refused. `expense.updates` checks again it is the actor's own
+// is refused. Its category and levies are refused first as a claim's
+// are. `expense.updates` checks again it is the actor's own
 // draft, spent on a day that has come, in its currency and for its
 // total; an edit is no move, so the draft stays a draft.
 export const updating = (input: Update, open: Open): Write<Updated, Evolved> => ({
@@ -124,6 +136,7 @@ export const updating = (input: Update, open: Open): Write<Updated, Evolved> => 
   state: async (tx, _, s) => {
     const op = 'expense:expense:update'
     const port = open(tx)
+    await charged(port, input.category)
     const levies = input.levies?.length ? input.levies : null
     const wrong = levies && unlevied(levies, await port.levying())
     if (wrong) {

@@ -1,6 +1,6 @@
 +++
 title = "Expense"
-updated = 2026-12-27
+updated = 2026-12-28
 +++
 
 What the coop's workers spend for it from their own pocket, to be paid back:
@@ -12,7 +12,7 @@ reimbursed from the bank.
 
 | Entity | Fields | Notes |
 |---|---|---|
-| expense | `id`, `member`, `day`, `label`, `category`, `currency`, `net`, `vat?`, `levies?`, `receipt?`, `status`, `submitted?`, `decided?`, `decider?`, `reimbursed?` | `id` is `ex-0001` and up, its number four digits or more, so `ex-10000` follows `ex-9999`, in every list too, which orders ids by their number, never as text; `currency` the expense's, the coop's base unless it says otherwise, and its amounts in that currency's minor units, which its capture's entry carries; `category` is the account of class 6 it is charged to; `receipt` a reference the member typed, beside the receipts kept as files |
+| expense | `id`, `member`, `day`, `label`, `category`, `currency`, `net`, `vat?`, `levies?`, `receipt?`, `status`, `submitted?`, `decided?`, `decider?`, `reimbursed?` | `id` is `ex-0001` and up, its number four digits or more, so `ex-10000` follows `ex-9999`, in every list too, which orders ids by their number, never as text; `currency` the expense's, the coop's base unless it says otherwise, and its amounts in that currency's minor units, which its capture's entry carries; `category` is the expense account it is charged to, one of its jurisdiction's [categories](#categories); `receipt` a reference the member typed, beside the receipts kept as files |
 
 An expense names its claimant, `member`, and its decider by address, as
 text; their names are the `expense-membership` graft's. Its label and
@@ -42,6 +42,43 @@ retail sales tax, to the expense's category, its cost
 ([taxes](../transaction/index.md#taxes)). An expense where no levy is
 stacked holds no `levies` member in its capture's payload, so a French,
 Spanish or US expense's entry is what it was.
+
+## Categories
+
+The categories an expense may be charged to are its jurisdiction data
+([jurisdictions in the
+feats](../../../../_corpus/doc/architecture/locales.md#jurisdictions-in-the-feats)),
+each an expense account of the jurisdiction's chart, by its code, with
+its label: its models declare their shape, `shared/models/jurisdiction.ts`,
+and each country fills it, `shared/models/jurisdictions/<code>.ts`.
+France's are accounts of class 6 of the plan comptable général, `6251`
+Travel, `6256` Missions, `6257` Receptions, `606` Supplies and `626`
+Post, telecoms and software; Spain's accounts of group 6 of the Plan
+General de Contabilidad, `629` Travel and other services, `627`
+Receptions, `602` Supplies and `628` Utilities and telecoms. Canada's
+and the United States', where no law sets a chart, are a small
+business's customary four-digit codes, in the 6000s with the `6000`
+wages and `6100` employer's contributions `transaction`'s data posts to:
+`6200` Travel, `6210` Meals and entertainment, `6300` Office supplies,
+`6400` Telephone, internet and postage, and `6410` Software and
+subscriptions. No province or state changes them. The UK's are accounts
+of the overheads, `6`, of the nominal ledger `transaction`'s data keeps
+for it, with the same codes, `6210` Subsistence and entertainment in
+place of meals. Expense keeps
+jurisdiction data, so a build installing it for a country it holds no
+file for is refused.
+
+Its TypeScript reads them from its SQL, its row of
+`cella.jurisdiction_data`, never from the file: a new claim's form
+offers only them (`Offered`'s `categories`), and a draft's form, its
+page reading `Offered` with the expense, with its levies, the listing badges each
+expense's category by its label and its page names it so beside its
+code, and `capture` and `update` refuse a category outside them, a
+capture before a number is spent, naming them: `the jurisdiction charges no expense to 6251. Name
+one of its categories: 6200 Travel, 6210 Meals and entertainment, …`.
+The table holds any code of an expense account (`^6[0-9]+$`), so an
+expense keeps its code under a build whose data no longer labels it,
+shown by its code alone.
 
 ## Lifecycle
 
@@ -96,7 +133,9 @@ Each action declares its form's fields beside its reader, in
 `server/api/forms.ts` and `server/api/body.ts`, and a command's flags,
 and its body in the description, are those fields
 ([rest](../../../../_corpus/doc/architecture/shells.md#rest)): a capture's `day`
-(a date), `label` (a text), `category` (one of the categories' codes),
+(a date), `label` (a text), `category` (a text, the code of one of
+its jurisdiction's [categories](#categories), which `capture` refuses
+otherwise, so neither the form nor its description lists them),
 `net` (money in the base currency), each required, and `vat` (money in
 the base currency), one amount in the base currency for each levy the
 build's jurisdiction stacks, by its key (`qst` in Quebec), and `receipt`
@@ -378,7 +417,7 @@ its folders are its layers. Its package sits at its own folder, its
 
 | Folder | Layer | Holds |
 |---|---|---|
-| `shared/models/` | models | the expense, its domain events and their evolve, its body, its actions, its lifecycle and its rules; `./models` |
+| `shared/models/` | models | the expense, its domain events and their evolve, its body, its actions, its lifecycle and its rules, and its jurisdiction data's shape and each country's categories, `jurisdictions/<code>.ts`; `./models` |
 | `server/ports/` | interfaces | `Expenses`, what its handlers need of storage |
 | `server/handlers/` | handlers | `capture`, `update`, `submit`, `refuse`, the specs and the body's save, each handed the port, each move, edit and claim a load, decide, evolve and append |
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations and its analytical contract; the `Expenses` port over `expense.*`, its reads of `expense.*` and its body's, its rules compiled to its guards' SQL, and its log read and compared for replay equality |
@@ -402,7 +441,9 @@ and a write its rules refuse before it writes anything, and refuses an
 append over an expense another write moved since it was loaded, and a
 command on an expense its actor cannot read, its body's save among
 them, as one on an expense not there, in the same words, logging
-nothing; a call of several is one entry, signed once, applying each item its
+nothing; a claim charged to a category outside its jurisdiction's is
+refused before the append, naming them, and the form and the listing
+read the build's categories from its data; a call of several is one entry, signed once, applying each item its
 rules let stand where it is not atomic and none where it is, its
 refusals by place with their reasons and fixes, and a call where
 nothing applied is no entry.
@@ -436,8 +477,9 @@ a card into the next column is that column's write (submit, approve,
 refuse, reimburse), each taking a card only from the one status it
 leaves, as `expense.moves` allows, and each its card's menu offers by
 its verb from that status ([the UI core](../../core/libs/ui/index.md)); a new claim as the
-acting member, which `expense-file` replaces with one carrying its
-receipt; and an expense's page, its header's crumb its id, with its next
+acting member, its category one of those its jurisdiction offers, read
+with the form's `about`, which `expense-file` replaces with one carrying
+its receipt; and an expense's page, its header's crumb its id, with its next
 write, laid out as `panels` ([record page
 layout](../../../../_corpus/doc/architecture/the-shell.md#record-page-layout)): it
 opens on its Claim, its amounts with what is claimed ruled off and how

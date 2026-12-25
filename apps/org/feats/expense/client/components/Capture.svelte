@@ -1,15 +1,16 @@
 <script lang="ts">
   import { Field, Form, sign } from '@cella/org-ui'
-  import { categories, type Expense, type Offered } from '../../shared/models/expense.ts'
+  import type { Expense, Offered } from '../../shared/models/expense.ts'
 
   // A new expense, the acting member's own, as a draft: what it was for,
   // its category, its amount before VAT, the deductible VAT and the tax of
   // each levy its jurisdiction stacks on it, as Quebec's QST on the GST,
   // each typed as its receipt prints it, and a reference to its receipt
-  // until receipts are stored as files.
+  // until receipts are stored as files. Its categories are those its
+  // jurisdiction charges an expense to, its first the default.
   let { about }: { rows: Expense[]; about: Offered } = $props()
 
-  const options = categories.map((c) => ({ value: c.code, label: `${c.label}, ${c.code}` }))
+  const options = $derived(about.categories.map((c) => ({ value: c.code, label: `${c.label}, ${c.code}` })))
 </script>
 
 <Form action="capture" submit="Add expense">

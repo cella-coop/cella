@@ -36,7 +36,10 @@ export const slice: Slice = {
     expenses: {
       list: listing,
       about: offered,
-      item: withBody(async (db, id) => (await expense(db, [id]))[0] ?? null),
+      item: withBody(async (db, id) => {
+        const e = (await expense(db, [id]))[0]
+        return e ? { ...e, offered: await offered(db) } : null
+      }),
       index: async (db) => (await expenses(db)).map((e) => ({ id: e.id, title: e.label, sub: `${e.id}, ${e.status}` })),
       body: bodyMount,
       actions: {

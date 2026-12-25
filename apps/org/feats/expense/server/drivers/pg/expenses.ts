@@ -1,6 +1,7 @@
 import { whole, type Db } from '@cella/org-db'
 import type { Evolved } from '../../../shared/models/expense.ts'
 import type { By, Expenses, Open } from '../../ports/index.ts'
+import { categories } from './expense.ts'
 
 // Who writes, as the write's transaction reads (`write` sets it; the
 // notary's `cella.actor()` names them only as it judges), and the
@@ -46,6 +47,8 @@ export const postgres: Open = (tx: Db): Expenses => ({
     const { rows } = await tx.query<{ at: string }>('SELECT coalesce(subdivision, country) AS at FROM cella.jurisdiction')
     return rows[0].at
   },
+
+  categories: () => categories(tx),
 
   async append(next, from, words) {
     if (from === null) {

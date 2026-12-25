@@ -106,5 +106,29 @@
       "capital-repayable": "4567",
       "member-current": "455"
     }
+  },
+  "expense": {
+    "categories": [
+      {
+        "code": "6251",
+        "label": "Travel"
+      },
+      {
+        "code": "6256",
+        "label": "Missions"
+      },
+      {
+        "code": "6257",
+        "label": "Receptions"
+      },
+      {
+        "code": "606",
+        "label": "Supplies"
+      },
+      {
+        "code": "626",
+        "label": "Post, telecoms and software"
+      }
+    ]
   }
 }

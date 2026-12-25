@@ -27,7 +27,7 @@ An expense's page is titled by what it was for, with its number (such as ex-0001
 
 1. In **Expenses**, open the new expense form.
 2. Fill in **What for** and **Spent on** (today by default; it cannot be a future day).
-3. Pick the **Category**: Travel, Missions, Receptions, Supplies, or Post, telecoms and software. Each is the account the expense is charged to.
+3. Pick the **Category**, the account the expense is charged to. The form offers your country's: in France, Travel, Missions, Receptions, Supplies, or Post, telecoms and software; in Canada and the United States, Travel, Meals and entertainment, Office supplies, Telephone, internet and postage, or Software and subscriptions; in Spain, Travel and other services, Receptions, Supplies, or Utilities and telecoms.
 4. Give the **Amount before VAT** and any **Deductible VAT**. In Canada the VAT is the GST or HST, and where the province adds a tax of its own, such as Quebec's **QST**, give what the receipt shows of it in its own field; leave it empty if the receipt shows none.
 5. Attach the **Receipt**, a photo or PDF, if you have it to hand. Where the coop has not installed [files](/work/files/), you type a reference to the receipt instead.
 6. Select **Add expense**. It is saved as a draft.
@@ -37,7 +37,7 @@ Once submitted, its figures never change.
 
 ## How to edit a draft
 
-1. Open the draft. Its **Draft** panel holds what you claimed: **What for**, **Spent on**, **Category**, **Amount before VAT**, **Deductible VAT** and **Receipt**.
+1. Open the draft. Its **Draft** panel holds what you claimed: **What for**, **Spent on**, **Category**, **Amount before VAT**, **Deductible VAT**, each tax the coop's province adds on it, such as Quebec's **QST**, and **Receipt**, its categories those of the coop's country.
 2. Change what you need and select **Change draft**.
 
 The page shows the change at once: the title, the amounts and the day read what you typed. If it is refused, the page goes back to what was saved and a mark after its fields says why. Only the member who claimed it sees the panel, and only while it is a draft: once it is submitted, it is gone.

@@ -2,7 +2,7 @@ import { lazy, icons, card, page, type ViewHandle } from '@cella/org-ui'
 import { intended, type Expense } from '../../../shared/models/expense.ts'
 import { status } from '../../../shared/models/status.ts'
 import { Body } from '@cella/org-body/app'
-import { expenses, expensesTabs, category } from '../collections.ts'
+import { expenses, expensesTabs } from '../collections.ts'
 
 // Its components, each fetched only by a route that draws it.
 const Claim = lazy(() => import('../../components/Claim.svelte'))
@@ -27,7 +27,7 @@ const expensePage = page<any>(expenses, {
   // The day it was spent is the Claim panel's header's.
   properties: (e: Expense) => [
     { label: 'Status', value: e.status, kind: 'status', states: status },
-    { label: 'Category', value: `${category(e)}, ${e.category}`, kind: 'badge' },
+    { label: 'Category', value: e.named ? `${e.named}, ${e.category}` : e.category, kind: 'badge' },
     { label: 'Receipt', value: e.receipt, kind: 'mono', glyph: icons.Paperclip, lead: 'receipt' },
     { label: 'Member', value: e.member, kind: 'person', href: `/people/${e.member}` },
     { label: 'Decided by', value: e.decider, kind: 'person', href: e.decider ? `/people/${e.decider}` : undefined, lead: e.status === 'refused' ? 'refused by' : 'approved by' },

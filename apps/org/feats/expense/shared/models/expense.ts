@@ -4,20 +4,11 @@ import { minor as typedMinor, whole } from '@cella/org-db'
 import { upcast } from '@cella/org-models'
 import { status } from './status.ts'
 import { actions } from './commands.ts'
+import type { Category } from './jurisdiction.ts'
 
 // In the board's order: the way forward, then the way out.
 export type Status = (typeof status.states)[number]['value']
 export const statuses: Status[] = status.states.map((s) => s.value)
-
-// What an expense may be charged to: accounts of class 6 of the French
-// chart, by code.
-export const categories = [
-  { code: '6251', label: 'Travel' },
-  { code: '6256', label: 'Missions' },
-  { code: '6257', label: 'Receptions' },
-  { code: '606', label: 'Supplies' },
-  { code: '626', label: 'Post, telecoms and software' },
-] as const
 
 // An expense, amounts in cents: before VAT, the deductible VAT, each levy
 // stacked on it and the total; and where it stands.
@@ -27,6 +18,9 @@ export interface Expense {
   day: string
   label: string
   category: string
+  // Its category's label, as the build's jurisdiction data names its
+  // code, where a read gives it and the data labels it.
+  named?: string | null
   // Its currency, the coop's base unless it says otherwise, which its
   // amounts are in, in minor units.
   currency: string
@@ -42,13 +36,18 @@ export interface Expense {
   decided: string | null
   decider: string | null
   reimbursed: string | null
+  // What its draft's form offers, as a new claim's does, on its own page
+  // alone, which reads it with the expense.
+  offered?: Offered
 }
 
-// What a new claim's form offers: its default day, the name of the
-// coop's VAT, and each levy its jurisdiction stacks on it, by its key
-// and name, `qst` and `QST` in Quebec.
+// What a new claim's form offers: its default day, the categories its
+// jurisdiction charges an expense to, the name of the coop's VAT, and
+// each levy its jurisdiction stacks on it, by its key and name, `qst` and
+// `QST` in Quebec.
 export interface Offered {
   today: string
+  categories: Category[]
   vat: string
   levies: { levy: string; name: string }[]
 }
@@ -518,12 +517,13 @@ export function intended(action: string, s: Expense, by: { actor: string; day: s
 // it sends beyond a claim's own a levy stacked on its VAT, by its key,
 // as `levying` names them, left out where it is nothing; its words stand
 // as commitments, which the notary makes. Null where its command would
-// refuse the fields: a category that is none, an amount not typed so.
+// refuse the fields: a category its page offers none of, an amount not
+// typed so.
 const claim = new Set(['day', 'label', 'category', 'net', 'vat', 'receipt'])
 
 function edit(s: Expense, typed: (name: string) => string, sent: readonly string[]): Record<string, unknown> | null {
   const category = typed('category')
-  if (!categories.some((c) => c.code === category)) {
+  if (s.offered && !s.offered.categories.some((c) => c.code === category)) {
     return null
   }
   try {

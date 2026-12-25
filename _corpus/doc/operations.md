@@ -1,6 +1,6 @@
 +++
 title = "Operations"
-updated = 2026-12-24
+updated = 2026-12-25
 +++
 
 # Operations
@@ -284,11 +284,20 @@ the timing and engine flakes a selection misses still show. A
 qualify's e2e runs every scenario it chose to its end, one failing
 stopping none after it, and names each that failed with the browser
 it failed in, so one run shows every blocker rather than the first in
-the alphabet. Each
+the alphabet. Each that failed in a browser is then run once more, after
+the others, at one worker and in the browser it failed in alone, so
+the box's load that starved it is its own; one that passes then is a
+flake, which counts as no failure, and one that fails again fails the
+qualify. A qualify runs no scenario a third time, and no other run
+retries one: a lane's gates and the `test` flow keep a failure as their
+verdict. Each
 verdict, pass or fail, is a git note on the candidate's commit under
-`refs/notes/qualify`, naming the green commit it was judged against
-and, for a failure, each scenario that failed, and pushed to the forge with `--remote`, where `cella release` reads
-it. A failure on main is fixed first, as a red main is.
+`refs/notes/qualify`, naming the green commit it was judged against,
+each flake with its browser and, for a failure, each scenario that
+failed again, and pushed to the forge with `--remote`, where `cella
+release` reads it. A failure on main is fixed first, as a red main is,
+and a flake is a fault too: the doctor reads the flakes a note names
+and plans the fix of each.
 
 A preview of main is reached through an SSH tunnel, never published:
 `cella preview serve` listens on its host's `127.0.0.1` alone, and

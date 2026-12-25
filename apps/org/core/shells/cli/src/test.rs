@@ -1,3 +1,4 @@
+use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::fs;
 use std::io::{self, Read, Write};
@@ -45,7 +46,7 @@ pub fn run(repo: &Repo, steps: &Steps, only: Option<Test>, since: Option<&str>) 
         None => {
             let chosen = since.map(|rev| selected(repo, rev)).transpose()?;
             parts(repo, steps, chosen.as_ref())?;
-            e2e(repo, steps, None, None, since, false, true)
+            e2e(repo, steps, None, None, since, false, None)
         }
         Some(Test::Guards) => rust(repo, steps, "guards", &["cella-guards"]),
         Some(Test::Cli) => rust(repo, steps, "cli", &CLI),
@@ -68,9 +69,9 @@ pub fn run(repo: &Repo, steps: &Steps, only: Option<Test>, since: Option<&str>) 
             jobs,
             since.as_deref(),
             overlap,
-            true,
+            None,
         ),
-        Some(Test::Perf) => e2e(repo, steps, Some("perf"), Some(1), None, false, true),
+        Some(Test::Perf) => e2e(repo, steps, Some("perf"), Some(1), None, false, None),
         Some(Test::Scale {
             members,
             years,
@@ -81,12 +82,17 @@ pub fn run(repo: &Repo, steps: &Steps, only: Option<Test>, since: Option<&str>) 
 
 /// What a candidate's qualification runs of `cella test`: every part but
 /// the e2e whole, and the e2e scenarios the diff from `since` reaches, all
-/// of them where it reaches every one, never the smoke set in their place
-/// (`cella release qualify`, operations.md's Releases).
-pub fn qualify(repo: &Repo, steps: &Steps, since: Option<&str>) -> Result {
+/// of them where it reaches every one, never the smoke set in their place,
+/// each that failed in a browser run once more and kept in `flakes` where
+/// it then passed (`cella release qualify`, operations.md's Releases).
+pub fn qualify(repo: &Repo, steps: &Steps, since: Option<&str>, flakes: &Flakes) -> Result {
     parts(repo, steps, None)?;
-    e2e(repo, steps, None, None, since, false, false)
+    e2e(repo, steps, None, None, since, false, Some(flakes))
 }
+
+/// A qualify's flakes: each scenario that failed in a browser and passed
+/// when run once more, with the browsers it failed in.
+pub type Flakes = RefCell<Vec<String>>;
 
 /// Every part of `cella test` but its e2e, or those `chosen` reaches, its
 /// slice tests only the slices it touches.
@@ -443,8 +449,10 @@ fn slices(
 /// as many, each a child of this binary running one scenario at a time on
 /// its own database (`WORKER`), every scenario run to its end. Given `since`, only those the diff from it reaches
 /// ([`reach`]); given `overlaps`, every one traced and the overlaps written
-/// ([`overlap`]); given `smoke`, a diff reaching every scenario runs the
-/// smoke set in their place ([`reached`]).
+/// ([`overlap`]). Given `flakes`, a qualify's, a diff reaching every
+/// scenario runs them all, never the smoke set in their place
+/// ([`reached`]), and each that failed in a browser runs once more
+/// ([`workers`]).
 fn e2e(
     repo: &Repo,
     steps: &Steps,
@@ -452,7 +460,7 @@ fn e2e(
     jobs: Option<usize>,
     since: Option<&str>,
     overlaps: bool,
-    smoke: bool,
+    flakes: Option<&Flakes>,
 ) -> Result {
     let named = scenarios(repo)?;
     let chosen: Vec<&(String, PathBuf)> = named
@@ -468,7 +476,7 @@ fn e2e(
         )));
     }
     let (chosen, walks) = match since {
-        Some(rev) => reached(repo, rev, &named, chosen, smoke)?,
+        Some(rev) => reached(repo, rev, &named, chosen, flakes.is_none())?,
         None => (chosen, Walks::new()),
     };
     if chosen.is_empty() {
@@ -537,7 +545,7 @@ fn e2e(
         return Err(e);
     }
     let trace = trace.as_deref();
-    let ran = workers(repo, steps, &chosen, &walks, jobs, trace);
+    let ran = workers(repo, steps, &chosen, &walks, jobs, trace, flakes);
     // The overlaps are written only from a whole run that passed, the
     // relations a read may name read from the seeded template.
     let written = match (&ran, trace) {
@@ -925,7 +933,9 @@ fn scenario(
 /// file has a line `// alone: <why>` disturbs what every worker shares, the
 /// cluster or the build, so it runs after the others, by itself. A walking
 /// scenario walks what `walks` names it, and keeps no time, since the
-/// times are a whole walk's.
+/// times are a whole walk's. Given `flakes`, a qualify's, each that failed
+/// in a browser then runs once more, at one worker and in those browsers
+/// alone ([`again`]): one that passes is kept in `flakes` and fails no run.
 fn workers(
     repo: &Repo,
     steps: &Steps,
@@ -933,6 +943,7 @@ fn workers(
     walks: &Walks,
     jobs: usize,
     trace: Option<&Path>,
+    flakes: Option<&Flakes>,
 ) -> Result {
     let mut times = Times::read();
     let mut order: Vec<&(String, PathBuf)> = chosen.to_vec();
@@ -974,21 +985,46 @@ fn workers(
         println!("{:<22} {why}", format!("alone e2e/{name}"));
         pool.run(vec![name], 1);
     }
-    for (name, secs) in pool.ended.into_inner().unwrap_or_default() {
+    for (name, secs) in std::mem::take(&mut *lock(&pool.ended)) {
         if !walks.contains_key(&name) {
             times.set(name, secs);
         }
     }
     times.write();
-    let mut failed = pool.failed.into_inner().unwrap_or_default();
+    let first = std::mem::take(&mut *lock(&pool.failed));
+    let first = match flakes {
+        Some(flakes) => {
+            let (failed, flaky) = again(first, |name, browsers| {
+                println!(
+                    "{:<22} once more, at one worker, in {} alone",
+                    format!("again e2e/{name}"),
+                    browsers.join(", ")
+                );
+                pool.one(1, name, Some(browsers))
+            });
+            for (name, browsers) in &flaky {
+                println!(
+                    "{:<22} passed once more in {}: a flake",
+                    format!("flaky e2e/{name}"),
+                    browsers.join(", ")
+                );
+            }
+            flakes
+                .borrow_mut()
+                .extend(flaky.iter().map(|(n, b)| named(n, b)));
+            failed
+        }
+        None => first,
+    };
     println!(
         "{:<22} {:.1} min on {jobs} workers",
         "e2e",
         start.elapsed().as_secs_f64() / 60.0
     );
-    if failed.is_empty() {
+    if first.is_empty() {
         return Ok(());
     }
+    let mut failed: Vec<String> = first.iter().map(|(n, b)| named(n, b)).collect();
     failed.sort();
     let msg = format!("e2e failed: {}", failed.join("; "));
     Err(Fail {
@@ -1010,7 +1046,36 @@ struct Pool<'a> {
     /// Each scenario that passed, and the seconds it took.
     ended: Mutex<Vec<(String, f64)>>,
     /// Each scenario that failed, with the browsers it failed in.
-    failed: Mutex<Vec<String>>,
+    failed: Mutex<Vec<Failed>>,
+}
+
+/// A failed scenario by its name, and the browsers its output says it
+/// failed in, none where it names none.
+type Failed = (String, Vec<&'static str>);
+
+/// What a qualify's failures come to once each that failed in a browser
+/// has run once more by `rerun`, in those browsers alone, which answers the
+/// browsers it failed in again, or none where it passed: those that failed
+/// again, and the flakes, each that then passed. A failure whose output
+/// names no browser is no browser's, and is not run again; nor is any run
+/// a third time.
+fn again(
+    first: Vec<Failed>,
+    mut rerun: impl FnMut(&str, &[&'static str]) -> Option<Vec<&'static str>>,
+) -> (Vec<Failed>, Vec<Failed>) {
+    let mut failed = Vec::new();
+    let mut flaky = Vec::new();
+    for (name, browsers) in first {
+        if browsers.is_empty() {
+            failed.push((name, browsers));
+            continue;
+        }
+        match rerun(&name, &browsers) {
+            None => flaky.push((name, browsers)),
+            Some(still) => failed.push((name, still)),
+        }
+    }
+    (failed, flaky)
 }
 
 impl Pool<'_> {
@@ -1028,14 +1093,25 @@ impl Pool<'_> {
                         let Some(name) = next else {
                             break;
                         };
-                        self.one(w, name);
+                        if let Some(browsers) = self.one(w, name, None) {
+                            lock(&self.failed).push((name.to_owned(), browsers));
+                        }
                     }
                 });
             }
         });
     }
 
-    fn one(&self, w: usize, name: &str) {
+    /// Runs one scenario on worker `w`, in `only`'s browsers where it names
+    /// them, as a rerun does, whose time is kept for no later run's order:
+    /// none where it passed, else the browsers it failed in, `only`'s where
+    /// its output names none.
+    fn one(
+        &self,
+        w: usize,
+        name: &str,
+        only: Option<&[&'static str]>,
+    ) -> Option<Vec<&'static str>> {
         let mut child = Command::new(self.me);
         // A scenario's analytics shells take the worker's port plus their
         // offset, so the same offset on two workers never meets on one.
@@ -1051,24 +1127,35 @@ impl Pool<'_> {
             child.env(overlap::DIR, dir);
         }
         walking(&mut child, self.walks.get(name).map(String::as_str));
+        if let Some(browsers) = only {
+            child.env("BROWSERS", browsers.join(","));
+        }
         child.args(["test", "e2e", name]);
         let begun = Instant::now();
         let (passed, out) = output(child);
         let secs = begun.elapsed().as_secs_f64();
         let mut stdout = io::stdout().lock();
         let _ = stdout.write_all(&out);
-        if passed {
-            lock(&self.ended).push((name.to_owned(), secs));
+        let failed = if passed {
+            if only.is_none() {
+                lock(&self.ended).push((name.to_owned(), secs));
+            }
+            None
         } else {
-            let failed = named(name, &failed_in(&String::from_utf8_lossy(&out)));
+            let mut browsers = failed_in(&String::from_utf8_lossy(&out));
+            if browsers.is_empty() {
+                browsers = only.map(<[_]>::to_vec).unwrap_or_default();
+            }
             let _ = writeln!(
                 stdout,
-                "{:<22} FAIL on worker {w}: {failed}",
-                format!("e2e/{name}")
+                "{:<22} FAIL on worker {w}: {}",
+                format!("e2e/{name}"),
+                named(name, &browsers)
             );
-            lock(&self.failed).push(failed);
-        }
+            Some(browsers)
+        };
         let _ = stdout.flush();
+        failed
     }
 }
 
@@ -1417,7 +1504,7 @@ pub fn tap(out: &str) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{JOBS, Kind, WALK, classify, contract, failed_in, jobs_for, named, walking};
+    use super::{JOBS, Kind, WALK, again, classify, contract, failed_in, jobs_for, named, walking};
     use crate::reach::Walked;
     use std::path::Path;
     use std::process::Command;
@@ -1436,6 +1523,42 @@ mod tests {
         let out = scenario.output().expect("sh runs");
         assert!(out.status.success());
         String::from_utf8(out.stdout).expect("utf-8")
+    }
+
+    #[test]
+    fn a_scenario_failing_once_then_passing_alone_is_a_flake_and_twice_a_failure() {
+        let first = vec![
+            ("demo".to_owned(), vec!["webkit"]),
+            ("disabled".to_owned(), vec!["chromium", "firefox"]),
+            ("fold".to_owned(), vec![]),
+        ];
+        let mut ran = Vec::new();
+        let (failed, flaky) = again(first, |name, browsers| {
+            ran.push((name.to_owned(), browsers.to_vec()));
+            // `disabled` fails again in Firefox alone; `demo` passes.
+            (name == "disabled").then(|| vec!["firefox"])
+        });
+        // Each runs once more in the browsers it failed in alone, and a
+        // failure no browser's runs no more.
+        assert_eq!(
+            ran,
+            [
+                ("demo".to_owned(), vec!["webkit"]),
+                ("disabled".to_owned(), vec!["chromium", "firefox"]),
+            ]
+        );
+        assert_eq!(flaky, [("demo".to_owned(), vec!["webkit"])]);
+        assert_eq!(
+            failed,
+            [
+                ("disabled".to_owned(), vec!["firefox"]),
+                ("fold".to_owned(), vec![]),
+            ]
+        );
+        // Every failure passing once more leaves none.
+        let (failed, flaky) = again(vec![("demo".to_owned(), vec!["webkit"])], |_, _| None);
+        assert!(failed.is_empty());
+        assert_eq!(flaky.len(), 1);
     }
 
     #[test]

@@ -6,7 +6,7 @@ import type { Open } from '../ports/index.ts'
 
 const op = 'membership:member:found' satisfies keyof typeof actions
 
-// Membership's part of a coop's founding: its founders, each an active
+// Membership's part of an org's founding: its founders, each an active
 // member since the verdict date, invited that day too, holding the shares
 // the founding names. Load: the log's length, a log holding an entry
 // refused, since a founding is its first; then each founder's membership

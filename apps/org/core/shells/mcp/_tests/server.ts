@@ -1,4 +1,4 @@
-// TEST-ONLY. A coop's server as the MCP shell meets it, faked over HTTP:
+// TEST-ONLY. An org's server as the MCP shell meets it, faked over HTTP:
 // a challenge and a session opened by its signature, the description of
 // two calls, the agent's mandates as a test sets them, and each command
 // answered 202 with what to sign until its proof, checked, settles it.

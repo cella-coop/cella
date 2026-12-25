@@ -13,7 +13,7 @@ import type { Open } from '../ports/index.ts'
 
 const op = 'membership-motion:scope:found' satisfies keyof typeof actions
 
-// A mock coop's founding, as the log's first entry, carrying the state it
+// A mock org's founding, as the log's first entry, carrying the state it
 // held before its log: its founders, root and motion written by its
 // `load` and the rows it carries read; read as evolve reads a founding
 // (`carried`), the state every later entry evolves on, and refused where
@@ -123,7 +123,7 @@ function parts(input: Composing, actor: string): Part[] {
   ]
 }
 
-// A coop's founding from its terms, as the log's first entry: each
+// An org's founding from its terms, as the log's first entry: each
 // slice's part of it, run in its transaction under its one verdict, as an
 // application runs the motion feat's proposal, its state written by that
 // slice's own code and its payload logged under the slice's name
@@ -168,9 +168,9 @@ const composing = (input: Composing, actor: string): Write<Composed> => {
   }
 }
 
-// A coop's founding, as the log's first entry, signed by a founder seated
+// An org's founding, as the log's first entry, signed by a founder seated
 // in its root: from its terms, by the slices' parts, or carrying a mock
-// coop's state; judged by `membership_motion.founds`, which lets it
+// org's state; judged by `membership_motion.founds`, which lets it
 // settle only on an empty log, as a form cella offers whose defaults its
 // policies take, started from no template or one of that form, once its
 // root can decide, by a founding motion of the root its founders, each
@@ -178,7 +178,7 @@ const composing = (input: Composing, actor: string): Write<Composed> => {
 export const founding = (input: Founding, open: Open, actor: string): Write<Founded> =>
   ('load' in input ? carrying(input, open, actor) : composing(input, actor)) as Write<Founded>
 
-// Founds a coop, all or nothing, as its label declares. A coop is founded
+// Founds an org, all or nothing, as its label declares. An org is founded
 // once, so a call holds one founding: a call of several founds none, each
 // refused by its place before anything is signed.
 export async function found(items: readonly Founding[], deps: Deps, open: Open, o: { atomic?: boolean } = {}): Promise<Called<Founded>> {

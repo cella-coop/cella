@@ -38,7 +38,7 @@ export const actions = {
 export const TERM = { default: 1, cap: 7 } as const
 
 // A grant: the agent, the circle whose records its mandate covers, or
-// none for the whole coop's, and its term in whole days.
+// none for the whole org's, and its term in whole days.
 export interface Grant {
   agent: string
   scope?: string | null

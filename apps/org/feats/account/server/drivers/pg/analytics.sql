@@ -73,6 +73,6 @@ WHERE a.holder IS NOT NULL
 GROUP BY a.parent;
 COMMENT ON VIEW account.held IS 'audience: shared by parent';
 
--- Amounts held to the coop's base until foreign exchange is built, which
+-- Amounts held to the org's base until foreign exchange is built, which
 -- a report may sum with no currency beside them.
 COMMENT ON COLUMN account.capital_terms.share IS 'money: base';

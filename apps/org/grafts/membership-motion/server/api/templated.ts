@@ -16,7 +16,7 @@ export async function template(db: Db, p: templates.Parameters): Promise<{ templ
 }
 
 // A founding's terms from the template the founders chose and kept, as
-// the founding page founds a coop: the template generated again from
+// the founding page founds an org: the template generated again from
 // its parameters, each action the founders struck left out and each they
 // edited carried at their wording, a policy edited taking no default;
 // its founders, each with the device `keys` names for them and one share;
@@ -81,7 +81,7 @@ function parsed(posted: string): Chosen | null {
   }
 }
 
-// How the founding page founds a coop, which the shell serves through
+// How the founding page founds an org, which the shell serves through
 // the registry: the forms the register offers that the generator has
 // tables for, with the kinds, sizes and books values its tables take; the
 // template of the parameters; the first founder, who signs; and the

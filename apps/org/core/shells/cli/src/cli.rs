@@ -355,7 +355,7 @@ pub enum Part {
     Pruned,
     /// The brand's generated files are what its house.json makes
     Brand,
-    /// Every tracked text file writes coop, never the hyphenated spelling, but the site's text and the dated Records
+    /// No tracked text file writes coop with a hyphen, but the site's text and the dated Records
     Spelling,
     /// Every doc heading a tool in tools/ cites, and every link a doc makes, resolves
     Cites,

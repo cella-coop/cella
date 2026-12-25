@@ -6,7 +6,7 @@
 // the first alone, and settles once they hold both, its entry naming the
 // task's circle. A task made already in a project of Lab's, `within`,
 // task's creation naming its project, is judged the same: refused, naming
-// Lab, while the actor holds edit-task over the coop's tasks alone, made
+// Lab, while the actor holds edit-task over the org's tasks alone, made
 // at once where it names no project, which binds none, and settles once
 // they hold manage-project over Lab's projects too. Run by `cella test
 // slice project-task`.

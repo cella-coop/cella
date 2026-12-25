@@ -2,7 +2,7 @@
 -- (architecture/commands.md, "Folds").
 
 -- membership-project:project:share: the share under the id the entry
--- names, of the amount it names in the currency it names, the coop's base
+-- names, of the amount it names in the currency it names, the org's base
 -- where it names none, to its member from its project's budget, granted
 -- on the day it names; the graft's trigger judges it
 -- against the member and the pot again, as it did when it was granted.

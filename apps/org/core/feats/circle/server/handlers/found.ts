@@ -10,18 +10,18 @@ type Asked = { atomic?: boolean }
 
 const op = 'circle:circle:found' satisfies keyof typeof actions
 
-// Circle's part of a coop's founding: its root, the one assembly, by the
+// Circle's part of an org's founding: its root, the one assembly, by the
 // id and display name its founders set, its purpose and the procedure it
 // decides by, and each founder seated in it as a member from the verdict
 // date; and, where the template its founding motion started from makes
 // them, each circle made beside the root with the founders seated in it,
-// and the feats the coop installs. Load: the log's length, a log holding
+// and the feats the org installs. Load: the log's length, a log holding
 // an entry refused, since a founding is its first; then the root and each
 // circle beside it under its lock, a circle there already refused, a seat's
 // id for each founder seated from the seats' sequence, a founder named
 // twice, a root with none and a circle seating someone no founder
 // refused; and the feats the installs name, refused where an install by
-// motion on a coop that has none would be (`circle.install_flaw`).
+// motion on an org that has none would be (`circle.install_flaw`).
 // Evolve: the root made from none, its seats with it, as the entry will
 // carry them under `root`, then each circle and its seats under
 // `circles`, and the installs under `installs` (`beside`). Append: each

@@ -1,4 +1,4 @@
--- The founders of a coop founded by a motion: the members whose
+-- The founders of an org founded by a motion: the members whose
 -- membership began by the day it closed; whether each sat in its circle
 -- with a vote that day, a seat counting then and, where its procedure
 -- has roles that vote, holding one (`motion.votes`); and whether each gave it a
@@ -31,11 +31,11 @@ END;
 -- refuse, so each WHEN of such a guard holds only where it has.
 
 -- membership-motion:scope:found — the founding, the log's first
--- entry, its check `first`: refused once the log holds any, so a coop is
--- founded once. It names the legal form the coop chose, one cella
+-- entry, its check `first`: refused once the log holds any, so an org is
+-- founded once. It names the legal form the org chose, one cella
 -- offers, and the template it started from, if any, is of that form;
 -- its policies take that form's defaults and no other form's,
--- at least one of them. Once its state is written, the coop can decide:
+-- at least one of them. Once its state is written, the org can decide:
 -- one assembly, deciding by a procedure a policy in force there makes,
 -- never only one every scope starts with. It names its founding motion,
 -- the root's, closed, carried by its procedure as its roll counts it, and

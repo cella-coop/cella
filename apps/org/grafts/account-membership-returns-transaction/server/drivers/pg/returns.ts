@@ -50,7 +50,7 @@ export async function employed(db: Db, statements: readonly string[]): Promise<(
 // to the Code du travail; which figures the CG SCOP's annual return and its
 // cooperative review ask for was not verified against their forms, and
 // the employees' hold on the capital not against the article that sets it.
-// They are the coop's, which `federation` sums whole for every reader.
+// They are the org's, which `federation` sums whole for every reader.
 export async function figures(db: Db, distributions: readonly string[]): Promise<Figure[][]> {
   const { rows } = await db.query<Record<string, string | null>>(
     'SELECT x.id AS of, f.* FROM unnest($1::text[]) AS x(id), LATERAL account_membership_returns_transaction.federation(x.id) f',

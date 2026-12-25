@@ -1,4 +1,4 @@
-// The coop's particulars, end to end on a seeded Lanterne, through the
+// The org's particulars, end to end on a seeded Lanterne, through the
 // handlers: they are the rule its founding motion adopted from
 // scope.toml, protected by the extraordinary assembly's procedure, and
 // the seller its invoices name; a motion of the assembly replacing them is

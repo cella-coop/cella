@@ -145,7 +145,7 @@ test('an action is carried only under a collective mandate whose scope covers th
     // The cited write's payload names its circle, as the action did.
     assert.equal(await concerns('test:seat:add', { motion: 'm-2099-922', circle: 'brand', member: sofia }), 'brand')
     // A mandate adopted concerns the circle it marks, another policy the deciding circle's own,
-    // and a write naming no circle the whole coop, the assembly's.
+    // and a write naming no circle the whole org, the assembly's.
     assert.equal(await concerns('motion:policy:adopt', { kind: 'mandate', wording: 'The {circle: web} circle holds {power: seat-member}, to seat members, by motion' }), 'web')
     assert.equal(await concerns('motion:policy:adopt', { kind: 'rule', wording: 'Stand-ups are at 9:30' }), 'coordination')
     assert.equal(await concerns('test:member:admit', { member: sofia }), (await db.query<{ a: string }>('SELECT circle.assembly() AS a')).rows[0].a)

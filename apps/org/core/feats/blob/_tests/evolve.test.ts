@@ -41,7 +41,7 @@ const attach = (n: number, blob: string, attachment: string, subject: string, c:
     class: 'profile', subject, type: 'application/pdf', size: 3, hash: commitment(c), name: commitment(c === 'c' ? 'd' : 'f'),
   })
 
-// The fixture log: the coop's own statutes and Sofia's receipt stored by
+// The fixture log: the org's own statutes and Sofia's receipt stored by
 // a host's writes, Camille's and Sacha's records attached to their member
 // records, Sacha's profile erased, and another feat's entry, which stores
 // no blob.

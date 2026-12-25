@@ -10,7 +10,7 @@
 // approval made on it is never sent, and the page returns to the draft,
 // Submit carrying a mark whose tooltip gives the rule's reason.
 // Sofia then presses Submit, held back the same way: submitted at once
-// on the coop's day the page read, its clock set apart from the
+// on the org's day the page read, its clock set apart from the
 // browser's, the header pending, the record drawn as unconfirmed and
 // said to be saving, nothing yet in the log; let through, it settles,
 // the header idle again, the record confirmed and said saved once its
@@ -186,7 +186,7 @@ eachBrowser((engine, launch) => {
       await unconfirmed(hers.page).first().waitFor({ timeout: 2_000 })
       assert.equal(await said(hers.page), 'Saving…', `${engine}: the prediction is said to be saving, never as what the log holds`)
       const predicted = await submittedOn(hers.page)
-      assert.match(predicted ?? '', /\b24\b.*\bOct|\bOct\b.*\b24\b/, `${engine}: the Claim says it was submitted on the coop's day the page read, ${clock}, not the browser's: ${predicted}`)
+      assert.match(predicted ?? '', /\b24\b.*\bOct|\bOct\b.*\b24\b/, `${engine}: the Claim says it was submitted on the org's day the page read, ${clock}, not the browser's: ${predicted}`)
       hers.release()
       for (let i = 0; i < 100 && (await status(id)) !== 'submitted'; i++) {
         await new Promise((done) => setTimeout(done, 100))

@@ -1,11 +1,11 @@
 # The US fixture coop, Arbor: a worker cooperative corporation under
 # California's Cooperative Corporation Law. It installs the feats and
-# grafts the tree's coop installs, so it runs on the tree's shell; its
+# grafts the tree's org installs, so it runs on the tree's shell; its
 # jurisdiction record is Oakland's, in California, in the United States,
 # which `cella db reset --seed arbor` migrates its database under, the
 # slices' data the United States' and California's
 # (_corpus/doc/architecture/locales.md, "The jurisdiction record"; its index.md).
-coop = "Arbor"
+org = "Arbor"
 
 feats = [
   "membership",

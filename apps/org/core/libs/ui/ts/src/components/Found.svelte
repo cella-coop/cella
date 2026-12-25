@@ -6,7 +6,7 @@
   import Field from './Field.svelte'
   import { verb } from '../verbs.ts'
 
-  // A coop's founding page, on a scope whose log is empty: its founders
+  // An org's founding page, on a scope whose log is empty: its founders
   // choose its legal form, its kind, its size and whether they keep its
   // books here from the start; the template the generator makes of them
   // is shown as its founding motion will carry it, grouped by what each

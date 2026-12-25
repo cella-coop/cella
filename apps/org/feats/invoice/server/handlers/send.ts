@@ -22,7 +22,7 @@ interface Asked {
 // Judges the delivery a send names, before the write's transaction, and
 // delivers nothing (index.md, "Delivery"): the invoice as its reader reads
 // it, issued and not voided; the access point the build binds; the message
-// from the coop, as that access point sends for it, to the receiver, under
+// from the org, as that access point sends for it, to the receiver, under
 // the profile the seller's country gives; refused where the receiver's
 // capabilities name no such document; and whether its message already
 // holds a receipt. Each refusal says what would fix it.

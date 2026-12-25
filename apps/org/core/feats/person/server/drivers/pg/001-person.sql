@@ -1,8 +1,8 @@
 CREATE SCHEMA person;
 
--- Someone the coop knows, by the address they sign with, for good: their
+-- Someone the org knows, by the address they sign with, for good: their
 -- name and how to reach them. Whether they are a member is membership's,
--- whether they work for the coop employment's; a person holds neither
+-- whether they work for the org employment's; a person holds neither
 -- until one of them says so. Its kind is a person's or an agent's, an AI
 -- acting for its operator, set as it comes in and never changed.
 -- `discloses` is whether they opted in, by their own write, so open

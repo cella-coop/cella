@@ -21,13 +21,13 @@ const percent = (rate: string, n: number) => {
 // An invoice in UBL 2.1, as EN 16931 and Peppol BIS Billing 3.0 lay it
 // out, from another tool, one to a file: read through the invoice's codec,
 // exactly or not at all, and issued now, as the importing member,
-// numbered in the coop's current series, the latest with numbers left,
+// numbered in the org's current series, the latest with numbers left,
 // and posted, as one issued by hand is. Its number is the other tool's,
 // which labels its line; it is due the day it names, refused where that
 // day is before the one it is issued. A line whose amount
 // is not its quantity times its price exactly, a total that does not add
-// up, VAT the coop would round otherwise, a rate past two decimals and a
-// currency but the coop's are refused, never rounded.
+// up, VAT the org would round otherwise, a rate past two decimals and a
+// currency but the org's are refused, never rounded.
 export const ubl: Importer = {
   title: 'An invoice to issue, in UBL',
   formats: 'UBL 2.1 Invoice, as EN 16931 and Peppol BIS Billing 3.0 lay it out, one invoice to a file',

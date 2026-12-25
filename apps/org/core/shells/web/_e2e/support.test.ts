@@ -1,6 +1,6 @@
 // Support by motion, end to end on a seeded Lanterne: coordination's
 // passing motion, as its close, an effect in its transaction, grants
-// Aide, at Helpdesk, an outside person the coop knows as a contact, the
+// Aide, at Helpdesk, an outside person the org knows as a contact, the
 // lead role in Tools until 20 November, so she holds what Tools' lead holds
 // there, each of its mandates clamped to Tools' records, whatever its
 // scope, so nothing over Web's; she sits in no circle and votes on nothing; her
@@ -96,7 +96,7 @@ async function decided(title: string, actions: Action[], deadline: string) {
 before(async () => {
   await su.connect()
   await on('2026-10-24')
-  // Aide comes in as a person contact of the coop's, the one write that
+  // Aide comes in as a person contact of the org's, the one write that
   // brings an outside person in today.
   settled(await add({ id: 'helpdesk-aide', kind: 'person', person: aide, name: 'Aide' }, as(camille)))
 })

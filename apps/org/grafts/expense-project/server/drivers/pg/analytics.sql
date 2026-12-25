@@ -66,7 +66,7 @@ GROUP BY r.project, e.currency, e.member, e.circle;
 COMMENT ON VIEW expense_project.spent_contributions IS 'audience: contributions to expense_project.spent, read by expense; floor 5 contributors, largest 50%, two 80%';
 COMMENT ON COLUMN expense_project.spent_contributions.person IS 'personal: who filed it, which only the port reads';
 
--- Amounts held to the coop's base until foreign exchange is built, which
+-- Amounts held to the org's base until foreign exchange is built, which
 -- a report may sum with no currency beside them.
 COMMENT ON COLUMN expense_project.totals.approved IS 'money: base';
 COMMENT ON COLUMN expense_project.totals.pending IS 'money: base';

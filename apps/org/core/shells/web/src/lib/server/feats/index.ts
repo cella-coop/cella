@@ -30,7 +30,7 @@ const run: Command = {
 }
 
 // The slices above core: every installed feat's and graft's server side,
-// as the registry `cella registry` writes from the coop's `app.toml`
+// as the registry `cella registry` writes from the org's `app.toml`
 // holds them, and the root's own, which may join feats no graft joins: an
 // import, which runs the writes of whichever slices read the file's kind
 // and records the run in the import feat (`import.ts`). Removing them all
@@ -61,7 +61,7 @@ export const feats: Slice[] = [...installed, root]
 
 // The plugins' server sides, each its effects on its host's public
 // domain events, as the registry writes them for each plugin whose feats
-// the coop installs; the shell's registry runs them after the write they
+// the org installs; the shell's registry runs them after the write they
 // follow, and in its transaction those `along` a requirement edge
 // (architecture/plugins.md, "When a plugin acts").
 export { along, plugins } from './registry.ts'

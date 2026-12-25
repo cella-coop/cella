@@ -2,7 +2,7 @@ CREATE SCHEMA expense;
 
 CREATE SEQUENCE expense.number;
 
--- What a member spent for the coop from their own pocket, to be paid back:
+-- What a member spent for the org from their own pocket, to be paid back:
 -- the day, what it was for, the account of class 6 it is charged to, the
 -- amount before VAT, the deductible VAT and each levy stacked on it, and
 -- the receipt, a reference until files are stored. Its member is an address, as text; that it is a

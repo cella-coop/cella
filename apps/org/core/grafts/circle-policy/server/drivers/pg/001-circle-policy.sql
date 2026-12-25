@@ -1,6 +1,6 @@
 -- circle-policy, core's graft joining the circles to the policy register:
 -- a mandate, a right, open books' disclosure values, the publication and
--- the coop's particulars are each a policy's, a sentence a circle adopted by motion. Their
+-- the org's particulars are each a policy's, a sentence a circle adopted by motion. Their
 -- values are read here from the register, by its values, never its
 -- wording, and issued by the circles' writes as the policy is adopted
 -- (`circle.issue`, `circle.give`, `circle.disclose`, `circle.publish`,
@@ -369,7 +369,7 @@ BEGIN ATOMIC
   HAVING bool_or(v.name = ANY (circle.particular_names()));
 END;
 
--- Copies the coop's particulars into `circle.particulars` in the write
+-- Copies the org's particulars into `circle.particulars` in the write
 -- that adopts their rule (`circle.particularise`). Returns the row it
 -- made, or null for a policy that marks none of them; particulars that
 -- are unsound, or whose days meet another's they do not replace
@@ -482,7 +482,7 @@ RETURN ARRAY(SELECT DISTINCT btrim(c) FROM regexp_split_to_table(coalesce(litera
 -- What is wrong with a human-only rule, by its values as written
 -- (`{"human_only": "motion:motion:vote, bill:bill:approve"}`), adopted by
 -- `issuer`, or null: null too for a rule marking no `human_only`. It is
--- the assembly's, the coop's own, and marks one or more commands, each
+-- the assembly's, the org's own, and marks one or more commands, each
 -- an op by its id, `<slice>:<entity>:<verb>`, and nothing else. A
 -- command no slice installed yet is no flaw: the rule holds it once one
 -- is.

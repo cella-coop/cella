@@ -8,7 +8,7 @@
 // which she is no project member of, is refused, naming Brand. Julien,
 // neither a project member of the shop nor holding charge-project over
 // Brand, is refused, naming Brand, and charges once he holds it over the
-// coop, as finance does. Run by `cella test slice invoice-project`.
+// org, as finance does. Run by `cella test slice invoice-project`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -85,7 +85,7 @@ test('a project member charges an invoice to the project they hold the role for,
   assert.match(why, /charge-project/, 'it names the power the charge asks over the project')
 })
 
-test('one who neither is a project member nor holds charge-project over its circle is refused, and charges once they hold it over the coop', async () => {
+test('one who neither is a project member nor holds charge-project over its circle is refused, and charges once they hold it over the org', async () => {
   const why = reason(await link({ invoice: 'F-2026-0002', project: 'shop' }, as(julien)))
   assert.match(why, /^invoice-project:invoice:link binds a record of brand: the actor holds no mandate for charge-project over brand's records/)
   await db.query(

@@ -1,5 +1,5 @@
 // Human-only commands, on a database holding the app's core: which
-// commands only a person makes is the coop's, a rule of its assembly's
+// commands only a person makes is the org's, a rule of its assembly's
 // copied into `circle.human_only`; `circle_person.reserved` refuses an
 // agent one a rule in force on the day makes human-only, naming the rule
 // and never a person, and lets a person, or a command no rule names, pass;

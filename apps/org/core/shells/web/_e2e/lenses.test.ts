@@ -5,7 +5,7 @@
 // lens shows rows of each collection a circle's work fills, a slice of
 // its own, and each collection whose rows spread over the circles shows
 // rows under more than one lens. Read as Camille, the manager, whose
-// mandates on the whole coop read every circle's records. Run by
+// mandates on the whole org read every circle's records. Run by
 // `cella test e2e lenses`. Under `cella test e2e --since` it reads only the
 // collections of the slices the diff reaches (`walk.ts`).
 // walks: collections

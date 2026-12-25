@@ -44,7 +44,7 @@ export const postgres: Open = (tx: Db): Holdings => ({
   },
 
   async loadDraw(member) {
-    // In the currency of the member's allowance, the coop's base where
+    // In the currency of the member's allowance, the org's base where
     // none is granted; the circle of the capital account their
     // subscription opened, else, where they hold one without, the first
     // they hold by code.

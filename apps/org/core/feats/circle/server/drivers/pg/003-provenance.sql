@@ -18,11 +18,11 @@ BEGIN ATOMIC
 END;
 
 -- The circle a mandate's scope resolves to on its grantee `grantee`: none
--- for one on the whole coop; the circle itself for one on a circle; and
+-- for one on the whole org; the circle itself for one on a circle; and
 -- for `own` and `held` the grantee's circle, a circle itself, the circle
 -- a role belongs to, a circle's role is held in or whose members it
 -- names, and `*` for a role every circle has or the members of every
--- circle, held in each circle in turn, or a grantee the coop has not
+-- circle, held in each circle in turn, or a grantee the org has not
 -- made, which is no one circle. `held` covers one record of that
 -- circle, the one a tenure is held for.
 CREATE FUNCTION circle.resolves(scope text, grantee text) RETURNS text
@@ -36,7 +36,7 @@ BEGIN ATOMIC
 END;
 
 -- A mandate's scope in words as it resolves on its grantee
--- (`circle.resolves`): the whole coop, a circle, `own` or `held` with
+-- (`circle.resolves`): the whole org, a circle, `own` or `held` with
 -- the circle it resolves to, or its holder's own records for `holder`.
 CREATE FUNCTION circle.scope_words(scope text, grantee text) RETURNS text
 LANGUAGE sql STABLE
@@ -62,7 +62,7 @@ END;
 -- `held`, and `held` under `own` or a circle where it is held in that
 -- circle, since the record a tenure is held for is one of the circle it
 -- is held in; `holder`, whose records may be of any circle, under the
--- whole coop or `holder` alone, and under `holder` only `holder`, which
+-- whole org or `holder` alone, and under `holder` only `holder`, which
 -- resolves to no circle; a term from before the parent's, or until after it.
 CREATE FUNCTION circle.wider(
   power text, grantee text, "limit" cella.amount, budget cella.amount, per text, scope text, "from" date, until date, parent bigint

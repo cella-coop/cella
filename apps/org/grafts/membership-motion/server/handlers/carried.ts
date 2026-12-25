@@ -134,12 +134,12 @@ const writes: Record<string, { op: Permission; run: (a: Args, motion: string, de
     op: 'circle:circle:enable',
     run: (a, motion, deps, _, __, open) => listed(enabling({ circle: String(a.circle), feature: String(a.feature), enabled: yes(a.enabled), motion }), deps, open),
   },
-  // Feats and categories the coop installs, as the motion names them.
+  // Feats and categories the org installs, as the motion names them.
   'install-feat': {
     op: 'circle:circle:install',
     run: (a, motion, deps) => single(install)({ names: String(a.feats ?? ''), motion }, deps),
   },
-  // Feats and categories the coop retires, as the motion names them.
+  // Feats and categories the org retires, as the motion names them.
   'retire-feat': {
     op: 'circle:circle:retire',
     run: (a, motion, deps) => single(retire)({ names: String(a.feats ?? ''), motion }, deps),

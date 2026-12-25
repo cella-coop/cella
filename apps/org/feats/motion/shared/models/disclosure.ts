@@ -13,7 +13,7 @@ export interface Values {
 
 // The rule in force on the verdict date, if any: its policy, the motion
 // that adopted it, the day it applies from and its values. None where
-// the coop shares no such total beyond each reader's own rights.
+// the org shares no such total beyond each reader's own rights.
 export interface Disclosure {
   policy: string | null
   motion: string | null

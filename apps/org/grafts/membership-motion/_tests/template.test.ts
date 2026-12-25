@@ -59,7 +59,7 @@ test('each of the eight templates carries registered kinds, installs feats the b
     const policies = t.actions.filter((a) => a.kind === 'policy' && a.args.takes)
     assert.ok(policies.every((a) => String(a.args.takes).startsWith(`${p.form}:`)), t.name)
     // Every policy takes a default but coordination's arranging, a medium
-    // coop's, which is worded as a mandate is.
+    // org's, which is worded as a mandate is.
     const own = t.actions.filter((a) => a.kind === 'policy' && !a.args.takes)
     assert.equal(own.length, p.size === 'medium' ? 1 : 0, t.name)
     for (const a of own) {

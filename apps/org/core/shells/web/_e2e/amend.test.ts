@@ -5,7 +5,7 @@
 // circle's name, a procedure in force nowhere, a change that changes
 // nothing, Web amending itself, and features, which no amendment changes.
 // Features are arranged apart, under `arrange-features`: the assembly
-// arranges the coop's layout at the root by motion, its close replacing
+// arranges the org's layout at the root by motion, its close replacing
 // it in order, under its groups, a group renamed keeping its id and every
 // circle's choice of it, and its entry saying what it was; Web shows a
 // group and hides a menu item by its own motion, one row an action, and
@@ -14,7 +14,7 @@
 // layout, Brand's showing Web's, a row of the root, of no group or
 // menu item or that changes nothing, and layouts naming a feature for
 // its menu items, an item twice, a group blank or listed apart, an item
-// under none or what the coop has already are refused at the proposal.
+// under none or what the org has already are refused at the proposal.
 // Yusuf, Web's lead, shows and hides Web's at once by his own write, and
 // neither Léa, a member of Web, nor Yusuf over Brand's or over the
 // layout may, nor Hugo, Brand's lead, over Web's, refused naming the
@@ -39,7 +39,7 @@
 // proposal the guard refuses there, before anything is proposed; she
 // types a name of Web's own in the dialog and proposes it, every member
 // consents, and on its deadline she closes it: its close renames Web,
-// which the circle's page and the coop selector name by its new name.
+// which the circle's page and the org selector name by its new name.
 // `SHOTS` names where its screenshots go. Run by `cella test e2e amend`.
 // tier: smoke
 
@@ -113,7 +113,7 @@ const fortnight = () => new Date(Date.parse(`${today}T00:00:00Z`) + 14 * 8640000
 const amending = (args: Record<string, string>, circle = 'ag') =>
   propose({ circle, title: 'Amend a circle', deadline: fortnight(), body: '', actions: [{ kind: 'amend-circle', args }] }, as(camille))
 
-// A motion of `circle` carrying one action of `kind`, the coop's
+// A motion of `circle` carrying one action of `kind`, the org's
 // layout arranged unless named, proposed by `by`, a member of it, or
 // its refusal.
 const arranging = (args: Record<string, string>, circle: string, by: string, kind = 'arrange-features') =>
@@ -205,7 +205,7 @@ test('an arrangement is refused at its proposal where it is no root\'s, its circ
   assert.equal((await one<{ n: number }>(`SELECT count(*)::int AS n FROM motion.action WHERE kind IN ('arrange-features', 'show-group', 'hide-item', 'enable-feature')`)).n, 0, 'nothing was proposed')
 })
 
-test('the assembly arranges the coop\'s layout by motion, a group renamed keeping its id and every circle\'s choice of it, and its entry carrying the ids and the layout it replaced', async () => {
+test('the assembly arranges the org\'s layout by motion, a group renamed keeping its id and every circle\'s choice of it, and its entry carrying the ids and the layout it replaced', async () => {
   const was = (await one<{ f: string }>(`SELECT circle.features('ag') AS f`)).f
   const features = was.replace('Work:', 'Studio:').replace(', contact.contacts;', ';').replace('Membership: ', 'Membership: contact.contacts, ')
   const { motion } = settled(await arranging({ circle: 'ag', features }, 'ag', camille)) as { motion: string }
@@ -261,7 +261,7 @@ test('Web shows a group and hides a menu item by its own motion, one row an acti
   assert.deepEqual(states(await decided(unshown.motion)), [['circle:circle:show', 'settled', '']])
 })
 
-test('Yusuf, Web\'s lead, shows and hides Web\'s at once by his own write; Léa, a member, Yusuf over Brand\'s and over the coop\'s layout, Hugo, Brand\'s lead, over Web\'s may not', async () => {
+test('Yusuf, Web\'s lead, shows and hides Web\'s at once by his own write; Léa, a member, Yusuf over Brand\'s and over the org\'s layout, Hugo, Brand\'s lead, over Web\'s may not', async () => {
   settled(await show({ circle: 'web', group: 'books', shown: true }, as(yusuf)))
   settled(await hide({ circle: 'web', item: 'import.imports', hidden: true }, as(yusuf)))
   assert.equal((await one<{ f: string }>(`SELECT circle.features('web') AS f`)).f, `${web}; Books: account.accounts, account.periods, account.terms, transaction.transactions, report.reports`)
@@ -581,7 +581,7 @@ test('a close whose effect fails for a serialization failure after its verdict r
   settled(await show({ circle: 'web', group: 'payments', shown: false }, as(yusuf)))
 })
 eachBrowser((name, launch) => {
-  test(`${name}: Camille renames Web from its Settings tab by the assembly's motion, and its page and the coop selector name it so, light and dark`, async () => {
+  test(`${name}: Camille renames Web from its Settings tab by the assembly's motion, and its page and the org selector name it so, light and dark`, async () => {
     mkdirSync(shots, { recursive: true })
     const browser = await launch()
     try {
@@ -656,9 +656,9 @@ eachBrowser((name, launch) => {
           // for the selector's own text, not a fixed pause.
           await page.getByRole('button', { name: 'View as this circle' }).click()
           await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
-          const coopName = page.locator('.coop .name')
-          await coopName.filter({ hasText: renamed }).waitFor()
-          assert.equal(await coopName.textContent().then((t) => t?.trim()), renamed, `${at}: the coop selector names it so`)
+          const orgName = page.locator('.org .name')
+          await orgName.filter({ hasText: renamed }).waitFor()
+          assert.equal(await orgName.textContent().then((t) => t?.trim()), renamed, `${at}: the org selector names it so`)
           await page.screenshot({ path: `${shots}/amended-${name}-${scheme}.png` })
           assert.deepEqual(errors, [], `${at}: the page threw nothing`)
         } finally {

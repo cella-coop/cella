@@ -20,7 +20,7 @@ $$;
 -- account:capital:subscribe: the member's capital account, under the
 -- parent its payload names, the one it was opened under, its label as
 -- its commitment, the shares called in the entry, and the subscription,
--- in the currency the entry names, the coop's base where it names none.
+-- in the currency the entry names, the org's base where it names none.
 CREATE FUNCTION account_membership_transaction.fold_subscribe(entry jsonb) RETURNS void
 LANGUAGE plpgsql AS $$
 DECLARE
@@ -34,7 +34,7 @@ END
 $$;
 
 -- account:capital:pay: the entry, and the payment in, its amount as its
--- commitment, in the currency the entry names, the coop's base where it
+-- commitment, in the currency the entry names, the org's base where it
 -- names none.
 CREATE FUNCTION account_membership_transaction.fold_pay(entry jsonb) RETURNS void
 LANGUAGE plpgsql AS $$
@@ -48,7 +48,7 @@ END
 $$;
 
 -- account:account:draw: the entry, and the draw, its amount as its
--- commitment, in the currency the entry names, the coop's base where it
+-- commitment, in the currency the entry names, the org's base where it
 -- names none.
 CREATE FUNCTION account_membership_transaction.fold_draw(entry jsonb) RETURNS void
 LANGUAGE plpgsql AS $$
@@ -80,7 +80,7 @@ $$;
 -- cancelled of the subscription as its commitment, the repayments as the
 -- entry keeps them, each logged as given, which must fall due as the
 -- terms governing the day the member exited draw them up, and the
--- withdrawal; the repayments in the currency the entry names, the coop's
+-- withdrawal; the repayments in the currency the entry names, the org's
 -- base where it names none.
 CREATE FUNCTION account_membership_transaction.fold_withdraw(entry jsonb) RETURNS void
 LANGUAGE plpgsql AS $$

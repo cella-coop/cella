@@ -373,7 +373,7 @@ INSERT INTO cella.guard (op, fn, owner) VALUES
   ('motion:motion:propose', 'membership_motion.amend_asks(jsonb)', 'membership-motion'),
   ('circle:circle:amend', 'membership_motion.amends(jsonb)', 'membership-motion');
 
--- The coop's features a motion arranges, carried out by core's
+-- The org's features a motion arranges, carried out by core's
 -- circle:circle:arrange under the collective mandate `arrange-features`
 -- over the root: the root's id and its layout, one listing in its order,
 -- every menu item under a group. And what a circle shows of it, one row an
@@ -412,7 +412,7 @@ CREATE FUNCTION membership_motion.yes(said text) RETURNS boolean
 LANGUAGE sql IMMUTABLE
 RETURN CASE lower(btrim(yes.said)) WHEN 'yes' THEN true WHEN 'no' THEN false END;
 
--- motion:motion:propose — the coop's features arranged are the motion of
+-- motion:motion:propose — the org's features arranged are the motion of
 -- a circle holding `arrange-features` over the root (`arrange_flaw`), and
 -- a sound listing of them that changes something
 -- (`circle.listing_flaw`), judged against the layout as it stands; a
@@ -422,7 +422,7 @@ RETURN CASE lower(btrim(yes.said)) WHEN 'yes' THEN true WHEN 'no' THEN false END
 -- motion of a circle holding it over that circle, a sound row
 -- (`circle.enable_flaw`), `yes` or `no`, that changes what the circle
 -- enables. A motion carries each once: one
--- arranging the coop's features twice, or setting one row twice, is
+-- arranging the org's features twice, or setting one row twice, is
 -- refused, since its second action could only be forgone: a row by its
 -- key, a group's by its circle and group, a feature's by its circle and
 -- feature, the layout once a motion.
@@ -487,7 +487,7 @@ END;
 -- circle:circle:arrange — the layout the write arranged is one the cited
 -- motion arranges, to the listing its entry carries, compared as spelt;
 -- the motion's circle holds `arrange-features` over the root still
--- (`arrange_flaw`). That the listing is sound and the coop has it is
+-- (`arrange_flaw`). That the listing is sound and the org has it is
 -- core's guard (`circle.arranged`).
 CREATE FUNCTION membership_motion.arranges(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
@@ -787,7 +787,7 @@ INSERT INTO cella.guard (op, fn, owner) VALUES
   ('circle:role:make', 'membership_motion.makes(jsonb)', 'membership-motion'),
   ('circle:role:amend', 'membership_motion.remakes(jsonb)', 'membership-motion');
 
--- Feats a motion installs in the coop, or whole categories, carried out
+-- Feats a motion installs in the org, or whole categories, carried out
 -- by core's circle:circle:install under the collective mandate
 -- `install-feats` over the root: `feats`, feats and categories
 -- separated by commas. That the motion's circle holds the power is the
@@ -796,7 +796,7 @@ INSERT INTO cella.guard (op, fn, owner) VALUES
 SELECT motion.register_cite('circle:circle:install', 'install-feats', 'membership-motion');
 SELECT motion.register_carries('install-feat', 'Install feats or categories', '[{"name": "feats", "label": "Feats or categories, separated by commas", "type": "text"}]', 'circle:circle:install', 'membership-motion');
 
--- Why a motion of `decider` may not install feats in the coop, or null:
+-- Why a motion of `decider` may not install feats in the org, or null:
 -- it holds no `install-feats` whose scope covers the root
 -- (`circle.installs_over_root`). That it holds the power at all is the
 -- motion feat's guard; this is the mandate's scope.
@@ -809,7 +809,7 @@ RETURN CASE WHEN NOT circle.installs_over_root(install_root_flaw.decider, cella.
 
 -- motion:motion:propose — an install is the motion of a circle holding
 -- `install-feats` over the root (`install_root_flaw`), and is sound and installs a feat not
--- installed yet (`circle.install_flaw`), against the coop's installs as
+-- installed yet (`circle.install_flaw`), against the org's installs as
 -- it stands; a motion carries one install, which may name several feats
 -- and categories, since a second could only repeat it or be named in it.
 CREATE FUNCTION membership_motion.install_asks(payload jsonb) RETURNS text
@@ -832,7 +832,7 @@ END;
 
 -- circle:circle:install — the names the write installs are those the
 -- cited motion's install-feat carries, compared as written. That they are
--- sound and the coop has them installed is core's guard
+-- sound and the org has them installed is core's guard
 -- (`circle.installs`); that the motion's circle holds the power still,
 -- the motion feat's, and that its mandate still covers the root, this
 -- one's (`install_root_flaw`).
@@ -856,7 +856,7 @@ INSERT INTO cella.guard (op, fn, owner) VALUES
   ('motion:motion:propose', 'membership_motion.install_asks(jsonb)', 'membership-motion'),
   ('circle:circle:install', 'membership_motion.installs(jsonb)', 'membership-motion');
 
--- Feats a motion retires in the coop, or whole categories, carried out
+-- Feats a motion retires in the org, or whole categories, carried out
 -- by core's circle:circle:retire under the same collective mandate as an
 -- install, `install-feats` over the root: `feats`, feats and categories
 -- separated by commas.
@@ -866,7 +866,7 @@ SELECT motion.register_carries('retire-feat', 'Retire feats or categories', '[{"
 -- motion:motion:propose — a retire is the motion of a circle holding
 -- `install-feats` over the root (`install_root_flaw`), and is sound and
 -- retires a feat installed that no installed feat requires
--- (`circle.retire_flaw`), against the coop's installs as it stands; a
+-- (`circle.retire_flaw`), against the org's installs as it stands; a
 -- motion carries one retire, as it carries one install.
 CREATE FUNCTION membership_motion.retire_asks(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
@@ -888,7 +888,7 @@ END;
 
 -- circle:circle:retire — the names the write retires are those the cited
 -- motion's retire-feat carries, compared as written. That they are sound
--- and the coop has them retired is core's guard (`circle.retires`); that
+-- and the org has them retired is core's guard (`circle.retires`); that
 -- the motion's circle holds the power still, the motion feat's, and that
 -- its mandate still covers the root, this one's (`install_root_flaw`).
 CREATE FUNCTION membership_motion.retires(payload jsonb) RETURNS text

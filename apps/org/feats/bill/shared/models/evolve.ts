@@ -80,7 +80,7 @@ const minor = (v: unknown) => whole(v, true)
 
 // The domain event an entry of the log is, or null for one that changes
 // no bill: a record merged into a bill recorded before, or a body's save.
-// A bill is in the currency its entry names, `base`, the coop's, where it
+// A bill is in the currency its entry names, `base`, the org's, where it
 // names none, as its fold reads it.
 export function event(entry: Entry, base: string): Event | null {
   const p = entry.payload
@@ -195,7 +195,7 @@ export function carried(entry: Entry): Evolved[] {
 // The bills a log's settled entries make, in order: from the rows its
 // founding carried, each event upcast from the version its entry was
 // written at to the latest and evolved on the bill it names. `base` is
-// the coop's base currency, `cella.base()`; `chain` the versions and
+// the org's base currency, `cella.base()`; `chain` the versions and
 // upcasters, bill's own but where a test gives others.
 export function replay(
   entries: Iterable<Entry>,

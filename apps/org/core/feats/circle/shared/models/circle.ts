@@ -1,7 +1,7 @@
 import type { Tone } from '@cella/org-ui'
 
 // The id of a procedure the motion feat holds: consent, majority, two
-// thirds or one of the coop's own.
+// thirds or one of the org's own.
 export type Procedure = string
 
 // A circle as the feat reads it: none is within another, and one only
@@ -40,7 +40,7 @@ export interface Mandate {
   budget: number | null
   per: 'month' | 'year' | null
   // What it covers: a circle's id, `own`, the circle its holder holds
-  // the role in, or null, the whole coop.
+  // the role in, or null, the whole org.
   scope: string | null
   issuer: string
   from: string
@@ -64,8 +64,8 @@ export interface Sat {
   name: string
 }
 
-// A circle the coop selector offers as a lens, whether it is the
-// assembly, the coop's root, which is no lens, whether the member sits
+// A circle the org selector offers as a lens, whether it is the
+// assembly, the org's root, which is no lens, whether the member sits
 // in it, and its features spelt as one listing (`circle.features`).
 export interface Lens {
   id: string
@@ -108,12 +108,12 @@ export interface Create {
   motion: string
 }
 
-// A coop's root as its founding makes it: the one assembly, by the id and
+// An org's root as its founding makes it: the one assembly, by the id and
 // display name its founders set, its purpose and the procedure it decides
 // by, and its founders, by address, each seated in it as a member; and,
 // where the template its founding motion started from makes them, the
 // circles made beside it, each by its id, name and purpose with the
-// founders seated in it, and the feats the coop installs from its
+// founders seated in it, and the feats the org installs from its
 // founding day.
 export interface Found {
   circle: string
@@ -157,7 +157,7 @@ export interface Amended {
   was: Terms
 }
 
-// The coop's layout of features arranged at its root, `circle`,
+// The org's layout of features arranged at its root, `circle`,
 // replaced by one listing in its order, each feature under a group, a
 // group's run after its name and a colon, the runs separated by
 // semicolons: `Books: account, transaction; Work: project`. By the motion
@@ -210,7 +210,7 @@ export interface Enable {
   motion?: string
 }
 
-// Feats and categories the coop installs, separated by commas, by the
+// Feats and categories the org installs, separated by commas, by the
 // motion it cites.
 export interface Install {
   names: string
@@ -223,7 +223,7 @@ export interface Installed extends Install {
   was: string[]
 }
 
-// Feats and categories the coop retires, separated by commas, by the
+// Feats and categories the org retires, separated by commas, by the
 // motion it cites.
 export interface Retire {
   names: string
@@ -266,7 +266,7 @@ export type Iconed = Icon
 // A view a circle keeps of a collection, saved at once by a holder of
 // `arrange-features` over it: its name and its spec, what a viewer's own
 // view holds of its address, and whether the circle publishes it to the
-// coop, a dashboard or a report among the assembly's published views.
+// org, a dashboard or a report among the assembly's published views.
 // Its spec is null where its form's was no JSON object, which the guard
 // refuses.
 export interface Saving {
@@ -333,7 +333,7 @@ export interface Created {
 export interface Standing extends Mandate {
   granteeName: string
   // The issuer's name, and the name of the circle its scope covers, none
-  // for `own` or the whole coop.
+  // for `own` or the whole org.
   issuerName: string
   scopeName: string | null
   circle: string | null

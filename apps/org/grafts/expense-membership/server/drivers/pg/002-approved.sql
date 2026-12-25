@@ -1,5 +1,5 @@
 -- What a member approved of expenses in the month, or the year, of a day,
--- in cents of the coop's base, which a budget is in; `unlike` names the
+-- in cents of the org's base, which a budget is in; `unlike` names the
 -- currencies of those in any other, which no budget sums until foreign
 -- exchange is built. Both read the expenses through the expense feat's
 -- published `expense.claims`.

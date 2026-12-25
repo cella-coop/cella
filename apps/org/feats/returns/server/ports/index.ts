@@ -61,7 +61,7 @@ export interface Returns {
   // on reads: opened on the reader's, before the write's transaction,
   // none where there is none or its reader cannot read it.
   load(key: { year: number } | { id: string }): Promise<Loaded | null>
-  // The coop's base currency, who writes and the verdict date, as the
+  // The org's base currency, who writes and the verdict date, as the
   // write's transaction reads them.
   by(): Promise<{ base: string; by: By }>
   // Writes the distribution evolve left and returns its owning circle:

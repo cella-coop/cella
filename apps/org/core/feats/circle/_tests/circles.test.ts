@@ -5,7 +5,7 @@
 // cap, scope and term, and revoking one revokes every mandate issued
 // under it; a role's holder cap counts its holders on each day, and
 // two tenures of it written at once are judged one after the other; and a
-// coop's layout read from a listing, judged, its groups keeping their
+// org's layout read from a listing, judged, its groups keeping their
 // ids, and a circle's rows of it, each folding as its entry says; and
 // a circle reads a setting as its own rule set it, else the assembly's,
 // else its default; and the first slice to register a setting owns it,
@@ -147,7 +147,7 @@ test('a mandate the assembly issues is a root; one another circle issues stands 
     assert.match((await overreach()) ?? '', new RegExp(`mandate ${borrowed} grants pay-supplier to maker, issued by brand, under mandate ${root}, which is coordination's`))
     await revoke(borrowed)
     // No wider a scope: under one on Brand's resources, Brand's alone, so
-    // the whole coop's or another circle's is wider.
+    // the whole org's or another circle's is wider.
     const branded = await grant('coordination', 'ag', null, 'manage-project', 12, { scope: 'brand' })
     const whole = await grant('maker', 'coordination', branded, 'manage-project', 13)
     assert.match((await overreach()) ?? '', new RegExp(`mandate ${whole} .* it covers the whole org, wider than its parent, which covers brand alone`))
@@ -316,7 +316,7 @@ test('a tenure written while a motion lowers its role\'s cap to one is judged by
   }
 })
 
-test('the coop\'s layout is read from a listing in order, under its groups, spelt one way, judged before it is arranged, keeps a renamed group\'s id, and its fold and a circle\'s rows fold as they say', async () => {
+test('the org\'s layout is read from a listing in order, under its groups, spelt one way, judged before it is arranged, keeps a renamed group\'s id, and its fold and a circle\'s rows fold as they say', async () => {
   const listed = await db.query(`SELECT feat, position, "group" FROM circle.listed($1)`, [' Books:account ,transaction; contact,, ; Pay: bill '])
   assert.deepEqual(listed.rows, [
     { feat: 'account', position: 0, group: 'Books' },
@@ -331,7 +331,7 @@ test('the coop\'s layout is read from a listing in order, under its groups, spel
   assert.equal(await spelt(null), '')
   const installed = (await db.query<{ i: string }>('SELECT i FROM circle.installed() i')).rows.map((r) => r.i)
   for (const core of ['circle', 'person', 'policy']) {
-    assert.ok(installed.includes(core), `core's ${core} is a feature every coop has`)
+    assert.ok(installed.includes(core), `core's ${core} is a feature every org has`)
   }
   assert.ok(!installed.some((i) => i.includes('-') || i.includes('_')), 'no graft is a feature')
 
@@ -548,7 +548,7 @@ test('an install names feats and categories of the catalogue, and folds the feat
   }
 })
 
-test('an install, or a category\'s, of a feat keeping jurisdiction data and holding none for the coop\'s country is refused, and one keeping none installs anywhere', async () => {
+test('an install, or a category\'s, of a feat keeping jurisdiction data and holding none for the org\'s country is refused, and one keeping none installs anywhere', async () => {
   await db.query('BEGIN')
   try {
     const { country } = (await db.query<{ country: string }>('SELECT country FROM cella.jurisdiction')).rows[0]

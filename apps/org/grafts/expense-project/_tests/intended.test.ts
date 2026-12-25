@@ -3,7 +3,7 @@
 // `intended` makes the event File's command would log and evolves the
 // filing shown by it, the same `evolve` replay equality holds equal to
 // the fold; the read itself is untouched, for a refused write to return
-// to; the coop's own, a project the panel does not offer and any other
+// to; the org's own, a project the panel does not offer and any other
 // write it predicts none of. Run by `cella test slice expense-project`.
 
 import { test } from 'node:test'
@@ -14,11 +14,11 @@ const projects = [
   { id: 'pr-atelier', title: 'Atelier fit-out' },
   { id: 'pr-ferrand', title: 'Maison Ferrand packaging' },
 ]
-const coops: Filed = Object.freeze({ project: null, title: null, restricted: false, projects })
+const orgs: Filed = Object.freeze({ project: null, title: null, restricted: false, projects })
 const sofia = { actor: 'sofia@intended.example', day: '2041-02-01' }
 
 test('filing it under a project shows it filed there, by its title', () => {
-  assert.deepEqual(intended('rebill', coops, { ...sofia, fields: { project: 'pr-atelier' } }), { project: 'pr-atelier', title: 'Atelier fit-out', restricted: false, projects })
+  assert.deepEqual(intended('rebill', orgs, { ...sofia, fields: { project: 'pr-atelier' } }), { project: 'pr-atelier', title: 'Atelier fit-out', restricted: false, projects })
 })
 
 test('filing it again shows the project it moves to, the read kept for a refusal', () => {
@@ -31,12 +31,12 @@ test('filing it again shows the project it moves to, the read kept for a refusal
   assert.equal(intended('rebill', filed, { actor: 'hugo@intended.example', day: sofia.day, fields: { project: 'pr-ferrand' } })?.project, 'pr-ferrand')
 })
 
-test('the coop\'s own, a project it does not offer, and any other write, predict none', () => {
+test('the org\'s own, a project it does not offer, and any other write, predict none', () => {
   const filed: Filed = { project: 'pr-atelier', title: 'Atelier fit-out', restricted: false, projects }
   assert.equal(intended('rebill', filed, { ...sofia, fields: { project: '' } }), null)
   assert.equal(intended('rebill', filed, { ...sofia, fields: { project: 'pr-archived' } }), null)
   for (const action of ['submit', 'capture', 'attach']) {
-    assert.equal(intended(action, coops, { ...sofia, fields: { project: 'pr-atelier' } }), null, action)
+    assert.equal(intended(action, orgs, { ...sofia, fields: { project: 'pr-atelier' } }), null, action)
   }
 })
 

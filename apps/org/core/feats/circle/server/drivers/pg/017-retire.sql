@@ -1,4 +1,4 @@
--- A coop retires a feat, or a whole category, by motion, as it installs
+-- An org retires a feat, or a whole category, by motion, as it installs
 -- one: a `retire-feat` action of a motion of a circle holding
 -- `install-feats` over the root, carried out at its close by
 -- `circle:circle:retire`, which membership-motion registers with its
@@ -14,7 +14,7 @@
 -- or a category of the catalogue, none a feat always installed, a feat
 -- among them installed, and no feat installed, `builtin` or not, and not
 -- named with it requiring one of them. Judged as a motion proposes it,
--- against the coop's installs then, and as it is written, against those
+-- against the org's installs then, and as it is written, against those
 -- its entry says there were.
 CREATE FUNCTION circle.retire_flaw(names text, installed text[]) RETURNS text
 LANGUAGE sql STABLE
@@ -100,7 +100,7 @@ END;
 -- circle:circle:retire — the names its entry carries are sound against
 -- the feats it says were installed and not retired before it (`was`,
 -- `retire_flaw`), its `feats` those the names name that `was` holds, its
--- `grafts` those joining them (`circle.joints`), and the coop's installs
+-- `grafts` those joining them (`circle.joints`), and the org's installs
 -- now `was` without `feats`, as its entry says. That the motion it cites
 -- carries it is membership-motion's guard.
 CREATE FUNCTION circle.retires(payload jsonb) RETURNS text

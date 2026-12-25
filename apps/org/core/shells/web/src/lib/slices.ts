@@ -22,7 +22,7 @@ export const collection = (name: string): Owned | undefined => apps.find((a) => 
 // The name of the slice that owns a collection.
 export const owner = (name: string): string | undefined => apps.find((a) => a.collections?.[name])?.name
 
-// Whether a slice is built read-only: it joins a feat the coop retired, a
+// Whether a slice is built read-only: it joins a feat the org retired, a
 // feat by its name, a graft by each feat its name joins, a part by its
 // slice's.
 export const readOnly = (slice: string | undefined, retired: string[]): boolean =>

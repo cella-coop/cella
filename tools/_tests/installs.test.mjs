@@ -54,7 +54,7 @@ before(async () => {
   }
   symlinkSync(join(repo, 'node_modules'), join(tree, 'node_modules'))
   write(join(tree, 'apps/org/app.toml'), 'name = "org"\n')
-  // The installs, as a coop's motions left them.
+  // The installs, as an org's motions left them.
   write(join(core, '001-installs.sql'), `CREATE SCHEMA circle;
 
 CREATE TABLE circle.installed_feat (feat text PRIMARY KEY);
@@ -110,7 +110,7 @@ test('a database already migrated, with no migration left to run, is still refus
 })
 
 test('a log holding entries of a feat the build does not carry, retired or not, is refused, naming each and how many entries name it', async () => {
-  // A coop recorded tasks and assigned one, then retired task by motion,
+  // An org recorded tasks and assigned one, then retired task by motion,
   // its row kept with its day, and left it out of its app.toml.
   await query(`INSERT INTO cella.log VALUES (3, 'task:task:create'), (4, 'task:task:move'), (5, 'membership-task:task:assign')`)
   built(['ballot', 'motion', 'project', 'report', 'returns'])

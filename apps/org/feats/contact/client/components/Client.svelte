@@ -3,7 +3,7 @@
   import { stages, type Contact } from '../../shared/models/contact.ts'
 
   // The client role, a field of its own: a stage of its lifecycle, or none
-  // for a contact the coop does not bill, its choice in the body and
+  // for a contact the org does not bill, its choice in the body and
   // setting it in the footer. The last writer wins it. The overview's
   // first panel.
   let { data }: { data: Contact; id: string } = $props()

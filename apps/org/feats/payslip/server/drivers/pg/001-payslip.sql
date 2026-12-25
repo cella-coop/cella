@@ -1,6 +1,6 @@
 CREATE SCHEMA payslip;
 
--- What the coop pays: the rates of the contributions on gross pay, the
+-- What the org pays: the rates of the contributions on gross pay, the
 -- employee's taken from it and the employer's on top of it, until an
 -- integration computes them line by line; and the widest ratio its guards
 -- allow between the highest and the lowest salary.
@@ -67,7 +67,7 @@ RETURN (to_date(month || '-01', 'YYYY-MM-DD') + interval '1 month')::date;
 
 -- What each salaried member is due for a month: the salary in force on its
 -- first day, and the contributions at the terms' rates, to the minor unit
--- by the coop's rounding mode, in the salary's currency; a salary that
+-- by the org's rounding mode, in the salary's currency; a salary that
 -- ended before the month is due nothing in it.
 CREATE FUNCTION payslip.due(month text)
 RETURNS TABLE (member text, gross bigint, employee bigint, employer bigint, net bigint, currency char(3))
@@ -89,7 +89,7 @@ BEGIN ATOMIC
 END;
 
 -- The one currency of a month's run: its payslips', or, before it has
--- any, its salaried members' dues', the coop's base for none. A run sums
+-- any, its salaried members' dues', the org's base for none. A run sums
 -- its pay into one gross and one entry, so one whose salaries name
 -- several currencies is refused, never totalled across them nor labelled
 -- with one of them, until foreign exchange is built.
@@ -207,7 +207,7 @@ BEGIN ATOMIC
   LEFT JOIN payslip.run r ON r.month = x.month;
 END;
 
--- Whether a run's pay spreads wider than the coop's ratio between the
+-- Whether a run's pay spreads wider than the org's ratio between the
 -- highest and the lowest gross salary. A run's payslips are in one
 -- currency, since `payslip.currency` refuses a run that names several, so
 -- the two compare like with like.
@@ -222,7 +222,7 @@ BEGIN ATOMIC
 END;
 
 -- payslip:run:approve — the write approved a prepared run on the verdict
--- date, and its pay keeps within the coop's ratio.
+-- date, and its pay keeps within the org's ratio.
 CREATE FUNCTION payslip.approves(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC

@@ -4,7 +4,7 @@
 -- invoice:invoice:issue: the series' next number spent by the SQL its
 -- handler runs, `invoice.spend`, which must make the invoice the entry
 -- names; then the invoice and its lines as the entry keeps them, in the
--- currency the entry names, the coop's base where it names none, issued
+-- currency the entry names, the org's base where it names none, issued
 -- on its day, each levy stacked on a line's VAT as the line keeps it
 -- (`stacked`), the seller's mentions as they were kept, the sales tax a
 -- rate service gave it where it was taxed at its destination, and the
@@ -74,7 +74,7 @@ END;
 -- invoice:invoice:payment: the payment under the id the entry names,
 -- received on its day, with the receipt `cella.receipt()` gave its write,
 -- as the entry keeps it. A payment that merged into one recorded before
--- adds nothing. Its amount is in the currency the entry names, the coop's
+-- adds nothing. Its amount is in the currency the entry names, the org's
 -- base where it names none, which must be its invoice's: an entry paying
 -- in another is refused, naming it.
 CREATE FUNCTION invoice.fold_payment(entry jsonb) RETURNS void

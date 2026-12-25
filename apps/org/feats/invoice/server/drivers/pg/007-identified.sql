@@ -11,7 +11,7 @@
 -- are the same whichever data asks it. An issued
 -- invoice is corrected only by a void, so a missing mention is kept out
 -- here or not at all; the refusal names each, and for the seller's the
--- value of the coop's particulars that marks it.
+-- value of the org's particulars that marks it.
 --
 -- Its WHENs are invoice's rules, shared/models/rules.ts, compiled
 -- by its driver, but the mentions, which it marks sqlOnly, and its THENs

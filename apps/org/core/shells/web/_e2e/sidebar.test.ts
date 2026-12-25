@@ -1,8 +1,8 @@
 // The sidebar scenario, in every browser, light and dark, on a seeded
 // Lanterne through the dev server: Camille signs in and lands in the
-// assembly, the coop's own row first in the coop selector and checked,
+// assembly, the org's own row first in the org selector and checked,
 // where the motions are the assembly's own and none of Web's,
-// the circles she sits in below it, the coop's whole layout in the
+// the circles she sits in below it, the org's whole layout in the
 // sidebar under its groups, above it only the Inbox and Activity. Each
 // of Lanterne's circles, chosen, shows the menu items it shows of the
 // layout, one entry an item whichever feat provides it, in
@@ -102,14 +102,14 @@ eachBrowser((name, launch) => {
           page.on('pageerror', (e) => errors.push(`${page.url()}: ${e.message}`))
           await page.goto(`${dev.base}/inbox`)
           // Not `networkidle` alone: no browser promises a quiet network
-          // within the window a test can wait. The coop trigger is what
+          // within the window a test can wait. The org trigger is what
           // `named` reads next.
           const nav = page.getByRole('navigation', { name: 'Main' })
-          const trigger = nav.locator('.coop .trigger')
+          const trigger = nav.locator('.org .trigger')
           await trigger.waitFor()
           await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
-          // The trigger's name: the coop's alone, or through a circle the
-          // coop as its eyebrow over the circle's, read as "coop / circle".
+          // The trigger's name: the org's alone, or through a circle the
+          // org as its eyebrow over the circle's, read as "org / circle".
           const named = async () =>
             (await trigger.evaluate((t) => {
               const names = t.querySelector('.names')
@@ -117,14 +117,14 @@ eachBrowser((name, launch) => {
             })).replace(/\s+/g, ' ').trim()
 
           // The assembly: where she lands, first in the selector and checked.
-          assert.equal(await named(), 'Lanterne', `${at}: she lands in the assembly, the trigger naming the coop alone`)
+          assert.equal(await named(), 'Lanterne', `${at}: she lands in the assembly, the trigger naming the org alone`)
           const top = await nav.locator('.top > ul a').evaluateAll((as) => as.map((a) => a.getAttribute('href')))
           assert.deepEqual(top, ['/inbox', '/log'], `${at}: the Inbox and Activity always stand above the features`)
           await hydrated(page)
           const { middle, more } = await drawn(page)
           assert.deepEqual(middle, expected(assembly.features), `${at}: the assembly's menu items, in its order, under its accordions`)
           assert.deepEqual(middle.slice(0, 4), ['[Organization]', '/circles', '/people', '/motions'], `${at}: its first accordion is Organization, circle's Circles, then People and Motions`)
-          assert.ok(middle.includes('/tasks') && middle.includes('/accounts'), `${at}: the assembly, the root, shows the coop's whole layout`)
+          assert.ok(middle.includes('/tasks') && middle.includes('/accounts'), `${at}: the assembly, the root, shows the org's whole layout`)
           assert.equal(more, `/settings/features/${assembly.id}`, `${at}: More… opens the assembly's features page`)
           await page.screenshot({ path: `${shots}/sidebar-assembly-${name}-${scheme}.png` })
 
@@ -146,7 +146,7 @@ eachBrowser((name, launch) => {
           await trigger.click()
           const menu = page.getByRole('group', { name: 'Organization' })
           const rows = await menu.getByRole('menuitemradio').evaluateAll((bs) => bs.map((b) => `${b.textContent?.replace(/\s+/g, ' ').trim()}${b.getAttribute('aria-checked') === 'true' ? ' ✓' : ''}`))
-          assert.match(rows[0] ?? '', /Lanterne.* ✓$/, `${at}: the coop's own row, the assembly's, is first in the selector, and checked`)
+          assert.match(rows[0] ?? '', /Lanterne.* ✓$/, `${at}: the org's own row, the assembly's, is first in the selector, and checked`)
           assert.ok(!rows.some((r) => /All circles/.test(r)), `${at}: no row lists all circles`)
           assert.ok(rows.includes('Brand') && rows.includes('Coordination'), `${at}: the circles she sits in are offered`)
           assert.ok(!rows.includes('Web') && !rows.includes(assembly.name), `${at}: a circle she does not sit in is not, nor the assembly as a circle of its own`)
@@ -173,7 +173,7 @@ eachBrowser((name, launch) => {
           // Not `networkidle` alone: no browser promises a quiet network
           // within the window a test can wait, so each wait below is
           // bounded and best-effort, after the state each step needs.
-          await page.waitForFunction(() => !document.querySelector('.coop .trigger .names'))
+          await page.waitForFunction(() => !document.querySelector('.org .trigger .names'))
           await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
           assert.equal(await named(), 'Lanterne', `${at}: the assembly's row puts her back in the assembly`)
           await hydrated(page)
@@ -183,7 +183,7 @@ eachBrowser((name, launch) => {
           await hydrated(page)
           await trigger.click()
           await page.getByRole('menuitemradio', { name: 'Brand' }).click()
-          await page.waitForFunction(() => document.querySelector('.coop .name')?.textContent?.includes('Brand'))
+          await page.waitForFunction(() => document.querySelector('.org .name')?.textContent?.includes('Brand'))
           await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
           assert.equal(new URL(page.url()).pathname, '/tasks', `${at}: the selector returns to the page she chose on`)
           await hydrated(page)

@@ -73,7 +73,7 @@ export const loading = (motion: string, open: Open, reply?: number | null) => as
   return s
 }
 
-// What a write decides on: the motion as it was loaded, with the coop's
+// What a write decides on: the motion as it was loaded, with the org's
 // procedures, the write's receipt and who writes when, read inside its
 // transaction.
 export const reading = async (motions: Motions, s: Evolved): Promise<{ state: Evolved; receipt: number; by: By }> => {

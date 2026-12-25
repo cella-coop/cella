@@ -2,7 +2,7 @@ CREATE SCHEMA expense_project;
 
 -- The project an expense was spent for, to be billed on to its client.
 -- Both sides are referenced by id, with no foreign key into either feat;
--- an expense under no project is the coop's own.
+-- an expense under no project is the org's own.
 -- A link, no record of its own: it keeps no circle and reads where
 -- its expense and its project both read, by core's policy ends.
 CREATE TABLE expense_project.rebill (

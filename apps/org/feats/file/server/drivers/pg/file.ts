@@ -8,7 +8,7 @@ const shown = `b.h ->> 'name' AS name, b.h ->> 'type' AS type, (b.h ->> 'size'):
   b.h ->> 'uploaded' AS uploaded`
 const columns = `f.id, f.blob, f.class, f.subject, ${shown}`
 
-// Every file the coop keeps as the collection lists them, the latest
+// Every file the org keeps as the collection lists them, the latest
 // first, without its bytes: its class in words, as its chip shows it, and
 // as it is under `retention`.
 export const listing: Read = {
@@ -18,7 +18,7 @@ export const listing: Read = {
   order: `uploaded DESC, ${numbered('id', 'DESC')}`,
 }
 
-// Every file the coop keeps, the latest first, without its bytes.
+// Every file the org keeps, the latest first, without its bytes.
 export async function files(db: Db): Promise<File[]> {
   const { rows } = await db.query<File>(`SELECT ${columns} FROM file.file f ${held} ORDER BY b.h ->> 'uploaded' DESC, ${numbered('f.id', 'DESC')}`)
   return rows

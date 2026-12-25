@@ -384,7 +384,7 @@ export interface Preset {
 }
 
 // A view a viewer saved from what they were looking at: a preference of
-// theirs, never a record of the coop's.
+// theirs, never a record of the org's.
 export interface Custom {
   id: string
   name: string

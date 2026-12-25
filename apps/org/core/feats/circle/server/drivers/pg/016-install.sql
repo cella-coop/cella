@@ -1,10 +1,10 @@
--- A coop installs a feat, or a whole category, by motion: an
+-- An org installs a feat, or a whole category, by motion: an
 -- `install-feat` action of a motion of a circle holding `install-feats`
 -- over the root, carried out at its close by `circle:circle:install`,
 -- which membership-motion registers with its power. Core is always
 -- installed, and so is a feat of the catalogue marked `builtin`; neither
 -- is installed by motion; a retired feat is reinstated by one, its rows
--- as the coop left them (`017-retire.sql`). Ordered: an install
+-- as the org left them (`017-retire.sql`). Ordered: an install
 -- changes what every later write of the layout judges installed.
 
 -- The feats `names` names, feats and categories separated by commas, in
@@ -25,10 +25,10 @@ END;
 -- installed, or null: something named, each name a feat or a category of
 -- the catalogue, none a feat always installed, a feat among them not
 -- installed, none it would install keeping jurisdiction data and holding
--- none for the coop's country (`cella.jurisdiction`), and every feat each
+-- none for the org's country (`cella.jurisdiction`), and every feat each
 -- one `requires` installed, always installed or named with it. Judged as
 -- a motion proposes it, against
--- the coop's installs then, and as it is written, against those its
+-- the org's installs then, and as it is written, against those its
 -- entry says there were.
 CREATE FUNCTION circle.install_flaw(names text, installed text[]) RETURNS text
 LANGUAGE sql STABLE
@@ -48,7 +48,7 @@ BEGIN ATOMIC
       ''), 'every feat the build holds is installed') AS o
   ),
   -- The feats it would install that keep jurisdiction data and hold none
-  -- for the coop's country, as its jurisdiction record names it.
+  -- for the org's country, as its jurisdiction record names it.
   lacks AS (
     SELECT c.feat, c.countries, j.country
     FROM circle.catalogue c, cella.jurisdiction j
@@ -97,7 +97,7 @@ END;
 -- `day`: a collective mandate in force for it whose scope covers the
 -- assembly (`circle.covers`), the assembly's own for `own`, the assembly
 -- where it names it, or every circle where it marks none. An install is
--- the coop's, so a mandate scoped to another circle installs nothing.
+-- the org's, so a mandate scoped to another circle installs nothing.
 CREATE FUNCTION circle.installs_over_root(decider text, day date) RETURNS boolean
 LANGUAGE sql STABLE
 BEGIN ATOMIC
@@ -129,7 +129,7 @@ END;
 
 -- circle:circle:install — the names its entry carries are sound against
 -- the feats it says were installed before it (`was`, `install_flaw`), its
--- `feats` those the names name that `was` lacks, and the coop's installs
+-- `feats` those the names name that `was` lacks, and the org's installs
 -- now `was` and `feats` together, as its entry says. That the motion
 -- it cites carries it is membership-motion's guard.
 CREATE FUNCTION circle.installs(payload jsonb) RETURNS text

@@ -1,4 +1,4 @@
-// seed, founding: a coop as it is founded from nothing but its legal
+// seed, founding: an org as it is founded from nothing but its legal
 // form, by the founding's terms (`membership-motion:scope:found`), whose
 // parts each slice writes itself: the founders, each a person with one
 // device and an active member holding one share from the founding day,

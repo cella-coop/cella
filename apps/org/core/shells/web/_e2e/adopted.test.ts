@@ -1,4 +1,4 @@
-// A coop adopts a generated template later by one motion, end to end on
+// An org adopts a generated template later by one motion, end to end on
 // a seeded Lanterne, through the handlers. The motion feat's generator
 // makes the template of a medium worker coop as a SCOP SARL keeping its
 // books now, and expands it against Lanterne's state: what Lanterne holds

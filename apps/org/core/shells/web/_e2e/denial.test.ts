@@ -82,7 +82,7 @@ const retired = (schema: string, sql: string) =>
 // The schemas no feat or graft owns: the notary's and the migrations',
 // layers under every slice, and core's. The analytics port's is read as a
 // slice's is, and so are core's circles and its register of policies, the
-// coop's structure, which a member of the scope reads whole
+// org's structure, which a member of the scope reads whole
 // ([circle](../../../feats/circle/index.md#who-reads-the-structure)),
 // core's people, read by their owning circle as a slice's records are, and
 // core's blobs and fields, which the app reads only behind a record's own
@@ -576,7 +576,7 @@ test('a member of the scope reads every row of the structure', { skip: !walk.who
 // A person signed in who sits in a circle and is no member of the scope
 // reads none of the structure, not even their own seats, the circles and
 // roles those name or the mandates on their roles: no row past what a
-// person with no seat reads, which is only what the coop publishes
+// person with no seat reads, which is only what the org publishes
 // ([circle](../../../feats/circle/index.md#who-reads-the-structure)).
 test('a non-member seated in a circle reads no more of the structure than a person with no seat', { skip: !walk.whole && "core's, read on a whole walk alone" }, async () => {
   const seated: string | undefined = (
@@ -599,7 +599,7 @@ test('a non-member seated in a circle reads no more of the structure than a pers
       if (n !== none) past.push(`${read.name} shows ${n} rows, where a person with no seat reads ${none}`)
     }
   }
-  assert.deepEqual(past, [], `${seated}, seated and no member, reads the structure past what the coop publishes`)
+  assert.deepEqual(past, [], `${seated}, seated and no member, reads the structure past what the org publishes`)
 })
 
 const camille = 'camille@lanterne.example'

@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The coop's mark in its square: its logo where its particulars mark
+  // The org's mark in its square: its logo where its particulars mark
   // one, else its name's initial on the accent fill. The logo is an SVG
   // its assembly adopted, drawn only as an image, from a `data:` URL, so
   // no script in it runs and nothing outside it loads, whatever the guard

@@ -49,7 +49,7 @@ test('the graft\'s one guard is on the approval, a mandate\'s budget, none on th
   assert.deepEqual(triggers.rows, [])
 })
 
-test('a budget sums only approvals in the coop\'s base, and names the currencies of any others, never one sum across them', async () => {
+test('a budget sums only approvals in the org\'s base, and names the currencies of any others, never one sum across them', async () => {
   await db.query('BEGIN')
   try {
     await db.query(

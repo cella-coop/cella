@@ -17,11 +17,11 @@ export const books = ['later', 'now'] as const
 // name it.
 export const root = 'ag'
 
-// The circle a medium coop coordinates by beside the root, made by the
+// The circle a medium org coordinates by beside the root, made by the
 // template's motion, deciding by consent as every circle is made, and
 // the mandate by which it arranges its own features: the one policy a
 // template carries that takes no default, since it names a circle only a
-// medium coop has, and a default every other coop would show as left.
+// medium org has, and a default every other org would show as left.
 export const coordination = {
   id: 'coordination',
   name: 'Coordination',
@@ -34,7 +34,7 @@ export const coordination = {
 export const decides: Readonly<Record<string, string>> = { medium: 'majority' }
 
 // The defaults a parameter takes, and no other template does: open books
-// and its disclosure rule, for a kind whose members see the coop's books.
+// and its disclosure rule, for a kind whose members see the org's books.
 export const gated: Readonly<Record<string, { kind?: readonly string[] }>> = {
   'open-books': { kind: ['worker'] },
   disclosure: { kind: ['worker'] },

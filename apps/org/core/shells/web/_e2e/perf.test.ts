@@ -60,7 +60,7 @@ before(async () => {
   cookies = await context.cookies()
   await context.close()
   // One load of each route first, so the server's connections and caches
-  // are warm, as a server serving its coop keeps them.
+  // are warm, as a server serving its org keeps them.
   for (const [route, path] of measured) await load(browser, served.base, path, cookiesOf(route))
   await load(browser, served.base, reference, cookies)
 })

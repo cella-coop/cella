@@ -1,5 +1,5 @@
--- Policy's part of a coop's founding, the log's first entry: its first
--- policies, each a default of the coop's legal form, the root's procedure
+-- Policy's part of an org's founding, the log's first entry: its first
+-- policies, each a default of the org's legal form, the root's procedure
 -- among them (`policy:policy:found`), whose state the founding's write
 -- runs inside its own and whose fold the founding's own fold calls.
 

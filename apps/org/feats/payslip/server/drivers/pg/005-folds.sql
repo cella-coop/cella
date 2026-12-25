@@ -3,7 +3,7 @@
 
 -- payslip:run:generate: the run, prepared on the entry's day, and a
 -- payslip for each member its figures name, in the currency they name,
--- the coop's base where they name none, every figure as its commitment,
+-- the org's base where they name none, every figure as its commitment,
 -- since `payslip.due` reads salaries the log keeps no value of.
 CREATE FUNCTION payslip.fold_generate(entry jsonb) RETURNS void
 LANGUAGE plpgsql AS $$

@@ -89,7 +89,7 @@ INSERT INTO cella.power (op, power, amount, owner) VALUES
 -- payload names: its project, its parent, its text and its mentions, each in
 -- the order its text gives them. A reply answers a root: a reply to a
 -- reply is refused, naming the root to reply to, as is a mention of no
--- one the coop knows. That the actor may discuss in the project's circle is
+-- one the org knows. That the actor may discuss in the project's circle is
 -- the power's guard's, over the project's own circle (`project.owning_comment`).
 CREATE FUNCTION project.posts(payload jsonb) RETURNS text
 LANGUAGE sql STABLE

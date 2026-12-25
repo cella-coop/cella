@@ -52,7 +52,7 @@ export const slice: Slice = {
         // `arrange-features` over it, no motion's fallback drawn.
         icon: plural('circle:circle:icon', (form, id) => forms.icon(form, id ?? ''), icon, forms.iconed),
         // A view of a collection the circle keeps, or publishes to the
-        // coop, at once by a holder of `arrange-features` over it.
+        // org, at once by a holder of `arrange-features` over it.
         view: plural('circle:view:save', (form, id) => forms.view(form, id ?? ''), saveView, forms.viewed),
       },
     },

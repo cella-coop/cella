@@ -25,7 +25,7 @@ interface Stretch {
 const yes = (typed: string | undefined) => /^(yes|true|oui|1)$/i.test((typed ?? '').trim())
 
 // Each stretch booked as its worker's own time, as the importing member:
-// to the project the coop holds under its title, or the coop's own time
+// to the project the org holds under its title, or the org's own time
 // when it names none. A stretch of anyone but the importing member is
 // refused, as their own grid would refuse it: each worker imports their
 // own export. A line is labelled by its day, its project and its hours.

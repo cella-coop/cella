@@ -7,7 +7,7 @@ export const actions = {
   // theirs; each invoice of a call stands alone, one refused spending no
   // number
   'invoice:invoice:issue': bounded('series', { power: 'issue-invoice', atomic: false }),
-  // to a client, or to a peer coop; sending twice does no harm, so each
+  // to a client, or to a peer org; sending twice does no harm, so each
   // item alone
   'invoice:invoice:send': confluent({ power: 'issue-invoice', atomic: false }),
   // an access point's receipt of a send's message, written once the send

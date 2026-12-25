@@ -386,7 +386,7 @@ export interface Closed {
   cutoff: number
 }
 
-// A coop's founding motion, which motion's part of its founding writes:
+// An org's founding motion, which motion's part of its founding writes:
 // the root's, proposed by the founder named, by the procedure the root
 // decides by, in the founders' words, with its actions as the founders
 // struck or edited them, and each founder's stance on it.

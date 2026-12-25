@@ -4,9 +4,9 @@ import { inForce, offered } from '@cella/org-policy/api'
 import * as templates from '../../shared/models/templates/index.ts'
 import { founded, installed } from '../drivers/pg/templated.ts'
 
-// The template of `p` as the coop adopts it later by one motion of its
+// The template of `p` as the org adopts it later by one motion of its
 // root circle (index.md, "Templates"): generated on the form's defaults
-// and the build's catalogue, then expanded against the coop's state, the
+// and the build's catalogue, then expanded against the org's state, the
 // form its founding names, the root's policies in force, its circles and
 // the feats it installed; or why it makes none.
 export async function templated(db: Db, p: templates.Parameters): Promise<{ template: templates.Template } | { refused: templates.Refused }> {

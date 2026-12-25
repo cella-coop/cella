@@ -1,4 +1,4 @@
-// A legal form and its region supply default policies, and the coop sees
+// A legal form and its region supply default policies, and the org sees
 // where it left them, end to end on a seeded Lanterne, through the
 // handlers: its founding motion took the SCOP SARL's defaults, which its
 // circle's page marks, and its statutes leave none; Spain's

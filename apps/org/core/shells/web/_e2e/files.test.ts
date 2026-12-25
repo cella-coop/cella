@@ -1,10 +1,10 @@
 // The files scenario, end to end on a seeded Lanterne, through the built
 // shell: Thomas claims his train with its receipt in one write from the
 // expenses' New form, and the receipt is a file about him, logged only as
-// commitments. Who opens a file: the coop's statutes anyone; Sofia's
+// commitments. Who opens a file: the org's statutes anyone; Sofia's
 // receipt Sofia and Julien, whose finance seat reimburses expenses, and
 // not Inès or Thomas. Léa attaches a receipt to her own expense and not
-// to Sofia's; and Thomas uploads a paper of the coop's own from the Files
+// to Sofia's; and Thomas uploads a paper of the org's own from the Files
 // page. A worker's employment records and a member's records on file are
 // attachments, `attachments.test.ts`. Run by `cella test e2e files`.
 // covers: expense expense-file file
@@ -63,7 +63,7 @@ test('Thomas claims his train with its receipt in one write, the receipt a file 
 
 test('who opens a file: the person it concerns, who uploaded it, and a power over what it records', async () => {
   const opens = async (id: string, who: string) => (await shell.page(`/files/${id}/content`, who)).status
-  // fi-0001, the statutes, the coop's own, the assembly's: every seat
+  // fi-0001, the statutes, the org's own, the assembly's: every seat
   // reads it, Inès's in Web too.
   const statutes = await shell.page('/files/fi-0001/content', ines)
   assert.equal(statutes.status, 200)
@@ -90,7 +90,7 @@ test('Léa attaches a receipt to her own expense, and not to Sofia\'s', async ()
   assert.equal((await one<{ n: number }>(`SELECT count(*)::int AS n FROM expense_file.receipt WHERE expense = 'ex-0004'`)).n, 1)
 })
 
-test('Thomas uploads a paper of the coop\'s own, which every member opens', async () => {
+test('Thomas uploads a paper of the org\'s own, which every member opens', async () => {
   const done = await shell.upload('/files', 'upload', {}, { file: pdf('reglement interieur v3') }, thomas)
   assert.equal(done.state, 'settled', done.reason)
   const f = await one<{ id: string; class: string }>(

@@ -52,7 +52,7 @@ export interface Admitted {
   seat: number
 }
 
-// The founders of a coop, its first members, which membership's part of
+// The founders of an org, its first members, which membership's part of
 // its founding makes members: each by the address they hold and the
 // shares they hold from the founding day.
 export interface Found {
@@ -68,7 +68,7 @@ export interface Founded {
 // Someone invited to join, by the address they will hold, and the link
 // their invitation is taken up by, if it comes with one: the SHA-256 in
 // hex of a secret the inviter's browser drew, which only the link holds.
-// Someone the coop knows already, as a worker, keeps their name.
+// Someone the org knows already, as a worker, keeps their name.
 export interface Invite {
   address: string
   name: string

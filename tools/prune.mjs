@@ -34,7 +34,7 @@
 // not join is refused, and `cella check pruned` type-checks each joint
 // with exactly its feats installed (architecture/axioms.md, "II. Grafting").
 //
-// Whatever it keeps, it installs as a coop would: the tree's `app.toml`
+// Whatever it keeps, it installs as an org would: the tree's `app.toml`
 // names only the feats and grafts it kept, in the order the app's names
 // them, and the shell's composition root above core mounts what the
 // registry installs and nothing of its own, since the root's own joins

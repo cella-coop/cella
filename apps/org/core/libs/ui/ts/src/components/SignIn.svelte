@@ -18,7 +18,7 @@
   import Icon from './Icon.svelte'
   import Select from './Select.svelte'
 
-  // Signing in as a real member of the coop sees it, in a card of its
+  // Signing in as a real member of the org sees it, in a card of its
   // own: the people this browser holds a key for in one select, the first
   // chosen, and Sign in at the bottom right; at the left, Link device and
   // Forget identity, one group drawn as a row of two cells, the second
@@ -41,7 +41,7 @@
   // card's select is lit in its Sign in's ink. In a demo's room, a member
   // another browser leased reads `taken`, drawn disabled and greyed,
   // until they are freed. A notice, where the page has one, says in a
-  // sentence why this browser is here again, under the coop's name.
+  // sentence why this browser is here again, under the org's name.
   // In a demo, a browser holding no key is pointed at that list, and
   // Link device stays quiet, so a newcomer is never led to it first.
   let {
@@ -55,7 +55,7 @@
   }: {
     scope: string
     name: string
-    // The coop's logo, an SVG, if its particulars mark one.
+    // The org's logo, an SVG, if its particulars mark one.
     logo?: string | null
     back: string
     fixtures: { address: string; name: string; label: string; circles: string[]; taken?: boolean }[]
@@ -102,7 +102,7 @@
 
 <div class="sign" class:two={fixtures.length > 0}>
   <section class="card" aria-labelledby="in">
-    <p class="coop"><Logo {name} {logo} /><b>{name}</b></p>
+    <p class="org"><Logo {name} {logo} /><b>{name}</b></p>
     {#if notice}
       <p class="notice" role="status">{notice}</p>
     {/if}
@@ -370,7 +370,7 @@
     color: var(--text-muted);
     text-align: center;
   }
-  .coop {
+  .org {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -379,7 +379,7 @@
     font-family: var(--font-display);
     font-size: var(--text-lg);
   }
-  .coop b {
+  .org b {
     font-weight: 500;
   }
   .empty {

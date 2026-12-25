@@ -8,7 +8,7 @@ import { rule } from '@cella/org-models'
 // the circle, so a rule reads that and the payload. What a motion's
 // proposal judges too, by a flaw function the guard calls (`row_flaw`,
 // `item_flaw`, `enable_flaw`, `install_flaw`, `retire_flaw`), reads the
-// circle and the coop's layout or catalogue, several records: those rules
+// circle and the org's layout or catalogue, several records: those rules
 // are SQL's
 // alone, at their place, so the proposal and the write are judged by one
 // SQL.

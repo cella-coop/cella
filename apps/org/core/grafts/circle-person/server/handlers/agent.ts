@@ -27,7 +27,7 @@ const answerer = (operated: string): string =>
 // operator is, whether the actor is an agent and answers for it, and the
 // verdict date; a missing address or name, an address someone holds
 // already, person or agent, and an operator that is no person of kind
-// person, role or circle the coop holds, each refused before anything is
+// person, role or circle the org holds, each refused before anything is
 // written. Decide: the state the write would leave, judged by
 // circle-person's rules, refused in their words. Evolve: the operator
 // from none, as the entry will fold it. Append: the agent entered by

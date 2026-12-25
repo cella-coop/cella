@@ -44,7 +44,7 @@ END;
 
 -- circle-person:mandate:grant: whoever answers for the agent's operator
 -- grants it a mandate, of a term of 1 to 7 whole days, over a circle's
--- records or the whole coop's, and it was granted by this write.
+-- records or the whole org's, and it was granted by this write.
 CREATE FUNCTION circle_person.grants(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC

@@ -1,13 +1,13 @@
 CREATE SCHEMA account_membership;
 
--- The value of one share of the coop's capital, as its statutes set it.
+-- The value of one share of the org's capital, as its statutes set it.
 CREATE TABLE account_membership.terms (
   circle text NOT NULL DEFAULT circle.assembly() REFERENCES circle.circle,
   one boolean PRIMARY KEY DEFAULT true CHECK (one),
   currency char(3) NOT NULL DEFAULT cella.base() CHECK (currency ~ '^[A-Z]{3}$'),
   share cella.amount NOT NULL
 );
-COMMENT ON TABLE account_membership.terms IS 'record: the value of one share of the coop''s capital, as its statutes set it';
+COMMENT ON TABLE account_membership.terms IS 'record: the value of one share of the org''s capital, as its statutes set it';
 
 -- What each member may draw on their account, granted in advance: the
 -- right a draw spends.

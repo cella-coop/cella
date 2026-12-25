@@ -11,7 +11,7 @@ export interface By {
 
 // What a proposal needs before evolve makes it: the year's next number,
 // read under the lock on the numbering, the procedure it names with its
-// method and ballot, null where the coop has no such procedure, and who
+// method and ballot, null where the org has no such procedure, and who
 // writes when, its proposer.
 export interface Numbered {
   motion: string
@@ -21,7 +21,7 @@ export interface Numbered {
 
 // What a stance, a message, a close, an adoption and an end read inside
 // their transaction, beside the motion they loaded as their reader: the
-// coop's procedures by their methods, as evolve holds them, the write's
+// org's procedures by their methods, as evolve holds them, the write's
 // receipt, and who writes when.
 export interface Reading {
   procedures: Map<string, string>
@@ -76,7 +76,7 @@ export interface Motions {
   // connection it is opened on reads: opened on the reader's, before the
   // write's transaction, null where there is no such motion or its reader
   // cannot read it. It holds the built-in procedures alone; `reading`
-  // reads the coop's.
+  // reads the org's.
   load(motion: string, reply?: number | null): Promise<Evolved | null>
   // The procedures, the write's receipt and who writes when, as the
   // write's transaction reads them.

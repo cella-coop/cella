@@ -59,7 +59,7 @@ test('coop, co-operative, a web address and a listed proper name pass', () => {
     ].join('\n'),
   })
   assert.equal(out.status, 0, out.stderr)
-  assert.match(out.stdout, /every tracked text file of the org writes coop/)
+  assert.match(out.stdout, /no tracked text file of the org writes coop with a hyphen/)
 })
 
 test('a web address inside markup keeps its bound, so the word right after it is still refused', () => {

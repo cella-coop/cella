@@ -68,7 +68,7 @@ export function applying(form: Form, member: string): Applying {
   return { member, shares, ...when(form) }
 }
 
-// The coop's particulars as a rule of its assembly, each value marked
+// The org's particulars as a rule of its assembly, each value marked
 // once, worded as the founding words them from scope.toml
 // (tools/seed/found.mjs): a value left empty is left out, its name never.
 export function worded(p: Record<Particular, string | null> & { logo?: string | null }): string {
@@ -97,7 +97,7 @@ const fromForm =
   (name) =>
     form.all(`arg.${name}`).length > 0 ? form.get(`arg.${name}`) : undefined
 
-// The coop's particulars adopted again as a rule of its assembly, each
+// The org's particulars adopted again as a rule of its assembly, each
 // value given (`particulars_<name>`) in place of the one in force and the
 // rest as they stand, replacing those in force with the protection they
 // had.
@@ -197,9 +197,9 @@ function waiting(raw: string): Waiting[] {
 
 // A proposal from the changes to propose: one motion of the circle that
 // decides them carrying every change, each turned into the action its
-// page proposes, never the action a client names: the coop's
+// page proposes, never the action a client names: the org's
 // particulars, all of them changed, as one rule of the assembly; the
-// coop's features as an `arrange-features` of its root, a circle's group
+// org's features as an `arrange-features` of its root, a circle's group
 // shown as a `show-group`, its menu item shown as a `hide-item` and
 // one it enables as an `enable-feature`; a
 // circle's settings, those of one circle, as a rule each. The guards judge each

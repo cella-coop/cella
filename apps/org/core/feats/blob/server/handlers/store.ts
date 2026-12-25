@@ -49,7 +49,7 @@ async function claimed(port: Blobs, input: Store): Promise<{ stored: Stored; tod
   return { stored: { blob, class: input.class, subject: input.subject, type: input.type, size: input.bytes.length, hash }, today }
 }
 
-// What a write logs of a blob, as the folds read it: of the coop's own,
+// What a write logs of a blob, as the folds read it: of the org's own,
 // its name and its bytes in base64; of a personal blob, its name and
 // BLAKE3 as the commitments the notary makes.
 const logged = (stored: Stored, input: Store) =>
@@ -79,7 +79,7 @@ export async function storing(tx: Db, input: Store, actor: string, open: Open): 
 // the attach read as the event its entry will be, the blob and its
 // attachment evolved from none, the blob judged and the attach decided by
 // blob's rules, so one they refuse is refused before anything is stored:
-// the coop's own blob too, whose bytes an attach's entry does not keep,
+// the org's own blob too, whose bytes an attach's entry does not keep,
 // as its fold would refuse it. Append: the blob, then its attachment,
 // inserted.
 export async function attaching(tx: Db, record: string, circle: string, input: Store, actor: string, open: Open): Promise<Attached> {
@@ -104,7 +104,7 @@ export async function attaching(tx: Db, record: string, circle: string, input: S
   return attached
 }
 
-// What the log commits to of a stored blob: of the coop's own, its name
+// What the log commits to of a stored blob: of the org's own, its name
 // and its BLAKE3; of a personal blob, commitments to both, which the
 // vault opens until the blob is erased.
 export function committed(stored: Stored, name: string): Record<string, unknown> {

@@ -65,7 +65,7 @@ export const peppolDocument = `urn:oasis:names:specification:ubl:schema:xsd:Invo
 export const peppolProcess = profile
 
 // The profile an invoice travels under: `ehf`, Norway's EHF Billing 3.0,
-// for a Norwegian seller's, by its VAT number's country or the coop's
+// for a Norwegian seller's, by its VAT number's country or the org's
 // where it carries none; `bis`, Peppol BIS Billing 3.0, for any other.
 export type Profile = Delivering['profile']
 
@@ -86,9 +86,9 @@ export interface Message {
   payload: string
 }
 
-// An issued invoice as the message delivering it from `from`, the coop, to
+// An issued invoice as the message delivering it from `from`, the org, to
 // `to`, each named as the party's endpoint in its UBL; `country` is the
-// coop's. A Norwegian seller's is judged by Norway's rules first
+// org's. A Norwegian seller's is judged by Norway's rules first
 // (NO-R-001): its VAT number, where it carries one, is NO, its nine-digit
 // organisation number and MVA, refused with why where it is not. An
 // invoice its UBL cannot carry, a line bearing a levy stacked on its VAT

@@ -1,7 +1,7 @@
 CREATE SCHEMA contact_project;
 
 -- Which contact a project is for. A project without a row here is the
--- coop's own, not invalid.
+-- org's own, not invalid.
 -- A link, no record of its own: it keeps no circle and reads where
 -- its project and its contact both read, by core's policy ends.
 CREATE TABLE contact_project.commission (

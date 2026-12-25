@@ -1,6 +1,6 @@
-// The coop's served calls as a few broad tools: `calls` lists what the
+// The org's served calls as a few broad tools: `calls` lists what the
 // server serves, read from its own description, `GET /api/openapi.json`,
-// so one shell serves every coop; `call` makes a command as the agent,
+// so one shell serves every org; `call` makes a command as the agent,
 // signed by its key; `ask` reads a query or a collection. A tool's
 // failure is a result marked `isError`, its reason in its text.
 

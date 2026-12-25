@@ -22,7 +22,7 @@ export const request = (input: Store) => blobs.request(input)
 const pending = { $commit: '' }
 
 // What file's rules judge of a file as evolve leaves it: an upload names
-// a file of the coop's own, about no one.
+// a file of the org's own, about no one.
 const judged = (f: Evolved, actor: string, today: string): Storing => ({
   named: f.id,
   id: f.id,
@@ -70,11 +70,11 @@ async function stores(tx: Db, input: Store, actor: string, open: Open, judging: 
 export const storing = (tx: Db, input: Store, actor: string, open: Open): Promise<Stored> => stores(tx, input, actor, open, null)
 
 // What the log commits to of a stored file: the file and its blob; of
-// the coop's own, its name and its BLAKE3; of a personal file, commitments
+// the org's own, its name and its BLAKE3; of a personal file, commitments
 // to both, which the vault opens until its blob is erased.
 export const committed = (stored: Stored, name: string): Record<string, unknown> => blobs.committed(stored, name)
 
-// Uploads a file of the coop's own, which concerns no one. A personal
+// Uploads a file of the org's own, which concerns no one. A personal
 // file comes in through the graft that attaches it. Its bytes are no
 // one's, so the log keeps them, in base64 as the member signed them, and
 // its entry folds to the file.
@@ -85,7 +85,7 @@ export const uploading = (input: Store, actor: string, open: Open): Write<Stored
   payload: (v) => ({ ...committed(v, input.name), bytes: request(input).bytes }),
 })
 
-// Uploads files of the coop's own, a call of uploads, each its own.
+// Uploads files of the org's own, a call of uploads, each its own.
 export async function upload(items: readonly Store[], deps: Deps, open: Open, o: { atomic?: boolean } = {}): Promise<Called<Stored>> {
   return call(deps, op, atomic(actions[op], o.atomic), items.map((i) => uploading(i, deps.actor, open)))
 }

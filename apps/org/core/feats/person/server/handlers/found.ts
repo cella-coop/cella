@@ -6,7 +6,7 @@ import { algorithm, evolved, keyed, pending, short } from './evolved.ts'
 
 const op = 'person:person:found' satisfies keyof typeof actions
 
-// Person's part of a coop's founding: its founders as persons, each with
+// Person's part of an org's founding: its founders as persons, each with
 // the one device they sign with, enrolled on the verdict date by no
 // device. Load: the log's length, a log holding an entry refused, since a
 // founding is its first; then each founder's person and device on the

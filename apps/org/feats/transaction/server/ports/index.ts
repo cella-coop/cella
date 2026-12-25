@@ -5,7 +5,7 @@ import type { Role } from '../../shared/models/jurisdiction.ts'
 import type { Filed, Obligation, VatReturn } from '../../shared/models/vat-return.ts'
 
 // What a posting reads of the whole, inside its write's transaction: the
-// journal's counter's last number, the coop's base currency and the
+// journal's counter's last number, the org's base currency and the
 // write's verdict date.
 export interface Head {
   last: number
@@ -22,7 +22,7 @@ export interface Entries {
   // opened on the reader's, before the write's transaction, null where
   // there is none or its reader cannot read it.
   load(entry: string): Promise<Evolved | null>
-  // Reads the journal's counter, the coop's base currency and the verdict
+  // Reads the journal's counter, the org's base currency and the verdict
   // date, as the write's transaction reads them.
   head(): Promise<Head>
   // Writes the entry evolve made, under its id, and its lines, each a

@@ -1,7 +1,7 @@
 CREATE SCHEMA project_timesheet;
 
 -- Which project an entry's time is for. An entry with no row here is the
--- coop's own time, not invalid.
+-- org's own time, not invalid.
 -- A link, no record of its own: it keeps no circle and reads where
 -- its entry and its project both read, by core's policy ends.
 CREATE TABLE project_timesheet.booking (
@@ -15,7 +15,7 @@ CREATE INDEX ON project_timesheet.booking (project);
 -- The hourly rate a project's budget is spent at by billable time, from a
 -- day on: Lanterne's day rate over its seven-hour day. Set by
 -- coordination with the rate card; a rate per project or per client is
--- not built. In the coop's base until foreign exchange is built,
+-- not built. In the org's base until foreign exchange is built,
 -- so the time it prices sums in one currency, never across them.
 CREATE TABLE project_timesheet.rate (
   circle text NOT NULL DEFAULT circle.assembly() REFERENCES circle.circle,

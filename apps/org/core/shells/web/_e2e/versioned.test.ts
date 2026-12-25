@@ -145,7 +145,7 @@ eachBrowser((engine, launch) => {
       await save(own.page)
       assert.ok(await until(() => listed(own.page, `${id}@2`), 20), `${engine}: the Versions tab reads version 2 at once`)
       assert.ok(await until(async () => own.posts.length > sent, 20), `${engine}: the second save's post left the browser`)
-      // Scoped away while it is held, as a coop narrowing the mandate.
+      // Scoped away while it is held, as an org narrowing the mandate.
       const was = await scoped('web')
       try {
         own.release()

@@ -77,7 +77,7 @@ export const seated = `SELECT c.id, count(DISTINCT p.member)::int AS seated
   FROM circle.circle c LEFT JOIN circle.seat p ON p.circle = c.id AND p.until IS NULL GROUP BY c.id`
 
 // Whether the reader reads where people sit: a member of the scope reads
-// every seat, and anyone signed in reads them where the coop publishes
+// every seat, and anyone signed in reads them where the org publishes
 // its seats; a non-member reads none, not even their own, so their page
 // says where they sit is not theirs to read rather than that they sit
 // nowhere (circle's "Who reads the structure").

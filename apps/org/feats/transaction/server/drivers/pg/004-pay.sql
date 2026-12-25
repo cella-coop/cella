@@ -3,7 +3,7 @@
 INSERT INTO cella.power (op, power, amount, owner) VALUES
   ('transaction:transaction:pay', 'pay-supplier', 'amount', 'transaction');
 
--- A payment is an entry of the coop's books, the root's: it names no
+-- A payment is an entry of the org's books, the root's: it names no
 -- circle, its row the assembly's.
 SELECT circle.register_rootward('transaction:transaction:pay', 'transaction');
 

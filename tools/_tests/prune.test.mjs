@@ -5,7 +5,7 @@
 // slice. Kept, one feat stands on core alone, and fails where it imports
 // another feat or a graft; a joint kept stands with exactly its feats and
 // the grafts and plugins among them, and fails where it imports a feat it
-// does not join; and a tree kept is installed as a coop would install it,
+// does not join; and a tree kept is installed as an org would install it,
 // its app.toml naming only what it kept and its composition root
 // mounting what the registry installs.
 
@@ -143,7 +143,7 @@ const JOINED = {
   'apps/org/feats/document/package.json': JSON.stringify({ name: '@t/document' }),
   'apps/org/grafts/document-motion/package.json': JSON.stringify({ name: '@t/graft-document-motion' }),
   'apps/org/grafts/document-meeting-motion/package.json': JSON.stringify({ name: '@t/graft-document-meeting-motion' }),
-  'apps/org/app.toml': 'coop = "Test"\n\nfeats = [\n  "document",\n  "motion",\n  "meeting",\n]\n\ngrafts = [\n  "document-motion",\n  "meeting-motion",\n  "document-meeting-motion",\n]\n\n[jurisdiction]\ncountry = "FR"\n',
+  'apps/org/app.toml': 'org = "Test"\n\nfeats = [\n  "document",\n  "motion",\n  "meeting",\n]\n\ngrafts = [\n  "document-motion",\n  "meeting-motion",\n  "document-meeting-motion",\n]\n\n[jurisdiction]\ncountry = "FR"\n',
 }
 
 test('a graft kept keeps exactly its feats and the grafts joining some of them', () => {
@@ -156,7 +156,7 @@ test('a graft kept keeps exactly its feats and the grafts joining some of them',
   assert.equal(pair.read('apps/org/feats/document/feat.toml'), null)
   assert.equal(pair.read('apps/org/grafts/document-motion/package.json'), null)
   assert.equal(pair.read('apps/org/grafts/document-meeting-motion/package.json'), null)
-  assert.equal(pair.read('apps/org/app.toml'), 'coop = "Test"\n\nfeats = [\n  "motion",\n  "meeting",\n]\n\ngrafts = [\n  "meeting-motion",\n]\n\n[jurisdiction]\ncountry = "FR"\n')
+  assert.equal(pair.read('apps/org/app.toml'), 'org = "Test"\n\nfeats = [\n  "motion",\n  "meeting",\n]\n\ngrafts = [\n  "meeting-motion",\n]\n\n[jurisdiction]\ncountry = "FR"\n')
   assert.match(pair.read('apps/org/core/shells/web/src/lib/feats/index.ts'), /import \{ installed \} from '\.\/registry\.ts'\n[\s\S]*export const feats: App\[\] = \[\.\.\.installed\]\nexport \{ plugins \} from '\.\/registry\.ts'/)
   assert.match(pair.read('apps/org/core/shells/web/src/lib/server/feats/index.ts'), /export const feats: Slice\[\] = \[\.\.\.installed\]\nexport \{ along, plugins \} from '\.\/registry\.ts'/)
   const three = pruned(JOINED, 'document-meeting-motion')

@@ -16,7 +16,7 @@ export interface By {
 export interface Projects {
   // Whether a project already holds this id, the circle a new one is made
   // in, the one named by its id or the assembly, null where the id names
-  // no circle there is, and the coop's base currency, with
+  // no circle there is, and the org's base currency, with
   // who writes and the verdict date.
   claim(project: string, circle: string | null): Promise<{ taken: boolean; circle: string | null; base: string; by: By }>
   // Reads a project as evolve holds it, with its milestones, as the
@@ -25,7 +25,7 @@ export interface Projects {
   // read it.
   load(project: string): Promise<Evolved | null>
   // Locks a project's row and reads its milestones as they stand under the
-  // lock, so the next one added takes the next number, with the coop's
+  // lock, so the next one added takes the next number, with the org's
   // base currency, who writes and the verdict date, as the write's
   // transaction reads them.
   hold(project: string): Promise<{ milestones: EvolvedMilestone[]; base: string; by: By }>
@@ -51,7 +51,7 @@ export interface Of {
 
 export interface Threads {
   // Posts a comment by its author under its write's receipt, a row for
-  // each person it mentions whom the coop knows, in the order given, and
+  // each person it mentions whom the org knows, in the order given, and
   // a reply reopening its root; returns its number and its circle.
   post(input: CommentPost, author: string, mentions: string[]): Promise<{ comment: number; circle: string }>
   // Resolves a root on the verdict date, or reopens it; null where there

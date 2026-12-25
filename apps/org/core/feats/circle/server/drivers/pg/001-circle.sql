@@ -25,7 +25,7 @@ CREATE TABLE circle.grantee (
   UNIQUE (circle, role)
 );
 
--- A circle of the coop: its members, the membership feat's, and
+-- A circle of the org: its members, the membership feat's, and
 -- its decision rule, the procedure its motions are decided by where
 -- nothing they act under asks another. Circles never nest: no circle has
 -- a parent, and `assembly` marks the general assembly, one circle only,
@@ -44,7 +44,7 @@ CREATE UNIQUE INDEX one_assembly ON circle.circle ((true)) WHERE assembly;
 -- circle (`*`). `holders` caps how many hold it at once in a circle, by
 -- their tenures; none, uncapped. `owner`, the slice that registered it
 -- from its migration (`circle.register_role`), as membership-project
--- registers `project-member`; none for a role a motion made, the coop's.
+-- registers `project-member`; none for a role a motion made, the org's.
 CREATE TABLE circle.role (
   id text PRIMARY KEY,
   circle text NOT NULL,
@@ -134,7 +134,7 @@ CREATE TRIGGER held_in AFTER INSERT ON circle.role
 -- condition on what it covers: a circle's id; `own`, the circle its
 -- holder is a member of or holds the role in; `held`, the record their
 -- tenure is held for; `holder`, a record whose person is its holder;
--- none, the whole coop. A circle's own copy of
+-- none, the whole org. A circle's own copy of
 -- the default bundle has no policy: `template` is the mandate of the
 -- bundle it was copied from as the circle was created (`circle.copy`),
 -- whose policy says it, and every other mandate is its policy's alone.
@@ -244,7 +244,7 @@ CREATE TABLE circle.electorate (
   PRIMARY KEY (policy, person)
 );
 
--- What of the structure the coop publishes to every person signed in,
+-- What of the structure the org publishes to every person signed in,
 -- member or not: the parts its assembly's publication rule names,
 -- copied as it is adopted (`circle.publish`), on its policy's
 -- days; `revoked`, the day its rule ended or was replaced.
@@ -258,7 +258,7 @@ CREATE TABLE circle.publication (
   CHECK (until IS NULL OR "from" < until)
 );
 
--- The coop's particulars: what it is called and the mentions its papers
+-- The org's particulars: what it is called and the mentions its papers
 -- print, copied from the assembly's rule that marks them as it is
 -- adopted (`circle.particularise`), on its policy's days, each a text as
 -- written, a value it marks not being null; `logo`, its mark, an SVG
@@ -283,7 +283,7 @@ CREATE TABLE circle.particulars (
   CHECK (until IS NULL OR "from" < until)
 );
 
--- The settings slices offer: each a value a coop or a circle sets for
+-- The settings slices offer: each a value an org or a circle sets for
 -- itself, never one person, a switch, `on` or `off`, with its default and
 -- the slice that registered it (`circle.register_setting`), from its
 -- migration alone.
@@ -315,7 +315,7 @@ CREATE INDEX ON circle.setting_value (circle, setting);
 -- The commands only a person makes, each by its op, as the assembly's
 -- rule marks them, copied as it is adopted (`circle.reserve`), on its
 -- policy's days; `revoked`, the day its rule ended or was replaced.
--- Cella lists none of its own: a coop that adopted no such rule has none.
+-- Cella lists none of its own: an org that adopted no such rule has none.
 CREATE TABLE circle.human_only (
   id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   policy text NOT NULL,
@@ -333,7 +333,7 @@ GRANT USAGE ON SCHEMA circle TO cella_app, cella_guards;
 GRANT SELECT ON ALL TABLES IN SCHEMA circle TO cella_app, cella_guards;
 
 -- The general assembly's id: the one circle marked so, or null before
--- the coop is founded. It runs as its owner, so whoever applies to it
+-- the org is founded. It runs as its owner, so whoever applies to it
 -- learns its id, and nothing more of the structure.
 CREATE FUNCTION circle.assembly() RETURNS text
 LANGUAGE sql STABLE SECURITY DEFINER

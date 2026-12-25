@@ -30,7 +30,7 @@ END;
 REVOKE EXECUTE ON FUNCTION circle_person.register_standing(regprocedure, text) FROM PUBLIC;
 
 -- Why a seat in a circle does not count on a day, or null where it
--- counts: the person is no one the coop knows, or the first reason a
+-- counts: the person is no one the org knows, or the first reason a
 -- registered standing gives, by its owner's name. A scope where no kind
 -- of person registers one bars no seat of a person it knows.
 -- Each is found by its oid alone, as `cella.covered` finds the authority:
@@ -592,7 +592,7 @@ BEGIN ATOMIC
   WHERE x.op = bound.op AND e.id IS NOT NULL;
 END;
 
--- Each payload member of an op naming a member of the coop, which is no
+-- Each payload member of an op naming a member of the org, which is no
 -- end, as a person is: the op is judged over its own record's circle
 -- alone, never the member's. No guard reads it; it is a graft's word
 -- that its op binds nothing past its record but a member, which
@@ -605,7 +605,7 @@ CREATE TABLE circle_person.unbound (
   PRIMARY KEY (op, member, owner)
 );
 
-COMMENT ON TABLE circle_person.unbound IS 'registry: each payload member of an op that names a member of the coop, no end, as each graft declares it';
+COMMENT ON TABLE circle_person.unbound IS 'registry: each payload member of an op that names a member of the org, no end, as each graft declares it';
 
 GRANT SELECT ON circle_person.unbound TO cella_app, cella_guards;
 
@@ -839,7 +839,7 @@ RETURN coalesce(circle_person.answers_for(answers.actor, circle_person.operator_
 -- (`circle.mandate`), which grants a power: an agent's powers are still
 -- its seats' and rights', bounded by its operator's (`unoperated`), and
 -- this says only whether it may write today, and over which circle's
--- records. `scope` is a circle, or none for the whole coop; `term` the
+-- records. `scope` is a circle, or none for the whole org; `term` the
 -- whole days it holds past the day it is granted or renewed, 1 to 7;
 -- `until` the first day it no longer holds, as every mandate's, its last
 -- grant's or renewal's day, `granted` or `renewed`, plus its term and
@@ -1017,7 +1017,7 @@ RETURN coalesce(
 -- over the record the write concerns, on the verdict date, by a seat's
 -- mandate whose scope covers its owning circle, or by a right, within
 -- the mandate's limit for the amount the payload names. A mandate's or a
--- right's limit is in the coop's base until foreign exchange is built,
+-- right's limit is in the org's base until foreign exchange is built,
 -- so an amount in another currency, the payload's `currency`, is refused
 -- before any limit is compared, never judged against one: a write that
 -- names one is allowed only by a mandate or a right with no limit,
@@ -1031,7 +1031,7 @@ RETURN coalesce(
 -- mandate scoped `holder` covers the write where the record is the
 -- actor's own. This is the one guard
 -- that reads a permission's scope: no slice checks it again. A right
--- reaches the whole coop. Refused, `why_not` says by what mandate,
+-- reaches the whole org. Refused, `why_not` says by what mandate,
 -- missing or exceeded, and what would fix it. An agent's power is judged
 -- with its operator's (`acting`); that its entry names its operator is
 -- `human`'s, core's agent check on every command.
@@ -1059,9 +1059,9 @@ BEGIN ATOMIC
 END;
 
 -- Why an actor may not make the command `op` on a day, or null: it is an
--- agent, and a rule of the coop's in force then makes the command
+-- agent, and a rule of the org's in force then makes the command
 -- human-only (`circle.human_only_by`). Cella keeps no command from an
--- agent of its own; the coop's rules alone do. It names the rule, never a
+-- agent of its own; the org's rules alone do. It names the rule, never a
 -- person.
 CREATE FUNCTION circle_person.reserved(actor text, op text, day date) RETURNS text
 LANGUAGE sql STABLE
@@ -1077,7 +1077,7 @@ END;
 -- vote and an action a motion cites have none: an agent's entry names
 -- its operator, `operator`, as `operator_of` says, or is refused
 -- (`unnamed`), so every entry an agent makes names who answers for it;
--- and one for a command the coop's rules make human-only is refused on
+-- and one for a command the org's rules make human-only is refused on
 -- the verdict date, as `reserved` says; and every one, its renewal
 -- among them, is refused where the agent holds no agent's mandate in
 -- force on the verdict date (`unmandated`).
@@ -1105,7 +1105,7 @@ RETURN coalesce(
 -- as the guards role, and it judges the reader alone (`cella.reader()`):
 -- a scalar, it says only what making the write would say to them.
 -- An agent holding no agent's mandate in force is judged first
--- (`unmandated`), then a command the coop's rules keep from agents,
+-- (`unmandated`), then a command the org's rules keep from agents,
 -- whatever its power (`reserved`).
 CREATE FUNCTION circle_person.judged(op text, about text, payload jsonb DEFAULT NULL) RETURNS text
 LANGUAGE sql STABLE SECURITY DEFINER
@@ -1163,7 +1163,7 @@ CREATE TRIGGER attach_human AFTER INSERT ON cella.fold
   FOR EACH ROW EXECUTE FUNCTION circle_person.attach_human();
 
 -- The people whose own figures keep each feat's floor under open books'
--- disclosure rule standing on a day: every person the coop knows who did
+-- disclosure rule standing on a day: every person the org knows who did
 -- not count on the motion that adopted it (`circle.electorate`), as an
 -- employee or a trial member without a vote, a volunteer, a contractor
 -- or a member who joined since, and has not opted in

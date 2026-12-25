@@ -10,7 +10,7 @@ BEGIN ATOMIC
 END;
 
 -- An entry and its lines as the log keeps them, `{date, label, currency,
--- lines}`, its currency the coop's base where it names none,
+-- lines}`, its currency the org's base where it names none,
 -- posted again under the id `id` the entry names, in the write of entry
 -- `n`: what `record` wrote, so a write that posts, this feat's or a
 -- graft's, folds its entry by calling it from its fold. A person's line

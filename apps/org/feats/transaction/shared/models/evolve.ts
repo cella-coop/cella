@@ -278,7 +278,7 @@ export function erased(entry: Logged): string[] {
 // The journal a log's settled entries make, in order: from the one its
 // founding carried, each event upcast from the version its entry was
 // written at to the latest and evolved on it. An entry's erasures follow
-// its event, as its folds are followed by them. `base` is the coop's
+// its event, as its folds are followed by them. `base` is the org's
 // base currency, `cella.base()`; `posted` reads what a graft's write
 // posted.
 export function replay(entries: Iterable<Logged>, base: string, posted?: Posting): Journal {

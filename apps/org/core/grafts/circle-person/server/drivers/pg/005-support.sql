@@ -14,7 +14,7 @@
 
 -- Why a support mandate on these terms is not sound on the day, or null:
 -- a circle there is, not the assembly, whose seats are members' alone; a
--- person the coop knows, and no agent; a role of the circle's own or one
+-- person the org knows, and no agent; a role of the circle's own or one
 -- every working circle has;
 -- no support mandate the person holds on the day in another circle or
 -- role, since a person holds one at a time, while the same terms renew it;

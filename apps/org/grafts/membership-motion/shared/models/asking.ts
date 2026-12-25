@@ -89,7 +89,7 @@ export interface OnCircle extends Appointing {
   amending: Amending
 }
 
-// The coop's particulars, as core's row keeps them, in the order the
+// The org's particulars, as core's row keeps them, in the order the
 // Organization page shows them and the founding words them.
 export const particulars = ['name', 'legal_name', 'form', 'capital', 'seat', 'siren', 'rcs', 'vat', 'qst'] as const
 export type Particular = (typeof particulars)[number]
@@ -114,9 +114,9 @@ export interface Organization {
 }
 
 // A circle's features page in Settings: whether it is the root, whose
-// page arranges the coop's layout; its features in force, spelt as one
+// page arranges the org's layout; its features in force, spelt as one
 // listing (`circle.features`), the root's the whole layout; every feature
-// the coop installed, by its schema; the layout's groups, each by its id
+// the org installed, by its schema; the layout's groups, each by its id
 // and name with its features in order, and the ids of those the circle
 // shows and the features it hides; every feature a circle enables or
 // not (`circle.judged`), and those this one enables, its own setting

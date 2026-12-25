@@ -18,7 +18,7 @@ const op = 'document:document:version' satisfies keyof typeof actions
 // appended. The database computes its canonical JSON and hash from the
 // snapshot. Confluent: the append checks no version. The log keeps its
 // number, its snapshot, in hex, its frontier and its version vector, the
-// coop's text, so the fold rebuilds it row for row, and its hash; it
+// org's text, so the fold rebuilds it row for row, and its hash; it
 // names the document's circle, which the guards read.
 const saving = (input: Save, actor: string, open: Open): Write<Saved, Loaded> => {
   let kept: { snapshot: string; vv: Record<string, number>; circle: string } | undefined

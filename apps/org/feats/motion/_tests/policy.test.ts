@@ -197,7 +197,7 @@ test('a proposal adopts only a sound policy of a kind, applying no earlier than 
 })
 
 test('a publication or a disclosure rule proposed replaces the one standing on days its own meet, and a motion proposes one of a kind', async () => {
-  const publishes = (parts: string) => `The coop publishes its {publish: ${parts}} to every person signed in to the scope, member or not`
+  const publishes = (parts: string) => `The org publishes its {publish: ${parts}} to every person signed in to the scope, member or not`
   const asks = async (...actions: object[]) => {
     await db.query('SAVEPOINT asking')
     try {

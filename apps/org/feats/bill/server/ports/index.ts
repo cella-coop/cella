@@ -23,7 +23,7 @@ export interface Priced {
 }
 
 // What a record needs before evolve makes it: its number, reserved, its
-// circle, the one it names or the root's, and its currency, the coop's
+// circle, the one it names or the root's, and its currency, the org's
 // base; the days it bears, its due day filled in where the supplier
 // named none; its lines as priced and the amounts they come to, in minor
 // units.

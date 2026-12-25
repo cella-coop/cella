@@ -1,5 +1,5 @@
 // `cella mcp`: the MCP shell, run beside an agent on the machine where it
-// runs, serving its model the coop's calls as tools over stdio and
+// runs, serving its model the org's calls as tools over stdio and
 // signing each write with the agent's own key, which the operating
 // system's keystore keeps. Its server and agent come from `--server` and
 // `--agent`, else `CELLA_SERVER` and `CELLA_AGENT`; the keystore is the

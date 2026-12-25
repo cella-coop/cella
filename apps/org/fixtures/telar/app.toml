@@ -1,10 +1,10 @@
 # The Spanish fixture coop, Telar: a cooperativa de trabajo asociado
 # under Spain's state law of cooperatives. It installs the feats and
-# grafts the tree's coop installs, so it runs on the tree's shell; its
+# grafts the tree's org installs, so it runs on the tree's shell; its
 # jurisdiction record is Spain's, which `cella db reset --seed telar`
 # migrates its database under, the slices' data Spain's
 # (_corpus/doc/architecture/locales.md, "The jurisdiction record"; its index.md).
-coop = "Telar"
+org = "Telar"
 
 feats = [
   "membership",

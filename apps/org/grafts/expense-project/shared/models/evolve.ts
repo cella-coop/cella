@@ -101,7 +101,7 @@ const one = (v: string | string[] | undefined): string => (Array.isArray(v) ? (v
 // which the panel and its related name by its title among the live
 // projects it offers. The panel's data
 // names no expense, so the filing is evolved by a key of its own. Null
-// for the coop's own, no project, and one it does not offer, which show
+// for the org's own, no project, and one it does not offer, which show
 // once they settle, and for any other write. Whether the actor may file
 // it, their own expense under a live project, is its rules' and its
 // guard's, which still decide.

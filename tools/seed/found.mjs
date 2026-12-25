@@ -1,4 +1,4 @@
-// seed, found: founds a coop from a fixture, as the log's first entry,
+// seed, found: founds an org from a fixture, as the log's first entry,
 // the founding (the import feat's `membership-motion:scope:found`), which the first
 // device the fixture enrols in force signs, as its founder seated in the
 // root: the scope's address, its circles and roles, which every record
@@ -46,14 +46,14 @@ import { files } from './file.mjs'
 const day = (d) => (d ? new Date(d).toISOString().slice(0, 10) : null)
 const receipt = `nextval('cella.receipt_seq')`
 
-// The coop's particulars as a rule of its assembly, worded from
+// The org's particulars as a rule of its assembly, worded from
 // scope.toml: what it is called, and its legal name, form, capital, seat,
 // SIREN, registry, VAT number and logo where it names them, each marked once
-// ([the coop's particulars](../../apps/org/core/feats/circle/index.md#the-orgs-particulars)).
+// ([the org's particulars](../../apps/org/core/feats/circle/index.md#the-orgs-particulars)).
 // The founding motion adopts it as its last action, protected by the
 // procedure that amends the statutes where the motion adopts one
 // (`{procedure: extraordinary}`), as Lanterne's does. Answers the
-// motions, the founding's with it; a scope that names no coop adopts
+// motions, the founding's with it; a scope that names no org adopts
 // none.
 export function particulars(scope, motions) {
   if (!scope.name) {
@@ -87,7 +87,7 @@ export function particulars(scope, motions) {
 
 // Names the scope on `db`'s database: every write signature names it,
 // and a new connection reads it, its timezone beside it, whose day the
-// notary dates every verdict by. What the coop is called and what its
+// notary dates every verdict by. What the org is called and what its
 // papers print are no setting: they are its particulars, which its
 // founding motion adopts. The seed's own connection reads them too, so
 // the founding names the scope and dates its verdicts by its day.
@@ -148,7 +148,7 @@ export async function seed(db, read0, { from, dir }) {
         r.holders ?? null,
       ])
     }
-    // The coop's layout, the root's listing of menu items, judged as an
+    // The org's layout, the root's listing of menu items, judged as an
     // arrangement judges it, each group's id minted from its name; then
     // what each other circle shows of it, the groups it shows and the menu
     // items it hides inside them; then what each circle enables, its own
@@ -159,7 +159,7 @@ export async function seed(db, read0, { from, dir }) {
         throw new Error(`${from}: ${rows[0].flaw}`)
       }
     }
-    // The feats the coop installed, before its layout knows them: judged as
+    // The feats the org installed, before its layout knows them: judged as
     // a motion's install is, and written as one.
     if (structure.install?.feats) {
       await sound('SELECT circle.install_flaw($1, ARRAY(SELECT circle.live())) AS flaw', [structure.install.feats])
@@ -187,7 +187,7 @@ export async function seed(db, read0, { from, dir }) {
       }
     }
 
-    // Everyone the coop knows, then the memberships they hold.
+    // Everyone the org knows, then the memberships they hold.
     const people = read('person').person ?? []
     for (const p of people) {
       await db.query('INSERT INTO person.person (address, name, email, phone) VALUES ($1, $2, $3, $4)', [p.address, p.name, p.email ?? null, p.phone ?? null])
@@ -212,7 +212,7 @@ export async function seed(db, read0, { from, dir }) {
       )
     }
 
-    // Everyone the coop employs, member or not, and their candidacies for
+    // Everyone the org employs, member or not, and their candidacies for
     // membership, before their time and their pay load. Each hire is recorded
     // on the day its contract starts, the register of the staff copying the
     // person's name, and makes its worker a member of the working circle it
@@ -264,7 +264,7 @@ export async function seed(db, read0, { from, dir }) {
     }
     const seats = [...(sitting.member ?? []), ...(sitting.tenure ?? [])]
 
-    // The motions, the founding's adopting the coop's particulars last.
+    // The motions, the founding's adopting the org's particulars last.
     const motions = particulars(scope, read('motion').motion ?? [])
     let votes = 0
     let moved = 0

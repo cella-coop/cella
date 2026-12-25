@@ -2,7 +2,7 @@
 // the app's core, the account and transaction feats and this graft: it
 // reads the chart and the journal through their published queries, so a
 // member reads her own capital account and the line on it, and not the
-// bank's account the coop holds, which she reads in no circle; and one
+// bank's account the org holds, which she reads in no circle; and one
 // who reads neither reads no row of either. A dry run, which reads as its
 // reader, is judged by its entry's own date, never read back from the
 // journal its reader may not read. The slice's other tests share
@@ -57,7 +57,7 @@ test('the trial balance reads each account and its lines as its reader: Ana her 
     `SELECT code, balance FROM account_transaction.balance WHERE code IN ('1019', '10191', '5129') ORDER BY code`,
   )).rows.map((r) => [r.code, Number(r.balance)])
   assert.deepEqual(whole, [['1019', 0], ['10191', -500_00], ['5129', 500_00]], 'read whole, every account and its line')
-  assert.deepEqual(await balance(ana), [['10191', -500_00]], 'Ana reads her own capital account and its line, and neither the coop\'s parent account nor its bank')
+  assert.deepEqual(await balance(ana), [['10191', -500_00]], 'Ana reads her own capital account and its line, and neither the org\'s parent account nor its bank')
   assert.deepEqual(await balance(bob), [], 'Bob, in no circle and holding nothing, reads no row of either')
 })
 

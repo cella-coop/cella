@@ -345,7 +345,7 @@ unseeded('before any close: the chain, Sofia\'s powers and refusals, Brand\'s Pr
     await w.page().getByRole('button', { name: 'Revoke…' }).click()
     const revoking = w.page().locator('form', { has: w.page().locator('input[name^="f.kind["][value="revoke"]') })
     assert.match((await revoking.textContent()) ?? '', /Put to operations, which issued it; ending it revokes every mandate issued under it the same day/, `${w.at}: the revocation says what it revokes`)
-    await revoking.getByLabel('Why').fill('Brand buys its print through the coop\'s finance role from November.')
+    await revoking.getByLabel('Why').fill('Brand buys its print through the org\'s finance role from November.')
     await w.shot('4-revoke-mandate')
     await w.page().keyboard.press('Escape')
 

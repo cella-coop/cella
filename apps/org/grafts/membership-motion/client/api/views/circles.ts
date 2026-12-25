@@ -24,7 +24,7 @@ const tones: Record<State, Tone> = { open: 'accent', passed: 'positive', rejecte
 // stance and its outcome, and the form a member on the roll casts their
 // stance with; a circle's Settings tab, its terms and its roles, which a
 // motion amends and makes, and its features page in Settings; and
-// Settings' Organization page, the coop's
+// Settings' Organization page, the org's
 // particulars, which a motion of the assembly replaces.
 export const app: App = mounted('membership-motion/circles', [], [
   extend(motions, {
@@ -75,7 +75,7 @@ export const app: App = mounted('membership-motion/circles', [], [
     },
   }),
 ],
-  // The coop's own settings, first under Organization: its particulars,
+  // The org's own settings, first under Organization: its particulars,
   // which the assembly's motion replaces, and in its Details the scope's
   // address and timezone, which a host sets, never a motion.
   {

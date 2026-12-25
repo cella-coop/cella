@@ -1,4 +1,4 @@
-// fixture check, richness: a mock coop is rich enough to show every
+// fixture check, richness: a mock org is rich enough to show every
 // feature. Every collection the app mounts lists rows of it, enough of
 // them, in every lane its board groups by and with every relation its
 // pages show; every circle owns rows of each collection a circle's work

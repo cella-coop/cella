@@ -13,7 +13,7 @@ import { socketed as attachable } from '../attachments.mjs'
 import { PG, slices } from '../slices.mjs'
 import { ancestors as ancestorsIn, childrenOf as childrenIn, descendants as descendantsIn, files, folders, isFile, isNode as isNodeIn, list, named as namedIn, parentOf as parentIn, tree, word } from '../repo.mjs'
 
-// The categories a feat may name, by who in the coop uses it.
+// The categories a feat may name, by who in the org uses it.
 export const categories = ['governance', 'business', 'operations', 'people', 'finance', 'office']
 
 // A package in a node's core outside its own folders, as a library left

@@ -22,7 +22,7 @@ export const numbered = (id: string, dir: 'ASC' | 'DESC' = 'ASC') => `length(${i
 // What one collection's rows are read from: its owner's select and those
 // of the extensions that add rows of their own, in that order, and each
 // extension's select of `id` and the fields it adds to that row; and the
-// circle the member lensed the coop on, if any, which keeps only the
+// circle the member lensed the org on, if any, which keeps only the
 // rows a select says that circle owns, under `circle`; and its scope,
 // conditions every read of it keeps to whatever else it asks, as a
 // record's tab lists only the rows of a collection that name the record.

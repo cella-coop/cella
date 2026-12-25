@@ -1,5 +1,5 @@
 // The founding, end to end on a fresh scope beside the seeded Lanterne: a
-// database migrated and empty, as a new coop's is, founded as a SCOP SARL
+// database migrated and empty, as a new org's is, founded as a SCOP SARL
 // in France by three founders, as the log's first entry, from its terms,
 // each slice writing its own part. A founding with no procedure for its
 // root, one naming no founding motion, one whose action takes a default

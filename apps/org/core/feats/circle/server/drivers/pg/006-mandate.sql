@@ -157,7 +157,7 @@ EXCEPTION WHEN invalid_xml_document THEN
 END
 $$;
 
--- What is wrong with a coop's logo, an SVG as its rule marks it, or
+-- What is wrong with an org's logo, an SVG as its rule marks it, or
 -- null. The shell draws it only as an image, where no script runs and
 -- nothing outside it loads; this refuses what would matter anywhere else
 -- too, should the text be served or opened as a document: one `<svg>`
@@ -303,7 +303,7 @@ END;
 
 -- Issues the mandate the policy `ref` grants, with its values, the
 -- circle that adopted it, `issuer`, and the mandate it is issued under,
--- `parent`, its cap in `currency`, the policy's, or the coop's base where
+-- `parent`, its cap in `currency`, the policy's, or the org's base where
 -- it caps nothing. Returns it.
 CREATE FUNCTION circle.issue(
   ref text, grantee text, issuer text, parent bigint, power text, "limit" cella.amount, budget cella.amount,
@@ -350,7 +350,7 @@ END;
 INSERT INTO cella.importer (fn, owner) VALUES ('circle.batch_for(bytea)', 'circle');
 
 -- Gives the right the policy `ref` gives, with its values, its limit in
--- `currency`, the policy's, or the coop's base where it has none. Returns
+-- `currency`, the policy's, or the org's base where it has none. Returns
 -- it.
 CREATE FUNCTION circle.give(ref text, "right" text, power text, "limit" cella.amount, "from" date, until date, currency text) RETURNS bigint
 LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, pg_temp
@@ -406,7 +406,7 @@ BEGIN ATOMIC
   RETURNING id;
 END;
 
--- Sets the coop's particulars the rule `ref` marks, on its days, each
+-- Sets the org's particulars the rule `ref` marks, on its days, each
 -- as written, a value it marks not being null. Returns the row it made.
 CREATE FUNCTION circle.particularise(ref text, name text, legal_name text, form text, capital text, siren text, rcs text,
                                      vat text, qst text, seat text, logo text, "from" date, until date) RETURNS bigint

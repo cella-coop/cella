@@ -1,4 +1,4 @@
--- Membership's part of a coop's founding, the log's first entry: its
+-- Membership's part of an org's founding, the log's first entry: its
 -- founders' memberships (`membership:member:found`), whose state the
 -- founding's write runs inside its own and whose fold the founding's own
 -- fold calls.

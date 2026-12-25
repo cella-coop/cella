@@ -1,7 +1,7 @@
 // The features scenario, in every browser, light and dark, on a seeded
 // Lanterne through the dev server. Léa, a member of Web, opens Web's
 // Settings tab and follows it to Web's features page,
-// `/settings/features/web`: the coop's groups in the layout's order,
+// `/settings/features/web`: the org's groups in the layout's order,
 // each with a switch, Work's on, and under each its menu items, an item
 // of a group Web does not show waiting on it; no arrangement, no Save
 // button, how to use it an icon's tooltip, and beside each the motion
@@ -12,14 +12,14 @@
 // deadline she closes it, and the page reads Payments shown with its
 // features. Then Yusuf, Web's lead, who holds `arrange-features` over
 // Web by his seat, switches Invoices off and Payments off, each saved at
-// once, with no motion. Then Camille opens the root's page, the coop's
+// once, with no motion. Then Camille opens the root's page, the org's
 // layout: every menu item under a group, none left out, the assembly's
 // motion arranging it; she renames Work Studio, proposes it to the
 // assembly, which consents, and Web's page shows Studio switched on.
 // `SHOTS` names where its screenshots go. Run by `cella test e2e
 // features`.
 
-// browsers: one at a time: each browser changes Web's features by Web's motion, the coop's layout by the assembly's and the scope's clock, which the others read
+// browsers: one at a time: each browser changes Web's features by Web's motion, the org's layout by the assembly's and the scope's clock, which the others read
 // covers: membership-motion motion core
 
 import { after, before, test } from 'node:test'
@@ -225,7 +225,7 @@ eachBrowser((name, launch) => {
             await lead.close()
           }
 
-          // Camille, on the root's page, the coop's layout: every menu item
+          // Camille, on the root's page, the org's layout: every menu item
           // under a group, renamed by the assembly's motion; Web still shows
           // the group it showed, under its new name.
           const member = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: scheme, extraHTTPHeaders: { 'x-forwarded-proto': 'http' } })

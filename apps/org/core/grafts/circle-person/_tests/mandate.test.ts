@@ -1,6 +1,6 @@
 // The agent's mandate, against the notary itself, on a database holding
 // the app's core: whoever answers for an agent's operator grants it, for
-// 1 to 7 whole days, over a circle's records or the whole coop's; the
+// 1 to 7 whole days, over a circle's records or the whole org's; the
 // agent renews it by its own key before its end, no person signing; and
 // whoever answers for its operator revokes it, the agent's next write
 // refused. An agent holding none in force writes nothing, its renewal

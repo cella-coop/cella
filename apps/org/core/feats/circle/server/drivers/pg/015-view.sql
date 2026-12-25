@@ -4,7 +4,7 @@
 -- same power its features and its icon are arranged under
 -- (`012-features.sql`, `013-icon.sql`). Every member in the circle sees
 -- it as a tab of the collection beside All; one the circle publishes is
--- the coop's to find too, among the assembly's published views. A view is
+-- the org's to find too, among the assembly's published views. A view is
 -- a read's shape and never its rows: whoever opens it reads through the
 -- collection's own query, bounded by row-level security and the
 -- disclosure policies as any read is, so a published view shows each

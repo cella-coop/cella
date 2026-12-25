@@ -6,7 +6,7 @@
 // body saved, and a comment on it resolved, refused, the reason naming the
 // task's own circle. Lanterne's members discuss in every circle, so
 // each write first narrows the members' mandate to the circle of the
-// seat, as a coop whose members discuss only where they sit would have
+// seat, as an org whose members discuss only where they sit would have
 // it, and every write is rolled back, settled or not. Run by `cella test
 // e2e circled`.
 // covers: core task

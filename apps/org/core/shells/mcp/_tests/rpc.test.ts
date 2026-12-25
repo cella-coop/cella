@@ -1,5 +1,5 @@
 // The MCP shell's JSON-RPC loop over stdio, its entry spawned as an
-// agent's harness spawns it against a faked coop's server: it says its
+// agent's harness spawns it against a faked org's server: it says its
 // device on stderr and nothing but JSON-RPC on stdout; answers
 // `initialize` with the revision asked where it serves it, and its
 // latest otherwise; lists its three tools; answers a request that came

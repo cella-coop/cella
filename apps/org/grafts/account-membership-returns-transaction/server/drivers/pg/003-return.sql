@@ -1,5 +1,5 @@
 -- The figures of a distributed year a SCOP reports to its federation: the
--- coop's, which every member reads whole. It runs as its owner, so its
+-- org's, which every member reads whole. It runs as its owner, so its
 -- counts and sums take every worker's part, credit and capital, whoever
 -- reads it; it names no one. No row before the year is distributed.
 CREATE FUNCTION account_membership_returns_transaction.federation(ref text)
@@ -30,6 +30,6 @@ BEGIN ATOMIC
   WHERE a.id = federation.ref AND a.distributed IS NOT NULL;
 END;
 
-COMMENT ON FUNCTION account_membership_returns_transaction.federation(text) IS 'audience: shared by year: the coop''s figures of a distributed year, counts and sums that name no one';
+COMMENT ON FUNCTION account_membership_returns_transaction.federation(text) IS 'audience: shared by year: the org''s figures of a distributed year, counts and sums that name no one';
 REVOKE EXECUTE ON FUNCTION account_membership_returns_transaction.federation(text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION account_membership_returns_transaction.federation(text) TO cella_app;

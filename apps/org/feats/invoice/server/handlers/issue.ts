@@ -28,7 +28,7 @@ const unserved = 'Leave the destination out and type each line\'s rate.'
 // before its transaction, so none waits on the network (index.md, "Sales
 // tax"): the lines it falls on, every line where it names none, each one
 // the invoice holds, and nothing read where it names no line; the rate
-// service the coop's data names and the verdict date, as the reader reads
+// service the org's data names and the verdict date, as the reader reads
 // them; then the rate that service gives there, refused where the day it
 // read it for is not the verdict date. Each refusal says what would fix
 // it.
@@ -74,7 +74,7 @@ async function rating(input: Issue, port: Invoices, services: Services): Promise
 // lines by the VAT core library's `priced`, as a bill's are, each line's
 // VAT rate sent in thousandths of a percent, or in hundredths by a line
 // still sending only them, a taxed line's the rate read,
-// and names the seller as the coop's
+// and names the seller as the org's
 // particulars name it then (`invoice.seller`); the invoice is evolved
 // from none, judged by the rules, then inserted with its lines. The
 // guards on the op decide again: `invoice.numbered`, that the number

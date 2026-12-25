@@ -72,7 +72,7 @@ test('a person contact is a core person, brought in by address, their details co
   assert.deepEqual((await db.query(`SELECT name, email FROM contact.named WHERE id = 'ana'`)).rows[0], { name: 'Ana Martin', email: ana })
 })
 
-test('a person the coop knows keeps their name, and the contact naming them commits to nothing of core\'s', async () => {
+test('a person the org knows keeps their name, and the contact naming them commits to nothing of core\'s', async () => {
   const n = settled(await add({ id: 'ana-shop', kind: 'person', person: ana, name: 'Someone Else', email: 'else@example.org' }, as))
   assert.equal((await form(n)).entered, undefined)
   assert.deepEqual(await person(), { name: 'Ana Martin', email: ana, phone: null })

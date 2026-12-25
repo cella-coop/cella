@@ -38,7 +38,7 @@ const recorded = {} as const satisfies FormFields
 // to join; on a circle's, a seat in it, what the motion feat proposes
 // about its powers, or, from its Settings tab, its amendment; on a
 // mandate's, its change or its revocation; and from Settings'
-// Organization page, the coop's particulars replaced, and from a
+// Organization page, the org's particulars replaced, and from a
 // circle's features page, its features.
 export const slice: Slice = {
   name: 'membership-motion/circles',
@@ -83,10 +83,10 @@ export const slice: Slice = {
       },
     },
   },
-  // Settings' Organization page: the coop's particulars, which only the
+  // Settings' Organization page: the org's particulars, which only the
   // assembly's motion replaces, and the scope's address and timezone; and
   // each circle's features page, a page of the circle, the root's laying
-  // out the coop's features and another's choosing the groups it shows
+  // out the org's features and another's choosing the groups it shows
   // and the menu items it hides, and every circle's choosing the features it
   // enables, its own setting apart from what it shows, which a holder of
   // `arrange-features` over

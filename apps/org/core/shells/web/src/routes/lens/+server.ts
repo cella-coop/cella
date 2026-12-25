@@ -2,7 +2,7 @@ import { redirect } from '@sveltejs/kit'
 import { back } from '#lib/server/back.ts'
 import type { RequestHandler } from './$types'
 
-// The circle the member is in, which the coop selector chose, kept in a
+// The circle the member is in, which the org selector chose, kept in a
 // cookie as the theme is and never in the log; none puts the member in
 // the assembly. The root layout reads it, and one naming a circle the
 // member does not read is the assembly.

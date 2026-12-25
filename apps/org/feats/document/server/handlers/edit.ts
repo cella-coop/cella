@@ -65,7 +65,7 @@ const editing = (input: Edit, read: Draft, actor: string, open: Open): Write<Edi
       const wrote = await documents.append(next, loaded)
       return { document: input.document, receipt: by.receipt, digest: wrote?.digest ?? '' }
     },
-    // The log keeps the update's bytes, in hex, the coop's text, and its
+    // The log keeps the update's bytes, in hex, the org's text, and its
     // number, so the fold rebuilds it row for row, and the draft's embeds
     // as its Refs, which core's reference index restates; it names the
     // document's circle, read from the document it loads, which the

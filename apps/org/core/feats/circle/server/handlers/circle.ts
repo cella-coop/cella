@@ -109,7 +109,7 @@ export function amend(items: readonly Amend[], deps: Deps, open: Open, o: Asked 
   return calling('circle:circle:amend', items.map((i) => amending(i, open)), deps, o)
 }
 
-// Arranges the coop's layout of features at its root, replaced by the
+// Arranges the org's layout of features at its root, replaced by the
 // listing given: citing the motion that arranges it,
 // `circle:circle:arrange`, or, citing none, at once by the actor's own
 // power over the root, `circle:feature:arrange`. It loads the layout
@@ -260,8 +260,8 @@ const listed = (p: Record<string, unknown>) => ({ featsType: typed(p.feats), gra
 // The feats installed and not retired, in the order of their names.
 const live = (s: Evolved) => [...s.installs.values()].filter((i) => i.retired === null).map((i) => i.feat).sort()
 
-// Installs feats, or whole categories, in the coop, by the motion it
-// cites: it loads the coop's installs, its feats those the names name
+// Installs feats, or whole categories, in the org, by the motion it
+// cites: it loads the org's installs, its feats those the names name
 // not installed yet, a retired one reinstated, which its entry carries
 // with those installed before it as loaded; ordered, as an install
 // changes what every later write of the layout judges installed, and
@@ -289,8 +289,8 @@ export function install(items: readonly Install[], deps: Deps, open: Open, o: As
   return calling('circle:circle:install', items.map((i) => installing(i, open)), deps, o)
 }
 
-// Retires feats, or whole categories, in the coop, by the motion it
-// cites: it loads the coop's installs, its feats those the names name
+// Retires feats, or whole categories, in the org, by the motion it
+// cites: it loads the org's installs, its feats those the names name
 // installed and not retired, which its entry carries with the grafts
 // joining them and those installed before it as loaded, each kept with
 // the write's day; ordered and appended as an install is. Its guards
@@ -356,7 +356,7 @@ export async function hold(db: Db, circles: string[], open: Open): Promise<void>
 }
 
 // Saves a view of a collection to a circle, at once by a holder of
-// `arrange-features` over it, published to the coop or not: a new view
+// `arrange-features` over it, published to the org or not: a new view
 // of its own id each time, never another changed. It loads the circle
 // and appends the view evolve made, a spec that is no object refused by
 // circle's rules before it; to a circle there is not, it appends nothing,

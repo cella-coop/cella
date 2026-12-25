@@ -3,7 +3,7 @@ import { upcast } from '@cella/org-models'
 
 // Account-transaction's state evolved from its own domain event
 // (architecture/record-changes.md, "One command"): each entry carried over from the
-// coop's last tool, by `account-transaction:entry:carry`, with its date
+// org's last tool, by `account-transaction:entry:carry`, with its date
 // and the accounts it opened, read by account-transaction's own payload
 // keys. The graft holds no table: the accounts are the account feat's
 // evolve's to open and the entry the transaction feat's to post, each

@@ -34,7 +34,7 @@ BEGIN ATOMIC
 END;
 
 -- project:project:budget: the pot set to the amount the entry names, in
--- the currency it names, the coop's base where it names none.
+-- the currency it names, the org's base where it names none.
 CREATE FUNCTION project.fold_budget(entry jsonb) RETURNS void
 LANGUAGE sql
 BEGIN ATOMIC

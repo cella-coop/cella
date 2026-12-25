@@ -26,7 +26,7 @@
 -- own feat. A write naming a circle there is not is not refused by it:
 -- what else is wrong with it is the other guards'. Disabling a feature
 -- keeps its rows, read as before; only a new write in that circle is
--- refused. A feat the coop retired is refused by it the same way in
+-- refused. A feat the org retired is refused by it the same way in
 -- every circle, and every graft joining it, since a retired feat is
 -- built read-only: its rows read, its writes refused until a motion
 -- reinstates it.
@@ -41,7 +41,7 @@ CREATE TABLE circle.enabled_feature (
 
 -- The features installed (`circle.installed`) whose writes the guard of
 -- enabling judges, in the order of their names: every one but core's,
--- the motion feat and membership, the coop's register, which every
+-- the motion feat and membership, the org's register, which every
 -- circle uses without enabling it.
 CREATE FUNCTION circle.judged() RETURNS SETOF text
 LANGUAGE sql STABLE

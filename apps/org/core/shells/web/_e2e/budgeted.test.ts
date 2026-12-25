@@ -6,7 +6,7 @@
 // posts are held back: the budget's figure reads that amount at once,
 // before anything reaches the server. On its Milestones tab he presses
 // Complete, the first milestone chosen, with its post held back: the
-// milestone reads done at once, on the coop's day the page read, the
+// milestone reads done at once, on the org's day the page read, the
 // browser's clock set to another day. Let through, each settles the
 // same, the header idle again, with no mark. The browser predicts by
 // project's own evolve; the guard decides on the server. Run by `cella
@@ -39,7 +39,7 @@ const completedOn = async (id: string) => (await one<{ completed: string | null 
 const logged = async (id: string) => (await one<{ n: number }>("SELECT count(*)::int AS n FROM cella.log WHERE form->>'project' = $1", [id])).n
 
 // The server's day, and the browser's, apart from it, so what the page
-// predicts on the coop's day is told apart from the browser's own.
+// predicts on the org's day is told apart from the browser's own.
 const clock = '2026-10-24'
 const browserDay = new Date('2026-10-27T12:00:00Z')
 
@@ -162,12 +162,12 @@ eachBrowser((engine, launch) => {
       }
       const predicted = await rowText(done.page)
       assert.match(predicted, /\bdone\b/, `${engine}: the milestone reads done at once: ${predicted}`)
-      assert.match(predicted, /\b24\b.*\bOct|\bOct\b.*\b24\b/, `${engine}: completed on the coop's day the page read, ${clock}, not the browser's: ${predicted}`)
+      assert.match(predicted, /\b24\b.*\bOct|\bOct\b.*\b24\b/, `${engine}: completed on the org's day the page read, ${clock}, not the browser's: ${predicted}`)
       await waiting(done.page).waitFor({ state: 'attached', timeout: 2_000 })
       assert.equal(await completedOn(id), null, `${engine}: before the server has it`)
       assert.ok(await until(done.posts), `${engine}: the completion's post left the browser`)
       done.release()
-      assert.equal(await settled(() => completedOn(id), clock), clock, `${engine}: the completion settled on the coop's day`)
+      assert.equal(await settled(() => completedOn(id), clock), clock, `${engine}: the completion settled on the org's day`)
       await waiting(done.page).waitFor({ state: 'detached', timeout: 20_000 })
       assert.equal(await rowText(done.page), predicted, `${engine}: settled, the milestone drawn the same`)
       assert.equal(await done.page.getByRole('button', { name: /^Why .* was not done$/ }).count(), 0, `${engine}: no mark on Complete`)

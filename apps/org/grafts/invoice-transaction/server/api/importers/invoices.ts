@@ -35,7 +35,7 @@ const percent = (typed: string) => {
 // rows sharing it making one invoice, `label` and `due`. An invoice
 // without its address is refused at issue (`invoice.identified`).
 // Each invoice is issued now, as the importing member, numbered in the
-// coop's current series, the latest with numbers left, and posted, as one issued by hand is. Invoices issued
+// org's current series, the latest with numbers left, and posted, as one issued by hand is. Invoices issued
 // before cella are in the old books, and come in through the FEC as their
 // entries, so nothing is posted twice. A line is labelled by its row's
 // invoice reference. Each is a call of one.

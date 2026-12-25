@@ -1,4 +1,4 @@
-// cella migrate writes the coop's jurisdiction record from the one
+// cella migrate writes the org's jurisdiction record from the one
 // `cella registry` made, `core/notary/jurisdiction.json`, as soon as
 // core's migration makes its table and before any migration after it,
 // which may read it, and a database keeps it: a build naming another is
@@ -117,7 +117,7 @@ test('--app migrates under another app.toml\'s record and data, refused where it
   write(join(tree, 'apps/org/core/feats/circle/built.json'), '[]\n')
   const app = join(tree, 'apps/org/fixtures/other/app.toml')
   const on = (feats) => {
-    write(app, `coop = "Other"\nfeats = [${feats}]\ngrafts = []\n[jurisdiction]\ncountry = "ES"\ncurrency = "EUR"\nfiscal_year = "01-01"\n`)
+    write(app, `org = "Other"\nfeats = [${feats}]\ngrafts = []\n[jurisdiction]\ncountry = "ES"\ncurrency = "EUR"\nfiscal_year = "01-01"\n`)
     return spawnSync(process.execPath, [join(tree, 'tools/migrate.mjs'), '--app', app], { env: { ...process.env, PGDATABASE: DB }, encoding: 'utf8' })
   }
   const other = on('"task"')

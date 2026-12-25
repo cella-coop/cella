@@ -4,7 +4,7 @@
   import { useWeek } from '../hooks/useWeek.ts'
 
   // The acting worker's week of time, a project to a row and a day to a
-  // column, the coop's own time last, each row naming the circle its time
+  // column, the org's own time last, each row naming the circle its time
   // is worked for: what is logged shows in each cell, and what is typed
   // into one is added to it, each its own write when the week is logged,
   // in its row's circle's month; a refusal stops the rest, and the cells written

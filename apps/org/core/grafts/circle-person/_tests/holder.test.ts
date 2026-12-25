@@ -30,7 +30,7 @@ const grant = (grantee: string, power: string, scope: string | null, policy: str
     [grantee, power, policy, scope],
   )
 
-// Ana and Bo are people the coop knows, Ana a member of Web; the bot is
+// Ana and Bo are people the org knows, Ana a member of Web; the bot is
 // an agent. A scratch schema registers whose a claim is, its payload's
 // `member`. Each test stages them in its own transaction and rolls them
 // back.
@@ -54,7 +54,7 @@ after(async () => {
   await db.end()
 })
 
-test('a mandate granted to person is held by every person the coop knows, in no circle, and by no agent', async () => {
+test('a mandate granted to person is held by every person the org knows, in no circle, and by no agent', async () => {
   await staged()
   try {
     await grant('person', 'keep-profile', null, 'm-person')
@@ -171,7 +171,7 @@ test('lets_own takes an IMMUTABLE sql function of the payload, once an op', asyn
   }
 })
 
-test('a holder-scoped mandate is no wider than one on the whole coop or another holder-scoped one, and under one only holder is', async () => {
+test('a holder-scoped mandate is no wider than one on the whole org or another holder-scoped one, and under one only holder is', async () => {
   await staged()
   try {
     await grant('web', 'claim-expense', null, 'm-whole')

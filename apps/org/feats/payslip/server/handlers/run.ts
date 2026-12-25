@@ -154,7 +154,7 @@ export async function timing(tx: Db, month: string, minutes: { member: string; m
 // it is still unapproved and unpaid as it was loaded. One approved
 // already is refused before evolve's step would throw, in
 // `payslip.approved_once`'s words; `payslip.approves` checks again that
-// its pay keeps within the coop's ratio. The payslip-transaction graft
+// its pay keeps within the org's ratio. The payslip-transaction graft
 // wraps it with the entry accruing its pay. The payload names the run's
 // circle, read from it, which the guards read; an approval of no run is
 // refused in the words of its guard.

@@ -1,5 +1,5 @@
-// The coop's particulars, alone, on a database holding only the app's
-// core: a rule of the assembly marking what the coop is called and the
+// The org's particulars, alone, on a database holding only the app's
+// core: a rule of the assembly marking what the org is called and the
 // mentions its papers print, each a text, whose values this graft holds
 // sound, copies into `circle.particulars` as it is adopted and revokes as
 // it is replaced or ends; one stands at a time, and every reader reads
@@ -13,7 +13,7 @@ import pg from 'pg'
 const db = new pg.Client()
 
 const particulars = (seat: string, siren = '123456789') =>
-  `The coop is called {particulars_name: Lanterne}, its legal name {particulars_legal_name: Lanterne Worker Co-operative}, a {particulars_form: Worker co-operative limited company with variable capital}, whose seat is {particulars_seat: ${seat}}, registered under SIREN {particulars_siren: ${siren}} at the trade register of {particulars_rcs: Bobigny}, with the VAT number {particulars_vat: FR12123456789}`
+  `The org is called {particulars_name: Lanterne}, its legal name {particulars_legal_name: Lanterne Worker Co-operative}, a {particulars_form: Worker co-operative limited company with variable capital}, whose seat is {particulars_seat: ${seat}}, registered under SIREN {particulars_siren: ${siren}} at the trade register of {particulars_rcs: Bobigny}, with the VAT number {particulars_vat: FR12123456789}`
 const montreuil = '14 rue des Graviers, 93100 Montreuil, France'
 const paris = '3 avenue Gambetta, 75020 Paris, France'
 
@@ -78,12 +78,12 @@ after(async () => {
   await db.end()
 })
 
-test('the particulars are the assembly\'s, name the coop, mark nothing else and a SIREN of nine digits', async () => {
+test('the particulars are the assembly\'s, name the org, mark nothing else and a SIREN of nine digits', async () => {
   await staged()
   try {
     assert.equal(await unsound(particulars(montreuil)), null)
     assert.equal(await unsound(particulars(montreuil, '123 456 789')), null, 'a SIREN may be spaced')
-    assert.equal(await unsound('The coop is called {particulars_name: Lanterne}'), null, 'a name alone is enough')
+    assert.equal(await unsound('The org is called {particulars_name: Lanterne}'), null, 'a name alone is enough')
     assert.equal(await unsound('Refused clients are named in the internal rules'), null, 'a rule marking none is no particulars')
     assert.match((await unsound(particulars(montreuil), 'operations')) ?? '', /^the org's particulars are the assembly's: only a motion of the assembly adopts them$/)
     assert.match((await unsound('Its seat is {particulars_seat: Montreuil}')) ?? '', /^the org's particulars name it, as \{particulars_name: Lanterne\}$/)
@@ -148,7 +148,7 @@ test('the particulars are copied as they are adopted, read by everyone, replaced
 test('a logo is one SVG that runs nothing and reaches nothing outside itself, copied with the particulars', async () => {
   const lantern =
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><defs><path id="glass" d="M10 12h12v12H10z"/></defs><use href="#glass" fill="url(#glow)"/><rect width="32" height="32" rx="7" fill="#1d4f5c"/></svg>'
-  const logo = (svg: string) => `The coop is called {particulars_name: Lanterne}, and bears the mark {particulars_logo: ${svg}}`
+  const logo = (svg: string) => `The org is called {particulars_name: Lanterne}, and bears the mark {particulars_logo: ${svg}}`
   await staged()
   try {
     assert.equal(await unsound(logo(lantern)), null, 'a logo referencing only its own parts is sound')

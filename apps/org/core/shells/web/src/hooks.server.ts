@@ -130,7 +130,7 @@ export const handle: Handle = async ({ event, resolve }) => {
     const location = path !== '/' && !path.startsWith('/sign-in') ? path : '/inbox'
     return new Response(null, { status: 303, headers: { location } })
   }
-  // The coop has no home page for now: `/` lands the member in their
+  // The org has no home page for now: `/` lands the member in their
   // Inbox, what waits on them, until a better first page is designed.
   if (event.url.pathname === '/') {
     return new Response(null, { status: 307, headers: { location: '/inbox' } })

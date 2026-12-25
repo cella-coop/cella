@@ -102,7 +102,7 @@ export async function amending(db: Db, circle: string): Promise<Amending | null>
   return { ...rows[0], roles: roles.rows }
 }
 
-// The coop's particulars in force and the procedure protecting them, the
+// The org's particulars in force and the procedure protecting them, the
 // assembly that alone replaces them, and the scope's address and
 // timezone, as Settings' Organization page shows them to every member.
 export async function organization(db: Db): Promise<Organization> {
@@ -121,7 +121,7 @@ export async function organization(db: Db): Promise<Organization> {
 }
 
 // A circle's features page: whether it is the root, its features in
-// force, every feature the coop installed, the layout's groups, those
+// force, every feature the org installed, the layout's groups, those
 // the circle shows and the features it hides; the features the guard of
 // enabling judges (`circle.judged`) and those the circle enables, its
 // own setting apart from what it shows; whether the reader changes

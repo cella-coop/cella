@@ -60,7 +60,7 @@ test('a definer function returning a scalar, or an invoker one returning rows, t
 
 test('a shared function that sums passes; one that shows whose a row is, outside a sum, does not', async () => {
   const sums = `${fn('totals(since date) RETURNS TABLE (account text, total bigint, members bigint)', 'SELECT l.account, sum(l.amount)::bigint, (SELECT count(DISTINCT m.member) FROM ledger.line m) FROM ledger.line l GROUP BY l.account')}
-COMMENT ON FUNCTION ledger.totals(date) IS 'audience: shared by account: the coop''s totals by account';`
+COMMENT ON FUNCTION ledger.totals(date) IS 'audience: shared by account: the org''s totals by account';`
   assert.equal(await check(sums), '')
   const whose = `${fn('totals() RETURNS TABLE (member text, total bigint)', 'SELECT l.member, sum(l.amount)::bigint FROM ledger.line l GROUP BY l.member')}
 COMMENT ON FUNCTION ledger.totals() IS 'audience: shared by member: each member''s total';`
@@ -75,7 +75,7 @@ COMMENT ON FUNCTION ledger.totals() IS 'audience: shared by account';`
 
 test('each overload is held to its own declaration and its own body: one declared shares nothing of another', async () => {
   const sums = (sig) => fn(`totals(${sig}) RETURNS TABLE (account text, total bigint)`, 'SELECT l.account, sum(l.amount)::bigint FROM ledger.line l GROUP BY l.account')
-  const declared = (sig) => `COMMENT ON FUNCTION ledger.totals(${sig}) IS 'audience: shared by account: the coop''s totals by account';\n`
+  const declared = (sig) => `COMMENT ON FUNCTION ledger.totals(${sig}) IS 'audience: shared by account: the org''s totals by account';\n`
   const undeclared = await check(sums('text') + sums('text[]') + declared('text[]'))
   assert.match(undeclared, /ledger.totals runs as its owner and returns rows, past every policy/, 'totals(text) is undeclared though totals(text[]), made after it, is declared')
   assert.equal(await check(sums('text') + sums('text[]') + declared('text') + declared('text[]')), '', 'each overload declared, each passes')
@@ -195,7 +195,7 @@ COMMENT ON FUNCTION ledger.lines() IS 'audience: shared: every line';`
     assert.match(await check(shared(body)), /ledger.lines is declared shared, but shows ledger.line.member, which says whose a row is/, body)
   }
   const sums = `${fn('totals() RETURNS TABLE (account text, total bigint)', 'WITH w AS (SELECT l.account, sum(l.amount)::bigint AS total FROM ledger.line l GROUP BY l.account) SELECT * FROM w')}
-COMMENT ON FUNCTION ledger.totals() IS 'audience: shared by account: the coop''s totals by account';`
+COMMENT ON FUNCTION ledger.totals() IS 'audience: shared by account: the org''s totals by account';`
   assert.equal(await check(sums), '')
 })
 
@@ -207,7 +207,7 @@ COMMENT ON FUNCTION ledger.lines() IS 'audience: shared: every member';`
 
 test('a declared function any login may call is refused, until it revokes PUBLIC and grants the app', async () => {
   const totals = `${fn('totals() RETURNS TABLE (account text, total bigint)', 'SELECT l.account, sum(l.amount)::bigint FROM ledger.line l GROUP BY l.account')}
-COMMENT ON FUNCTION ledger.totals() IS 'audience: shared by account: the coop''s totals by account';
+COMMENT ON FUNCTION ledger.totals() IS 'audience: shared by account: the org''s totals by account';
 `
   const revoke = 'REVOKE EXECUTE ON FUNCTION ledger.totals() FROM PUBLIC;\n'
   const grant = 'GRANT EXECUTE ON FUNCTION ledger.totals() TO cella_app, cella_guards;\n'
@@ -228,7 +228,7 @@ COMMENT ON FUNCTION ledger.totals() IS 'audience: shared by account: the coop''s
 
 test('a declared function a guard calls, directly or through an invoker function or a view, is granted to cella_guards', async () => {
   const totals = `${fn('totals() RETURNS TABLE (account text, total bigint)', 'SELECT l.account, sum(l.amount)::bigint FROM ledger.line l GROUP BY l.account')}
-COMMENT ON FUNCTION ledger.totals() IS 'audience: shared by account: the coop''s totals by account';
+COMMENT ON FUNCTION ledger.totals() IS 'audience: shared by account: the org''s totals by account';
 REVOKE EXECUTE ON FUNCTION ledger.totals() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION ledger.totals() TO cella_app;
 `
@@ -248,7 +248,7 @@ INSERT INTO cella.guard (op, fn, owner) VALUES ('ledger:line:post', 'ledger.over
 
 test('a drop naming no arguments takes the sole overload with arguments\' privileges, or is ambiguous', async () => {
   const withArg = `${fn('totals(since date) RETURNS TABLE (account text, total bigint)', 'SELECT l.account, sum(l.amount)::bigint FROM ledger.line l GROUP BY l.account')}
-COMMENT ON FUNCTION ledger.totals(date) IS 'audience: shared by account: the coop''s totals by account';
+COMMENT ON FUNCTION ledger.totals(date) IS 'audience: shared by account: the org''s totals by account';
 `
   const revoke = 'REVOKE EXECUTE ON FUNCTION ledger.totals(date) FROM PUBLIC;\nGRANT EXECUTE ON FUNCTION ledger.totals(date) TO cella_app;\n'
   assert.equal(await check(withArg + revoke, [executes]), '', 'totals(date) is revoked from PUBLIC and granted to the app')
@@ -259,7 +259,7 @@ COMMENT ON FUNCTION ledger.totals(date) IS 'audience: shared by account: the coo
     'an argument-less drop takes totals(date)\'s privileges, its sole overload with arguments; Postgres resets the recreated function to PUBLIC, so it is open again',
   )
   const second = `${fn('totals(scalar int) RETURNS TABLE (account text, total bigint)', 'SELECT l.account, sum(l.amount)::bigint FROM ledger.line l GROUP BY l.account')}
-COMMENT ON FUNCTION ledger.totals(int) IS 'audience: shared by account: the coop''s totals by account';
+COMMENT ON FUNCTION ledger.totals(int) IS 'audience: shared by account: the org''s totals by account';
 `
   const ambiguous = await check(`${withArg + revoke}${second}DROP FUNCTION ledger.totals;\n`, [executes])
   assert.match(ambiguous, /drops ledger\.totals, naming no arguments: ledger\.totals is overloaded, which Postgres refuses as ambiguous/)
@@ -269,7 +269,7 @@ COMMENT ON FUNCTION ledger.totals(int) IS 'audience: shared by account: the coop
 test('a declared function made definer by ALTER is held too; an invoker or an undeclared one is not', async () => {
   const altered = `CREATE FUNCTION ledger.totals() RETURNS TABLE (account text, total bigint) LANGUAGE sql STABLE BEGIN ATOMIC SELECT l.account, sum(l.amount)::bigint FROM ledger.line l GROUP BY l.account; END;
 ALTER FUNCTION ledger.totals() SECURITY DEFINER SET search_path = pg_catalog, pg_temp;
-COMMENT ON FUNCTION ledger.totals() IS 'audience: shared by account: the coop''s totals by account';
+COMMENT ON FUNCTION ledger.totals() IS 'audience: shared by account: the org''s totals by account';
 `
   assert.match(await check(altered, [executes]), /ledger.totals runs as its owner and declares its audience, yet any login may call it/)
   const invoker = `${fn('lines() RETURNS TABLE (member text)', 'SELECT l.member FROM ledger.line l', 'SECURITY INVOKER')}

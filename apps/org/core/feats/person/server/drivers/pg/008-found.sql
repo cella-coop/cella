@@ -1,4 +1,4 @@
--- Person's part of a coop's founding, the log's first entry: its
+-- Person's part of an org's founding, the log's first entry: its
 -- founders as persons with their first devices (`person:person:found`),
 -- whose state the founding's write runs inside its own and whose fold
 -- the founding's own fold calls.

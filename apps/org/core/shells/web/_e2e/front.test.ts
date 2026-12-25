@@ -4,7 +4,7 @@
 // copy's role, by the password only its server holds, into its own
 // database alone, as the module's rules say. The template, built by
 // `cella demo template`, is closed to every connection and labelled; a
-// demo drops no database that is not its own, a coop's refused as a copy
+// demo drops no database that is not its own, an org's refused as a copy
 // and as a template; and the template built again from nothing holds the
 // same log, both verifying.
 //
@@ -155,12 +155,12 @@ it('the template is built, closed to every connection, and a copy of it is label
   assert.match(await comment('first'), /^a copy of demo_template: cella demo template: /)
 })
 
-it("a demo drops no database that is not its own: a coop's is refused as a copy and as a template", async () => {
-  await su.query('CREATE DATABASE coop')
-  await one('coop', 'CREATE TABLE kept (n int); INSERT INTO kept VALUES (1)')
-  assert.throws(() => cella(['demo', 'copy', 'coop', '--url', url('demo_template'), '--replace'], env), (e: { stderr?: string; stdout?: string }) => /is not a copy of demo_template/.test(`${e.stderr}${e.stdout}`))
-  assert.throws(() => cella(['demo', 'template', '--again', '--url', url('coop')], env), (e: { stderr?: string; stdout?: string }) => /is not a template/.test(`${e.stderr}${e.stdout}`))
-  assert.equal((await one('coop', 'SELECT n FROM kept')).n, 1)
+it("a demo drops no database that is not its own: an org's is refused as a copy and as a template", async () => {
+  await su.query('CREATE DATABASE org')
+  await one('org', 'CREATE TABLE kept (n int); INSERT INTO kept VALUES (1)')
+  assert.throws(() => cella(['demo', 'copy', 'org', '--url', url('demo_template'), '--replace'], env), (e: { stderr?: string; stdout?: string }) => /is not a copy of demo_template/.test(`${e.stderr}${e.stdout}`))
+  assert.throws(() => cella(['demo', 'template', '--again', '--url', url('org')], env), (e: { stderr?: string; stdout?: string }) => /is not a template/.test(`${e.stderr}${e.stdout}`))
+  assert.equal((await one('org', 'SELECT n FROM kept')).n, 1)
 })
 
 it('the template, built again from nothing, holds the same log, and both verify', async () => {

@@ -36,7 +36,7 @@ CREATE TRIGGER resolves BEFORE INSERT OR UPDATE ON contact_invoice.billing
 
 -- What each contact owes and is owed, per currency, in its minor units,
 -- from its invoices' standing, never one sum of unlike currencies:
--- `credit` is what the coop owes back, from overpayments and payments on
+-- `credit` is what the org owes back, from overpayments and payments on
 -- voided invoices. A contact billed by no invoice owes nothing in the
 -- base. It reads the contacts through contact's published `contact.named`
 -- and the invoices through invoice's `invoice.standing`, each end as its

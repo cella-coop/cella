@@ -18,7 +18,7 @@ export interface Posting {
   id: number | null
   // Its parent's parent, where its parent is a reply.
   above: number | null
-  // The first person it mentions whom the coop does not know.
+  // The first person it mentions whom the org does not know.
   unknown: string | null
   author: string | null
   task: string | null

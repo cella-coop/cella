@@ -1,4 +1,4 @@
-// The coop's jurisdiction record, core's one row that `cella migrate`
+// The org's jurisdiction record, core's one row that `cella migrate`
 // writes from app.toml: its base currency is `cella.base()` and the
 // libraries' `base` alike, its fiscal year runs from the day it names, and
 // its hierarchy holds a subdivision within its country, and money rounds

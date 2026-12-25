@@ -3,7 +3,7 @@ import type { Read } from '@cella/org-db'
 // The expenses waiting on a member: each submitted by someone else that
 // they may approve today, holding approve-expense within its limit for
 // the expense's total, and each approved that they may reimburse,
-// holding reimburse-expense. A limit is in the coop's base, so an expense
+// holding reimburse-expense. A limit is in the org's base, so an expense
 // in another currency waits only on a mandate with no limit, as
 // `circle_person.empowered` judges it, never on its total compared with
 // a limit in another currency. Whether the approval stays within their

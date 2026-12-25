@@ -2,7 +2,7 @@
 -- yet whole, sits behind a flag the feat declares in its `feat.toml`,
 -- `flags = ["…"]`, and the operator turns it on for one scope. A scope is
 -- its database, so its flags are rows here, beside the jurisdiction
--- record, never in core's tables, which hold the coarse flags a coop
+-- record, never in core's tables, which hold the coarse flags an org
 -- sets by motion. No entry carries them, since a change flag governs no
 -- one's rights: `cella migrate` writes a row, off, for each flag the
 -- build's feats declare and drops one no feat declares any longer, its

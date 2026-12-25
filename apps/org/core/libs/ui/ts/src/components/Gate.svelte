@@ -7,7 +7,7 @@
   import Logo from './Logo.svelte'
 
   // What a person reaches before signing in, alone on the page: the
-  // coop's mark and name above one panel, the sign-in or an invitation;
+  // org's mark and name above one panel, the sign-in or an invitation;
   // in a demo build, the demo's banner, one fixed strip at the viewport's
   // foot, which pads the page by its own height so it hides nothing, or,
   // dismissed, by its watermark's reach from the foot instead.
@@ -37,7 +37,7 @@
 
 <div class="gate">
   <div class="panel" class:wide>
-    {#if !wide}<p class="coop"><Logo name={scope.name} logo={scope.logo} /><b>{scope.name}</b></p>{/if}
+    {#if !wide}<p class="org"><Logo name={scope.name} logo={scope.logo} /><b>{scope.name}</b></p>{/if}
     {@render children()}
   </div>
 </div>
@@ -64,10 +64,10 @@
     padding: 0;
     background: none;
   }
-  .wide .coop {
+  .wide .org {
     justify-content: center;
   }
-  .coop {
+  .org {
     display: flex;
     align-items: center;
     gap: var(--space-2);
@@ -75,7 +75,7 @@
     font-family: var(--font-display);
     font-size: var(--text-lg);
   }
-  .coop b {
+  .org b {
     font-weight: 500;
   }
 </style>

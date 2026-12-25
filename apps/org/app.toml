@@ -4,12 +4,12 @@
 name = "org"
 rung = 1
 
-# The coop this tree serves, Lanterne: the feats it installs and the
+# The org this tree serves, Lanterne: the feats it installs and the
 # grafts joining them, each list in the order its shell mounts it. Core
 # is built always and never named here. `cella registry` writes the
 # shell's registry from it, and `cella check registry` refuses one it no
 # longer makes (_corpus/doc/architecture/axioms.md, "IV. Composition").
-coop = "Lanterne"
+org = "Lanterne"
 
 feats = [
   "membership",
@@ -77,7 +77,7 @@ grafts = [
   "expense-invoice-project-timesheet",
 ]
 
-# The coop's jurisdiction record, a build input: the law its
+# The org's jurisdiction record, a build input: the law its
 # incorporation answers to, a country (ISO 3166-1), a `subdivision`, its
 # state or province (ISO 3166-2), and a `locality`, each optional below
 # the country; its base currency (ISO 4217); the day its fiscal year

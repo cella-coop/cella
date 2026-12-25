@@ -1,5 +1,5 @@
 // The basket scenario, in every browser, on a seeded Lanterne through the
-// dev server: Camille changes the coop's seat on Settings' Organization
+// dev server: Camille changes the org's seat on Settings' Organization
 // page and turns Web's reactions off on Web's rules page, both decided by
 // the assembly. Neither opens a dialog: each joins the changes to propose
 // to the assembly, in the settings pages' sidebar, which counts two on

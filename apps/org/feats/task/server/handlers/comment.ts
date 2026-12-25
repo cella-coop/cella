@@ -48,7 +48,7 @@ const calling = <I, T, L>(op: Command, items: readonly I[], deps: Deps, o: Asked
 // the task's circle, which the payload names for the power's guard: a
 // root, or a reply to a root, which reopens it. Each `@[address]` its
 // text gives is a mention, a row each in the order given, of a person
-// the coop knows; `task.posts` refuses a reply to a reply, naming the
+// the org knows; `task.posts` refuses a reply to a reply, naming the
 // root, a mention of no one, and a post naming otherwise than its rows.
 // The text is its author's free text, and the log keeps it as written.
 const posting = (input: Post, actor: string, open: OpenThreads): Write<Posted, string> => {

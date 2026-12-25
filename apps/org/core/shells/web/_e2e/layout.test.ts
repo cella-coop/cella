@@ -1,5 +1,5 @@
-// The coop's layout scenario, in every browser, on a seeded Lanterne
-// through the dev server: the coop lays its menu items out once, at its
+// The org's layout scenario, in every browser, on a seeded Lanterne
+// through the dev server: the org lays its menu items out once, at its
 // root, and each circle only drops what it does not show. Camille looks
 // through Web and through Tools: both show Projects, Tasks, Timesheets and
 // Documents, in Work, in the same order. Yusuf, Web's lead, hides
@@ -8,7 +8,7 @@
 // now Studio, Web still without Timesheets. Each browser then puts the
 // layout and Web back. Run by `cella test e2e layout`.
 
-// browsers: one at a time: each browser hides a menu item in Web and renames a group of the coop's layout by the assembly's motion, which the others read
+// browsers: one at a time: each browser hides a menu item in Web and renames a group of the org's layout by the assembly's motion, which the others read
 // covers: membership-motion motion core
 
 import { after, before, test } from 'node:test'
@@ -56,12 +56,12 @@ const settled = <T>(out: { state: string; value?: T; reason?: string }): T => {
 const states = (out: Done[]) => out.map((d) => [d.op, d.state, d.reason ?? ''])
 const fortnight = () => new Date(Date.parse(`${today}T00:00:00Z`) + 14 * 86400000).toISOString().slice(0, 10)
 
-// The assembly lays the coop's features out as `features` by its
+// The assembly lays the org's features out as `features` by its
 // motion, Camille proposing it and closing it on its deadline once every
 // member consents.
 async function laid(features: string) {
   const { motion } = settled(
-    await propose({ circle: 'ag', title: 'Arrange the coop\'s features', deadline: fortnight(), body: '', actions: [{ kind: 'arrange-features', args: { circle: 'ag', features } }] }, as(camille)),
+    await propose({ circle: 'ag', title: 'Arrange the org\'s features', deadline: fortnight(), body: '', actions: [{ kind: 'arrange-features', args: { circle: 'ag', features } }] }, as(camille)),
   ) as { motion: string }
   for (const { member } of await all<{ member: string }>('SELECT member FROM motion.roll WHERE motion = $1', [motion])) {
     settled(await vote({ motion, member, stance: 'consent' }, as(member)))

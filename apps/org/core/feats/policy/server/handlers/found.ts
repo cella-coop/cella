@@ -6,12 +6,12 @@ import type { Offered, Open } from '../ports/index.ts'
 
 const op = 'policy:policy:found' satisfies keyof typeof actions
 
-// Policy's part of a coop's founding: its first policies, each as the
+// Policy's part of an org's founding: its first policies, each as the
 // founding motion's action carries it, by the action's number there, of
 // its kind, worded, friendly and protected as the action holds them, the
 // founders' terms as they kept or edited them, applying from the verdict
 // date, as an adoption adopts what its action carries; one taking a
-// default of the coop's legal form takes it as it reads on that day, in
+// default of the org's legal form takes it as it reads on that day, in
 // the form's order, and the procedure the root decides by is among them.
 // Load: the log's length, a log holding an entry refused, since a
 // founding is its first; then the form's defaults in its order. Decide:

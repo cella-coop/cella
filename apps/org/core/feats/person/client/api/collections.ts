@@ -6,7 +6,7 @@ import { columns } from '../components/devices.ts'
 // handles, which its bindings share and its views mount (architecture/axioms.md,
 // "IV. Composition").
 
-// Everyone the coop knows.
+// Everyone the org knows.
 export const people = collection<Person>('people', {
   title: 'People',
   caption: 'Everyone the org knows: its members and its workers, each by the address they sign with.',

@@ -7,7 +7,7 @@
 -- handler ran them: circle's root and its seats, person's founders,
 -- policy's first policies, what circle-policy granted of each, by
 -- `circle_policy.fold_granting` as an adoption's fold grants it,
--- membership's founders and motion's founding motion. A mock coop's founding carries the state it held before its
+-- membership's founders and motion's founding motion. A mock org's founding carries the state it held before its
 -- log instead, every state table's rows, which `cella.fold_log` applies
 -- before this fold runs. A founding that carries neither folds by
 -- refusing, never by founding an empty scope.

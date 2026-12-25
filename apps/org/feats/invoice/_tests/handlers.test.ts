@@ -108,7 +108,7 @@ before(async () => {
   await watcher.connect()
   await db.query(`SET cella.clock = '2026-10-24'`)
   await db.query(`SET cella.scope = '${scope}'`)
-  // The coop holds no particulars here, so `invoice.identified`, which
+  // The org holds no particulars here, so `invoice.identified`, which
   // its own slice test holds, would refuse every issue.
   await db.query(`DELETE FROM cella.guard WHERE fn = 'invoice.identified(jsonb)'::regprocedure`)
   for (const [person, name] of [[clerk, 'Clerk'], [powerless, 'Idle']]) {
@@ -562,7 +562,7 @@ test('a Norwegian seller\'s invoice travels under EHF, and one whose VAT number 
   const from = participant('0192:987654321')
   const to = participant('0192:912345678')
   assert.equal(message(sold, from, to, 'FR').profile, 'ehf')
-  assert.equal(message({ ...sold, seller: { ...sold.seller, vat: null } }, from, to, 'NO').profile, 'ehf', 'by the coop\'s country where it carries no VAT number')
+  assert.equal(message({ ...sold, seller: { ...sold.seller, vat: null } }, from, to, 'NO').profile, 'ehf', 'by the org\'s country where it carries no VAT number')
   assert.equal(message({ ...sold, seller: { ...sold.seller, vat: 'FR00123456789' } }, from, to, 'NO').profile, 'bis')
   assert.throws(() => message({ ...sold, seller: { ...sold.seller, vat: 'NO987654321' } }, from, to, 'FR'), (e) => e instanceof Unsendable && /NO987654321 is not NO, nine digits and MVA/.test(e.message))
 })

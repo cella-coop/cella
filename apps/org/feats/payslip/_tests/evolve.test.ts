@@ -40,7 +40,7 @@ const act = (n: number, verb: string, month: string, actor: string, date: string
 
 // The fixture log: a founding carrying January's run, approved and paid,
 // with Sofia's and Léa's payslips; February's prepared, approved and
-// paid; March's prepared, its payslips in the coop's base, which its
+// paid; March's prepared, its payslips in the org's base, which its
 // figures do not name; a body's save, which changes no run's row; then
 // Sofia's pay erased.
 const log = (): Entry[] => [

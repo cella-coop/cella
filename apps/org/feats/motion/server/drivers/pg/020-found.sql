@@ -1,4 +1,4 @@
--- Motion's part of a coop's founding, the log's first entry: its founding
+-- Motion's part of an org's founding, the log's first entry: its founding
 -- motion (`motion:motion:found`), whose state the founding's write runs
 -- inside its own and whose fold the founding's own fold calls.
 

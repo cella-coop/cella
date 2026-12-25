@@ -1,4 +1,4 @@
--- Circle's part of a coop's founding, the log's first entry: its root,
+-- Circle's part of an org's founding, the log's first entry: its root,
 -- the one assembly, and its founders' seats (`circle:circle:found`),
 -- whose state the founding's write runs inside its own and whose fold
 -- the founding's own fold calls.

@@ -5,7 +5,7 @@
 -- `record` and `crediting`.
 
 -- returns:part:employ: the entry, the credit as the entry keeps it, in
--- the currency it names, the coop's base where it names none, its
+-- the currency it names, the org's base where it names none, its
 -- shares and amount as their commitments, and what the member holds once
 -- it credits them, as the register shows it.
 CREATE FUNCTION account_membership_returns_transaction.fold_employ(entry jsonb) RETURNS void

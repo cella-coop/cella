@@ -153,7 +153,7 @@ eachBrowser((engine, launch) => {
       await setRole(own.page, 'active')
       assert.ok(await until(async () => /\bactive\b/i.test((await property(own.page, 'Client')) ?? ''), 20), `${engine}: the contact reads active at once`)
       assert.ok(await until(async () => own.posts.length > sent, 20), `${engine}: the second role's post left the browser`)
-      // Scoped away while it is held, as a coop narrowing the mandate.
+      // Scoped away while it is held, as an org narrowing the mandate.
       const was = await scoped('web')
       try {
         own.release()

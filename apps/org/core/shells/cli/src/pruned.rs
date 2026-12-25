@@ -165,7 +165,7 @@ fn said(chosen: &[String], all: &[String], kind: &str, does: &str) -> String {
 const BUILT_AT_ONCE: usize = 6;
 
 /// Each graft and plugin of the org app with exactly its feats installed,
-/// as a coop installing them runs it: the tree pruned to the joint, its
+/// as an org installing them runs it: the tree pruned to the joint, its
 /// feats and the grafts and plugins among them, composed by the registry,
 /// installed and built as `cella build` builds the whole; a fresh
 /// database migrated by that tree's migrate, which finds core's SQL and

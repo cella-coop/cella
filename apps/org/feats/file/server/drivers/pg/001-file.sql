@@ -2,10 +2,10 @@ CREATE SCHEMA file;
 
 CREATE SEQUENCE file.number;
 
--- A file the coop keeps: a record pointing at its blob, core's, which
+-- A file the org keeps: a record pointing at its blob, core's, which
 -- holds its name, media type, size and bytes, named by their BLAKE3, and
 -- who uploaded it on what day. `class` is the retention class of the
--- personal data its blob holds, `none` for the coop's own, `subject` whose
+-- personal data its blob holds, `none` for the org's own, `subject` whose
 -- data it is, and `uploader` who uploaded it: whom the file is shared
 -- with, which its row-level policy reads. What it is attached to is the
 -- graft's that attaches it.
@@ -37,7 +37,7 @@ $$;
 CREATE TRIGGER fixed BEFORE UPDATE ON file.file
   FOR EACH ROW EXECUTE FUNCTION file.fixed();
 
--- Whether a member may open a file's bytes by its own guard: the coop's
+-- Whether a member may open a file's bytes by its own guard: the org's
 -- own files anyone may; a personal file, the person it concerns and who
 -- uploaded it. A graft that sees a power over what the file is attached
 -- to may open it to more.
@@ -69,7 +69,7 @@ END;
 -- equal. Its WHENs are file.stored's, of the class `none` and about no
 -- one.
 
--- file:file:upload — a file of the coop's own, uploaded by the actor on
+-- file:file:upload — a file of the org's own, uploaded by the actor on
 -- the verdict date; a personal file comes in through the graft that
 -- attaches it, under that graft's guard.
 CREATE FUNCTION file.uploads(payload jsonb) RETURNS text
@@ -98,7 +98,7 @@ INSERT INTO cella.guard (op, fn, owner) VALUES
 INSERT INTO cella.power (op, power, amount, owner) VALUES
   ('file:file:upload', 'upload-file', NULL, 'file');
 
--- A file of the coop's own is the root's: an upload names no circle, its
+-- A file of the org's own is the root's: an upload names no circle, its
 -- row the assembly's.
 SELECT circle.register_rootward('file:file:upload', 'file');
 

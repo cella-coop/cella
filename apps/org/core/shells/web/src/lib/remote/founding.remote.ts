@@ -10,7 +10,7 @@ import { keep } from '#lib/server/session.ts'
 import { founding as served } from '#lib/server/slices.ts'
 import { failed, reason, step, type Answer } from '#lib/server/write.ts'
 
-// Whether this server founds a coop from its founding page: the dev
+// Whether this server founds an org from its founding page: the dev
 // server, or a demo's room, whose founders sign by TEST-ONLY keys derived
 // from their addresses, as the dev sign-in does; only while its log is
 // empty; and only where a slice serves the founding (`founds`,

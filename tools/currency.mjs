@@ -6,7 +6,7 @@
 // one (tools/public.mjs). A request holding a member its op's fold gives
 // an amount from, and no `currency` member, is refused, by op, member and
 // file: its amount would name no currency, and the fold would book it in
-// the coop's base whatever the document's is.
+// the org's base whatever the document's is.
 
 import { read } from './public.mjs'
 

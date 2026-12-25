@@ -1,4 +1,4 @@
-// A call of several foundings: a coop is founded once, so the call
+// A call of several foundings: an org is founded once, so the call
 // founds none and answers each refused by its place, signing nothing and
 // touching no database. Run by `cella test slice membership-motion`.
 

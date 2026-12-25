@@ -105,7 +105,7 @@ export interface Detail extends Listed {
 export interface Issuing {
   series: { name: string; next: number }[]
   billed: string[]
-  // Whether the coop's data names a rate service, so an issue may name
+  // Whether the org's data names a rate service, so an issue may name
   // the sale's destination and tax its lines there.
   destination: boolean
   // The levies the coop's jurisdiction taxes a line with, the VAT first,
@@ -128,7 +128,7 @@ export interface Issue {
   // none it is not named for.
   stacked?: Stacked[]
   // Where the sale is delivered, which taxes the lines it names at the
-  // rate the coop's rate service gives there; none where the coop's data
+  // rate the org's rate service gives there; none where the org's data
   // names no service.
   destination?: Destination
 }
@@ -238,7 +238,7 @@ export interface Voided {
 }
 
 // The seller as an invoice names it (code de commerce, art. R123-237):
-// the coop's particulars, its legal name and beside it, kept with the
+// the org's particulars, its legal name and beside it, kept with the
 // invoice when it issues (`invoice.seller`); a value they mark none of is
 // null and not printed, and `invoice.identified` issues no invoice
 // without any but the capital, and the VAT number where no line carries

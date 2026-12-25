@@ -9,7 +9,7 @@ export interface By {
 }
 
 // What a claim needs before evolve makes it: its number, reserved, its
-// circle, the one it names or the root's, and its currency, the coop's
+// circle, the one it names or the root's, and its currency, the org's
 // base.
 export interface Claim {
   expense: string

@@ -6,7 +6,7 @@
 // anything reaches the server; let through, it settles, with no mark.
 // Camille, the manager, then presses Approve, held the same way: approved
 // at once, Approve gone, nothing yet in the log; let through, it settles
-// on the coop's day, by her. The browser predicts by timesheet's own
+// on the org's day, by her. The browser predicts by timesheet's own
 // evolve; the guard decides on the server, and a refusal returning the
 // record is the kit's, held by `predicted`.
 // Run by `cella test e2e sheeted`.
@@ -44,8 +44,8 @@ const logged = async (member: string) =>
 // is told apart from the browser's own day whenever the test runs.
 const clock = '2026-11-03'
 const browserDay = new Date('2026-12-15T12:00:00Z')
-// How the page draws the coop's day.
-const coopDay = /\b3\b.*\bNov|\bNov\b.*\b3\b/
+// How the page draws the org's day.
+const orgDay = /\b3\b.*\bNov|\bNov\b.*\b3\b/
 
 before(async () => {
   await su.connect()
@@ -135,7 +135,7 @@ eachBrowser((engine, launch) => {
       await form(own.page, 'approve').waitFor({ timeout: 2_000 })
       assert.equal(await form(own.page, 'submit').count(), 0, `${engine}: Submit gives way to Approve at once`)
       await standing(own.page, 'submitted')
-      assert.match(await figure(own.page, 'Submitted'), coopDay, `${engine}: the month reads submitted at once, on the coop's day the page read`)
+      assert.match(await figure(own.page, 'Submitted'), orgDay, `${engine}: the month reads submitted at once, on the org's day the page read`)
       assert.equal(await logged(worker), before, `${engine}: nothing reached the log yet`)
       assert.ok(await until(own.posts, () => true), `${engine}: the submission's post left the browser`)
       assert.equal((await month(worker)).submitted, null, `${engine}: before the server has it`)
@@ -154,12 +154,12 @@ eachBrowser((engine, launch) => {
       await press(hers.page, 'approve')
       await form(hers.page, 'approve').waitFor({ state: 'detached', timeout: 2_000 })
       await standing(hers.page, 'approved')
-      assert.match(await figure(hers.page, 'Approved'), coopDay, `${engine}: the month reads approved at once, on the coop's day the page read`)
+      assert.match(await figure(hers.page, 'Approved'), orgDay, `${engine}: the month reads approved at once, on the org's day the page read`)
       assert.equal(await logged(worker), submitted, `${engine}: nothing reached the log yet`)
       assert.equal((await month(worker)).approved, null, `${engine}: before the server has it`)
       hers.release()
       assert.ok(await settled(async () => (await month(worker)).approved !== null), `${engine}: the approval settled`)
-      assert.deepEqual(await month(worker), { submitted: clock, approved: clock, approver: camille }, `${engine}: approved on the coop's day, by Camille`)
+      assert.deepEqual(await month(worker), { submitted: clock, approved: clock, approver: camille }, `${engine}: approved on the org's day, by Camille`)
       await waiting(hers.page).waitFor({ state: 'detached', timeout: 20_000 })
       assert.equal(await form(hers.page, 'approve').count(), 0, `${engine}: the server's month stands where the prediction was`)
       assert.equal(await form(hers.page, 'submit').count(), 0)

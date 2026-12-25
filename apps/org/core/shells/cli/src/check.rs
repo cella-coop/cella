@@ -203,7 +203,7 @@ pub fn run(
     Ok(())
 }
 
-/// Writes the shell's registry from a coop's `app.toml`, `apps/org/app.toml`
+/// Writes the shell's registry from an org's `app.toml`, `apps/org/app.toml`
 /// unless `app` names another; or, with `view`, prints what each installed
 /// slice holds for that jurisdiction, writing nothing.
 pub fn registry(repo: &Repo, steps: &Steps, app: Option<&Path>, view: Option<&str>) -> Result {

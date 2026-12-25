@@ -64,7 +64,7 @@ test('over generated states, the compiled SQL refuses and allows as decide does,
   }
 })
 
-// Each domain event at every version, v1 for each today: the coop's own
+// Each domain event at every version, v1 for each today: the org's own
 // statutes a host's write stored, Sacha's profile attached to their
 // member record, and Sacha's profile erased.
 const statutes: BlobRow = { id: 'bl-0001', class: 'none', subject: null, name: 'statutes.txt', type: 'text/plain', size: 3, bytes: '616263', uploader: 'camille@lanterne.example', uploaded: '2041-02-03' }

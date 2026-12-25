@@ -49,8 +49,8 @@
 // keeps the migrations it had and the views published before, and the
 // role reads them as it did.
 //
-// `--app <app.toml>` migrates under another coop's `app.toml`, as a
-// fixture coop names its own: its jurisdiction record and each slice's
+// `--app <app.toml>` migrates under another org's `app.toml`, as a
+// fixture org names its own: its jurisdiction record and each slice's
 // data for it are what `cella registry` makes of that file, read in place
 // of the build's, and it is refused unless it installs the feats the
 // build carries, so the tree's shell serves it, or where the registry
@@ -156,7 +156,7 @@ if (at >= 0 && !slice) {
 const apps = sorted(join(repo, 'apps')).map((a) => join(repo, 'apps', a)).filter(isNode)
 // The feats the build carries, which `cella registry` writes from `app.toml`.
 const BUILT = 'core/feats/circle/built.json'
-// Another coop's record and data, where `--app` names its `app.toml`.
+// Another org's record and data, where `--app` names its `app.toml`.
 const own = await (async () => {
   const at = args.indexOf('--app')
   if (at < 0) {
@@ -252,7 +252,7 @@ if (republish) {
   }
 }
 
-// The jurisdiction record, core's one row of the coop's jurisdiction, its
+// The jurisdiction record, core's one row of the org's jurisdiction, its
 // base currency and its fiscal year: written from the record `cella
 // registry` made from the build's `app.toml`, `[jurisdiction]`
 // (`core/notary/jurisdiction.json`), so the database holds the
@@ -261,7 +261,7 @@ if (republish) {
 // since a feat's may read the base currency, and before any write could
 // read it, since the table is not there for one until this run commits.
 // A database keeps the record it was made with: a build naming another
-// is refused, since a coop changes its jurisdiction by a rebuild,
+// is refused, since an org changes its jurisdiction by a rebuild,
 // `cella db reset`, until it can carry its documents across.
 let written = false
 async function jurisdiction() {
@@ -400,7 +400,7 @@ if ((await db.query(`SELECT to_regclass('cella.flag') AS t`)).rows[0].t) {
 // The installs the build carries: every feat the database installed by
 // motion, `circle.installed_feat`, is one of the feats the build's
 // `app.toml` names, as `cella registry` wrote them
-// (`core/feats/circle/built.json`), so a coop is served only by a build
+// (`core/feats/circle/built.json`), so an org is served only by a build
 // carrying every feat it installed; a database that installed one the
 // build lacks is refused, naming each. A feat the build carries and the
 // database has not installed is available.

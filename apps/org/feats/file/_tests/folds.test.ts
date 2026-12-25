@@ -1,6 +1,6 @@
 // The file feat's folds (`server/drivers/pg/004-folds.sql`), on a database holding the
 // app's core, blob and this feat, in a transaction rolled back after: a
-// file of the coop's own folded with its blob's name and bytes, which
+// file of the org's own folded with its blob's name and bytes, which
 // must hash to the BLAKE3 the entry names, uploaded by the entry's actor
 // on its day; and a personal file, as the write a graft's fold calls
 // folds it, its blob's name and bytes as their commitments, in the
@@ -30,7 +30,7 @@ after(async () => {
   await db.end()
 })
 
-test('a file of the coop\'s own folds with its blob\'s name and bytes, uploaded by the entry\'s actor on its day, and refuses bytes that hash to another', async () => {
+test('a file of the org\'s own folds with its blob\'s name and bytes, uploaded by the entry\'s actor on its day, and refuses bytes that hash to another', async () => {
   const stored = { file: 'fi-9001', blob: 'bl-9001', class: 'none', subject: null, type: 'text/plain', size: 3, hash: abc, name: 'statutes.txt', bytes: 'YWJj' }
   await fold(1, stored)
   assert.deepEqual(

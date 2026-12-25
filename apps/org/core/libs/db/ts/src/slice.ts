@@ -75,7 +75,7 @@ export const FIELD_KINDS: readonly FieldKind[] = ['text', 'texts', 'file', 'numb
 
 // One field a command's form reads, as its action declares it: its kind,
 // whether a post must carry it, for a choice the values it takes, and
-// for money the currency its amount is typed in, `base`, the coop's base
+// for money the currency its amount is typed in, `base`, the org's base
 // currency, or the name of the field that carries it.
 export interface FormField {
   kind: FieldKind
@@ -196,7 +196,7 @@ export interface Content extends Upload {
 // An item written in a standard's format, as a query the shells serve in
 // it: its media type, the extension its file is named by, and the item as
 // the reader of `db` reads it, written, or null where they read none.
-// Formats are never shaken out of a build: a coop may be sent any.
+// Formats are never shaken out of a build: an org may be sent any.
 export interface Format {
   type: string
   extension: string
@@ -362,7 +362,7 @@ export interface Joining {
 // none; and the founding itself, each founder's device as `keys` names
 // it, signed by that first founder. The shell serves the page and knows
 // no feat; membership-motion serves this, and with no slice serving it
-// no page founds a coop.
+// no page founds an org.
 export interface Founds {
   op: Permission
   choices(db: Db): Promise<{ forms: { id: string; name: string; kinds: string[] }[]; sizes: string[]; books: string[] }>

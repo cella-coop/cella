@@ -2,10 +2,10 @@
   import { arrangement, itemised, Section, Settings, useShell, type Declared } from '@cella/org-ui'
   import type { Featuring } from '../../shared/models/asking.ts'
 
-  // A circle's features page in Settings. The root's arranges the coop's
+  // A circle's features page in Settings. The root's arranges the org's
   // layout: the tree of the menu items it lists, in its order, each under
   // a group, a feature waiting in the default group drawn as its feat's
-  // items, and the rest of the menu items of the features the coop
+  // items, and the rest of the menu items of the features the org
   // installed, left out, each placed by dragging, apart from its feat's
   // others. Any other circle's lists the layout's groups in its order,
   // each with a switch showing it in the circle, and under each its menu

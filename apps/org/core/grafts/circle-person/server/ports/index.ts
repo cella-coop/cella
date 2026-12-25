@@ -40,7 +40,7 @@ export type OpenSupports = (tx: Db) => Supports
 export interface Operators {
   // Who holds the address `agent` the actor reads, by kind, null where no
   // one does; what the operator `operated` names, as `operator_of` names
-  // one, is, `person`, `agent`, `role` or `circle`, null where the coop
+  // one, is, `person`, `agent`, `role` or `circle`, null where the org
   // holds none such; whether the actor is an agent, and answers for that
   // operator on the verdict date (`answers_for`); the owning circle, the
   // one `circle` names by its id or the assembly where it names none, null

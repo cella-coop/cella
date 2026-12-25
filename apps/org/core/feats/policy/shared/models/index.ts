@@ -1,6 +1,6 @@
 export * from './commands.ts'
 // The kinds of policy: who may do something, what the legal form gives
-// every person, member or employee, what else the coop agreed, and how
+// every person, member or employee, what else the org agreed, and how
 // a circle decides.
 export type Kind = 'mandate' | 'right' | 'rule' | 'procedure'
 
@@ -129,7 +129,7 @@ export interface FoundTerms {
   takes?: string
 }
 
-// A coop's first policies as its founding adopts them: by the root circle
+// An org's first policies as its founding adopts them: by the root circle
 // that adopts them, the legal form whose defaults they may take, the
 // founding motion, the procedure the root decides by, which one of them
 // makes, and each policy on the terms the motion's action adopting it

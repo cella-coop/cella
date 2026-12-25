@@ -37,7 +37,7 @@
 </div>
 
 <style>
-  /* A document is the coop's writing, not the app's: set whole, headings
+  /* A document is the org's writing, not the app's: set whole, headings
      too, in the text face; the display face stays the shell's. */
   /* Its text starts at the inset of what it sits in, a record's column's
      as its title's and its panels' content, a panel's flush: the body's

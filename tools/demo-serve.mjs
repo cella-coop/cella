@@ -52,7 +52,7 @@
 // fresh room, its Lanterne room ending where it was alone in it, as
 // Reset now ends one, and kept for the others where it was not. Reset
 // now gives a fresh room of the same template. `--unfounded` unset,
-// `/found` says the demo founds no coop.
+// `/found` says the demo founds no org.
 //
 // A visitor arriving without a room is shown a loading page, the brand's
 // mark lit cell by cell, whose script asks the front to make one (POST

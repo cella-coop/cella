@@ -39,7 +39,7 @@ WHERE (m.kind = 'policy' AND m.args ->> 'kind' IN ('mandate', 'right'))
 -- circle `motion.circle_action` names; for another policy, the deciding
 -- circle's own; for a write naming a circle, that circle, as a seat's;
 -- for one naming a role, the role's circle; and for any other, as an
--- admission, the assembly, since it concerns the whole coop. A collective
+-- admission, the assembly, since it concerns the whole org. A collective
 -- mandate carries the action only where its scope covers it
 -- (`circle.holds`).
 CREATE FUNCTION motion.concerns(op text, args jsonb, decider text) RETURNS text
@@ -300,7 +300,7 @@ BEGIN ATOMIC
 END;
 
 -- The rules a motion would adopt that set open books' disclosure values,
--- publish parts of the structure or set the coop's particulars, each with the days it would apply
+-- publish parts of the structure or set the org's particulars, each with the days it would apply
 -- were the motion closed at its deadline and the policy it replaces, as
 -- `circle.overlap_flaw` judges them; none whose days are not written
 -- YYYY-MM-DD, which `motion.asks` refuses.
@@ -355,7 +355,7 @@ END;
 -- another adopted earlier in the motion with no `from` and no `until`,
 -- or one in force it holds that the motion does not end.
 -- A rule marking open books' disclosure values, the parts of the
--- structure it publishes or the coop's particulars is the assembly's and
+-- structure it publishes or the org's particulars is the assembly's and
 -- marks them soundly (`circle_policy.disclosure_flaw`,
 -- `circle.publication_flaw`, `circle.particulars_flaw`); one of each
 -- stands at a time, so such a rule replaces the one its days meet

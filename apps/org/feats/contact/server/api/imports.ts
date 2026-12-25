@@ -17,7 +17,7 @@ const slug = (name: string) =>
 // Contacts from another tool's list, a CSV with a header naming `name`
 // and, if it has them, `kind` (company or person), `form`, `email`,
 // `phone` and `tags` (separated by | or ;): each added as the importing
-// member, under their power to edit contacts. One the coop
+// member, under their power to edit contacts. One the org
 // holds already, by its name, is refused. A person among them is a core
 // person, known by their email as their address, so a line naming a
 // person with no email is refused; their details are personal data, as

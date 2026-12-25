@@ -46,7 +46,7 @@ export interface Of {
 
 export interface Threads {
   // Posts a comment by its author under its write's receipt, a row for
-  // each person it mentions whom the coop knows, in the order given, and
+  // each person it mentions whom the org knows, in the order given, and
   // a reply reopening its root; returns its number and its circle.
   post(input: Post, author: string, mentions: string[]): Promise<{ comment: number; circle: string }>
   // Resolves a root on the verdict date, or reopens it; null where there

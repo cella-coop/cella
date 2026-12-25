@@ -30,7 +30,7 @@ export interface Written {
   // currency's minor units: cents of a euro.
   currency: string | null
   total: number | null
-  // The currency the payload names, the coop's base where it names none,
+  // The currency the payload names, the org's base where it names none,
   // and the amount it names in that currency's minor units.
   paid: string | null
   amount: number | null

@@ -43,7 +43,7 @@ export interface Erasing extends Named {
   address: string | null
   status: Status | null
   // Whose personal data it erased, and how many classes, erased or
-  // restricted, of those the coop retains.
+  // restricted, of those the org retains.
   subject: string | null
   classes: number
   retained: number

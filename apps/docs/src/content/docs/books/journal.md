@@ -117,7 +117,7 @@ feature it is.
 
 | Refused when | What fixes it |
 |---|---|
-| "*entry* does not balance: *n* lines debit *x* and credit *y* cents" | Post lines whose debits equal their credits. |
+| "*entry* does not balance: *n* lines debit *x* and credit *y* cents", or before the write is made only "*entry* does not balance: *n* lines", since some of its lines may post to accounts you cannot read | Post lines whose debits equal their credits. |
 | "*entry* posts to *code*, which is no account" | Open the account in the chart first, or post to one that exists. |
 | "*entry* is dated *day*, in no period of the books" | Date the entry in a period the books hold. |
 | "*period* is closed: *entry* cannot post into it" | Date it in an open period. |

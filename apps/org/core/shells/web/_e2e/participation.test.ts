@@ -91,7 +91,7 @@ after(async () => {
   await su.end()
 })
 
-test('Lanterne decides by consent, majority, two thirds and election, and by its statutes’ two assemblies', async () => {
+test('Lanterne decides by consent, majority, two thirds and election, by its statutes’ two assemblies, and by the runoff assembly m-2026-029 adopted', async () => {
   const rows = await all(`SELECT id, method, share_num, share_den, quorum_num, quorum_den FROM motion.procedure ORDER BY id`)
   assert.deepEqual(rows, [
     { id: 'consent', method: 'consent', share_num: null, share_den: null, quorum_num: 0, quorum_den: 1 },
@@ -99,6 +99,7 @@ test('Lanterne decides by consent, majority, two thirds and election, and by its
     { id: 'extraordinary', method: 'majority', share_num: 2, share_den: 3, quorum_num: 1, quorum_den: 2 },
     { id: 'majority', method: 'majority', share_num: null, share_den: null, quorum_num: 0, quorum_den: 1 },
     { id: 'ordinary', method: 'majority', share_num: null, share_den: null, quorum_num: 1, quorum_den: 4 },
+    { id: 'runoff', method: 'majority', share_num: null, share_den: null, quorum_num: 0, quorum_den: 1 },
     { id: 'two-thirds', method: 'majority', share_num: 2, share_den: 3, quorum_num: 0, quorum_den: 1 },
   ])
   // The New form offers each in words.

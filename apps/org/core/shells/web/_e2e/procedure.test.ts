@@ -1,6 +1,7 @@
 // A procedure is a policy, end to end on a seeded Lanterne, through the
-// handlers: the six procedures it decides by are policies of the assembly,
-// adopted by its founding motion; a procedure policy whose quorum is not
+// handlers: the seven procedures it decides by are policies of the
+// assembly, six adopted by its founding motion and the runoff assembly's
+// by m-2026-029; a procedure policy whose quorum is not
 // marked is refused at its proposal; the assembly adopts by consent a
 // procedure of two thirds of the votes cast once half take part, its
 // values copied into the procedure a motion is counted by; and, the
@@ -64,18 +65,21 @@ after(async () => {
   await su.end()
 })
 
-test('Lanterne decides by six procedures, each a policy of the assembly its founding motion adopted', async () => {
+test('Lanterne decides by seven procedures, each a policy of the assembly: six its founding motion adopted, and the runoff assembly\'s m-2026-029 adopted', async () => {
   assert.deepEqual(
     await all(
       `SELECT o.id, o.policy, r.circle, to_char(r.adopted, 'YYYY-MM-DD') AS adopted
-       FROM motion.procedure o JOIN policy.policy r ON r.id = o.policy ORDER BY r.n`,
+       FROM motion.procedure o JOIN policy.policy r ON r.id = o.policy ORDER BY r.adopted, r.n`,
     ),
-    ['consent', 'majority', 'two-thirds', 'election', 'ordinary', 'extraordinary'].map((id, i) => ({
-      id,
-      policy: `m-2021-001/${i + 1}`,
-      circle: 'ag',
-      adopted: '2021-03-01',
-    })),
+    [
+      ...['consent', 'majority', 'two-thirds', 'election', 'ordinary', 'extraordinary'].map((id, i) => ({
+        id,
+        policy: `m-2021-001/${i + 1}`,
+        circle: 'ag',
+        adopted: '2021-03-01',
+      })),
+      { id: 'runoff', policy: 'm-2026-029/1', circle: 'ag', adopted: '2026-09-21' },
+    ],
   )
   assert.equal((await one<{ n: string }>('SELECT count(*) AS n FROM motion.procedure WHERE policy IS NULL')).n, '0')
   // The extraordinary assembly's terms are the values its sentence marks.

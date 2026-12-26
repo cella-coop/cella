@@ -1,6 +1,6 @@
 +++
 title = "Transaction"
-updated = 2026-12-25
+updated = 2026-12-26
 +++
 
 The journal: every movement of money in the coop, as balanced
@@ -217,6 +217,18 @@ A deferred constraint trigger checks that every entry balances over two
 lines or more, and that each line holds an amount but in a fold, which
 posts a person's line with none; the db library makes it immediate
 before the verdict, so an unbalanced entry is refused inside the write.
+It is a guard on the whole entry, so it reads every line, as the guards
+role does: its function runs as its owner, as the trigger numbering
+entries does, and sums all of the entry's lines whoever's transaction it
+runs in, a write's or a dry run's (`cella.rehearse`), whatever accounts
+they post to. It is never owned by `cella_guards`, which owns nothing,
+so no guard running as that role can drop it or the triggers that
+call it. A dry run, which reads as its reader, is judged so as the signed
+write would be: an approve posting a line to an account its approver
+cannot read balances in its dry run as it does when it is made. It says
+only whether the entry balances: its refusal names the entry and its
+number of lines, and the sums it read only in a write's transaction,
+which reads the whole already, never in a dry run's.
 Another trigger refuses any update or delete, but the notary's redaction
 of a person's line: the journal is permanent. A third numbers each entry
 (below). A fourth runs, before each line is inserted, whichever write
@@ -435,7 +447,9 @@ balances or is refused, ids are gapless and a refused entry returns its
 number, nothing posted changes, `transaction.pays` takes a payment and
 nothing else, `transaction.corrects` refuses a second correction from the same base,
 the journal numbers on past four digits, `je-10000` after `je-9999`,
-and lists `je-10000` before `je-9999`, the latest first; and a person's
+and lists `je-10000` before `je-9999`, the latest first; an entry
+posting a line to an account its poster cannot read balances in a dry
+run as in the write, and its refusal in a dry run names no sum; and a person's
 line is logged as its commitment, folds with no amount, and is refused
 with none outside a fold. Its handlers post what evolve leaves: an entry
 posted through `record` is the one evolve made, under the id it gave,

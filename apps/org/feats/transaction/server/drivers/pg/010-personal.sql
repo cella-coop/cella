@@ -15,7 +15,18 @@ COMMENT ON COLUMN transaction.line.person IS 'not personal: whose own figure the
 -- As before, and a line holds an amount, but where the notary redacts it
 -- or the fold applies its commitment: such lines are each a person's
 -- figure posted on both sides, so the others balance by themselves.
-CREATE OR REPLACE FUNCTION transaction.balances() RETURNS trigger LANGUAGE plpgsql AS $$
+--
+-- It judges the whole entry, so it reads every line, as the guards role
+-- does, whoever's transaction it runs in: it runs as its owner, as
+-- `numbers` does, and is never owned by `cella_guards`, which owns
+-- nothing. A dry run (`cella.rehearse`), which reads as its reader, is
+-- judged as its signed write would be, whatever accounts its lines post
+-- to, and is told only its verdict: a transaction reading as its reader,
+-- a member's outside a write, is told the entry and its number of lines,
+-- and the sums only one that reads them already, a write's, or one
+-- reading as no member, below the notary.
+CREATE OR REPLACE FUNCTION transaction.balances() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
 DECLARE
   ref text;
   lines integer;
@@ -36,6 +47,10 @@ BEGIN
   FROM transaction.line l WHERE l.entry = ref;
   IF withheld > 0 AND current_setting('cella.folding', true) IS DISTINCT FROM 'on' THEN
     RAISE EXCEPTION '% posts % lines with no amount: only a fold leaves a person''s line without its figure', ref, withheld
+      USING ERRCODE = 'triggered_action_exception';
+  END IF;
+  IF (lines < 2 OR debit <> credit) AND cella.reader() IS NOT NULL AND NOT cella.writing() THEN
+    RAISE EXCEPTION '% does not balance: % lines', ref, lines
       USING ERRCODE = 'triggered_action_exception';
   END IF;
   IF lines < 2 OR debit <> credit THEN

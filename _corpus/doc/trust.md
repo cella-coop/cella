@@ -1,6 +1,6 @@
 +++
 title = "Trust"
-updated = 2026-12-24
+updated = 2026-12-26
 +++
 
 # Trust
@@ -426,7 +426,12 @@ sequenceDiagram
   never tells that a record exists. Every slice's handlers load so,
   feats', core feats' and grafts' alike
   ([handlers](architecture.md#handlers)). The guards role reads
-  everything. The statements,
+  everything, in a dry run as in a write: a guard judging the whole, as
+  transaction's balance sums every line of an entry, reads all of it as
+  the guards role does whatever transaction it runs in, running as its
+  owner and never owned by that role, which owns nothing, and says a dry run only
+  its verdict, never a figure its reader cannot read
+  ([schema](../../apps/org/feats/transaction/index.md#schema)). The statements,
   rubric by rubric, an entry's amount, a project's burn, a
   distribution's divisions, a motion's tally and the year's return to the federation sum
   the whole for every reader, as functions running as their owner; the

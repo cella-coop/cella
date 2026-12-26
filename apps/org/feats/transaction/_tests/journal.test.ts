@@ -2,7 +2,9 @@
 // feat: entries balance, ids are gapless, nothing posted changes, a payment
 // is exactly one, a correction names its base, and the journal lists its
 // latest entry first by its number; each write's payload folds into the
-// journal it wrote (`server/drivers/pg/009-folds.sql`); and a person's line is logged as
+// journal it wrote (`server/drivers/pg/009-folds.sql`); an entry posting a
+// line to an account its poster cannot read balances in a dry run as in
+// the write, and a dry run's refusal names no sum; and a person's line is logged as
 // its commitment and folds with no amount, which no write but a fold
 // leaves it; and its postings append the entry evolve made, refusing a
 // correction of nothing at its load and an append over a moved journal.
@@ -53,6 +55,36 @@ async function post(lines: Line[], corrects: string | null = null, receipt: numb
 }
 
 const rent: Line[] = [{ account: '613', side: 'debit', cents: 1200_00 }, { account: '512', side: 'credit', cents: 1200_00 }]
+
+// Posts an entry's lines as `actor` on the app's role, in a write's
+// transaction or a dry run's, which reads as its reader, and judges its
+// balance at once, as the db library does before the verdict; rolled back,
+// so its number returns. `seen` is how many of its lines the actor reads.
+async function judged(actor: string, writing: boolean, lines: Line[]): Promise<{ id: string; seen: number; refused?: string }> {
+  await db.query('BEGIN')
+  try {
+    const { rows } = await db.query<{ id: string }>(`INSERT INTO transaction.entry (date, label) VALUES ('2026-10-24', 'slice') RETURNING id`)
+    const id = rows[0].id
+    await db.query(`SELECT set_config('cella.actor', $1, true), set_config('cella.writing', $2, true)`, [actor, writing ? 'on' : 'off'])
+    await db.query('SET LOCAL ROLE cella_app')
+    for (const [i, l] of lines.entries()) {
+      await db.query(
+        'INSERT INTO transaction.line (entry, n, account, side, amount) VALUES ($1, $2, $3, $4, cella.amount($5))',
+        [id, i + 1, l.account, l.side, l.cents],
+      )
+    }
+    const seen = Number((await db.query('SELECT count(*) AS n FROM transaction.line WHERE entry = $1', [id])).rows[0].n)
+    try {
+      await db.query('SET CONSTRAINTS ALL IMMEDIATE')
+      return { id, seen }
+    } catch (e) {
+      assert.equal((e as { code?: string }).code, '09000', (e as Error).message)
+      return { id, seen, refused: (e as Error).message }
+    }
+  } finally {
+    await db.query('ROLLBACK')
+  }
+}
 
 before(async () => {
   await db.connect()
@@ -166,6 +198,20 @@ test('as the app role, whoever keeps the books reads every entry and line; a gra
   assert.deepEqual(await reading(null, 'SELECT entry FROM transaction.line'), [])
   assert.deepEqual(await reading('chloe@lanterne.example', 'SELECT id FROM transaction.entry'), [{ id }], 'she reads the entry that holds a line opened to her')
   assert.deepEqual(await reading('chloe@lanterne.example', 'SELECT entry, account FROM transaction.line'), [{ entry: id, account: '101302' }], 'and that line alone')
+})
+
+test('an entry posting a line to an account its poster cannot read balances in a dry run as in the write, and its refusal in a dry run names no sum', async () => {
+  const chloe = 'chloe@lanterne.example'
+  const capital: Line[] = [{ account: '512', side: 'debit', cents: 500_00 }, { account: '101302', side: 'credit', cents: 500_00 }]
+  const dry = await judged(chloe, false, capital)
+  assert.equal(dry.seen, 1, 'in a dry run she reads the line on 101302 alone')
+  assert.equal(dry.refused, undefined, 'yet the entry balances, over the line she cannot read too')
+  assert.equal((await judged(chloe, true, capital)).refused, undefined, 'as it does in the write')
+  const uneven: Line[] = [capital[0], { ...capital[1], cents: 400_00 }]
+  const refused = await judged(chloe, false, uneven)
+  assert.equal(refused.refused, `${refused.id} does not balance: 2 lines`, 'a dry run is told its verdict, never a sum')
+  assert.match((await judged(chloe, true, uneven)).refused ?? '', /does not balance: 2 lines debit 50000 and credit 40000 cents/, 'a write, which reads the whole, is told its sums')
+  assert.equal((await judged(chloe, false, [capital[0]])).refused?.endsWith('does not balance: 1 lines'), true)
 })
 
 test('the authority and a graft\'s opening, overloaded under their names, run the overloads registered', async () => {

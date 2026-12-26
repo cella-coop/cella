@@ -25,7 +25,8 @@
 // is refused, and `cella check pruned` type-checks each feat on its own
 // (architecture.md, "Removing a feat").
 //
-// With `--keep <joint>`, a graft or a plugin, it keeps the joint, the
+// With `--keep <joint>`, a graft or a plugin, a folder of `apps/org/grafts`
+// or `apps/org/plugins` holding a file git does not ignore, it keeps the joint, the
 // feats it joins, named by its name, and every graft and plugin joining
 // some of them, as an install of exactly those feats carries them, with
 // the barrels of `@cella/plugin` its plugins need; every other feat,
@@ -45,6 +46,7 @@
 
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync, copyFileSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
+import { spawnSync } from 'node:child_process'
 
 const args = process.argv.slice(2)
 const at = args.indexOf('--keep')
@@ -109,6 +111,20 @@ const COMPOSED = {
 
 const isDir = (p) => existsSync(p) && statSync(p).isDirectory()
 
+// The folders of `dir` holding a file git does not ignore, tracked or not
+// yet added: a folder a removed joint left holding only ignored files, its
+// `node_modules`, is none, as git leaves one behind in a checkout that
+// held it built.
+function joints(dir) {
+  const ls = spawnSync('git', ['-C', repo, 'ls-files', '--cached', '--others', '--exclude-standard', '-z', '--', dir], { encoding: 'utf8', maxBuffer: 1 << 28 })
+  if (ls.status !== 0) {
+    console.error(`prune: git ls-files ${dir} failed: ${(ls.stderr || String(ls.error)).trim()}`)
+    process.exit(2)
+  }
+  const inside = ls.stdout.split('\0').filter((f) => f.startsWith(`${dir}/`)).map((f) => f.slice(dir.length + 1))
+  return [...new Set(inside.filter((f) => f.includes('/')).map((f) => f.split('/')[0]))].sort()
+}
+
 // What `--keep` keeps of what the pruned tree leaves out: a feat; or a
 // joint, the feats it joins, and the grafts and plugins joining some of
 // them, with the barrels of those plugins.
@@ -119,7 +135,7 @@ function keeping(name) {
   if (existsSync(join(repo, 'apps/org/feats', name, 'feat.toml'))) {
     return [`apps/org/feats/${name}`]
   }
-  const joint = ['apps/org/grafts', 'apps/org/plugins'].map((d) => `${d}/${name}`).find((d) => isDir(join(repo, d)))
+  const joint = ['apps/org/grafts', 'apps/org/plugins'].filter((d) => joints(d).includes(name)).map((d) => `${d}/${name}`)[0]
   if (!joint) {
     console.error(`prune: no feat, graft or plugin ${name} in apps/org`)
     process.exit(2)
@@ -130,7 +146,7 @@ function keeping(name) {
     console.error(`prune: ${joint} joins ${missing.join(', ')}, no feat of apps/org/feats`)
     process.exit(2)
   }
-  const within = (d) => (isDir(join(repo, d)) ? readdirSync(join(repo, d)).filter((j) => j.split('-').every((f) => feats.includes(f))) : [])
+  const within = (d) => joints(d).filter((j) => j.split('-').every((f) => feats.includes(f)))
   const among = within('apps/org/grafts').map((g) => `apps/org/grafts/${g}`)
   const plugins = within('apps/org/plugins')
   const barrels = plugins.length ? ['apps/org/core/registry/ts/package.json', ...plugins.map((p) => `apps/org/core/registry/ts/src/${p}`)] : []

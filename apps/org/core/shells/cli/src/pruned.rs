@@ -145,9 +145,8 @@ fn feats(repo: &Repo) -> Result<Vec<String>> {
 /// The org app's joints, its grafts and then its plugins, by name, and
 /// the line that says what each does with exactly its feats.
 fn joints(repo: &Repo, does: &str) -> Result<(Vec<String>, String)> {
-    let app = repo.root.join("apps/org");
-    let mut joints = names(&app.join("grafts"), |p| p.is_dir())?;
-    let plugins = names(&app.join("plugins"), |p| p.is_dir())?;
+    let mut joints = tracked(&repo.root, "apps/org/grafts")?;
+    let plugins = tracked(&repo.root, "apps/org/plugins")?;
     let said = format!(
         "each of {} grafts and {} plugin{} {does} with exactly its feats",
         joints.len(),
@@ -172,6 +171,41 @@ fn names(dir: &Path, is: impl Fn(&Path) -> bool) -> Result<Vec<String>> {
         .collect();
     out.sort();
     Ok(out)
+}
+
+/// The folders of `dir`, under `root`, holding a file git does not
+/// ignore, tracked or not yet added, sorted: a folder a removed joint left
+/// holding only ignored files, its `node_modules`, is none, as git leaves
+/// one behind in a checkout that held it built.
+fn tracked(root: &Path, dir: &str) -> Result<Vec<String>> {
+    let out = Command::new("git")
+        .current_dir(root)
+        .args([
+            "ls-files",
+            "--cached",
+            "--others",
+            "--exclude-standard",
+            "-z",
+            "--",
+            dir,
+        ])
+        .output()
+        .map_err(|e| Fail::new(format!("git: {e}")))?;
+    if !out.status.success() {
+        return Err(Fail::new(format!(
+            "git ls-files {dir} failed: {}",
+            String::from_utf8_lossy(&out.stderr).trim()
+        )));
+    }
+    let prefix = format!("{dir}/");
+    let mut found: Vec<String> = String::from_utf8_lossy(&out.stdout)
+        .split('\0')
+        .filter_map(|f| f.strip_prefix(&prefix)?.split_once('/'))
+        .map(|(folder, _)| folder.to_owned())
+        .collect();
+    found.sort();
+    found.dedup();
+    Ok(found)
 }
 
 /// Each slice of `slices` run through `run`, `at_once` at a time, each
@@ -330,4 +364,42 @@ fn served(repo: &Repo, slice: &str, n: usize) -> std::result::Result<(), String>
     let _ = drop.output();
     let _ = fs::remove_dir_all(&pruned.root);
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A grafts folder a removed graft left holding only its
+    /// `node_modules` is no joint; one holding a tracked file, or one not
+    /// yet added, is.
+    #[test]
+    fn a_joint_is_a_folder_holding_a_file_git_does_not_ignore() {
+        let root = std::env::temp_dir().join(format!("cella-joints-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        let write = |rel: &str, text: &str| {
+            let path = root.join(rel);
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(path, text).unwrap();
+        };
+        let git = |args: &[&str]| {
+            let out = Command::new("git").current_dir(&root).args(args).output();
+            assert!(out.unwrap().status.success(), "git {args:?}");
+        };
+        write(".gitignore", "node_modules/\n");
+        git(&["init", "-q"]);
+        write("apps/org/grafts/meeting-motion/package.json", "{}");
+        git(&["add", "."]);
+        write("apps/org/grafts/document-motion/package.json", "{}");
+        write(
+            "apps/org/grafts/motion-proposal/node_modules/x/package.json",
+            "{}",
+        );
+        write("apps/org/grafts/README.md", "");
+        let found = tracked(&root, "apps/org/grafts");
+        let none = tracked(&root, "apps/org/plugins");
+        fs::remove_dir_all(&root).unwrap();
+        assert_eq!(found.unwrap(), ["document-motion", "meeting-motion"]);
+        assert_eq!(none.unwrap(), Vec::<String>::new());
+    }
 }

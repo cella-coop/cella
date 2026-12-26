@@ -115,8 +115,8 @@ const checks = new Set(['first', 'host'])
 // What is the actor's own, `self`, is
 // no check, with a power or without one: it needs the power their right
 // grants, every person's, member's or employee's. Nor is a seat: what a
-// seat allows is its roles' mandates, its circle's participant role among
-// them. Nor is a passed motion, `decided`: what it carries needs the power
+// seat allows is its roles' mandates and those granted to its circle's
+// members. Nor is a passed motion, `decided`: what it carries needs the power
 // its circle's collective mandate grants.
 export function covered(ops, found) {
   const errors = []
@@ -129,7 +129,7 @@ export function covered(ops, found) {
     errors.push(`${o.file}: ${o.op} checks self, which is no check: what is the actor's own needs the power their right grants, every person's, member's or employee's, so name the power, as keep-profile or log-time`)
   }
   for (const o of ops.filter((o) => o.check === 'seat')) {
-    errors.push(`${o.file}: ${o.op} checks seat, which is no check: a seat allows what its roles' mandates grant, the participant's among them, so name the power, as propose or discuss`)
+    errors.push(`${o.file}: ${o.op} checks seat, which is no check: a seat allows what its roles' mandates and its circle's members' grant, so name the power, as propose or discuss`)
   }
   for (const o of ops.filter((o) => o.check === 'decided')) {
     errors.push(`${o.file}: ${o.op} checks decided, which is no check: a passed motion carries what its circle's collective mandate grants, so name the power and list it in motion.cites, as admit-member`)

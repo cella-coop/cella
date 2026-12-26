@@ -21,6 +21,7 @@ const pairs = async (role: string) =>
       [role],
     )
   ).rows
+const members = async () => (await db.query<{ id: string }>(`SELECT id FROM circle.grantee WHERE kind = 'members' ORDER BY id`)).rows.map((r) => r.id)
 const may = async (power: string, about: string) =>
   (await db.query<{ may: boolean }>('SELECT circle_person.may($1, $2, NULL, $3, $4) AS may', [ana, power, about, day])).rows[0].may
 
@@ -57,10 +58,11 @@ test('a circle and a * role each make a grantee for every pair of them, by one i
       { id: 'brand.lead', circle: 'brand' },
       { id: 'web.lead', circle: 'web' },
     ])
-    assert.deepEqual((await pairs('participant')).map((p) => p.id), ['ag.participant', 'brand.participant', 'web.participant'])
+    assert.deepEqual(await members(), ['members:*', 'members:ag', 'members:brand', 'members:web'], 'each circle makes its members a grantee, beside every circle\'s')
 
     await db.query(`INSERT INTO circle.circle (id, name) VALUES ('print', 'Print')`)
     assert.deepEqual((await pairs('lead')).map((p) => p.id), ['ag.lead', 'brand.lead', 'print.lead', 'web.lead'], 'a new circle holds every * role')
+    assert.ok((await members()).includes('members:print'), 'and its members')
 
     await db.query(`INSERT INTO circle.role (id, circle, name) VALUES ('secretary', '*', 'Secretary')`)
     assert.deepEqual((await pairs('secretary')).map((p) => p.id), ['ag.secretary', 'brand.secretary', 'print.secretary', 'web.secretary'], 'a new * role is every circle\'s')
@@ -82,9 +84,9 @@ test('a seat in the lead role in Web uses a mandate on Web\'s lead and not one o
     assert.equal(await may('publish-post', 'brand'), false, 'a mandate on Brand\'s lead is no seat\'s in Web')
     assert.deepEqual((await db.query('SELECT circle_person.covered($1, $2, $3) AS c', [ana, 'manage-project', day])).rows[0].c, ['web'])
 
-    // The participant's, as held in a circle, is every seat's there alone.
-    await grant('web.participant', 'read', 'own', 'm-web-read')
-    await grant('brand.participant', 'comment', 'own', 'm-brand-comment')
+    // A circle's members', as held in a circle, is every seat's there alone.
+    await grant('members:web', 'read', 'own', 'm-web-read')
+    await grant('members:brand', 'comment', 'own', 'm-brand-comment')
     assert.equal(await may('read', 'web'), true)
     assert.equal(await may('comment', 'brand'), false)
   } finally {

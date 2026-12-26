@@ -11,7 +11,7 @@ import { templates } from '../shared/models/index.ts'
 const defaults: templates.Default[] = [
   { key: 'consent', kind: 'procedure', legal: 'By {procedure: consent}, a motion is decided by {method: consent}, with a quorum of {quorum: none}', friendly: 'A motion passes if no one objects.', protected: null },
   { key: 'adopt-policy', kind: 'mandate', legal: 'The {circle: ag} circle holds {power: adopt-policy}, to adopt policies, by motion', friendly: null, protected: 'extraordinary' },
-  { key: 'open-books', kind: 'mandate', legal: "The {role: member} role holds {power: read}, to read every circle's records", friendly: null, protected: null },
+  { key: 'open-books', kind: 'mandate', legal: "The members of the {members: ag} circle hold {power: read}, to read every circle's records", friendly: null, protected: null },
 ]
 const catalogue: templates.Feat[] = ['proposal', 'meeting', 'document', 'report', 'project', 'task', 'timesheet', 'bill', 'returns', 'invoice', 'contact', 'employment', 'payslip', 'expense']
   .map((feat) => ({ feat, countries: null as string[] | null }))

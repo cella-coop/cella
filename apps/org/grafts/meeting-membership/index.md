@@ -205,7 +205,8 @@ shell `meeting-membership/circles`, `api/circles.ts` and
 
 - `meeting_membership.sits`, on `meeting:item:add`, `:move` and
   `:remove`: the actor holds a seat that counts in the meeting's circle
-  on the verdict date (`circle_person.sits_in`): the participant's `discuss`, which
+  on the verdict date (`circle_person.sits_in`): `discuss`, granted to
+  the members of every circle in Lanterne, which
   `circle_person.may` finds on any seat, is held there.
 - Whose meetings a power covers is the meeting's owning circle, which
   core's one guard on every power reads from the payload

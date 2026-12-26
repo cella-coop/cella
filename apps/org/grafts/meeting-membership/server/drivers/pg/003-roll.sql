@@ -38,8 +38,9 @@ GROUP BY m.id, s.quorum;
 -- sqlOnly; _tests/conformance.test.ts holds them equal.
 
 -- meeting:item:add, :move, :remove — the actor is an active member
--- seated in the meeting's circle on the verdict date: the participant's
--- `discuss`, which circle_person.may finds on any seat, is held in
+-- seated in the meeting's circle on the verdict date: `discuss`, granted
+-- to the members of every circle in Lanterne, which circle_person.may
+-- finds on any seat, is held in
 -- the meeting's circle.
 CREATE FUNCTION meeting_membership.sits(payload jsonb) RETURNS text
 LANGUAGE sql STABLE

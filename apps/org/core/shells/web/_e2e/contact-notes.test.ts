@@ -5,7 +5,7 @@
 // after it, and at a pause her browser saves it through
 // `contact:body:save`, signed by her device, the entry naming her as its
 // contributor; after a reload her line stands under the seed's. Lanterne's
-// participants discuss in every circle, by a mandate with no scope, so
+// members discuss in every circle, by a mandate with no scope, so
 // she may; a reader who may not is core body's session tests' to prove.
 // Each browser writes the notes of a contact of its own, so they never
 // meet. `SHOTS` names where its screenshots go. Run by

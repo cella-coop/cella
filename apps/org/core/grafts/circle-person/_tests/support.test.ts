@@ -3,11 +3,11 @@
 // mandates in its circle, as a tenure of the role would, each clamped to
 // that circle, one scoped over every circle or over another reaching no
 // other circle's records by `may`, `covered` or `uncapped`, and no seat, no
-// participant's power and no other circle's; past its end, or once
+// power of its circle's members and no other circle's; past its end, or once
 // ended, nothing. A second grant in another circle or role is refused
 // while the first holds, and the same terms renew it; two grants made at
 // once for one person take turns, so the second reads the first and is
-// refused. Terms in the assembly, for an agent, in the participant role,
+// refused. Terms in the assembly, for an agent, in a role there is not,
 // in a role of another circle or past 30 days are refused, naming no
 // person, and the table refuses an agent's row. The log its commands
 // wrote, folded by their SQL and replayed by evolve, is the same row for
@@ -56,10 +56,10 @@ before(async () => {
   await db.query(`INSERT INTO circle.role (id, circle, name) VALUES ('print-buyer', 'brand', 'Print buyer') ON CONFLICT DO NOTHING`)
   await db.query(`INSERT INTO circle.role (id, circle, name) VALUES ('tester', 'web', 'Tester') ON CONFLICT DO NOTHING`)
   // Web's lead manages its projects, by Web's own copy of the lead's
-  // mandate; every seat in a circle proposes its motions, as the
-  // participant.
+  // mandate; every seat in a circle proposes its motions, by a mandate on
+  // the members of every circle.
   await db.query(`INSERT INTO circle.mandate (grantee, issuer, power, policy, scope, "from") VALUES (circle.circle_role('web', 'lead'), 'ag', 'manage-project', 'm-test/lead', 'own', '2025-01-01')`)
-  await db.query(`INSERT INTO circle.mandate (grantee, issuer, power, policy, "from") VALUES ('participant', 'ag', 'propose', 'm-test/participant', '2025-01-01')`)
+  await db.query(`INSERT INTO circle.mandate (grantee, issuer, power, policy, "from") VALUES ('members:*', 'ag', 'propose', 'm-test/members', '2025-01-01')`)
   // Web's lead also edits every circle's tasks, and Brand's budgets, by
   // mandates scoped wider than its own circle: support reaches neither
   // past Web.
@@ -71,7 +71,7 @@ after(async () => {
   await db.end()
 })
 
-test('granted, support holds the role\'s mandates in its circle, and no seat, no participant\'s power and no other circle\'s', async () => {
+test('granted, support holds the role\'s mandates in its circle, and no seat, no power of its circle\'s members and no other circle\'s', async () => {
   assert.equal(await may('manage-project', 'web', '2026-10-24'), false)
   const granted = await grant()
   assert.equal(refusedAt(granted), '')
@@ -135,7 +135,7 @@ test('terms the notary would refuse are refused, naming no person', async () => 
     [{ circle: 'ag' }, /support is never held in the assembly, whose seats are members' alone/],
     [{ person: scribe }, /the person named is an agent: support is held by people/],
     [{ person: 'nobody@support.example' }, /the person named is no one the coop knows/],
-    [{ role: 'participant' }, /support holds a role of its own, never the participant's/],
+    [{ role: 'participant' }, /no role participant in web: name one of its roles/],
     [{ role: 'print-buyer' }, /no role print-buyer in web: name one of its roles/],
     [{ until: '2026-11-30' }, /support until 2026-11-30 holds past 2026-11-29, 30 days after 2026-10-30/],
     [{ until: '2026-10-30' }, /support until 2026-10-30 would end by 2026-10-30/],

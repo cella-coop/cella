@@ -50,8 +50,8 @@ export type Atomic = boolean | 'caller'
 // A stance is no check: it needs the power its procedure gives the seats
 // on the roll. What is the actor's own is no check: it needs the power
 // their right grants, and the feat's guard that it is theirs. A seat is
-// no check: what it allows is its roles' mandates, its circle's
-// participant role among them. Nor is a passed motion: what it carries
+// no check: what it allows is its roles' mandates and those granted to
+// its circle's members. Nor is a passed motion: what it carries
 // needs the power its circle's collective mandate grants.
 export type Check = 'first' | 'host'
 

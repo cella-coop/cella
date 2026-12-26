@@ -43,7 +43,7 @@ export interface Deciding {
 
 // A mandate in force on one of a circle's roles or on the circle, by the
 // policy that grants it, with the values a Change starts from: its
-// grantee, `role:<id>` or `circle:<id>`, its power and what it grants in
+// grantee, `role:<id>`, `members:<id>` or `circle:<id>`, its power and what it grants in
 // words, its cap as the decimal its currency writes, which the form types
 // again, its scope and days, and the circle that issued it, whose motion
 // alone replaces its policy; and as its circle's Settings tab lists it,
@@ -90,6 +90,10 @@ export interface Proposing {
   // Every circle, which a mandate's scope may name.
   circles: { id: string; name: string }[]
   roles: { id: string; name: string }[]
+  // The members a mandate in it may be granted to, as the grantee a form
+  // names, `members:<id>`: the circle's own, and on the assembly's page
+  // those of every circle too, `members:every`.
+  members: { id: string; name: string }[]
   // The mandates in force on them and on the circle, each by the policy
   // that grants it.
   mandates: Held[]
@@ -158,8 +162,8 @@ const euros = (v: string | number) => `${String(v).replace(/\B(?=(\d{3})+(?!\d))
 const given = (v: string | number | undefined) => v !== undefined && v !== ''
 
 // The legal wording of the mandate policy a grant or a change proposes,
-// each value marked once: its grantee, a role or the circle itself, by
-// motion, the power, what it grants in words, its cap, a limit per write
+// each value marked once: its grantee, a role, the members of a circle or
+// of every circle, or the circle itself, by motion, the power, what it grants in words, its cap, a limit per write
 // or a budget over a month or a year, and its scope, the circle it covers,
 // the holder's own or the record they hold the role for, none for the
 // whole coop. The form shows it as it
@@ -178,9 +182,15 @@ export function worded(args: Put['args']): string {
       : args.scope === 'held'
         ? ', for the {scope: held} record its holder holds the role for'
         : `, in {scope: ${args.scope}}`
-  const grantee = given(args.circle) ? `The {circle: ${args.circle}} circle` : `The {role: ${args.role}} role`
+  const grantee = given(args.circle)
+    ? `The {circle: ${args.circle}} circle holds`
+    : !given(args.members)
+      ? `The {role: ${args.role}} role holds`
+      : args.members === 'every'
+        ? 'The members of {members: every} circle hold'
+        : `The members of the {members: ${args.members}} circle hold`
   const motion = given(args.circle) ? ', by motion' : ''
-  return `${grantee} holds {power: ${args.power}}${grants}${motion}${cap}${scope}`
+  return `${grantee} {power: ${args.power}}${grants}${motion}${cap}${scope}`
 }
 
 // A wording as it reads, its marks dropped: `The finance role holds

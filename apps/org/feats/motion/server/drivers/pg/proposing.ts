@@ -45,25 +45,37 @@ export async function proposing(db: Db, circle: string): Promise<Proposing | nul
      WHERE c.id = $1 AND (r.circle = c.id OR (r.circle = '*' AND c.assembly)) ORDER BY r.circle = '*', r.name`,
     [circle],
   )
+  // The members a mandate in it may be granted to: its own, and on the
+  // assembly's page every circle's too.
+  const members = await db.query<{ id: string; name: string }>(
+    `SELECT x.id, x.name FROM (
+       SELECT c.id, 'Members of ' || c.name AS name, 0 AS o FROM circle.circle c WHERE c.id = $1
+       UNION ALL
+       SELECT 'every', 'Members of every circle', 1 FROM circle.circle c WHERE c.id = $1 AND c.assembly
+     ) x ORDER BY x.o`,
+    [circle],
+  )
   const mandates = await db.query<Omit<Held, 'text' | 'cap' | 'covers'> & { wording: string; currency: string; minorLimit: string | null; minorBudget: string | null; scopeName: string | null }>(
-    `SELECT m.id::text AS id, m.policy, m.power || ' (' || coalesce(r.name, g.name) || ')' AS label,
-            CASE WHEN r.id IS NULL THEN 'circle:' ELSE 'role:' END || m.grantee AS grantee, m.power,
+    `SELECT m.id::text AS id, m.policy, m.power || ' (' || coalesce(r.name, g.name, k.name) || ')' AS label,
+            CASE WHEN r.id IS NOT NULL THEN 'role:' || m.grantee WHEN g.id IS NOT NULL THEN 'circle:' || m.grantee ELSE 'members:' || k.circle END AS grantee, m.power,
             cella.decimal(cella.minor(m."limit"), m.currency) AS "limit", cella.decimal(cella.minor(m.budget), m.currency) AS budget, m.per, m.scope,
             to_char(m."from", 'YYYY-MM-DD') AS "from", to_char(m.until, 'YYYY-MM-DD') AS until, m.issuer,
-            coalesce(r.name, g.name) AS "granteeName", coalesce(i.name, m.issuer) AS "issuerName", s.name AS "scopeName",
+            coalesce(r.name, g.name, k.name) AS "granteeName", coalesce(i.name, m.issuer) AS "issuerName", s.name AS "scopeName",
             m.currency, cella.minor(m."limit") AS "minorLimit", cella.minor(m.budget) AS "minorBudget",
             CASE WHEN m."from" > cella.verdict_date() THEN 'pending' ELSE 'stands' END AS state,
             coalesce(w.legal, '') AS wording
      FROM circle.mandate m
      LEFT JOIN circle.role r ON r.id = m.grantee
      LEFT JOIN circle.circle g ON g.id = m.grantee
+     LEFT JOIN (SELECT x.id, coalesce(c.id, 'every') AS circle, 'Members of ' || coalesce(c.name, 'every circle') AS name
+                FROM circle.grantee x LEFT JOIN circle.circle c ON c.id = x.circle WHERE x.kind = 'members') k ON k.id = m.grantee
      LEFT JOIN circle.circle i ON i.id = m.issuer
      LEFT JOIN circle.circle s ON s.id = m.scope
      LEFT JOIN policy.wording w ON w.policy = m.policy
-     WHERE (r.id = ANY($1) OR g.id = $2) AND (m.revoked IS NULL OR m.revoked > cella.verdict_date())
+     WHERE (r.id = ANY($1) OR g.id = $2 OR (k.circle = ANY($3) AND m.template IS NULL)) AND (m.revoked IS NULL OR m.revoked > cella.verdict_date())
        AND (m.until IS NULL OR m.until > cella.verdict_date())
-     ORDER BY r.id IS NULL, coalesce(r.name, g.name), m.power, m.id`,
-    [roles.rows.map((r) => r.id), circle],
+     ORDER BY r.id IS NULL, k.id IS NULL, coalesce(r.name, k.name, g.name), m.power, m.id`,
+    [roles.rows.map((r) => r.id), circle, members.rows.map((m) => m.id)],
   )
   const open = await db.query<Proposing['open'][number]>(
     `SELECT m.motion, d.title, m.kind, to_char(d.deadline, 'YYYY-MM-DD') AS deadline
@@ -78,6 +90,7 @@ export async function proposing(db: Db, circle: string): Promise<Proposing | nul
     issuers: issuers.rows,
     circles: circles.rows,
     roles: roles.rows,
+    members: members.rows,
     mandates: mandates.rows.map(({ wording, currency, minorLimit, minorBudget, scopeName, ...m }) => ({
       ...m,
       text: grants(wording),
@@ -93,15 +106,19 @@ export async function proposing(db: Db, circle: string): Promise<Proposing | nul
 
 // What a mandate's page offers to propose about it: changing or revoking
 // it, while it stands on the verdict date, as the page of the circle that
-// lists it offers, a role every working circle has listed on the
-// assembly's; nothing once it is revoked or expired.
+// lists it offers, read from its grantee as the mandate holds it: the
+// circle its role is of, the circle itself, or the circle whose members
+// it names; a role every working circle has and the members of every
+// circle are listed on the assembly's. Nothing once it is revoked or
+// expired.
 export async function revising(db: Db, mandate: string): Promise<Revising | null> {
   if (!/^\d+$/.test(mandate)) {
     return null
   }
   const { rows } = await db.query<{ policy: string; circle: string }>(
-    `SELECT m.policy, coalesce(nullif(r.circle, '*'), g.id, circle.assembly()) AS circle
+    `SELECT m.policy, coalesce(nullif(r.circle, '*'), g.id, k.circle, circle.assembly()) AS circle
      FROM circle.mandate m LEFT JOIN circle.role r ON r.id = m.grantee LEFT JOIN circle.circle g ON g.id = m.grantee
+     LEFT JOIN circle.grantee k ON k.id = m.grantee AND k.kind = 'members'
      WHERE m.id = $1::bigint`,
     [mandate],
   )

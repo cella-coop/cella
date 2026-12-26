@@ -187,9 +187,9 @@ const written = (entry: Entry, type: Event['type']): number => {
 }
 
 // What another slice's write carries for circle to seat, read by
-// circle's own keys, `seat`, `circle`, `member` and `role`, or null for an
-// entry that seats no one: an admission, which makes the admitted a
-// member of the root circle, by the role it names, if any, as
+// circle's own keys, `seat`, `circle` and `member`, or null for an entry
+// that seats no one: an admission, which makes the admitted a member of
+// the root circle, a plain member with no role, as
 // `circle.fold_admitting` reads it. The shell names the op, since a feat
 // names no other feat's.
 export type Admits = (entry: Entry) => Record<string, unknown> | null
@@ -220,16 +220,10 @@ function tenured(entry: Entry, holds: Holds): Event[] {
 const text = (v: unknown): string | null => (v === null || v === undefined ? null : String(v))
 const list = (v: unknown): string[] => (Array.isArray(v) ? v.map(String) : [])
 
-// The root's member role, which a founding makes and each founder holds
-// from its day, as an admitted member comes to hold it
-// (`circle.fold_admitting`): a mandate granted to every member names it.
-const member = { id: 'member', name: 'Member', duty: 'every member, seated in the assembly; what every member may do is granted to it', holders: null }
-
 // The root a founding made, under `root` by circle's own keys, as
 // `circle.fold_root` inserts it: the assembly by its id, name, purpose
-// and procedure, and each founder's seat in it from the entry's day; its
-// `member` role and each founder's tenure of it, keyed by their seat,
-// follow from those. The founding's own entry carries it as circle's
+// and procedure, and each founder's seat in it from the entry's day, a
+// member of the root circle as an admitted member comes to be one. The founding's own entry carries it as circle's
 // part of it, so its shell reads it by this.
 export function rooted(entry: Entry): Event {
   const r = (entry.payload.root ?? {}) as Record<string, unknown>
@@ -334,7 +328,7 @@ export function event(entry: Entry, admits: Admits = () => null): Event | null {
   }
   const a = admits(entry)
   if (a && a.seat !== null && a.seat !== undefined) {
-    return { type: 'seated', ...at, seat: Number(a.seat), circle: String(a.circle), member: String(a.member), role: text(a.role) || null, day: entry.date }
+    return { type: 'seated', ...at, seat: Number(a.seat), circle: String(a.circle), member: String(a.member), role: null, day: entry.date }
   }
   return null
 }
@@ -382,8 +376,8 @@ const unlike = (was: Record<string, unknown>, held: Record<string, unknown>) =>
 
 // The state after an event, from the one before it: a circle made by its
 // creation, a role by its making; a seat by its adding, a role's
-// membership by its seating and a member's tenure by an admission, each
-// from the entry's day; an amendment from what it says the record was,
+// membership by its seating and a member's circle membership by an
+// admission, each from the entry's day; an amendment from what it says the record was,
 // keeping each term it carries none of; a seat ended on the entry's day,
 // none where it names no seat there; and the layout made the listing an
 // arrangement carries, its groups by the ids it gives, from the layout it
@@ -405,13 +399,10 @@ export function evolve(s: Evolved, e: Event): Evolved {
       }
       const circles = new Map(s.circles).set(e.circle, { id: e.circle, name: e.name, assembly: true, purpose: e.purpose, procedure: e.procedure, icon: null })
       const members = new Map(s.members)
-      const tenures = new Map(s.tenures)
       for (const seat of e.seats) {
         members.set(seat.seat, { id: seat.seat, circle: e.circle, person: seat.member, role: null, since: e.day, until: null })
-        tenures.set(seat.seat, { id: seat.seat, holder: seat.member, role: member.id, circle: e.circle, held: null, since: e.day, until: null })
       }
-      const roles = new Map(s.roles).set(member.id, { ...member, circle: e.circle })
-      return { ...s, circles, members, roles, tenures }
+      return { ...s, circles, members }
     }
     case 'created': {
       const circles = new Map(s.circles)

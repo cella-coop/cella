@@ -92,7 +92,7 @@ test('Camille holds the commit as manager, by her tenure from 2024 to 2028, up t
   const commit = listed.filter((p) => p.power === 'commit')
   assert.deepEqual(commit.map((p) => [p.role, p.circle, p.since, p.until, p.limit, p.scope]), [['manager', 'ag', '2024-06-20', '2028-06-20', 2_000_000, null]])
   const { html, text } = await tab(camille)
-  for (const says of ['Powers', 'Commit', 'Manager in Assembly', '20 Jun 2024 – 20 Jun 2028', 'the whole coop', 'seat in Coordination', "every member's right"]) {
+  for (const says of ['Powers', 'Commit', 'Manager in Assembly', '20 Jun 2024 – 20 Jun 2028', 'the whole coop', 'member of Coordination', "every member's right"]) {
     assert.ok(text.includes(says), `Camille's tab says ${says}`)
   }
   assert.ok(html.includes(`href="/mandates/${await mandate('manager', 'commit')}"`), 'the commit\'s line opens its mandate')
@@ -121,7 +121,7 @@ test('Inès, no member, finds a person\'s and an employee\'s rights on her own t
     assert.ok(text.includes(says), `Inès's tab says ${says}`)
   }
   assert.ok(!text.includes("every member's right"), 'she holds no member\'s right')
-  assert.ok(!text.includes('seat in Web') && !text.includes('Web, its own'), 'and her tab names no seat of hers')
+  assert.ok(!text.includes('member of Web') && !text.includes('Web, its own'), 'and her tab names no seat of hers')
 })
 
 test('Inès, no member, reading Camille\'s tab finds no right on it', async () => {

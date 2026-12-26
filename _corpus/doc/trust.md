@@ -407,11 +407,11 @@ sequenceDiagram
   `cella.power`; the membership feat, as `cella.authority`, says which
   circles a power's mandates cover for a person on the verdict date,
   on seats that count (`circle_person.covered`). Ownership grants nothing,
-  and a seat in a circle nothing without a mandate: Lanterne's
-  participants hold `read` on their own circle and on the assembly, so
-  Inès, in Web and no member, reads Web's expenses and the assembly's,
-  and not Marketing's, while every member reads every circle's by open
-  books, `read` on the member role. Each
+  and a seat in a circle nothing without a mandate: Lanterne grants the
+  members of every circle `read` on their own circle and on the
+  assembly, so Inès, in Web and no member, reads Web's expenses and the
+  assembly's, and not Marketing's, while every member reads every
+  circle's by open books, `read` on the members of the assembly. Each
   table holding a person's pay, time, capital, personal files or a
   capital account's lines has a row-level policy of its own in place
   of core's, which `read` opens nothing of. The person reads their own

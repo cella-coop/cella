@@ -1,6 +1,6 @@
 +++
 title = "Task"
-updated = 2026-12-24
+updated = 2026-12-26
 +++
 
 Assignable work items: the atomic unit of the coop's work. A task stands
@@ -201,8 +201,8 @@ none of them.
 
 | Power | Lanterne |
 |---|---|
-| `edit-task` | every member, through the `member` role's mandate |
-| `discuss` | the participants of the task's circle, every seat in it ([circle](../../core/feats/circle/index.md#the-participant-role)) |
+| `edit-task` | every member, by the mandate on the members of the assembly (`{members: ag}`) |
+| `discuss` | the members of the task's circle, every seat in it, by the mandate on the members of every circle ([circle](../../core/feats/circle/index.md#the-members-of-a-circle)) |
 
 ## Invariants
 
@@ -443,14 +443,14 @@ Yusuf's Inbox until he answers.
   resolves the thread, which folds its replies away; a reply to a reply
   is refused, naming the root; and the founding's thread on `t-1` waits
   in Yusuf's Inbox; screenshots light and dark. No one at Lanterne reads
-  a task without discussing it, since its participants discuss in every
-  circle, so the box withheld from such a reader is not walked.
+  a task without discussing it, since Lanterne grants `discuss` to the
+  members of every circle, so the box withheld from such a reader is not walked.
 - In Chromium, Firefox and WebKit (`ts/_e2e/body.test.ts`): Léa and
   Thomas edit one of Web's tasks in two tabs, each seeing the other's
   edits; each browser saves at its pause, signed by its device, the
   entries naming both; a reload opens on the save, and Camille, seated
-  in other circles, opens it on the save too, since Lanterne's
-  participants discuss in every circle; screenshots light and dark.
+  in other circles, opens it on the save too, since Lanterne grants
+  `discuss` to the members of every circle; screenshots light and dark.
 - In Chromium (`ts/_e2e/body.test.ts`): Léa and Thomas, on a task
   whose body was never saved, save from one base at once; the save that
   lands second is refused for its base and its browser merges the saved

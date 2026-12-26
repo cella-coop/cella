@@ -4,8 +4,8 @@
 // handler that named another circle than the record's in its payload,
 // one where its actor holds `discuss` and not the record's, has its task's
 // body saved, and a comment on it resolved, refused, the reason naming the
-// task's own circle. Lanterne's participants discuss in every circle, so
-// each write first narrows the participant's mandate to the circle of the
+// task's own circle. Lanterne's members discuss in every circle, so
+// each write first narrows the members' mandate to the circle of the
 // seat, as a coop whose members discuss only where they sit would have
 // it, and every write is rolled back, settled or not. Run by `cella test
 // e2e circled`.
@@ -64,12 +64,12 @@ const rolled: Borrow = async (fn) => {
 }
 const as = (actor: string): Deps => ({ db: su, borrow: rolled, actor, sign: sign(actor) })
 
-// The participant's `discuss` narrowed to the other circle, inside the
+// The `discuss` of every circle's members narrowed to the other circle, inside the
 // write, past the triggers that keep a mandate as granted, so its actor
 // discusses in the other circle and not the task's.
 const narrowed = async (db: Db) => {
   await db.query(`SET LOCAL session_replication_role = replica`)
-  await db.query(`UPDATE circle.mandate SET scope = $1 WHERE grantee = 'participant' AND power = 'discuss'`, [found.other])
+  await db.query(`UPDATE circle.mandate SET scope = $1 WHERE grantee = 'members:*' AND power = 'discuss'`, [found.other])
   await db.query(`SET LOCAL session_replication_role = origin`)
   const { rows } = await db.query<{ own: boolean; other: boolean }>(
     `SELECT circle_person.may($1, 'discuss', NULL, $2, cella.verdict_date()) AS own,

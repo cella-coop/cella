@@ -69,13 +69,12 @@ export async function unseatingHeld(tx: Db, input: HeldSeat, open: Open): Promis
 }
 
 // Core's published circle membership write: makes a person a member of a
-// circle from the verdict date, a plain member where it names no role and
-// by a tenure of the role it names otherwise, inside the write of the
+// circle from the verdict date, a plain member with no role, inside the write of the
 // slice that makes them one, its entry that slice's and judged under its
 // command's power, as an admission makes the admitted a member of the
 // root circle. No motion is cited, so no command of circle's carries it.
 export async function joining(tx: Db, input: Join, open: Open): Promise<Added> {
-  return added(tx, open, 'circle:seat:add', { circle: input.circle, member: input.member, role: input.role }, null)
+  return added(tx, open, 'circle:seat:add', { circle: input.circle, member: input.member, role: null }, null)
 }
 
 // The seat as a write of its own, ordered and decided: the guards on the

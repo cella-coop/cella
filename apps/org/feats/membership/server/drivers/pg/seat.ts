@@ -25,17 +25,18 @@ export async function seats(db: Db, by: { circle?: string; member?: string }): P
 
 // The mandates a member holds on the verdict date, as `circle_person.holds`
 // gives them: what `circle_person.may` grants them, before any limit is
-// spent, the participant's once for each circle they sit in, a circle's
-// copy of the default bundle by its role and its template's policy; a
+// spent, those granted to a circle's members once for each circle they
+// are a member of, as `member`, a circle's copy of the default bundle by
+// its role and its template's policy; a
 // role held for a record holds it once for each record, its id naming it.
 export async function held(db: Db, member: string): Promise<Held[]> {
   const { rows } = await db.query<Omit<Held, 'sentence'>>(
     `SELECT md.id || '@' || h.circle || coalesce('#' || h.record, '') AS id, md.power, coalesce(md.policy, tm.policy) AS policy, cella.minor(md."limit") AS "limit",
-       coalesce(cg.role, md.grantee) AS role, h.circle, c.name AS "circleName"
+       CASE cg.kind WHEN 'members' THEN 'member' ELSE coalesce(cg.role, md.grantee) END AS role, h.circle, c.name AS "circleName"
      FROM circle_person.holds($1, cella.verdict_date()) h
      JOIN circle.mandate md ON md.id = h.mandate
      LEFT JOIN circle.mandate tm ON tm.id = md.template
-     LEFT JOIN circle.grantee cg ON cg.id = md.grantee AND cg.kind = 'circle_role'
+     LEFT JOIN circle.grantee cg ON cg.id = md.grantee AND cg.kind IN ('circle_role', 'members')
      JOIN circle.circle c ON c.id = h.circle
      ORDER BY md.power, c.name, md.id`,
     [member],
@@ -51,7 +52,7 @@ export async function held(db: Db, member: string): Promise<Held[]> {
 // query, `membership.powers`, reads too: each mandate
 // `circle_person.holds` gives, in the circle of its seat, with the tenure
 // that holds its role there, a circle's role's by the role it is, none
-// for the participant's, and its caps and scope; and each right
+// for one granted to a circle's members, and its caps and scope; and each right
 // `circle_person.rights` gives, with its power and limit, which it reads
 // as its owner and answers the reader for themselves, or for anyone where
 // they are a member: never by joining `circle.right`, which a non-member

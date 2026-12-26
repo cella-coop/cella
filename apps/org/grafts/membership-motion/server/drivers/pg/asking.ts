@@ -66,7 +66,7 @@ export async function appointing(db: Db, circle: string): Promise<Appointing | n
 // (`motion.decider`), and the deadline asked, two weeks on; and why no
 // write of the reader's changes them, since only a motion amends a
 // circle. Below them its roles, and on the assembly's those every working
-// circle has but `participant`, built in: each its name, duty and cap,
+// circle has: each its name, duty and cap,
 // the circle that decides its amendment and why no write of the reader's
 // changes it. Its features are arranged apart, and the circle that
 // arranges them is named (`circle.arranger`).
@@ -93,7 +93,7 @@ export async function amending(db: Db, circle: string): Promise<Amending | null>
             CASE WHEN r.circle = '*' THEN 'A role of every working circle is' ELSE c.name || '''s roles are' END
               || ' made and changed only by a motion of ' || d.name || ', which holds amend-circle: no one''s own write changes a role' AS refused
      FROM circle.circle c
-     JOIN circle.role r ON r.circle = c.id OR (c.assembly AND r.circle = '*' AND r.id <> 'participant')
+     JOIN circle.role r ON r.circle = c.id OR (c.assembly AND r.circle = '*')
      JOIN circle.circle d ON d.id = motion.decider(r.circle, ARRAY['amend-circle'], cella.verdict_date())
      WHERE c.id = $1
      ORDER BY r.circle = '*', r.name`,

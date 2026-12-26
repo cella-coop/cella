@@ -67,7 +67,7 @@ In the task page's header, beside **Complete**, the form to define a field adds 
 
 ## Who may
 
-- **Create, move, complete, change, assign and file a task:** whoever holds the power to edit tasks over its circle. In Lanterne, every member holds it through the member role.
+- **Create, move, complete, change, assign and file a task:** whoever holds the power to edit tasks over its circle. In Lanterne, every member holds it by the mandate on the members of the assembly.
 - **File a task in a project:** also the power to manage projects over the project's circle.
 - **Edit the content and comment:** whoever may discuss in the task's circle. One who may only read the task reads its content and comments, with no box to post.
 - **Define a custom field:** whoever may arrange the features of its circle.

@@ -31,7 +31,6 @@ export interface Admitted {
   member: string
   shares: number
   circle: string
-  role: string | null
   seat: number
 }
 
@@ -50,9 +49,9 @@ function admit(input: { member: string; shares: number; motion: string }, deps: 
     request,
     state: async (tx) => {
       const admitted = await admitting(tx, request)
-      return { member: input.member, shares: input.shares, circle: admitted.circle, role: admitted.role, seat: admitted.seat }
+      return { member: input.member, shares: input.shares, circle: admitted.circle, seat: admitted.seat }
     },
-    payload: (v) => ({ ...request, circle: v.circle, role: v.role, seat: v.seat }),
+    payload: (v) => ({ ...request, circle: v.circle, seat: v.seat }),
   })
 }
 

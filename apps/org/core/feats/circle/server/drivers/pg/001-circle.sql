@@ -1,18 +1,24 @@
 CREATE SCHEMA circle;
 
 -- What a mandate is granted to: a circle or a role, one row for each, by
--- its id, or a circle's role, a role every circle has (`*`) as it is held
+-- its id; a circle's role, a role every circle has (`*`) as it is held
 -- in one circle, one row for each pair, its `circle` and `role` beside
--- its id, so circles, roles and circles' roles share one key and a
--- mandate's recipient is one foreign key. Never a person: a person holds
--- a role by a seat. Its rows are made by the triggers below as each
--- circle and role is.
+-- its id; or the members of a circle, one row for each circle, its
+-- `circle` beside its id (`circle.members_of`), and one for the members
+-- of every circle, with no `circle`. So circles, roles, circles' roles
+-- and members share one key and a mandate's recipient is one foreign
+-- key. Never a person: a person holds a role by a tenure, and what is
+-- granted to a circle's members by being one. Its rows are made by the
+-- triggers below as each circle and role is, and the members of every
+-- circle's at the end of this file.
 CREATE TABLE circle.grantee (
   id text PRIMARY KEY,
-  kind text NOT NULL CHECK (kind IN ('circle', 'role', 'circle_role')),
+  kind text NOT NULL CHECK (kind IN ('circle', 'role', 'circle_role', 'members')),
   circle text,
   role text,
-  CHECK ((kind = 'circle_role') = (circle IS NOT NULL) AND (kind = 'circle_role') = (role IS NOT NULL)),
+  CHECK (CASE kind WHEN 'circle_role' THEN circle IS NOT NULL AND role IS NOT NULL
+                   WHEN 'members' THEN role IS NULL
+                   ELSE circle IS NULL AND role IS NULL END),
   UNIQUE (circle, role)
 );
 
@@ -34,8 +40,8 @@ CREATE UNIQUE INDEX one_assembly ON circle.circle ((true)) WHERE assembly;
 -- A named duty that mandates attach to: in one circle, or in every working
 -- circle (`*`). `holders` caps how many hold it at once in a circle, by
 -- their tenures; none, uncapped. `owner`, the slice that registered it
--- from its migration (`circle.register_role`), as core circle registers
--- `participant`; none for a role a motion made, the coop's.
+-- from its migration (`circle.register_role`), as membership-project
+-- registers `project-member`; none for a role a motion made, the coop's.
 CREATE TABLE circle.role (
   id text PRIMARY KEY,
   circle text NOT NULL,
@@ -68,6 +74,13 @@ ALTER TABLE circle.role ADD FOREIGN KEY (id) REFERENCES circle.grantee;
 ALTER TABLE circle.grantee ADD FOREIGN KEY (circle) REFERENCES circle.circle ON DELETE CASCADE;
 ALTER TABLE circle.grantee ADD FOREIGN KEY (role) REFERENCES circle.role ON DELETE CASCADE;
 
+-- The id of a circle's members as a grantee: `members:`, then the
+-- circle's id, or `*` for the members of every circle, which no circle's,
+-- role's or circle's role's id holds, since none holds a colon.
+CREATE FUNCTION circle.members_of(circle text) RETURNS text
+LANGUAGE sql IMMUTABLE
+RETURN 'members:' || members_of.circle;
+
 -- The id of a circle's role: the circle's, a dot, the role's, as
 -- `web.lead`, which no role's id holds, since a role's is a key of
 -- letters, digits and hyphens (`circle.keyed`), and which holds no `@`,
@@ -79,12 +92,14 @@ RETURN circle_role.circle || '.' || circle_role.role;
 -- Each circle holds every `*` role as a grantee of its own, made as the
 -- circle is for every `*` role there is, and as a `*` role is for every
 -- circle there is, so a mandate on one circle's role has its grantee from
--- the day both are made.
+-- the day both are made; and its members, made with it.
 CREATE FUNCTION circle.held_in() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   IF TG_ARGV[0] = 'circle' THEN
     INSERT INTO circle.grantee (id, kind, circle, role)
     SELECT circle.circle_role(NEW.id, r.id), 'circle_role', NEW.id, r.id FROM circle.role r WHERE r.circle = '*'
+    ON CONFLICT DO NOTHING;
+    INSERT INTO circle.grantee (id, kind, circle) VALUES (circle.members_of(NEW.id), 'members', NEW.id)
     ON CONFLICT DO NOTHING;
   ELSIF NEW.circle = '*' THEN
     INSERT INTO circle.grantee (id, kind, circle, role)
@@ -100,8 +115,9 @@ CREATE TRIGGER held_in AFTER INSERT ON circle.circle
 CREATE TRIGGER held_in AFTER INSERT ON circle.role
   FOR EACH ROW EXECUTE FUNCTION circle.held_in('role');
 
--- A grant of one power to one grantee, a role, an individual mandate, or
--- a circle as a whole, a collective mandate its motions use, for a term:
+-- A grant of one power to one grantee, a role, an individual mandate, a
+-- circle's members, each of whom holds it alone, or a circle as a whole,
+-- a collective mandate its motions use, for a term:
 -- the values of the mandate policy that grants it, copied as it is
 -- adopted (`circle.issue`). `limit` caps a single write, `budget`
 -- a total over `per`; never both. `from` and `until` are the days its
@@ -113,7 +129,7 @@ CREATE TRIGGER held_in AFTER INSERT ON circle.role
 -- decided by, which passes down its chain; the motion feat holds
 -- procedures, so this feat keeps its name alone. `scope` is the
 -- condition on what it covers: a circle's id, or `own`, the circle its
--- holder holds the role in; none, the whole coop. A circle's own copy of
+-- holder is a member of or holds the role in; none, the whole coop. A circle's own copy of
 -- the default bundle has no policy: `template` is the mandate of the
 -- bundle it was copied from as the circle was created (`circle.copy`),
 -- whose policy says it, and every other mandate is its policy's alone.
@@ -320,9 +336,8 @@ BEGIN ATOMIC
   SELECT c.id FROM circle.circle c WHERE c.assembly;
 END;
 
--- Every circle's participant role, built in, which every seat in a
--- circle holds there: its mandates cover proposing and discussing, as
--- `propose` and `discuss`. Its `circle` is `*`, so it is the assembly's
--- to grant; a seat in one circle brings it in no other.
-INSERT INTO circle.role (id, circle, name, duty, owner) VALUES
-  ('participant', '*', 'Participant', 'every seat in the circle: proposing and discussing its motions, its channel and its agendas', 'circle');
+-- The members of every circle, built in: a mandate granted to them is
+-- held by each person a circle counts as its member, in that circle, as
+-- proposing and discussing its motions, `propose` and `discuss`, are
+-- granted in Lanterne; a member of one circle holds it in no other.
+INSERT INTO circle.grantee (id, kind) VALUES (circle.members_of('*'), 'members');

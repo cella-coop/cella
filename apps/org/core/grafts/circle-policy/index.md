@@ -194,8 +194,18 @@ The motion feat judges a grant's values before its policy exists, as
 its form asks, by the same SQL: `circle_policy.mandate_flaw`,
 `circle_policy.right_flaw`, `circle_policy.disclosure_flaw` and the
 circles' `circle.publication_flaw` and `circle.particulars_flaw`
-([motion](../../../feats/motion/index.md)). A mandate's scope is a circle it has, `own`, the
-circle its holder holds the role in, or `held`, the record their tenure
+([motion](../../../feats/motion/index.md)). A mandate's grantee is one
+mark: a role it has, `{role: finance}`; a circle it has, `{circle: ag}`;
+a role every circle has with a circle, `{role: lead}` and `{circle:
+web}`, that role as held there; or the members of a circle it has,
+`{members: web}`, or of every circle, `{members: every}`, which names no
+role and no circle beside it, a circle there is not refused by name;
+never a person ([the members of a
+circle](../../feats/circle/index.md#the-members-of-a-circle)).
+`circle_policy.mandated` reads it as the grantee's id, `members:web` or
+`members:*` for the members, and the TypeScript mirror in
+`shared/models/evolve.ts` the same. A mandate's scope is a circle it has, `own`, the
+circle its holder holds the role in or is a member of, or `held`, the record their tenure
 is held for ([mandates](../../feats/circle/index.md#mandates)); any other
 is refused, naming the three.
 

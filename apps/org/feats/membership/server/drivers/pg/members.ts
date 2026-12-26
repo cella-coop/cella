@@ -49,10 +49,8 @@ export const postgres: Open = (tx: Db): Members => ({
   },
 
   async root() {
-    const { rows } = await tx.query<{ circle: string | null; role: string | null }>(
-      `SELECT circle.assembly() AS circle, (SELECT r.id FROM circle.role r WHERE r.id = 'member' AND r.circle = circle.assembly()) AS role`,
-    )
-    return rows[0]
+    const { rows } = await tx.query<{ circle: string | null }>(`SELECT circle.assembly() AS circle`)
+    return rows[0].circle
   },
 
   async active(address) {

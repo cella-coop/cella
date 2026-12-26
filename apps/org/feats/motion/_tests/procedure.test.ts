@@ -113,9 +113,15 @@ test('a procedure policy names itself, decides by consent or majority, marks its
   // Each party is a grantee there is, of its kind: a role votes and vetoes, a circle is consulted.
   assert.match((await flaw('By {procedure: crowd}, {method: majority}, with {quorum: none}, the {veto: clerk} may veto')) ?? '', /no role clerk for a procedure's vetoes/)
   assert.match((await flaw('By {procedure: crowd}, {method: majority}, with {quorum: none}, by {voters: ag}')) ?? '', /ag is a circle, and a procedure's voters are roles/)
-  assert.match((await flaw('By {procedure: crowd}, {method: consent}, with {quorum: none}, after consulting {consult: participant}')) ?? '', /participant is a role, and a procedure consults a circle/)
+  await db.query('BEGIN')
+  try {
+    await grantees()
+    assert.match((await flaw('By {procedure: crowd}, {method: consent}, with {quorum: none}, after consulting {consult: lead}')) ?? '', /lead is a role, and a procedure consults a circle/)
+  } finally {
+    await db.query('ROLLBACK')
+  }
   assert.match((await flaw('By {procedure: crowd}, {method: consent}, with {quorum: none}, after consulting {consult: nowhere}')) ?? '', /no circle nowhere for a procedure to consult/)
-  assert.equal(await flaw('By {procedure: crowd}, {method: majority}, with {quorum: none}, by {voters: participant}'), null)
+  assert.match((await flaw('By {procedure: crowd}, {method: majority}, with {quorum: none}, by {voters: participant}')) ?? '', /no role participant for a procedure's voters/, 'no role stands for every seat: a procedure naming no voters calls them all')
   // A name taken: a built-in one only on its own terms, and none a policy made.
   assert.equal(await flaw('By {procedure: two-thirds}, a {method: majority} of {share: 2/3}, with {quorum: none}'), null)
   assert.match((await flaw('By {procedure: two-thirds}, a {method: majority} of {share: 2/3}, with {quorum: 1/2}')) ?? '', /two-thirds is a procedure already, and its terms are fixed/)

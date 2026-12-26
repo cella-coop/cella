@@ -120,7 +120,7 @@ test('a tenure held for a record seats no one through its role\'s membership of 
     await db.query(`INSERT INTO circle.member (circle, role, since) VALUES ('coord', 'crew', '2026-01-01')`)
     await db.query(`INSERT INTO circle.tenure (holder, role, circle, since) VALUES ('bo@example.org', 'crew', 'web', '2026-01-01')`)
     await db.query(
-      `INSERT INTO circle.mandate (grantee, issuer, power, policy, scope, "from") SELECT circle.circle_role('coord', 'participant'), 'ag', 'join-meeting', 'm-join', 'coord', '2026-01-01'`,
+      `INSERT INTO circle.mandate (grantee, issuer, power, policy, scope, "from") SELECT circle.members_of('coord'), 'ag', 'join-meeting', 'm-join', 'coord', '2026-01-01'`,
     )
     const seated = (await db.query<{ member: string }>(`SELECT circle.seated('coord', $1) AS member`, [day])).rows.map((r) => r.member)
     assert.deepEqual(seated, ['bo@example.org'], 'the role\'s membership seats Bo, who holds it for no record, and not Ana, who holds it for ward a')
@@ -128,7 +128,7 @@ test('a tenure held for a record seats no one through its role\'s membership of 
     assert.equal(seats, 0, 'Ana has no seat in coordination')
     const sits = (await db.query<{ sits: boolean }>(`SELECT circle_person.sits_in($1, 'coord', $2) AS sits`, [ana, day])).rows[0].sits
     assert.equal(sits, false, 'she sits on none of its motions')
-    assert.equal(await may('join-meeting', 'coord'), false, 'nor holds the participant\'s mandates of coordination, which a seat there holds')
+    assert.equal(await may('join-meeting', 'coord'), false, 'nor holds the mandates of coordination\'s members, which a seat there holds')
   } finally {
     await db.query('ROLLBACK')
   }

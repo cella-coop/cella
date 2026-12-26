@@ -4,15 +4,17 @@
 -- default bundle from the day it is created, with no further motion.
 
 -- Whether a mandate to `grantee` scoped `scope` is the template's: one
--- on a role every circle has (`*`) scoped `own`, which grants nothing by
--- itself, no seat using it (`circle_person.holds`), and which each circle
--- created while it stands is issued a copy of.
+-- on a role every circle has (`*`), or on the members of every circle,
+-- scoped `own`, which grants nothing by itself, no one holding it
+-- (`circle_person.holds`), and which each circle created while it stands
+-- is issued a copy of.
 CREATE FUNCTION circle.templated(grantee text, scope text) RETURNS boolean
 LANGUAGE sql STABLE
-RETURN templated.scope IS NOT DISTINCT FROM 'own' AND EXISTS (SELECT FROM circle.role r WHERE r.id = templated.grantee AND r.circle = '*');
+RETURN templated.scope IS NOT DISTINCT FROM 'own'
+  AND (templated.grantee = circle.members_of('*') OR EXISTS (SELECT FROM circle.role r WHERE r.id = templated.grantee AND r.circle = '*'));
 
 -- The default bundle on a day: every mandate of the template in force
--- then (`circle.templated`), the participant's, the lead's, the
+-- then (`circle.templated`), the members', the lead's, the
 -- secretary's, by id. Each is a mandate policy of the assembly, so a
 -- coop changes the template by motion, and the change reaches only the
 -- circles created after it. The creation's entry names it, so the log
@@ -30,16 +32,17 @@ RETURN ARRAY(
 );
 
 -- Issues the circle `circle` its own copy of the template's mandate
--- `template`: to the circle's role (`circle.circle_role`), issued by the
--- assembly under no parent, its power, cap, procedure, scope and term the
--- template's, its scope `own` covering, on the circle's role, that
--- circle alone, and no policy of its own, naming the template instead.
+-- `template`: to the circle's role (`circle.circle_role`), or to its
+-- members (`circle.members_of`) for the members of every circle's, issued
+-- by the assembly under no parent, its power, cap, procedure, scope and
+-- term the template's, its scope `own` covering, on the circle's role or
+-- members, that circle alone, and no policy of its own, naming the template instead.
 -- Returns it.
 CREATE FUNCTION circle.copy(circle text, template bigint) RETURNS bigint
 LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, pg_temp
 BEGIN ATOMIC
   INSERT INTO circle.mandate (grantee, issuer, parent, power, policy, template, currency, "limit", budget, per, procedure, scope, "from", until)
-  SELECT circle.circle_role(copy.circle, t.grantee), circle.assembly(), NULL, t.power, NULL, t.id, t.currency,
+  SELECT CASE WHEN t.grantee = circle.members_of('*') THEN circle.members_of(copy.circle) ELSE circle.circle_role(copy.circle, t.grantee) END, circle.assembly(), NULL, t.power, NULL, t.id, t.currency,
          t."limit", t.budget, t.per, t.procedure, t.scope, t."from", t.until
   FROM circle.mandate t
   WHERE t.id = copy.template

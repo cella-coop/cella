@@ -114,21 +114,20 @@ RETURN (SELECT q.grantee FROM motion.party q WHERE q.procedure = consults.ref AN
 
 -- The roles whose seats a procedure calls to its roll, those that vote
 -- and those that may veto, in order; null for every seat, where no
--- party votes or `participant` does.
+-- party votes.
 CREATE FUNCTION motion.calls(ref text) RETURNS text[]
 LANGUAGE sql STABLE
 RETURN CASE WHEN EXISTS (SELECT FROM motion.party q WHERE q.procedure = calls.ref AND q.kind = 'votes')
-    AND NOT EXISTS (SELECT FROM motion.party q WHERE q.procedure = calls.ref AND q.kind = 'votes' AND q.grantee = 'participant')
   THEN ARRAY(SELECT DISTINCT q.grantee FROM motion.party q WHERE q.procedure = calls.ref AND q.kind IN ('votes', 'vetoes') ORDER BY 1)
 END;
 
 -- Whether a seat in `role` votes by a procedure: where no party votes,
--- every seat does; else a seat in a role that does, `participant` every
--- seat. A seat with no role, a member's own, votes only by the first.
+-- every seat does; else a seat in a role that does. A seat with no role,
+-- a member's own, votes only by the first.
 CREATE FUNCTION motion.votes(ref text, role text) RETURNS boolean
 LANGUAGE sql STABLE
 RETURN NOT EXISTS (SELECT FROM motion.party q WHERE q.procedure = votes.ref AND q.kind = 'votes')
-  OR EXISTS (SELECT FROM motion.party q WHERE q.procedure = votes.ref AND q.kind = 'votes' AND q.grantee IN ('participant', votes.role));
+  OR EXISTS (SELECT FROM motion.party q WHERE q.procedure = votes.ref AND q.kind = 'votes' AND q.grantee = votes.role);
 
 -- What is wrong with the parties a procedure's values name, or null: each
 -- is a grantee there is, and of its kind, a role to vote or veto and a

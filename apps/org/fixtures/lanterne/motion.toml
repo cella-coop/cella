@@ -63,15 +63,15 @@ args = { kind = "procedure", wording = "By the {label: extraordinary assembly}'s
 # feat's mandates as it is adopted.
 [[motion.action]]
 kind = "policy"
-args = { kind = "mandate", wording = "The {role: member} role holds {power: edit-contact}, to add and edit contacts" }
+args = { kind = "mandate", wording = "The members of the {members: ag} circle hold {power: edit-contact}, to add and edit contacts" }
 
 [[motion.action]]
 kind = "policy"
-args = { kind = "mandate", wording = "The {role: member} role holds {power: edit-document}, to edit, version and comment on documents" }
+args = { kind = "mandate", wording = "The members of the {members: ag} circle hold {power: edit-document}, to edit, version and comment on documents" }
 
 [[motion.action]]
 kind = "policy"
-args = { kind = "mandate", wording = "The {role: member} role holds {power: edit-task}, to create, assign, file and move tasks" }
+args = { kind = "mandate", wording = "The members of the {members: ag} circle hold {power: edit-task}, to create, assign, file and move tasks" }
 
 [[motion.action]]
 kind = "policy"
@@ -79,7 +79,7 @@ args = { kind = "right", wording = "Every {right: employee} holds {power: log-ti
 
 [[motion.action]]
 kind = "policy"
-args = { kind = "mandate", wording = "The {role: member} role holds {power: invite-member}, to invite someone to join, with their first device" }
+args = { kind = "mandate", wording = "The members of the {members: ag} circle hold {power: invite-member}, to invite someone to join, with their first device" }
 
 [[motion.action]]
 kind = "policy"
@@ -221,16 +221,17 @@ args = { kind = "rule", wording = "A share is worth {account_share: 50 € | mor
 kind = "policy"
 args = { kind = "rule", wording = "The work share is divided among the workers {returns_salary: 100 % | more is stricter} in proportion to pay, {returns_hours: 0 % | more is stricter} to time worked and {returns_equal: 0 % | more is stricter} in equal parts. {returns_capital: 50 % | more is stricter} of each associate's part is employed in shares of the capital, and the capital earns interest of at most {returns_interest: 3.5 % | less is stricter} a year", friendly = "The work share follows pay; half of an associate's part buys shares." }
 
-# The participant's mandates: every seat holds its circle's participant
-# role there, so whoever sits in a circle proposes and discusses its
-# motions, writes in its channel and draws up its meetings' agendas.
+# The mandates of every circle's members: each holds them in each circle
+# they are a member of, so whoever sits in a circle proposes and
+# discusses its motions, writes in its channel and draws up its
+# meetings' agendas.
 [[motion.action]]
 kind = "policy"
-args = { kind = "mandate", wording = "The {role: participant} role holds {power: propose}, to propose a motion of the circle and close it", takes = "scop-sarl-fr:propose" }
+args = { kind = "mandate", wording = "The members of {members: every} circle hold {power: propose}, to propose a motion of the circle and close it", takes = "scop-sarl-fr:propose" }
 
 [[motion.action]]
 kind = "policy"
-args = { kind = "mandate", wording = "The {role: participant} role holds {power: discuss}, to discuss the circle's motions, write in its channel and draw up its meetings' agendas", takes = "scop-sarl-fr:discuss" }
+args = { kind = "mandate", wording = "The members of {members: every} circle hold {power: discuss}, to discuss the circle's motions, write in its channel and draw up its meetings' agendas", takes = "scop-sarl-fr:discuss" }
 
 # The collective mandates: each circle that carries an action by motion
 # holds the power for it on itself, used only by a motion of that circle.
@@ -383,8 +384,8 @@ kind = "policy"
 args = { kind = "right", wording = "Every {right: employee} holds {power: apply-membership}, to apply to join once they have worked a year, which the assembly must rule on", protected = "extraordinary", takes = "scop-sarl-fr:apply-membership" }
 
 # How a circle is made: the assembly creates one by motion, and it holds
-# the default bundle from that day, the mandates on the participant, lead
-# and secretary roles, which every circle has.
+# the default bundle from that day, the mandates on its members and on
+# the lead and secretary roles, which every circle has.
 [[motion.action]]
 kind = "policy"
 args = { kind = "mandate", wording = "The {circle: ag} circle holds {power: create-circle}, to create a circle, by motion", takes = "scop-sarl-fr:create-circle" }
@@ -413,15 +414,15 @@ args = { kind = "mandate", wording = "The {circle: ag} circle holds {power: arra
 # founded on the form may take; the assembly's is Lanterne's own.
 [[motion.action]]
 kind = "policy"
-args = { kind = "mandate", wording = "The {role: participant} role holds {power: read}, to read the records of its {scope: own} circle", takes = "scop-sarl-fr:read" }
+args = { kind = "mandate", wording = "The members of {members: every} circle hold {power: read}, to read the records of their {scope: own} circle", takes = "scop-sarl-fr:read" }
 
 [[motion.action]]
 kind = "policy"
-args = { kind = "mandate", wording = "The {role: participant} role holds {power: read}, to read the records of the {scope: ag} circle, the whole coop's" }
+args = { kind = "mandate", wording = "The members of {members: every} circle hold {power: read}, to read the records of the {scope: ag} circle, the whole coop's" }
 
 [[motion.action]]
 kind = "policy"
-args = { kind = "mandate", wording = "The {role: member} role holds {power: read}, to read every circle's records", takes = "scop-sarl-fr:open-books" }
+args = { kind = "mandate", wording = "The members of the {members: ag} circle hold {power: read}, to read every circle's records", takes = "scop-sarl-fr:open-books" }
 
 # Open books' disclosure rule, with the disclosure study's defaults: a
 # total of members' own figures, a month's payroll or a project's time,

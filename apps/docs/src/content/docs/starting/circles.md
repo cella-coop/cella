@@ -67,8 +67,9 @@ not yet enforced: the table marks it **unchecked**.
    **Propose…** beside its **Mandates**.
 2. Under **Proposes to**, choose **Grant a mandate**, **Change one of
    its mandates** or **Revoke one of its mandates**.
-3. For a grant, choose the **Grantee** (one of its roles, or the circle
-   itself, by motion), then the **Power**, what it **Grants** in words,
+3. For a grant, choose the **Grantee** (one of its roles, its members,
+   on the assembly's page the **Members of every circle** too, or the
+   circle itself, by motion), then the **Power**, what it **Grants** in words,
    any **Limit per write** or **Budget** and **Budget per**, what it
    **Covers**, **From** and **Until**.
 4. Set a **Deadline** and say **Why**, then **Propose**.

@@ -207,8 +207,11 @@ export const postgres: Open = (tx: Db): Motions => ({
       `SELECT d.decider, c.name,
               (SELECT coalesce(r.name, g.name) FROM (SELECT) x
                LEFT JOIN circle.role r ON r.id = $3 LEFT JOIN circle.circle g ON g.id = $8) AS grantee,
-              (SELECT x.power || ' from ' || coalesce(r.name, g.name, x.grantee) FROM circle.mandate x
-               LEFT JOIN circle.role r ON r.id = x.grantee LEFT JOIN circle.circle g ON g.id = x.grantee WHERE x.policy = $4) AS mandate,
+              (SELECT x.power || ' from ' || coalesce(r.name, g.name, CASE WHEN k.id IS NOT NULL THEN 'the members of ' || coalesce(kc.name, 'every circle') END, x.grantee)
+               FROM circle.mandate x
+               LEFT JOIN circle.role r ON r.id = x.grantee LEFT JOIN circle.circle g ON g.id = x.grantee
+               LEFT JOIN circle.grantee k ON k.id = x.grantee AND k.kind = 'members' LEFT JOIN circle.circle kc ON kc.id = k.circle
+               WHERE x.policy = $4) AS mandate,
               (SELECT s.policy FROM circle.disclosed(cella.verdict_date()) s) AS standing,
               coalesce(CASE WHEN $2 = 'withhold' THEN motion.withhold_flaw($1, $4, cella.verdict_date()) END, f.reason) AS flaw,
               f.field

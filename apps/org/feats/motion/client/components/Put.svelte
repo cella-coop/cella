@@ -18,6 +18,7 @@
   const options = <T extends { id: string }>(rows: T[], label: (r: T) => string) => rows.map((r) => ({ value: r.id, label: label(r) }))
   const grantees = (p: Proposing) => [
     ...p.roles.map((r) => ({ value: `role:${r.id}`, label: r.name })),
+    ...p.members.map((m) => ({ value: `members:${m.id}`, label: m.name })),
     { value: `circle:${p.circle}`, label: `${p.name} itself, by motion` },
   ]
   const issuers = (p: Proposing) => [{ value: '', label: 'the first that holds a mandate to issue it under' }, ...options(p.issuers, (c) => c.name)]

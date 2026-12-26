@@ -24,17 +24,16 @@ const none = () => refusal(known.refuse.reason, known.refuse.fix)
 // lifecycle trigger's words. Then makes them a member of the root circle
 // by core's published circle membership write (`joining`), by a motion of
 // whatever circle or by none, so the root circle counts them while
-// membership says they are active: a plain circle membership, or, while
-// the root circle holds the role `member`, as Lanterne's does, a tenure
-// of it there, which the mandates design's next increment retires.
+// membership says they are active, a plain circle membership with no
+// role.
 const admitted = async (tx: Db, input: Admit, open: Open, s: Evolved): Promise<Admitted> => {
   const next = await moving(open(tx), op, { member: input.member, shares: input.shares }, s)
   const root = await open(tx).root()
-  if (!root.circle) {
+  if (!root) {
     throw refusal('the coop has no root circle to admit a member into', 'Found the coop first.')
   }
-  const joined = await joining(tx, { circle: root.circle, member: input.member, role: root.role })
-  return { member: input.member, since: next.since ?? '', circle: root.circle, role: root.role, seat: joined.seat }
+  const joined = await joining(tx, { circle: root, member: input.member })
+  return { member: input.member, since: next.since ?? '', circle: root, seat: joined.seat }
 }
 
 // The admission inside another write's transaction, the membership loaded
@@ -54,7 +53,7 @@ const admission = (input: Admit, open: Open): Write<Admitted, Evolved> => ({
   request: input,
   load: loading(input.member, open, none),
   state: (tx, _, s) => admitted(tx, input, open, s),
-  payload: (v) => ({ ...input, circle: v.circle, role: v.role, seat: v.seat }),
+  payload: (v) => ({ ...input, circle: v.circle, seat: v.seat }),
 })
 
 // Admissions, a call of them, each standing alone.

@@ -130,24 +130,27 @@ COMMENT ON POLICY own ON circle_person.support_mandate IS 'shared: a support per
 
 -- The mandates in force a person holds on a day by their seats, each
 -- with the circle of the seat it is held by, `within` null: on every
--- seat that counts and has begun and not ended, its role's and the participant role's,
--- which every seat holds beside its own, so a seat with no role still
--- holds the participant's, once for each circle the person sits in. A
--- mandate on a circle's role, a `*` role as held in one circle, is held
--- by a seat in that role, or any seat for the participant's, in that
--- circle alone. A mandate of the template, on a `*` role scoped `own`
--- (`circle.templated`), is held by no seat: each circle holds its own
--- copy of it from the day it was created. Beside the seats, a support
--- mandate in force holds its role's mandates in its circle, as a tenure of
--- the role would, where the person's seat there would count, and never
--- the participant's: it is no seat. Each is clamped to that circle,
+-- seat that counts and has begun and not ended, its role's, and those
+-- granted to the members of its circle or of every circle, which every
+-- seat in the circle holds beside its role's, so a member with no role
+-- holds them, once for each circle they are a member of: the circle
+-- memberships that count (`counts`), a person's own, a tenure's or a
+-- role's that is a member. A mandate on a circle's role, a `*` role as
+-- held in one circle, is held by a seat in that role in that circle
+-- alone, and one on a circle's members by a seat in that circle alone. A
+-- mandate of the template, on a `*` role or the members of every circle
+-- scoped `own` (`circle.templated`), is held by no one: each circle holds
+-- its own copy of it from the day it was created. Beside the seats, a
+-- support mandate in force holds its role's mandates in its circle, as a
+-- tenure of the role would, where the person's seat there would count,
+-- and never those of its circle's members: it is no circle membership. Each is clamped to that circle,
 -- `within`, so it reaches that circle's records alone, whatever its scope
 -- (`reaches`): one scoped over every circle reaches that circle's, and
 -- one scoped over another circle reaches none. `record` is the record
 -- the seat's tenure is held for, null for any other seat, which a mandate
 -- scoped `held` covers alone (`held_for`); such a tenure holds its role's
--- mandates alone, never the participant's, since it is no seat in its
--- circle. Whether a seat counts is judged once for each circle among the
+-- mandates alone, never those of its circle's members, since it is no
+-- circle membership. Whether a seat counts is judged once for each circle among the
 -- seats that hold a mandate, `counted`, never for a seat holding none, as
 -- a tenure held for a record of a role no mandate names: it runs each
 -- registered standing's SQL, on every read, and a person may hold a
@@ -162,7 +165,7 @@ BEGIN ATOMIC
     SELECT DISTINCT m.id, p.circle, p.held
     FROM circle.seat p
     JOIN circle.mandate m ON m.grantee = p.role OR m.grantee = circle.circle_role(p.circle, p.role)
-      OR (p.held IS NULL AND (m.grantee = 'participant' OR m.grantee = circle.circle_role(p.circle, 'participant')))
+      OR (p.held IS NULL AND m.grantee IN (circle.members_of('*'), circle.members_of(p.circle)))
     WHERE p.member = holds.person
       AND NOT circle.templated(m.grantee, m.scope)
       AND (p.since IS NULL OR p.since <= holds.day)
@@ -229,8 +232,8 @@ END;
 -- circle alone (`reaches`), within its limit for `cents` when the write
 -- carries an amount.
 -- Ownership grants nothing by itself, and a seat in the circle nothing
--- without a mandate; `about` null asks of no record. The participant's
--- are found on any seat, and the guard that knows the circle a write
+-- without a mandate; `about` null asks of no record. Those granted to
+-- the members of every circle are found on any seat, and the guard that knows the circle a write
 -- concerns holds them to a seat there (`motion.sits`,
 -- `meeting_membership.sits`). A revoked mandate grants nothing from the
 -- day it was revoked. A mandate's budget, a total over a period, is not
@@ -334,17 +337,20 @@ END;
 -- (`unseated`); one in force covering the record whose limit the amount
 -- exceeds, the widest; one in force whose scope does not cover the
 -- record's circle; one on a seat held that is revoked, expired or yet to
--- apply; one in force on a tenure ended; or none, with the roles that
--- hold the power over the record's circle within the amount and the
--- circle that issued each one's mandate. It names roles, circles and
--- mandates, a mandate on a circle's role by the role it is, as `lead in
--- web`, and never a person, so a reason the log keeps names no one. A
+-- apply; one in force on a tenure or a circle membership ended; or none,
+-- with the roles and the circles' members that hold the power over the
+-- record's circle within the amount and the circle that issued each
+-- one's mandate. A mandate granted to a circle's members is read on
+-- every seat in that circle, as `holds` reads it. It names roles,
+-- circles and mandates, a mandate on a circle's role by the role it is,
+-- as `lead in web`, one on a circle's members as `the members in web`,
+-- and never a person, so a reason the log keeps names no one. A
 -- budget is not checked, as `may` checks none.
 CREATE FUNCTION circle_person.why_not(actor text, power text, cents bigint, about text, day date) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   WITH held AS (
-    SELECT m.id, p.role AS grantee, m.issuer, m.currency, m."limit", m.budget, m.per, m.scope, m."from", m.until, m.revoked,
+    SELECT m.id, CASE WHEN k.members THEN 'the members' ELSE p.role END AS grantee, k.members, m.issuer, m.currency, m."limit", m.budget, m.per, m.scope, m."from", m.until, m.revoked,
       p.circle AS seated, p.until AS ended, p.held AS record,
       (p.since IS NULL OR p.since <= why_not.day) AND (p.until IS NULL OR p.until > why_not.day) AS sitting,
       (m."from" IS NULL OR m."from" <= why_not.day) AND (m.until IS NULL OR m.until > why_not.day)
@@ -353,6 +359,8 @@ BEGIN ATOMIC
       (m."limit" IS NULL OR why_not.cents IS NULL OR why_not.cents <= cella.minor(m."limit")) AS within
     FROM circle.seat p
     JOIN circle.mandate m ON m.grantee = p.role OR m.grantee = circle.circle_role(p.circle, p.role)
+      OR (p.held IS NULL AND m.grantee IN (circle.members_of('*'), circle.members_of(p.circle)))
+    CROSS JOIN LATERAL (SELECT m.grantee IN (circle.members_of('*'), circle.members_of(p.circle)) AS members) k
     WHERE p.member = why_not.actor AND m.power = why_not.power AND NOT circle.templated(m.grantee, m.scope)
   ),
   holders AS (
@@ -367,6 +375,20 @@ BEGIN ATOMIC
         AND m."from" <= why_not.day AND (m.until IS NULL OR m.until > why_not.day)
         AND (m.revoked IS NULL OR m.revoked > why_not.day)
         AND circle.covers(m.scope, coalesce(g.circle, CASE r.circle WHEN '*' THEN why_not.about ELSE r.circle END), why_not.about)
+        AND (m."limit" IS NULL OR why_not.cents IS NULL OR why_not.cents <= cella.minor(m."limit"))
+    ) h
+  ),
+  members AS (
+    SELECT string_agg(DISTINCT h.said, ', ' ORDER BY h.said) AS said
+    FROM (
+      SELECT 'the members of ' || coalesce(g.circle, why_not.about, 'every circle')
+        || ' (mandate ' || m.id || ', issued by ' || m.issuer || ')' AS said
+      FROM circle.mandate m
+      JOIN circle.grantee g ON g.id = m.grantee AND g.kind = 'members'
+      WHERE m.power = why_not.power AND NOT circle.templated(m.grantee, m.scope)
+        AND m."from" <= why_not.day AND (m.until IS NULL OR m.until > why_not.day)
+        AND (m.revoked IS NULL OR m.revoked > why_not.day)
+        AND circle.covers(m.scope, coalesce(g.circle, why_not.about), why_not.about)
         AND (m."limit" IS NULL OR why_not.cents IS NULL OR why_not.cents <= cella.minor(m."limit"))
     ) h
   ),
@@ -418,15 +440,17 @@ BEGIN ATOMIC
     WHEN EXISTS (SELECT FROM held h WHERE h.standing AND h.covering AND h.ended <= why_not.day) THEN (
       SELECT 'the actor holds no mandate for ' || w.power
         || ': mandate ' || h.id || ' grants it to ' || h.grantee || ' in ' || h.seated
-        || ', whose tenure ended on ' || h.ended || '; a tenure of ' || h.grantee || ' again would allow it'
+        || CASE WHEN h.members THEN ', whose circle membership ended on ' || h.ended || '; a circle membership of ' || h.seated || ' again would allow it'
+             ELSE ', whose tenure ended on ' || h.ended || '; a tenure of ' || h.grantee || ' again would allow it' END
       FROM held h, wanted w
       WHERE h.standing AND h.covering AND h.ended <= why_not.day
       ORDER BY h.ended DESC, h.id LIMIT 1)
     ELSE (
       SELECT 'the actor holds no mandate for ' || w.power || ' over ' || w.about || '''s records'
         || coalesce(': it is held by ' || o.said || ', and a tenure of one would allow it',
+          ': it is held by ' || n.said || ', and a circle membership of one would allow it',
           ': no role holds it, and a motion of ' || coalesce(circle.assembly(), 'the assembly') || ' granting it would allow it')
-      FROM holders o, wanted w)
+      FROM holders o, members n, wanted w)
   END;
 END;
 

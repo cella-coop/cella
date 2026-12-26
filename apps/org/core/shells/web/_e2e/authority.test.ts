@@ -212,7 +212,7 @@ test('a person edits their own profile, and no one else\'s, in one call of two t
   assert.equal((await one<{ name: string }>('SELECT name FROM person.person WHERE address = $1', [chloe])).name, 'Chloé Moreau')
 })
 
-test('every active member edits contacts and documents through the member role\'s mandates in the assembly', async () => {
+test('every active member edits contacts and documents through the mandates of the assembly\'s members', async () => {
   const tagged = await update({ id: 'nuvola', fields: { tags: ['renews in January'] } }, as(chloe))
   assert.equal(tagged.state, 'settled')
   const logged = await one<{ guards: { owner: string }[] }>('SELECT guards FROM cella.log WHERE n = $1', [tagged.state === 'settled' && tagged.entry])

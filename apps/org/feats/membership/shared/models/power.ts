@@ -1,12 +1,13 @@
 // A power a person holds on the verdict date and what through: a seat's
 // mandate, in the circle of the seat it is held by, by the tenure that
-// holds its role, or by the seat alone for the participant's; or a right
+// holds its role, or by the seat alone for one granted to the circle's
+// members; or a right
 // the form gives every person, member or employee. Amounts in cents.
 export interface Power {
   id: string
   power: string
   // By a seat: the mandate, its circle, its role and the tenure that holds
-  // it, none for the participant's every seat holds.
+  // it, none for one granted to the circle's members, every seat's.
   mandate: string | null
   circle: string | null
   circleName: string | null

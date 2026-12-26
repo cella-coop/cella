@@ -194,8 +194,7 @@ GRANT EXECUTE ON FUNCTION circle.end_tenure(bigint, date) TO cella_app;
 -- Registers a role template a slice offers, from its migration: the role
 -- its tenures naming a record are held in (`held`), by its id, its name,
 -- its duty and its cap, `holders`, a `*` role, every working circle's,
--- as `participant` is, so a tenure of it is held in the circle of the
--- record it names. The first slice to register an id owns it, as a
+-- so a tenure of it is held in the circle of the record it names. The first slice to register an id owns it, as a
 -- setting's (`circle.register_setting`): registered again by that slice,
 -- it takes the name, duty and cap given; by another slice, or where a
 -- motion made a role of that id, it is refused, naming the role, who

@@ -3,7 +3,7 @@
 -- Corporations Code §12200 ff., that elects in its articles to be
 -- governed as a worker cooperative (§12310.5), its patrons its
 -- worker-members (§12243(b), §12253.5); and its default policies, in the
--- SCOP SARL's order: the procedures, the participant's mandates, the
+-- SCOP SARL's order: the procedures, the mandates of every circle's members, the
 -- assembly's collective mandates and the rights. California's law sets
 -- no floor on the surplus, so it offers no rule. Each names the law it
 -- states, by its section, or none where it is cella's practice, worded as
@@ -33,13 +33,13 @@ SELECT policy.offer('worker-coop-ca', 'extraordinary', 'procedure',
   'By the {label: extraordinary assembly}''s procedure, {procedure: extraordinary}, which amends the statutes, a motion is decided by a {method: majority} of {share: 2/3} of the votes cast, with a quorum of {quorum: 1/2} of the members on its roll',
   NULL, NULL, NULL);
 SELECT policy.offer('worker-coop-ca', 'propose', 'mandate',
-  'The {role: participant} role holds {power: propose}, to propose a motion of the circle and close it',
+  'The members of {members: every} circle hold {power: propose}, to propose a motion of the circle and close it',
   NULL, NULL, NULL);
 SELECT policy.offer('worker-coop-ca', 'discuss', 'mandate',
-  'The {role: participant} role holds {power: discuss}, to discuss the circle''s motions, write in its channel and draw up its meetings'' agendas',
+  'The members of {members: every} circle hold {power: discuss}, to discuss the circle''s motions, write in its channel and draw up its meetings'' agendas',
   NULL, NULL, NULL);
 SELECT policy.offer('worker-coop-ca', 'read', 'mandate',
-  'The {role: participant} role holds {power: read}, to read the records of its {scope: own} circle',
+  'The members of {members: every} circle hold {power: read}, to read the records of their {scope: own} circle',
   NULL, NULL, NULL);
 SELECT policy.offer('worker-coop-ca', 'admit-member', 'mandate',
   'The {circle: ag} circle holds {power: admit-member}, to admit members, by motion',

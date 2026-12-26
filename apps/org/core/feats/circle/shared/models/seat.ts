@@ -75,12 +75,10 @@ export interface Added {
 }
 
 // A person made a member of a circle inside another slice's write, the
-// admitted of the root circle: as a plain member, `role` null, or by a
-// tenure of one of its roles.
+// admitted of the root circle: a plain member, with no role.
 export interface Join {
   circle: string
   member: string
-  role: string | null
 }
 
 // A seat to end, named as it was added, and the motion that ends it.

@@ -180,10 +180,16 @@ export function copies(terms: Terms): Table[] {
 }
 
 // The grantee a mandate's marks name, as `circle_policy.mandated` reads
-// it: a circle's role where they mark both, else the role, else the
-// circle.
-const grantee = (m: Readonly<Record<string, string>>): string | null =>
-  m.circle !== undefined && m.role !== undefined ? `${m.circle}.${m.role}` : (m.role ?? m.circle ?? null)
+// it: the members of the circle it marks so, every circle's for
+// `every`, else a circle's role where they mark both, else the role,
+// else the circle.
+const grantee = (m: Readonly<Record<string, string>>): string | null => {
+  const members = m.members?.trim()
+  if (members !== undefined) {
+    return `members:${members === 'every' ? '*' : members}`
+  }
+  return m.circle !== undefined && m.role !== undefined ? `${m.circle}.${m.role}` : (m.role ?? m.circle ?? null)
+}
 
 // What `policy` granted that still stands revoked on `day`: its copies
 // by their policy, not revoked yet, as `circle.withdraw` revokes them,

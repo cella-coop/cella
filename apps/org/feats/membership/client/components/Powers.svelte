@@ -31,7 +31,7 @@
 
   const columns: Column<Power>[] = [
     { key: 'power', label: 'Power', kind: 'title', value: (p) => power(p.power) },
-    { key: 'through', label: 'Through', value: (p) => (p.right ? rights[p.right] : p.roleName ? `${p.roleName} in ${p.circleName}` : `seat in ${p.circleName}`) },
+    { key: 'through', label: 'Through', value: (p) => (p.right ? rights[p.right] : p.roleName ? `${p.roleName} in ${p.circleName}` : `member of ${p.circleName}`) },
     { key: 'tenure', label: 'Held', value: (p) => term(p) },
     { key: 'cap', label: 'Cap', value: (p) => capped(p) },
     { key: 'covers', label: 'Covers', value: (p) => reach(p) },

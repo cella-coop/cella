@@ -6,8 +6,8 @@
 // write runs it, the one assembly, each founder seated in it from the
 // founding day; on a log that holds an entry, refused by `circle.roots`
 // and, run inside another write, by its state, each leaving no row; and
-// the founding's entry, its root, seats, member role and tenures, folded
-// into a scope with no root by `circle.fold_root` and replayed by
+// the founding's entry, its root and its seats, no role nor tenure,
+// folded into a scope with no root by `circle.fold_root` and replayed by
 // evolve, row for row. Run by `cella
 // test slice circle`.
 
@@ -106,8 +106,7 @@ test('on a log that holds an entry, found is refused by its guard and, inside an
 test('the founding\'s entry folds into a scope with no root, and replays by evolve, row for row', async () => {
   const entries = await logged()
   const [circle, seated, role, held] = [await circles(), await members(), await roles(), await tenures()]
-  assert.deepEqual(role.map((r) => r.id), ['member'])
-  assert.deepEqual(held.map((t) => [t.id, t.role]), seated.map((m) => [m.id, 'member']))
+  assert.deepEqual([role, held], [[], []], 'each founder is a plain member of the root circle, holding no role')
   await db.query('BEGIN')
   try {
     await db.query(`DELETE FROM circle.tenure WHERE circle = 'ag'`)

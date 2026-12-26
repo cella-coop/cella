@@ -368,7 +368,7 @@ the notary settles it, the authority.
   accepted }`. A secret no link of theirs is the digest of, an
   invitation taken up already or a device enrolled already is refused
   before the notary. An acceptance changes no membership either.
-- `admit` (ordered), and `admitting`, its state alone, which the close of the deciding motion runs in its own transaction: evolve makes an invited member active since the verdict date with their shares. It then makes them a member of the root circle by core's published circle membership write, `joining` ([circle](../../core/feats/circle/index.md#seats)), by a motion of whatever circle or by none, so the root circle counts them while they are active: a plain member, or, while the root circle holds a role `member`, as Lanterne's does, a holder of it there (the port's `root`), a bridge the mandates design's next increment retires with the role ([every power from a mandate](../../../../_corpus/doc/architecture.md#every-power-from-a-mandate)); a refused circle membership refuses the admission. A member admitted already, even that day, or suspended or exited, is refused before evolve, and an address no membership holds by `membership.admitted`'s words, `no such member. Name a member the coop holds.` Submits `{ member, shares, motion, circle, role, seat }`, the root circle, the role there, if any, and the seat that made them its member, which circle folds (`circle.fold_admitting`).
+- `admit` (ordered), and `admitting`, its state alone, which the close of the deciding motion runs in its own transaction: evolve makes an invited member active since the verdict date with their shares. It then makes them a member of the root circle by core's published circle membership write, `joining` ([circle](../../core/feats/circle/index.md#seats)), by a motion of whatever circle or by none, so the root circle counts them while they are active, a plain circle membership with no role (the port's `root`), and they hold what the coop grants the members of the root circle ([every power from a mandate](../../../../_corpus/doc/architecture.md#every-power-from-a-mandate)); a refused circle membership refuses the admission. A member admitted already, even that day, or suspended or exited, is refused before evolve, and an address no membership holds by `membership.admitted`'s words, `no such member. Name a member the coop holds.` Submits `{ member, shares, motion, circle, seat }`, the root circle and the seat that made them its member, which circle folds (`circle.fold_admitting`).
 - `withdraw` (ordered): the member leaves by their own right, signing it themselves: evolve sets the status `exited`, its day and `exit` `withdrew`; submits `{ member }`, citing no motion. Someone withdrawing another is refused by the guards, a member who left withdrawing again before evolve, and someone who is no member before the notary.
 - `suspend`, `exclude` (ordered): evolve sets the status and its day, a suspension clearing the day the last was lifted and an exclusion setting `exit` `excluded`; submit `{ member, motion }`. A member suspended or exited already, even that day, is refused before evolve, and an address no membership holds by `membership.ends`' words, `no such member. Name a member the coop holds.` `membership-motion` carries them out when the motion that asks them passes, and a refused one is forgone with its reason.
 - `reinstate` (ordered): evolve makes a suspended member active again, keeping the day of their suspension, so a day inside it reads as not active (`membership.active`); submits `{ member, motion }`. A member invited, active or exited is refused before evolve. `membership-motion` carries it out when the motion that asks it passes.
@@ -402,8 +402,7 @@ opened on the reader's connection for a load and on the write's
 transaction for the rest: `load` a membership as evolve holds it, as
 the connection reads, `by`, who writes and the verdict date, and
 whether it is `active` on the verdict date; the `root` circle an
-admission makes its member a member of, with the role `member` there
-while the root circle holds one;
+admission makes its member a member of, none before the founding;
 `append` what evolve left, a new membership inserted and a moved one
 updated only where it is as loaded; record a `link`, the digest a
 secret is `linked` to and whether an invitation was `accepted`, and
@@ -476,12 +475,14 @@ Lanterne: Camille holds the manager role by a tenure from 20 June 2024
 until 20 June 2028, and acts alone under its mandates while it runs.
 Julien issues invoices, records payments, posts entries, closes
 periods and pays suppliers up to 3 000 € a payment, as finance; Chloé
-holds only the `member` role in the assembly, so she edits contacts and
-documents and does none of these; Camille's `commit` mandate, up to
+is a plain member of the assembly and holds no role there, so she
+edits contacts and documents, by what the coop grants the assembly's
+members, and does none of these; Camille's `commit` mandate, up to
 20 000 €, is not needed by any write yet. A suspended member holds no
 seat's mandate. Inès, invited and employed, no member yet, sits in Web
-since her hire: she holds Web's participant mandates there, proposing
-and discussing in Web, and none of the assembly's; beside them, a
+since her hire: she holds what is granted to the members of every
+circle there, proposing and discussing in Web, and none of what is
+granted to the assembly's members; beside them, a
 person's rights and an employee's. Paul, gone, holds a person's alone.
 
 In the shell, `membership/seats` adds a circle's seats to its page, on
@@ -490,8 +491,9 @@ to the list and its gallery cards; and to a person's page their seats
 and the powers they hold through them, each power by its plain name
 and its policy's sentence, the mandates `circle_person.holds` gives on
 the verdict date, which `circle_person.may` would grant before any limit
-is spent: the participant's `propose` and `discuss` in each circle they
-sit in, Inès's in Web, beside their roles', and none of a suspended
+is spent: the members' `propose` and `discuss` in each circle they
+are a member of, Inès's in Web, through `member in <circle>`
+(`held`), beside their roles', and none of a suspended
 member's; and to the list the circles they sit in;
 under Membership, whether they sit in the assembly and in a working
 circle; and under Membership, what they decide read back as
@@ -637,7 +639,7 @@ A person's page has an Authority tab: what they may do on the verdict date,
 power by power, each as `circle_person.may` and `circle_person.entitled`
 answer it and through what. A power held by a seat names the circle it
 is held in, the role, the tenure that holds the role, from and until,
-or the seat alone for the participant's, and the mandate, with its
+or, for one granted to the circle's members, `member of <circle>`, and the mandate, with its
 limit per write, or its budget and its period, said to be unchecked,
 since `may` checks no budget yet, and what it covers, the whole coop,
 a circle, the seat's own circle or the record its tenure is held for,

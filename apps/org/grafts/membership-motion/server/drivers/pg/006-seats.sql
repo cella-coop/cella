@@ -18,17 +18,15 @@ SELECT motion.register_carries('circle', 'Create a circle', '[{"name": "id", "la
 
 -- The seats motions give and end: an admission makes the member a
 -- member of the root circle, whatever the motion's circle, a plain
--- member, or by a tenure of the role `member` while the root circle
--- holds one, as Lanterne's does (the membership feat's `admitting`); a
--- `seat` or `unseat` action names its circle, member and role, none for
+-- member with no role (the membership feat's `admitting`); a `seat` or
+-- `unseat` action names its circle, member and role, none for
 -- a plain seat.
 CREATE VIEW membership_motion.seating WITH (security_invoker = true) AS
 SELECT m.motion, m.n, m.kind, m.args ->> 'circle' AS circle, m.args ->> 'member' AS member, m.args ->> 'role' AS role
 FROM motion.actions m
 WHERE m.kind IN ('seat', 'unseat')
 UNION ALL
-SELECT a.motion, a.n, 'seat', circle.assembly(), a.member,
-  (SELECT r.id FROM circle.role r WHERE r.id = 'member' AND r.circle = circle.assembly())
+SELECT a.motion, a.n, 'seat', circle.assembly(), a.member, NULL::text
 FROM membership_motion.action a
 JOIN motion.docket d ON d.id = a.motion
 WHERE a.kind = 'admit';
@@ -666,9 +664,8 @@ END;
 
 -- The terms of a role's amendment, `args` as the motion carries them,
 -- judged at the proposal and again as it is written: the role is one
--- there is, never `participant`, built in, nor one a slice registered
--- (`circle.register_role`); it changes the name, the
--- duty or the cap, and nothing else; its name and cap do (`duty_terms`);
+-- there is, never one a slice registered (`circle.register_role`); it
+-- changes the name, the duty or the cap, and nothing else; its name and cap do (`duty_terms`);
 -- and it changes something of `was`, the role's terms before it.
 CREATE FUNCTION membership_motion.remake_terms(role text, args jsonb, was jsonb) RETURNS text
 LANGUAGE sql STABLE
@@ -676,8 +673,6 @@ BEGIN ATOMIC
   SELECT coalesce(CASE
     WHEN r.id IS NULL
       THEN 'no role ' || coalesce(remake_terms.role, 'is named') || ': a motion amends a role there is, by its id'
-    WHEN r.id = 'participant'
-      THEN 'the participant role is built in, every seat''s in its circle, and never changed: amend another role'
     WHEN r.owner IS NOT NULL
       THEN 'the ' || r.id || ' role is registered by ' || r.owner || ', its name, duty and cap its own, and never changed by motion: amend another role, or grant it mandates by motion'
     WHEN x.key IS NOT NULL

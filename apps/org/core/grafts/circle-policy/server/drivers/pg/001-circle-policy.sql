@@ -18,9 +18,10 @@ RETURN ARRAY(SELECT btrim(x) FROM unnest(string_to_array(literal, ',')) WITH ORD
 
 -- What is wrong with a mandate's values, by name as written (`{"role":
 -- "finance", "power": "pay-supplier", "limit": "3 000 €"}`), or null: it
--- marks one grantee, a role this feat has, a circle it has, or a role
--- every circle has (`*`) marked with a circle, that role as it is held in
--- that circle, never a person nor a right, a power in lower case, at
+-- marks one grantee, a role this feat has, a circle it has, a role every
+-- circle has (`*`) marked with a circle, that role as it is held in that
+-- circle, or the members of a circle it has or of every circle
+-- (`{members: web}`, `{members: every}`), never a person nor a right, a power in lower case, at
 -- most a limit or a budget, each an amount, a budget with its period,
 -- perhaps a procedure by name, perhaps a scope, a circle it has, `own` or
 -- `held`, for `import` perhaps a batch, its key in 64 hex digits, its
@@ -31,11 +32,15 @@ LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
     WHEN marked ? 'person'
-      THEN 'a person holds no mandate: a mandate names the role they hold, as {role: finance}, or a circle, as {circle: ag}'
+      THEN 'a person holds no mandate: a mandate names the role they hold, as {role: finance}, the members of a circle they are a member of, as {members: web}, or a circle, as {circle: ag}'
     WHEN marked ? 'right' THEN 'a right is no mandate: it is a policy of its own kind, which the legal form gives'
-    WHEN x.other IS NOT NULL THEN 'a mandate marks its role or circle, power, limit, budget, per, procedure, scope, key, source and slices, not ' || x.other
-    WHEN num_nonnulls(v.role, v.circle) = 0
-      THEN 'a mandate policy names its grantee, a role, as {role: finance}, or a circle, as {circle: ag}, or a role every circle has in one circle, as {role: lead} and {circle: web}'
+    WHEN x.other IS NOT NULL THEN 'a mandate marks its role, members or circle, power, limit, budget, per, procedure, scope, key, source and slices, not ' || x.other
+    WHEN num_nonnulls(v.role, v.circle, v.members_of) = 0
+      THEN 'a mandate policy names its grantee, a role, as {role: finance}, the members of a circle, as {members: web}, or of every circle, as {members: every}, or a circle, as {circle: ag}, or a role every circle has in one circle, as {role: lead} and {circle: web}'
+    WHEN v.members_of IS NOT NULL AND num_nonnulls(v.role, v.circle) > 0
+      THEN 'a mandate has one grantee: the members of a circle, as {members: web}, name no role and no circle beside them'
+    WHEN v.members_of IS NOT NULL AND NOT EXISTS (SELECT FROM circle.grantee g WHERE g.id = circle.members_of(CASE btrim(v.members_of) WHEN 'every' THEN '*' ELSE btrim(v.members_of) END) AND g.kind = 'members')
+      THEN 'no circle ' || v.members_of || ' whose members a mandate is granted to: name a circle, as {members: web}, or every circle, as {members: every}'
     WHEN v.role IS NOT NULL AND NOT EXISTS (SELECT FROM circle.grantee g WHERE g.id = v.role AND g.kind = 'role') THEN 'no role ' || v.role
     WHEN v.circle IS NOT NULL AND NOT EXISTS (SELECT FROM circle.grantee g WHERE g.id = v.circle AND g.kind = 'circle') THEN 'no circle ' || v.circle
     WHEN v.role IS NOT NULL AND v.circle IS NOT NULL
@@ -67,7 +72,7 @@ BEGIN ATOMIC
     WHEN s.unknown IS NOT NULL THEN 'a batch writes the slices the scope has, by their schemas, as {slices: membership}, not ' || s.unknown
   END
   FROM (
-    SELECT marked ->> 'role' AS role, marked ->> 'circle' AS circle, marked ->> 'power' AS power,
+    SELECT marked ->> 'role' AS role, marked ->> 'circle' AS circle, marked ->> 'members' AS members_of, marked ->> 'power' AS power,
            marked ->> 'limit' AS "limit", marked ->> 'budget' AS budget, marked ->> 'per' AS per,
            marked ->> 'procedure' AS procedure, marked ->> 'scope' AS scope,
            marked ->> 'key' AS key, marked ->> 'source' AS source, marked ->> 'slices' AS slices
@@ -78,7 +83,7 @@ BEGIN ATOMIC
   ) s,
   LATERAL (
     SELECT (SELECT k FROM jsonb_object_keys(coalesce(marked, '{}')) k
-            WHERE k NOT IN ('role', 'circle', 'power', 'limit', 'budget', 'per', 'procedure', 'scope', 'key', 'source', 'slices') ORDER BY k LIMIT 1) AS other
+            WHERE k NOT IN ('role', 'circle', 'members', 'power', 'limit', 'budget', 'per', 'procedure', 'scope', 'key', 'source', 'slices') ORDER BY k LIMIT 1) AS other
   ) x;
 END;
 
@@ -109,8 +114,9 @@ BEGIN ATOMIC
 END;
 
 -- A mandate or right policy's values as the register types them: its
--- grantee, the role or the circle it marks, or the circle's role where
--- it marks both (`circle.circle_role`), or its right, its power, its
+-- grantee, the role or the circle it marks, the circle's role where it
+-- marks both (`circle.circle_role`), or the members of the circle it
+-- marks so, every circle's for `every` (`circle.members_of`), or its right, its power, its
 -- limit or budget in the minor units of its currency and its period, its
 -- procedure, its scope, its days, and the currency its limit or budget is
 -- written in, null where it marks neither.
@@ -122,7 +128,9 @@ CREATE FUNCTION circle_policy.mandated(ref text) RETURNS TABLE (
 )
 LANGUAGE sql STABLE
 BEGIN ATOMIC
-  SELECT coalesce(circle.circle_role(max(v.value #>> '{}') FILTER (WHERE v.name = 'circle'), max(v.value #>> '{}') FILTER (WHERE v.name = 'role')),
+  SELECT coalesce(circle.members_of(CASE max(btrim(v.value #>> '{}')) FILTER (WHERE v.name = 'members') WHEN 'every' THEN '*'
+                    ELSE max(btrim(v.value #>> '{}')) FILTER (WHERE v.name = 'members') END),
+                  circle.circle_role(max(v.value #>> '{}') FILTER (WHERE v.name = 'circle'), max(v.value #>> '{}') FILTER (WHERE v.name = 'role')),
                   max(v.value #>> '{}') FILTER (WHERE v.name = 'role'), max(v.value #>> '{}') FILTER (WHERE v.name = 'circle')),
          max(v.value #>> '{}') FILTER (WHERE v.name = 'right'),
          max(v.value #>> '{}') FILTER (WHERE v.name = 'power'),

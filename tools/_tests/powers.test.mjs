@@ -337,7 +337,7 @@ test('the SQL check collects the literal guard, with its function, and cites row
   assert.deepEqual([stances.errors, stances.found.stances], [[], [{ op: 'motion:motion:vote', power: 'vote', owner: 'motion' }]])
 })
 
-test('a seat is no check: an action a seat allows names the participant\'s power, and check seat is refused', () => {
+test('a seat is no check: an action a seat allows names the power its members hold, and check seat is refused', () => {
   const seat = covered([op('motion:motion:propose', null, null, 'seat')], { guards: [{ op: 'motion:motion:propose', owner: 'membership-motion' }], cites: [] })
   assert.match(seat[0], /motion:motion:propose checks seat, which is no check: .* name the power, as propose or discuss/)
   const both = covered([op('motion:motion:propose', 'propose', null, 'seat')], { guards: [], cites: [] })

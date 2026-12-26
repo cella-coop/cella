@@ -3,7 +3,7 @@ import { confluent, ordered, type Commands } from '@cella/org-commands'
 // Each command's label, and whether a call of several items stands or
 // falls together (architecture.md, "Plural calls").
 export const actions = {
-  // a proposal is a fact; put by a participant of the motion's circle.
+  // a proposal is a fact; put by a member of the motion's circle.
   // Motions proposed together stand or fall together
   'motion:motion:propose': confluent({ power: 'propose', atomic: true }),
   // signed by its giver; their latest stance counts. Needs the power the
@@ -15,12 +15,12 @@ export const actions = {
   // a stance does. Each ballot of a call stands alone, as a stance does
   'motion:ballot:cast': confluent({ power: 'vote', atomic: false }),
   // the notary fixes which votes made the deadline; closed by a
-  // participant of the motion's circle. Each close of a call stands alone:
+  // member of the motion's circle. Each close of a call stands alone:
   // one closed since, or not yet due, leaves the rest to close; a verdict,
   // as its tally is the notary's
   'motion:motion:close': ordered({ power: 'propose', atomic: false, verdict: true }),
   // a message on its deliberation: messages add up in any order, each the
-  // author's own; posted by a participant of the motion's circle
+  // author's own; posted by a member of the motion's circle
   'motion:message:post': confluent({ power: 'discuss', atomic: true }),
   // a policy its circle adopts, a sentence that binds; the cited motion
   // carries it. Policies adopted together bind together

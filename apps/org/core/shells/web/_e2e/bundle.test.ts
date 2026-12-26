@@ -148,9 +148,9 @@ test('the assembly creates Design by motion and seats Inès and its lead in it, 
   first = await named(out)
   const bundle = (await one<{ b: string[] }>(`SELECT circle.bundle('2026-11-07') AS b`)).b.map(Number)
   assert.deepEqual(first, bundle, 'the entry names the bundle in force on its verdict date')
-  assert.ok(first.includes(await granted('The participant role holds read, to read the records of its own circle')), 'its members read its records')
+  assert.ok(first.includes(await granted('The members of every circle hold read, to read the records of their own circle')), 'its members read its records')
   assert.ok(first.includes(await granted('The lead role holds manage-project, to start and run the projects of its own circle')), 'its lead runs its projects')
-  assert.ok(!first.includes(await granted("The member role holds read, to read every circle's records")), 'open books is no part of it')
+  assert.ok(!first.includes(await granted("The members of the ag circle hold read, to read every circle's records")), 'open books is no part of it')
   assert.deepEqual(await copied(out), await copies('design'), 'the entry carries the copies the creation issued')
   assert.deepEqual((await copies('design')).map((c) => c.template), first, 'one copy of each of the bundle\'s mandates')
   assert.deepEqual(

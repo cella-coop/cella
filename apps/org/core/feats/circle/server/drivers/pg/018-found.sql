@@ -41,10 +41,8 @@ GRANT EXECUTE ON FUNCTION circle.found_root(text, text, text, text) TO cella_app
 -- circle:circle:found, and the founding whose own fold calls it: the root
 -- its entry carries under `root`, an assembly by the id, name, purpose
 -- and procedure it names, and each founder's seat in it by its id, a
--- member of the circle from the entry's day; and the root's `member`
--- role, which each founder holds from that day by a tenure keyed by
--- their seat, as an admitted member comes to hold it
--- (`circle.fold_admitting`); then each circle it carries under `circles`,
+-- member of the circle from the entry's day, as an admitted member comes
+-- to be one (`circle.fold_admitting`); then each circle it carries under `circles`,
 -- made as a creation makes one, with each seat in it by its id from the
 -- entry's day, and the feats it carries under `installs` installed
 -- (`circle.install`).
@@ -60,12 +58,6 @@ BEGIN
   VALUES (r ->> 'circle', r ->> 'name', true, coalesce(r ->> 'purpose', ''), r ->> 'procedure');
   INSERT INTO circle.member (id, circle, person, since)
   SELECT (s ->> 'seat')::bigint, r ->> 'circle', s ->> 'member', (entry ->> 'date')::date
-  FROM jsonb_array_elements(coalesce(r -> 'seats', '[]')) WITH ORDINALITY x(s, at)
-  ORDER BY x.at;
-  INSERT INTO circle.role (id, circle, name, duty)
-  VALUES ('member', r ->> 'circle', 'Member', 'every member, seated in the assembly; what every member may do is granted to it');
-  INSERT INTO circle.tenure (id, holder, role, circle, since)
-  SELECT (s ->> 'seat')::bigint, s ->> 'member', 'member', r ->> 'circle', (entry ->> 'date')::date
   FROM jsonb_array_elements(coalesce(r -> 'seats', '[]')) WITH ORDINALITY x(s, at)
   ORDER BY x.at;
   INSERT INTO circle.circle (id, name, purpose)

@@ -7,7 +7,7 @@
 // and the entry names who contributed; a reload opens on the save, and
 // drops the caret with the session that held it. Camille, whose seats
 // are in Brand and Coordination, opens it on the save and may edit it
-// too, since Lanterne's participants discuss in every circle, by a
+// too, since Lanterne's members discuss in every circle, by a
 // mandate with no scope; a reader who may not discuss the body is core
 // body's session tests' to prove. Each browser edits a task of its own,
 // so they meet in nothing they write. Screenshots light and dark go to
@@ -120,7 +120,7 @@ eachBrowser((name, launch) => {
       await a.waitForSelector('[data-body=edit]', { timeout: 20_000 })
       await shows(a, [first, second], `${name}: Léa's tab after a reload`)
 
-      // Lanterne's participants discuss in every circle, by a mandate with
+      // Lanterne's members discuss in every circle, by a mandate with
       // no scope, so Camille, whose seats are in Brand and Coordination,
       // edits Web's task too, on the save as it stands.
       const c = await open(camille, 'dark')

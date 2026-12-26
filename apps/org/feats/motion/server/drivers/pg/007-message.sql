@@ -89,8 +89,8 @@ INSERT INTO cella.guard (op, fn, owner) VALUES ('motion:message:post', 'motion.p
 GRANT SELECT, INSERT ON motion.message TO cella_app;
 GRANT SELECT ON motion.message TO cella_guards;
 
--- What a motion's writes need, the participant's mandates in the motion's
--- circle: `propose` to propose one and close it, `discuss` to post on its
+-- What a motion's writes need, mandates held in the motion's circle, as
+-- those granted to its members: `propose` to propose one and close it, `discuss` to post on its
 -- deliberation. Core's guard on every power checks the actor holds it,
 -- `motion.sits` that they hold it in the motion's circle.
 INSERT INTO cella.power (op, power, amount, owner) VALUES

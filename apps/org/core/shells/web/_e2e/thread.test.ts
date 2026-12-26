@@ -5,7 +5,7 @@
 // away. A reply to the reply, posted through the handler, is refused,
 // naming the root; and the thread the founding carries in on the go-live
 // checklist waits in Yusuf's Inbox, Amina mentioning him. No one at
-// Lanterne reads a task without discussing it, since its participants
+// Lanterne reads a task without discussing it, since its members
 // discuss in every circle, so the box withheld is not walked here. Each
 // browser posts on a task of its own. Screenshots light and dark go to
 // `SHOTS`. Run by `cella test e2e thread`.

@@ -44,13 +44,11 @@ export interface Admit {
 }
 
 // An admission's outcome: the member, the day they were admitted, and
-// the root circle, the role there, if any, and the seat that made them
-// its member.
+// the root circle and the seat that made them its member.
 export interface Admitted {
   member: string
   since: string
   circle: string
-  role: string | null
   seat: number
 }
 

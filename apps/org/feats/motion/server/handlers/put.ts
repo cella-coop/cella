@@ -37,7 +37,8 @@ export function disclosed(args: Put['args']): string {
 }
 
 // A grant's values as `motion.decider` reads them: its power, its
-// grantee, the circle it names or else its role, on which its scope
+// grantee, the circle it names, else the members it names, else its
+// role, on which its scope
 // resolves, its limit and budget in the base currency's minor units,
 // read by string from the decimal typed, its period and its scope, none
 // left blank, and the days it applies from, the one it names or else
@@ -47,7 +48,7 @@ function granting(args: Put['args'], deadline: string | null) {
   const cents = (v: string | number | undefined) => (given(v) === null ? null : minor(String(v)))
   return {
     power: String(args.power),
-    grantee: given(args.circle) ?? given(args.role),
+    grantee: given(args.circle) ?? (given(args.members) === null ? given(args.role) : `members:${args.members === 'every' ? '*' : args.members}`),
     limit: cents(args.limit),
     budget: cents(args.budget),
     per: given(args.per),
@@ -56,6 +57,11 @@ function granting(args: Put['args'], deadline: string | null) {
     until: given(args.until),
   }
 }
+
+// The members a grant names, as its title says them: those of the circle
+// whose page it is by its name, of every circle, or of another by its id.
+const membersNamed = (members: string | number | undefined, circle: string, name: string) =>
+  members === undefined || members === '' ? undefined : members === 'every' ? 'the members of every circle' : `the members of ${members === circle ? name : members}`
 
 // The proposal an action about a circle makes, never by where it sits,
 // since circles never nest: for a grant, the circle it names as its
@@ -109,7 +115,7 @@ export async function putting(input: Put, db: Db, open: Open): Promise<Propose> 
   const days: Record<string, string> = { ...(from ? { from } : {}), ...(until ? { until } : {}) }
   const made: Record<Put['kind'], () => { title: string; action: Propose['actions'][number] }> = {
     grant: () => ({
-      title: `Grant ${args.power} to ${found.grantee ?? args.role ?? args.circle} in ${found.name}`,
+      title: `Grant ${args.power} to ${found.grantee ?? membersNamed(args.members, input.circle, found.name) ?? args.role ?? args.circle} in ${found.name}`,
       action: { kind: 'policy', args: { kind: 'mandate', wording: wording ?? '', ...days } },
     }),
     change: () => ({

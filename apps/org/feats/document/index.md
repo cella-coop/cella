@@ -1,6 +1,6 @@
 +++
 title = "Document"
-updated = 2026-12-24
+updated = 2026-12-26
 +++
 
 The coop's texts: statutes, internal rules, rate cards, policies and
@@ -619,7 +619,7 @@ draft still subject to change is neutral.
   in Chromium, Firefox and WebKit Hugo saves a document he started
   while its posts are held back, and its Versions tab reads version 1
   at once, before anything reaches the log; let through, it settles
-  with no mark. With the member role's mandate for `edit-document`
+  with no mark. With the assembly's members' mandate for `edit-document`
   scoped to Web's records while a second save is held, his write is
   refused, and the document returns to the one version last read, the
   guard's reason given.

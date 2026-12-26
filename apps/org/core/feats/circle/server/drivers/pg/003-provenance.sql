@@ -20,15 +20,16 @@ END;
 -- The circle a mandate's scope resolves to on its grantee `grantee`: none
 -- for one on the whole coop; the circle itself for one on a circle; and
 -- for `own` and `held` the grantee's circle, a circle itself, the circle
--- a role belongs to or a circle's role is held in, and `*` for a role
--- every circle has, held in each circle in turn, or a grantee the coop
--- has not made, which is no one circle. `held` covers one record of that
+-- a role belongs to, a circle's role is held in or whose members it
+-- names, and `*` for a role every circle has or the members of every
+-- circle, held in each circle in turn, or a grantee the coop has not
+-- made, which is no one circle. `held` covers one record of that
 -- circle, the one a tenure is held for.
 CREATE FUNCTION circle.resolves(scope text, grantee text) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE WHEN resolves.scope IN ('own', 'held')
-    THEN coalesce((SELECT CASE g.kind WHEN 'circle' THEN g.id WHEN 'circle_role' THEN g.circle ELSE r.circle END
+    THEN coalesce((SELECT CASE g.kind WHEN 'circle' THEN g.id WHEN 'circle_role' THEN g.circle WHEN 'members' THEN g.circle ELSE r.circle END
                    FROM circle.grantee g LEFT JOIN circle.role r ON r.id = g.id
                    WHERE g.id = resolves.grantee), '*')
     ELSE resolves.scope END;

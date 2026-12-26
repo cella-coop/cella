@@ -154,7 +154,7 @@ test('a mandate policy marking no role is refused at its proposal', async () => 
     },
     as(camille),
   )
-  assert.match(reason(unmarked), /a mandate policy names its grantee, a role, as \{role: finance\}, or a circle, as \{circle: ag\}/)
+  assert.match(reason(unmarked), /a mandate policy names its grantee, a role, as \{role: finance\}, the members of a circle, as \{members: web\}, or of every circle, as \{members: every\}, or a circle, as \{circle: ag\}/)
 })
 
 test('Julien\'s finance role and coordination each hold their mandates through a grantee, one key, and no mandate is a person\'s', async () => {
@@ -173,7 +173,7 @@ test('Julien\'s finance role and coordination each hold their mandates through a
   )
   assert.deepEqual(await all(`SELECT circle FROM circle.seat WHERE member = $1 AND role = 'finance' AND until IS NULL`, [julien]), [{ circle: 'operations' }])
   assert.equal(
-    (await one<{ n: number }>(`SELECT count(*)::int AS n FROM circle.mandate m WHERE NOT EXISTS (SELECT FROM circle.grantee g WHERE g.id = m.grantee AND g.kind IN ('circle', 'role', 'circle_role'))`)).n,
+    (await one<{ n: number }>(`SELECT count(*)::int AS n FROM circle.mandate m WHERE NOT EXISTS (SELECT FROM circle.grantee g WHERE g.id = m.grantee AND g.kind IN ('circle', 'role', 'circle_role', 'members'))`)).n,
     0,
   )
   assert.equal((await one<{ n: number }>(`SELECT count(*)::int AS n FROM circle.grantee WHERE id LIKE '%@%'`)).n, 0, 'no person is a grantee')
@@ -192,7 +192,7 @@ test('a mandate policy naming a person is refused at its proposal by circle_poli
     },
     as(camille),
   )
-  assert.match(reason(personal), /a person holds no mandate: a mandate names the role they hold, as \{role: finance\}, or a circle, as \{circle: ag\}/)
+  assert.match(reason(personal), /a person holds no mandate: a mandate names the role they hold, as \{role: finance\}, the members of a circle they are a member of, as \{members: web\}, or a circle, as \{circle: ag\}/)
   const right = await propose(
     {
       circle: 'ag',

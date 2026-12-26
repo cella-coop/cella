@@ -1,6 +1,6 @@
 +++
 title = "Contact"
-updated = 2026-12-24
+updated = 2026-12-26
 +++
 
 The organisations and people the coop deals with: its CRM. Companies
@@ -348,7 +348,7 @@ WebKit (`_e2e/contacted.test.ts`, the shell's, `cella test e2e
 contacted`) Hugo sets the role of a company he added and presses
 Archive while its posts are held back, and the contact reads a lead and
 archived at once, before anything reaches the log; let through, both
-settle with no mark. With the member role's mandate for `edit-contact`
+settle with no mark. With the assembly's members' mandate for `edit-contact`
 scoped to Web's records while a second Set role is held, his write is
 refused, and the contact returns to the stage last read, the outcome
 giving the guard's reason. Its actions are `plural` (`@cella/org-db`): a

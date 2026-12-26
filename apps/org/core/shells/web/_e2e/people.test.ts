@@ -11,7 +11,7 @@
 // once m-2026-012 admits her every step but a working circle is done. In
 // November she submits her October and finance approves it, and Bastien
 // logs his first day. Employed eight months, he is refused applying to
-// join; a year on, he applies by his right from his own page, which
+// join; a year on, he applies by the law's mandate from his own page, which
 // opens his candidacy and puts the motion to admit him to the assembly.
 // Run by `cella test e2e people`.
 // covers: document-membership employment employment-membership expense membership membership-motion motion project-timesheet timesheet
@@ -132,7 +132,7 @@ test('Inès, seated in Web, Care and Tools and no member, logs her own time and 
   const early = await log({ member: ines, day: '2025-08-29', minutes: 420, billable: false }, as(ines))
   assert.match(reason(early), /the worker is not employed on 2025-08-29/)
   const forHer = await log({ member: ines, day: '2026-10-24', minutes: 60, billable: false }, as(thomas))
-  assert.match(reason(forHer), /the actor holds log-time as a right, over a record of their own, and this record is not theirs/)
+  assert.match(reason(forHer), /the actor holds log-time by no mandate covering .* over its holder's own records alone, and the write concerns another person's/)
   const assembly = await put({ kind: 'seat', args: { circle: 'ag', member: ines }, deadline: '2026-11-07', body: '' }, as(camille))
   assert.match(reason(assembly), /the member may not sit in ag: its seats are its active members'/)
   // Her Work tab draws her months, timesheet's, by the timesheet-employment
@@ -148,16 +148,30 @@ test('Inès, seated in Web, Care and Tools and no member, logs her own time and 
   assert.ok(shown.text.includes('data-write="submit"'), 'her own open months are offered to submit')
 })
 
-test('Inès, employed and no member, keeps her profile and devices, logs her time and claims an expense by her rights, beside her seat in Web; Paul, gone, holds an employee\'s no longer', async () => {
-  // The founding motion gives every person, member and employee their
-  // rights, each a policy of its own kind, no mandate, with no seat.
-  const rights = await all<{ right: string; powers: string[] }>(
-    `SELECT "right", array_agg(power ORDER BY power) AS powers FROM circle.right WHERE revoked IS NULL GROUP BY "right" ORDER BY "right"`,
+test('Inès, employed and no member, keeps her profile by the law, and her devices, her time and an expense by what Lanterne grants the members of Web, hers by her hire; Paul, gone, holds what his hire gave no longer', async () => {
+  // No right remains: the law gives every person what the SCOP SARL's
+  // pack enacts, and the members of every circle applying to join; and
+  // what Lanterne grants the members of Web, Inès holds as one by her
+  // hire, with no seat of her own choosing.
+  const lawful = await all<{ id: string; grantee: string }>(
+    `SELECT id, grantee FROM circle_person.lawful($1, '2026-10-24') ORDER BY id`,
+    [ines],
   )
-  assert.deepEqual(rights, [
-    { right: 'employee', powers: ['apply-membership', 'claim-expense', 'log-time'] },
-    { right: 'member', powers: ['draw-account', 'mark-attendance', 'save-report', 'spread-capital'] },
-    { right: 'person', powers: ['accept-invitation', 'erase-own-data', 'file-record', 'keep-agents', 'keep-devices', 'keep-profile', 'mark-read', 'record-import', 'upload-file', 'withdraw-membership'] },
+  assert.deepEqual(lawful, [
+    { id: 'scop-sarl-fr:apply-membership', grantee: 'members:*' },
+    { id: 'scop-sarl-fr:erase-own-data', grantee: 'person' },
+    { id: 'scop-sarl-fr:keep-profile', grantee: 'person' },
+    { id: 'scop-sarl-fr:post-approved', grantee: 'person' },
+    { id: 'scop-sarl-fr:withdraw-membership', grantee: 'person' },
+  ])
+  const granted = await all<{ power: string; may: boolean }>(
+    `SELECT power, circle_person.may($1, power, NULL, 'web', '2026-10-24', $1) AS may FROM unnest(ARRAY['claim-expense', 'keep-devices', 'log-time']) power ORDER BY power`,
+    [ines],
+  )
+  assert.deepEqual(granted, [
+    { power: 'claim-expense', may: true },
+    { power: 'keep-devices', may: true },
+    { power: 'log-time', may: true },
   ])
   const by = async (entry: number) => (await one<{ op: string; owners: string[] }>(
     `SELECT op, array(SELECT DISTINCT g ->> 'owner' FROM jsonb_array_elements(guards) g ORDER BY 1) AS owners FROM cella.log WHERE n = $1`,
@@ -176,12 +190,14 @@ test('Inès, employed and no member, keeps her profile and devices, logs her tim
   for (const [out, op] of [[enrolled, 'person:device:enrol'], [logged, 'timesheet:entry:log'], [submitted, 'expense:expense:submit']] as const) {
     const entry = await by((out as { entry: number }).entry)
     assert.equal(entry.op, op)
-    assert.ok(entry.owners.includes('circle-person'), `${op} is judged by the rights' guard`)
+    assert.ok(entry.owners.includes('circle-person'), `${op} is judged by core's guard on its power`)
   }
-  // A member's right is not hers until she is admitted.
-  assert.equal((await one<{ may: boolean }>(`SELECT circle_person.entitled($1, 'draw-account', NULL, '2026-10-24') AS may`, [ines])).may, false)
-  // Paul left on 30 November 2025: he is still a person, but no longer an
-  // employee, so the laptop he kept logs no time of his.
+  // What Lanterne grants the members of the root circle is not hers until
+  // she is admitted.
+  assert.equal((await one<{ may: boolean }>(`SELECT circle_person.may($1, 'draw-account', NULL, circle.assembly(), '2026-10-24', $1) AS may`, [ines])).may, false)
+  // Paul left on 30 November 2025: he is still a person, but his hire's
+  // circle membership of Brand ended with it, so the laptop he kept logs
+  // no time of his.
   const paul = 'paul@lanterne.example'
   const laptop = await fixture(paul, 'laptop')
   await su.query('SET cella.unbound = on')
@@ -192,7 +208,7 @@ test('Inès, employed and no member, keeps her profile and devices, logs her tim
   assert.equal(late.state, 'refused')
   assert.match(reason(late), /the actor holds no mandate for log-time/)
   const held = await all<{ day: string; may: boolean }>(
-    `SELECT d::text AS day, circle_person.entitled($1, 'log-time', NULL, d) AS may FROM unnest(ARRAY['2025-11-28', '2025-12-01']::date[]) d ORDER BY d`,
+    `SELECT d::text AS day, circle_person.may($1, 'log-time', NULL, 'brand', d, $1) AS may FROM unnest(ARRAY['2025-11-28', '2025-12-01']::date[]) d ORDER BY d`,
     [paul],
   )
   assert.deepEqual(held, [{ day: '2025-11-28', may: true }, { day: '2025-12-01', may: false }])
@@ -240,7 +256,8 @@ test('a hire needs the manager\'s power and carries a first device; Camille hire
     enrolled: '2026-10-24',
   })
   const ahead = await log({ member: bastien, day: '2026-10-24', minutes: 60, billable: false }, as(bastien))
-  // An employee's right is held from the first day of the contract; the
+  // What the hire's circle membership gives is held from the first day
+  // of the contract; the
   // first guard by owner to refuse speaks, core's guard on every power,
   // owned by circle-person, before employment-timesheet's.
   assert.match(reason(ahead), /the actor holds no mandate for log-time/)
@@ -290,10 +307,12 @@ test('a member\'s page lists every mandate may grants them: Chloé\'s the assemb
     assert.ok(chloes.includes(says), `Chloé's page says ${says}`)
   }
   // For every person and power, may answers on the day exactly where
-  // holds lists a mandate for the power.
+  // holds lists a mandate for the power or lawful a legal mandate, each
+  // asked of the person's own record.
   const asked = await all<{ address: string; power: string; may: boolean; holds: boolean }>(
-    `SELECT p.address, w.power, circle_person.may(p.address, w.power, NULL, NULL, '2026-10-24') AS may,
-       EXISTS (SELECT FROM circle_person.holds(p.address, '2026-10-24') h JOIN circle.mandate m ON m.id = h.mandate WHERE m.power = w.power) AS holds
+    `SELECT p.address, w.power, circle_person.may(p.address, w.power, NULL, NULL, '2026-10-24', p.address) AS may,
+       EXISTS (SELECT FROM circle_person.holds(p.address, '2026-10-24') h JOIN circle.mandate m ON m.id = h.mandate WHERE m.power = w.power)
+         OR EXISTS (SELECT FROM circle_person.lawful(p.address, '2026-10-24') l WHERE l.power = w.power) AS holds
      FROM person.person p CROSS JOIN (SELECT DISTINCT power FROM circle.mandate) w`,
   )
   assert.deepEqual(asked.filter((a) => a.may !== a.holds), [])
@@ -304,7 +323,7 @@ test('Inès, no member, reads none of the structure, not even her own seats in W
   const read = async <R>(actor: string, sql: string) => (await as(actor).db.query<R>(sql)).rows
   const sits = await all<{ circle: string }>('SELECT DISTINCT circle FROM circle.seat WHERE member = $1 ORDER BY circle', [ines])
   assert.deepEqual(sits, [{ circle: 'care' }, { circle: 'tools' }, { circle: 'web' }], 'she sits in Web, Care and Tools')
-  for (const table of ['circle.seat', 'circle.member', 'circle.circle', 'circle.role', 'circle.grantee', 'circle.mandate', 'circle.right', 'circle.disclosure', 'circle.tenure', 'policy.policy', 'policy.wording', 'policy.value']) {
+  for (const table of ['circle.seat', 'circle.member', 'circle.circle', 'circle.role', 'circle.grantee', 'circle.mandate', 'circle.disclosure', 'circle.tenure', 'policy.policy', 'policy.wording', 'policy.value']) {
     assert.deepEqual(await read(ines, `SELECT count(*)::int AS n FROM ${table}`), [{ n: 0 }], `${table} is the members'`)
   }
   assert.deepEqual(await read(ines, `SELECT circle_policy.says('m-2021-001/1') AS s`), [{ s: null }], 'no wording quoted to her')
@@ -322,7 +341,7 @@ test('Inès, no member, reads none of the structure, not even her own seats in W
 test('Inès marks the internal rules and the statutes read, her own reading and no one else\'s', async () => {
   const forLea = await shell.act(`/people/lea@lanterne.example`, 'read', { version: 'internal-rules@3' }, ines)
   assert.match(forLea.reason ?? '', /the write did not mark the reading of internal-rules@3 on its day/)
-  assert.match((await one<{ r: string }>(`SELECT circle_person.refused($1, 'mark-read', NULL, NULL, '2026-10-24', $2) AS r`, [ines, 'lea@lanterne.example'])).r, /the actor holds mark-read as a right, over a record of their own, and this record is not theirs/)
+  assert.match((await one<{ r: string }>(`SELECT circle_person.refused($1, 'mark-read', NULL, NULL, '2026-10-24', $2) AS r`, [ines, 'lea@lanterne.example'])).r, /the actor holds mark-read by no mandate covering .* over its holder's own records alone, and the write concerns another person's/)
   const read = await shell.act(`/people/${ines}`, 'read', { version: 'internal-rules@3' }, ines)
   assert.deepEqual([read.op, read.state], ['document-membership:version:read', 'settled'])
   assert.ok((await tab(ines, 'membership', ines)).includes('internal-rules@3, read 24 Oct 2026'))
@@ -366,21 +385,21 @@ test('Bastien, employed eight months, is refused applying and opening his own ca
   assert.match(reason(early), /the applicant was hired on 2026-11-02: an employee applies to join after a year's employment, from 2027-11-02/)
   const alone = await open({ worker: bastien, shares: 20 }, as(bastien))
   assert.match(reason(alone), /a candidacy opens on an application, the day it is made/)
-  // The employer opens no candidacy: Camille, who hires, holds the right
-  // to apply as an employee, for her own alone, as core's guard judges it.
+  // The employer opens no candidacy: Camille, who hires, holds the law's
+  // mandate to apply for her own alone, as core's guard judges it.
   const byCamille = await open({ worker: bastien, shares: 20 }, as(camille))
   assert.match(reason(byCamille), /a candidacy opens on an application, the day it is made/)
-  assert.match((await one<{ r: string }>(`SELECT circle_person.refused($1, 'apply-membership', NULL, NULL, '2027-07-02', $2) AS r`, [camille, bastien])).r, /the actor holds apply-membership as a right, over a record of their own, and this record is not theirs/)
+  assert.match((await one<{ r: string }>(`SELECT circle_person.refused($1, 'apply-membership', NULL, NULL, '2027-07-02', $2) AS r`, [camille, bastien])).r, /the actor holds apply-membership by no mandate covering .* over its holder's own records alone, and the write concerns another person's/)
   await assert.rejects(apply({ member: thomas, shares: 20, deadline: '2027-07-16', body: '' }, as(thomas)), /thomas@lanterne\.example is or was a member, or has applied already/)
   const { text } = await shell.page(`/people/${bastien}?tab=membership`, camille)
   assert.ok(!text.includes('Apply to join'), 'the application is offered on his own page alone')
   assert.equal((await one<{ stage: string }>('SELECT stage FROM employment_membership.path WHERE address = $1', [bastien])).stage, 'employee')
 })
 
-test('a year on, Bastien applies by his right: his candidacy opens, and the motion to admit him is put to the assembly, which must rule on it', async () => {
+test('a year on, Bastien applies by the law\'s mandate: his candidacy opens, and the motion to admit him is put to the assembly, which must rule on it', async () => {
   await on('2027-11-02')
   const forHim = await apply({ member: bastien, shares: 20, deadline: '2027-11-16', body: '' }, as(thomas))
-  assert.match(reason(forHim), /the actor holds apply-membership as a right, over a record of their own, and this record is not theirs/)
+  assert.match(reason(forHim), /the actor holds apply-membership by no mandate covering .* over its holder's own records alone, and the write concerns another person's/)
   // Asking fewer shares than the statutes do, his application is refused
   // at once, saying what would fix it, and he applies again.
   const fewer = await apply({ member: bastien, shares: 10, deadline: '2027-11-16', body: '' }, as(bastien))

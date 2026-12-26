@@ -3,7 +3,7 @@
 -- its ids from the entry, runs the same SQL as its handler, through the
 -- circles' writes, and refuses a result that is not what the entry says.
 
--- The mandate, the right or the disclosure values its entry's policy
+-- The mandate or the disclosure values its entry's policy
 -- grants or revokes, by the SQL its handler runs, `circle_policy.mandate_from`
 -- or `circle_policy.mandate_ended`, on the policy register as the entry's own
 -- slice folded it, with the mandate's id the entry's; a mandate or a
@@ -22,7 +22,7 @@ END
 $$;
 
 -- An adoption's grant, its mandate's id pinned to the entry's, and the
--- right's, the disclosure's and the first human-only command's where the
+-- disclosure's and the first human-only command's where the
 -- entry says it made them, as the founding's granting part does: one
 -- other than the entry's refuses, so a founding after one refused, whose
 -- grant moved their sequences, folds row for row.
@@ -39,9 +39,6 @@ BEGIN
   IF p ->> 'mandate' IS NOT NULL THEN
     PERFORM circle.pin_mandate((p ->> 'mandate')::bigint);
   END IF;
-  IF p ->> 'right' IS NOT NULL THEN
-    PERFORM circle.pin_right((p ->> 'right')::bigint);
-  END IF;
   IF p ->> 'disclosure' IS NOT NULL THEN
     PERFORM circle.pin_disclosure((p ->> 'disclosure')::bigint);
   END IF;
@@ -50,13 +47,6 @@ BEGIN
   END IF;
   SELECT * INTO r FROM circle_policy.mandate_from(p ->> 'policy');
   PERFORM circle_policy.folded_grant(entry, r.mandate, r.revoked);
-  IF p ? 'right' THEN
-    SELECT g.id INTO given FROM circle.right g WHERE g.policy = p ->> 'policy';
-    IF given IS DISTINCT FROM (p ->> 'right')::bigint THEN
-      RAISE EXCEPTION 'circle-policy: entry % says right %, where the fold gives right %',
-        entry ->> 'n', coalesce(p ->> 'right', 'none'), coalesce(given::text, 'none');
-    END IF;
-  END IF;
   IF p ? 'disclosure' THEN
     SELECT d.id INTO given FROM circle.disclosure d WHERE d.policy = p ->> 'policy';
     IF given IS DISTINCT FROM (p ->> 'disclosure')::bigint THEN

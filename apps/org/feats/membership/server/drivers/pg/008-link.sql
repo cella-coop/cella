@@ -80,11 +80,12 @@ INSERT INTO cella.guard (op, fn, owner) VALUES
   ('membership:member:link', 'membership.links(jsonb)', 'membership'),
   ('membership:member:accept', 'membership.accepts(jsonb)', 'membership');
 
--- Taking up an invitation is every person's right, the invitee being one
--- from their invitation; membership.accepts checks it is their own.
+-- A new link needs the power its invitation did. Taking up an invitation
+-- needs no power: its authority is the link its invitation made, under
+-- invite-member, and membership.accepts judges it whole, the invitee the
+-- link names, an invitation still open and their first device.
 INSERT INTO cella.power (op, power, amount, owner) VALUES
-  ('membership:member:link', 'invite-member', NULL, 'membership'),
-  ('membership:member:accept', 'accept-invitation', NULL, 'membership');
+  ('membership:member:link', 'invite-member', NULL, 'membership');
 
 -- The acceptance is signed by the first device it enrols, which the
 -- keyring does not hold as it begins: the notary opens it reading as its

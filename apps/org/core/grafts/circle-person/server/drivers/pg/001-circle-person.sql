@@ -31,9 +31,3 @@ ALTER TABLE person.device ENABLE ROW LEVEL SECURITY, FORCE ROW LEVEL SECURITY;
 CREATE POLICY circle ON person.device TO cella_app
   USING ((SELECT cella.sees('person')) OR circle = ANY ((SELECT circle.reads('{person}'))::text[])) WITH CHECK (true);
 CREATE POLICY circle_guards ON person.device FOR SELECT TO cella_guards USING (true);
-
--- Who holds each right is a registry, the same in every scope, which
--- every reader reads.
-ALTER TABLE person.rights ENABLE ROW LEVEL SECURITY, FORCE ROW LEVEL SECURITY;
-CREATE POLICY registry ON person.rights TO cella_app USING (true) WITH CHECK (true);
-CREATE POLICY registry_guards ON person.rights FOR SELECT TO cella_guards USING (true);

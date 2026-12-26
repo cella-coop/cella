@@ -21,9 +21,8 @@ export interface Mandates {
   load(policy: string): Promise<Loaded>
   // Makes through the circles' writes what an adopted policy grants: what
   // the policy it replaces granted withdrawn the day it applies, then
-  // each copy its terms make, then, where it is a mandate or right
-  // policy, its mandate or right. Returns the mandate, the right and
-  // every mandate revoked.
+  // each copy its terms make, then, where it is a mandate policy, its
+  // mandate. Returns the mandate and every mandate revoked.
   grant(policy: string, replaces: string | null, applies: string, copies: readonly Table[], grants: boolean): Promise<Granted>
   // Withdraws what a policy that ends granted, the day it ends, and
   // returns its mandate with every mandate revoked under it.

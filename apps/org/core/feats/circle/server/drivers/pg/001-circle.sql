@@ -179,25 +179,6 @@ CREATE TABLE circle.batch (
   slices text[] NOT NULL CHECK (cardinality(slices) > 0)
 );
 
--- A power the legal form gives every person, member or employee as such,
--- no mandate: it has no grantee, no issuer and no chain. The values of
--- the right policy that gives it, copied as it is adopted, on its
--- policy's days; `limit` caps a single write.
-CREATE TABLE circle.right (
-  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  "right" text NOT NULL CHECK ("right" IN ('person', 'member', 'employee')),
-  power text NOT NULL CHECK (power ~ '^[a-z][a-z-]*$'),
-  policy text NOT NULL UNIQUE,
-  currency char(3) NOT NULL DEFAULT cella.base() CHECK (currency ~ '^[A-Z]{3}$'),
-  "limit" cella.amount,
-  "from" date NOT NULL,
-  until date,
-  revoked date,
-  CHECK (until IS NULL OR "from" < until)
-);
-
-CREATE INDEX ON circle.right (power);
-
 -- Open books' disclosure values: what of a shared total of members' own
 -- figures every member reads, copied from the assembly's rule that marks
 -- them as it is adopted (`circle.disclose`), on its policy's days.

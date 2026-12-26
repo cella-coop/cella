@@ -1,6 +1,6 @@
 +++
 title = "employment-membership-motion"
-updated = 2026-12-25
+updated = 2027-01-01
 +++
 
 A candidate's admission, once their probation is over: the proposal to
@@ -9,7 +9,7 @@ feat. It joins motion, member and worker, reading `membership-motion`
 (the motions that move to admit someone) and `employment-membership` (the
 candidacy) beneath it, and writes nothing: the proposal it fills in is
 membership-motion's, put to the assembly from the person's page.
-An employee who applies by right puts their own: the application,
+An employee who applies under `apply-membership` puts their own: the application,
 membership-motion's `apply`, puts the motion to admit them in its
 write, so their admission reads that motion and no proposal is due while
 it is open.

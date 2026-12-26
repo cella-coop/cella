@@ -49,7 +49,7 @@ An import is not a back door: each line is a write you make under your own manda
 
 ## Who may
 
-Recording an import is every person's right (record-import, in Lanterne). Each line then needs the power its write needs: inviting a member, adding a contact (edit-contact), issuing an invoice, booking time, starting a project. A line you lack the power for is refused with that reason, and the rest still settle.
+Recording an import needs record-import, which the org grants to the members it chooses (in Lanterne, every circle's members). Each line then needs the power its write needs: inviting a member, adding a contact (edit-contact), issuing an invoice, booking time, starting a project. A line you lack the power for is refused with that reason, and the rest still settle.
 
 ## When it is refused
 

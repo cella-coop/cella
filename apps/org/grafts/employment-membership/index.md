@@ -80,11 +80,14 @@ writes. Its read of a person's path takes the addresses it reads and
 answers one value for each, in their order, none for one on no path.
 
 `001-employment-membership.sql` registers the power in `cella.power`, and the
-membership feat checks it: every employee's right. The op registers
+core's guard checks it: `apply-membership`, the SCOP SARL's legal
+mandate to the members of every circle, or a mandate the org grants
+elsewhere. The op registers
 whose record it concerns, the worker its payload names, read by
 `employment_membership.whose(jsonb)` (`circle.lets_own`, `006-own.sql`),
-so core's guard on the power judges whose it is: a right, or a mandate
-scoped to its holder, covers only the actor's own candidacy.
+so core's guard on the power judges whose it is: a mandate scoped to
+its holder, the law's or the org's, covers only the actor's own
+candidacy.
 
 ## Guards
 

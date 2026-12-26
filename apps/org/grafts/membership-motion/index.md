@@ -1,6 +1,6 @@
 +++
 title = "membership-motion"
-updated = 2026-12-28
+updated = 2027-01-01
 +++
 
 What a motion decides of a membership: admitting someone invited,
@@ -71,8 +71,8 @@ closed and passed, that is `motion.carried`'s to say, so `closes`,
 `ends` and the guards of the seats and circles a motion carries say
 nothing of it (`membership_motion.uncarried`), and that reason comes
 first. A member's
-withdrawal, and their erasure once they have left, are their own rights,
-no motion's, so neither is this
+withdrawal, and their erasure once they have left, are their own, by the
+law's legal mandates, no motion's, so neither is this
 graft's ([membership](../../feats/membership/index.md)).
 
 Each guard's conditions are membership-motion's rules, declared once as
@@ -120,12 +120,12 @@ payload, in the order its handler ran them: `circle.fold_root`,
 `person.fold_founders`, `policy.fold_founded`, circle-policy's
 `circle_policy.fold_granting` for each first policy, as an adoption's
 fold grants it, `membership.fold_founders` and `motion.fold_founding`.
-Each part carries the ids its slice's write took, the rights its first
+Each part carries the ids its slice's write took, the mandates its first
 policies grant among them, and each fold writes those ids and refuses a
 result other than its part's, naming both, never numbering from a
 sequence: a founding `founds` refused after its policies granted their
-rights leaves `circle.right`'s sequence past them, and a founding after
-it folds to the same rights all the same. A mock org's founding carries every row of
+mandates leaves `circle.mandate`'s sequence past them, and a founding after
+it folds to the same mandates all the same. A mock org's founding carries every row of
 the state it held before its log instead, which `cella.fold_log`
 applies before the fold runs; a founding that carries neither refuses
 to fold. An
@@ -539,7 +539,7 @@ she is on no roll of the assembly's.
   the collective mandate to admit), `motion.requires` (it is
   decided as its requirements fix), `membership_motion.asks` (someone
   invited, a whole number of shares) and the motion feat's `motion.fixed` (its roll). No seat is
-  asked of the applicant, whose right puts it, so `motion.sits` is not run; an
+  asked of the applicant, whose legal mandate or mandate over their own puts it, so `motion.sits` is not run; an
   application that puts no motion, as the membership feat's `applying`
   alone does not, is refused. This graft lists the application in
   `motion.puts` by `motion.register_put`, so every guard judging what a
@@ -608,8 +608,8 @@ she is on no roll of the assembly's.
   each recorded with its reason, and the close and the motion's other
   effects stand ([required
   effects](../../core/notary/index.md#required-effects)).
-- `apply` (confluent), an employee's application by their own right
-  (`apply-membership`), from their own page: in one transaction under one
+- `apply` (confluent), an employee's application over their own
+  (`apply-membership`, `{scope: holder}`), from their own page: in one transaction under one
   verdict, the membership feat's `applying`, which invites them, the
   motion feat's `proposing` of their admission to the assembly, by the
   procedure its requirements fix and a secret ballot, titled as `put` titles one, which fixes its roll.
@@ -676,8 +676,8 @@ its Stances tab.
 On a person's page, Propose…: admitting someone invited, with their
 shares, suspending an active member, reinstating a suspended one or
 excluding a member, put to the
-assembly, and the open motions about them; on an employee's own page,
-with no membership or only invited and no motion open to admit them,
+assembly, and the open motions about them; on a person's own page, where they hold `apply-membership` over their
+own (`eligible`, by `circle_person.may`), with no membership or only invited and no motion open to admit them,
 Apply to join…: the shares they pledge and the motion's deadline, two
 weeks on, and reasons, posted to `apply`. On a circle's page,
 Appoint…: seating a member in it, in one of its roles or as a plain

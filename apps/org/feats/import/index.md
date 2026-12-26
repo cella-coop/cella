@@ -1,6 +1,6 @@
 +++
 title = "Import"
-updated = 2026-12-28
+updated = 2027-01-02
 +++
 
 What an org brings in from the tools it leaves, the five to eight a small
@@ -66,7 +66,7 @@ a person's name: a person among the contacts is `a person, line 4`.
 
 | Action | Label | Atomic | Why |
 |---|---|---|---|
-| `POST /api/import/record` | confluent, `record-import` | each item alone | the record of an import is a fact, the importer's own; every person's right |
+| `POST /api/import/record` | confluent, `record-import` | each item alone | the record of an import is a fact, the importer's own; a mandate the org grants (Lanterne: every circle's members) |
 
 Each of its commands, a run's record and a body's save, takes a list of
 items and answers one shape, `Called`
@@ -143,6 +143,9 @@ An import run keeps a body, its free-form discussion, a Loro snapshot of core bo
 
 - `import.records`, on `import:run:record`: the run is the actor's on the
   verdict date, with the kind, the dry run and the counts the write names.
+  The run is made by the write, so the op registers its record as its
+  actor's own (`circle.lets_actor_own`, `004-own.sql`, `tools/whose.mjs`),
+  and core's guard judges a mandate scoped `holder` as the actor's.
 - The table checks that the counts add up to the lines.
 
 The conditions of `import.records` are import's rules, declared once as

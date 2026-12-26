@@ -6,13 +6,12 @@
   // What a person may do on the verdict date, power by power, and what
   // through: the circle, the role, the tenure that holds it and the
   // mandate, with its caps and scope, each line opening the mandate and its
-  // chain; or the right the form gives them. A power held twice is listed
+  // chain; or the legal mandate the law gives them. A power held twice is listed
   // twice, one line each.
   let { data }: { data: { powers: Power[] }; id: string } = $props()
 
-  const rights = { person: "every person's right", member: "every member's right", employee: "every employee's right" }
   const term = (p: Power) =>
-    p.right
+    p.law
       ? null
       : p.tenure === null
         ? 'its seat'
@@ -27,11 +26,11 @@
   // spend over its period yet.
   const capped = (p: Power) => (p.budget !== null ? `${cap(p).replace(/^within /, '')}, unchecked` : cap(p).replace(/^up to /, ''))
   const reach = (p: Power) =>
-    p.right ? 'their own' : p.scope === null ? 'the whole org' : p.scope === 'own' ? `${p.circleName}, its own` : p.scope === 'held' ? 'the record they hold the role for' : (p.scopeName ?? p.scope)
+    p.scope === 'holder' ? 'their own' : p.scope === null ? 'the whole org' : p.scope === 'own' ? `${p.circleName}, its own` : p.scope === 'held' ? 'the record they hold the role for' : (p.scopeName ?? p.scope)
 
   const columns: Column<Power>[] = [
     { key: 'power', label: 'Power', kind: 'title', value: (p) => power(p.power) },
-    { key: 'through', label: 'Through', value: (p) => (p.right ? rights[p.right] : p.roleName ? `${p.roleName} in ${p.circleName}` : `member of ${p.circleName}`) },
+    { key: 'through', label: 'Through', value: (p) => (p.law ? `the law, ${p.law}` : p.roleName ? `${p.roleName} in ${p.circleName}` : `member of ${p.circleName}`) },
     { key: 'tenure', label: 'Held', value: (p) => term(p) },
     { key: 'cap', label: 'Cap', value: (p) => capped(p) },
     { key: 'covers', label: 'Covers', value: (p) => reach(p) },

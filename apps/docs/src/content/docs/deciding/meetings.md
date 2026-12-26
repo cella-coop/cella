@@ -67,7 +67,7 @@ Minutes bind as written, unless the circle adopts its minutes by motion: then a 
 - **Schedule or cancel**: whoever holds the power to schedule meetings over the circle. In Lanterne, a circle's lead for their own circle, and the manager for any.
 - **Add, move, remove or table items, and write the notes**: anyone seated in the meeting's circle.
 - **Hold, begin the minutes, and record attendance**: the minutes' keeper. In Lanterne, a circle's secretary or its lead.
-- **Mark yourself**: every active member, by right.
+- **Mark yourself**: whoever the org grants mark-attendance to, for themselves alone; in Lanterne, the members of the assembly.
 
 ## When it is refused
 

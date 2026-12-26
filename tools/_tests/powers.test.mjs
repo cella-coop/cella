@@ -1,15 +1,19 @@
 // The feat check's power rules: what an action's label in commands.ts says it needs
 // is what its feat registers in cella.power, or for an action a motion
 // carries what motion.cites lists it with, and only the op's own feat
-// registers it, and a mandate a fixture adopts grants it; and every
-// action folds, by its own slice's fold or a graft's.
+// registers it, and a mandate a fixture adopts or a legal mandate a pack
+// enacts grants it, with no right beside them; every op a mandate scoped
+// to its holder covers registers whose record it concerns, but those
+// tools/whose.mjs lists; and every action folds, by its own slice's fold
+// or a graft's.
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { agree, covered, granted, mandates, unfolded, unfollowed } from '../powers.mjs'
+import { agree, covered, enacted, granted, mandates, unfolded, unfollowed, unregistered } from '../powers.mjs'
+import { enacted as rows } from '../legal.mjs'
 import { amounted, checkSql, placed, undeclared, uncarried, unowned, unpriced } from '../sql-check.mjs'
 
 const file = 'apps/org/feats/invoice/src/models/commands.ts'
@@ -274,7 +278,7 @@ test('a stance names the power motion.stance_power lists it with, which its proc
   assert.match(agree([vote], [], [])[0], /needs vote, which no SQL registers in cella.power, motion.cites or motion.stance_power/)
 })
 
-test('what is the actor\'s own is no check: an action of theirs names the power their right grants, and check self is refused', () => {
+test('what is the actor\'s own is no check: an action of theirs names the power a mandate scoped to its holder grants, and check self is refused', () => {
   const self = covered([op('member:member:profile', null, null, 'self')], { guards: [{ op: 'member:member:profile', owner: 'member' }], cites: [] })
   assert.match(self[0], /member:member:profile checks self, which is no check: .* so name the power, as keep-profile or log-time/)
   const both = covered([op('member:member:profile', 'keep-profile', null, 'self')], { guards: [], cites: [] })
@@ -345,28 +349,89 @@ test('a seat is no check: an action a seat allows names the power its members ho
   assert.deepEqual(covered([op('motion:motion:propose', 'propose')], { guards: [], cites: [] }), [])
 })
 
-test('a power no mandate, collective mandate or right a fixture adopts grants is refused, but a stance\'s', () => {
+test('check link is refused on any op but the membership feat\'s acceptance of an invitation', () => {
+  const accept = op('membership:member:accept', null, null, 'link')
+  assert.deepEqual(covered([accept], { guards: [{ op: 'membership:member:accept', owner: 'membership' }], cites: [] }), [])
+  const other = covered([op('member:member:profile', null, null, 'link')], { guards: [], cites: [] })
+  assert.match(
+    other[0],
+    /member:member:profile checks link, which only the membership feat's acceptance of an invitation declares: its authority is the link its invitation made, and any other write needs a power/,
+  )
+})
+
+test('enacted reads the powers a pack\'s legal mandates grant from its rows, as tools/legal.mjs reads them, and a repeal grants none', () => {
+  const pack = 'apps/org/core/feats/policy/server/drivers/pg/002-scop-sarl-fr.sql'
+  const sql = `SELECT policy.enact('scop-sarl-fr', 'keep-profile', 'person', 'keep-profile', 'holder', 'to keep their own profile', 'GDPR art. 16');
+SELECT policy.enact('scop-sarl-fr', 'keep-profile-repealed', 'person', NULL, 'holder', 'nothing', 'GDPR art. 16', '2030-01-01', NULL, 'scop-sarl-fr:keep-profile');`
+  assert.deepEqual(enacted(rows(sql, pack).rows), [
+    { power: 'keep-profile', scope: 'holder', fixture: 'scop-sarl-fr\'s law', motion: null, file: pack },
+  ])
+  assert.deepEqual(enacted(rows('SELECT 1;', pack).rows), [])
+})
+
+test('a power no mandate, collective mandate or legal mandate a fixture adopts grants is refused, but a stance\'s', () => {
   const motion = (closed, ...wordings) => ({
     id: 'm-1',
     closed,
     action: wordings.map((wording) => ({ kind: 'policy', args: { kind: 'mandate', wording } })),
   })
   const grants = mandates([
-    motion('2021-03-01', 'The {role: finance} role holds {power: issue-invoice}, up to {limit: 3 000 €} a write', 'Every {right: member} holds {power: draw-account}'),
+    motion('2021-03-01', 'The {role: finance} role holds {power: issue-invoice}, up to {limit: 3 000 €} a write', 'The members of the {members: ag} circle hold {power: draw-account}, over the records of its {scope: holder} alone'),
     motion(undefined, 'The {circle: ag} circle holds {power: admit-member}, by motion'),
     { id: 'm-2', closed: '2021-03-01', action: [{ kind: 'policy', args: { kind: 'rule', wording: 'A {power: pay-supplier} is no mandate' } }] },
   ], 'lanterne')
-  assert.deepEqual(grants.map((g) => g.power), ['issue-invoice', 'draw-account'])
+  assert.deepEqual(grants.map((g) => [g.power, g.scope]), [['issue-invoice', null], ['draw-account', 'holder']])
   assert.deepEqual(granted([op('invoice:invoice:issue', 'issue-invoice'), op('account:account:draw', 'draw-account')], grants), [])
 
   const [open] = granted([op('membership:member:admit', 'admit-member')], grants)
-  assert.match(open, /membership:member:admit needs admit-member, which no mandate, collective mandate or right grants in lanterne/)
+  assert.match(open, /membership:member:admit needs admit-member, which no mandate, collective mandate or legal mandate grants in lanterne/)
   assert.match(granted([op('transaction:transaction:pay', 'pay-supplier')], grants)[0], /needs pay-supplier, which no mandate/)
   assert.match(granted([op('invoice:invoice:issue', 'issue-invoice')], [])[0], /grants in no fixture/)
 
   const stance = op('motion:stance:give', 'vote')
   assert.deepEqual(granted([stance], grants, [{ op: 'motion:stance:give', power: 'vote', owner: 'motion' }]), [])
   assert.deepEqual(granted([op('membership-motion:scope:found', null, null, 'first')], grants), [])
+})
+
+test('every op a mandate scoped to its holder covers registers whose record it concerns, but those listed, a list that only shrinks', () => {
+  const holder = [
+    { power: 'log-time', scope: 'holder', fixture: 'lanterne', motion: 'm-1' },
+    { power: 'keep-profile', scope: 'holder', fixture: 'scop-sarl-fr\'s law', motion: null },
+    { power: 'approve-time', scope: 'own', fixture: 'lanterne', motion: 'm-1' },
+  ]
+  const log = op('timesheet:entry:log', 'log-time')
+  const correct = op('timesheet:entry:correct', 'log-time')
+  const profile = op('person:person:profile', 'keep-profile')
+  const approve = op('timesheet:period:approve', 'approve-time')
+  const own = [{ op: 'timesheet:entry:log', fn: 'timesheet.whose(jsonb)', owner: 'timesheet' }, { op: 'person:person:profile', fn: 'circle_person.whose_person(jsonb)', owner: 'circle-person' }]
+  const why = new Map([['timesheet:entry:correct', 'its payload names only its entry']])
+  const actors = [{ op: 'timesheet:entry:correct', owner: 'timesheet', at: 'apps/org/feats/timesheet/server/drivers/pg/011-own.sql' }]
+  assert.deepEqual(unregistered([log, correct, profile, approve], holder, own, why, [], actors), [])
+  assert.match(unregistered([log, correct], holder, own, why)[0], /tools\/whose.mjs: lists timesheet:entry:correct, which its slice does not register as its actor's own: register it by circle.lets_actor_own/)
+  assert.match(unregistered([log], holder, own, new Map(), [], actors)[0], /011-own.sql: registers timesheet:entry:correct as its actor's own by circle.lets_actor_own, which tools\/whose.mjs does not list/)
+  const [open] = unregistered([log, correct, profile, approve], holder, own)
+  assert.match(open, /timesheet:entry:correct needs log-time, which lanterne grants scoped to its holder, but registers no person its record concerns: register whose it is by circle.lets_own/)
+  const [law] = unregistered([profile], holder, [])
+  assert.match(law, /person:person:profile needs keep-profile, which scop-sarl-fr's law grants scoped to its holder/)
+  assert.deepEqual(unregistered([approve], holder, []), [], 'a mandate scoped to its own circle needs no person')
+  const stance = op('motion:stance:give', 'log-time')
+  assert.deepEqual(unregistered([stance], holder, [], new Map(), [{ op: 'motion:stance:give', power: 'log-time', owner: 'motion' }]), [], 'a stance\'s power is its procedure\'s')
+  assert.match(unregistered([log, correct], holder, [...own, { op: 'timesheet:entry:correct', fn: 'timesheet.whose(jsonb)', owner: 'timesheet' }], why)[0], /tools\/whose.mjs: lists timesheet:entry:correct, which registers whose record it concerns by circle.lets_own: strike it/)
+  assert.match(unregistered([log, op('timesheet:entry:correct', 'approve-time')], holder, own, why)[0], /lists timesheet:entry:correct, which no mandate scoped to its holder covers: strike it/)
+  assert.match(unregistered([log], holder, own, why)[0], /lists timesheet:entry:correct, which no commands.ts declares/)
+})
+
+test('the SQL check reads each circle.lets_own, by a literal op or the words it selects from, under its own name', async () => {
+  const one = await check({ invoice: "SELECT circle.lets_own('invoice:invoice:pay', 'invoice.whose(jsonb)', 'invoice');" })
+  assert.deepEqual(one.found.own?.map((r) => [r.op, r.fn, r.owner]), [['invoice:invoice:pay', 'invoice.whose(jsonb)', 'invoice']])
+  const words = await check({ member: "SELECT circle.lets_own(op, 'member.whose(jsonb)', 'member') FROM unnest(ARRAY['member:member:withdraw', 'member:member:apply']) AS op;" })
+  assert.deepEqual(words.found.own?.map((r) => r.op), ['member:member:withdraw', 'member:member:apply'])
+  const other = await check({ invoice: "SELECT circle.lets_own('invoice:invoice:pay', 'invoice.whose(jsonb)', 'member');" })
+  assert.match(other.errors.join('\n'), /registers by circle.lets_own as member, not as itself, invoice/)
+  const actors = await check({ invoice: "SELECT circle.lets_actor_own('invoice:invoice:pay', 'invoice');" })
+  assert.deepEqual(actors.found.actors?.map((r) => [r.op, r.owner]), [['invoice:invoice:pay', 'invoice']])
+  const stray = await check({ invoice: "SELECT circle.lets_actor_own('invoice:invoice:pay', 'member');" })
+  assert.match(stray.errors.join('\n'), /registers by circle.lets_actor_own as member, not as itself, invoice/)
 })
 
 test('every table of a feat or a graft names its owning circle, keyed into core\'s circles, or is a registry', async () => {

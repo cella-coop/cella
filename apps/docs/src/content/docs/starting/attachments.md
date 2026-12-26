@@ -58,8 +58,9 @@ them read them too.
 
 ## Who may
 
-- A member files records on their own member record, by every person's
-  right to file a record of their own.
+- A member files records on their own member record, by the power to
+  file a record of their own, which the org grants (in Lanterne, to every
+  circle's members).
 - Attaching to a worker's record needs the power to hire workers
   (*Hire worker*) over that worker's circle.
 

@@ -207,7 +207,7 @@ test('a person edits their own profile, and no one else\'s, in one call of two t
   assert.deepEqual(out.applied, [{ person: hugo, fields: ['name'] }])
   assert.equal(out.entry, before + 1)
   assert.deepEqual(out.refused.map((r) => r.item), [1])
-  assert.match(out.refused[0].reason, /the actor holds keep-profile as a right, over a record of their own, and this record is not theirs/)
+  assert.match(out.refused[0].reason, /the actor holds keep-profile by no mandate covering .* over its holder's own records alone, and the write concerns another person's/)
   assert.equal((await one<{ name: string }>('SELECT name FROM person.person WHERE address = $1', [hugo])).name, 'Hugo Lefèvre')
   assert.equal((await one<{ name: string }>('SELECT name FROM person.person WHERE address = $1', [chloe])).name, 'Chloé Moreau')
 })

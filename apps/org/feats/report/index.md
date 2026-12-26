@@ -1,6 +1,6 @@
 +++
 title = "Report"
-updated = 2026-12-28
+updated = 2027-01-02
 +++
 
 The org's reports: what the books and the work add up to, read through
@@ -141,7 +141,7 @@ report is saved, and saved again under its id by its owner.
 
 | Action | Label | Atomic | Why |
 |---|---|---|---|
-| `POST /api/report/save` | confluent, `save-report` | each item alone | a member's own report, by their right; the last save wins; each report saved stands alone |
+| `POST /api/report/save` | confluent, `save-report` | each item alone | a member's own report, by a mandate the org grants; the last save wins; each report saved stands alone |
 | `report:body:save-body`, its notes | confluent, `discuss` | all or nothing | each save carries the whole merged snapshot, so the later receipt holds every edit before it |
 
 Every command takes a list of items and answers one shape, `Called`
@@ -171,7 +171,7 @@ flag or a field none declares is refused before anything is signed.
 
 | Action | Power | Lanterne |
 |---|---|---|
-| save | `save-report`, every member's right: their own | every member |
+| save | `save-report`, a mandate the org grants: their own, by the feat's guard, a save registering its report as its actor's own (`circle.lets_actor_own`, `005-own.sql`, `tools/whose.mjs`) | the members of `ag` |
 
 ## Body
 

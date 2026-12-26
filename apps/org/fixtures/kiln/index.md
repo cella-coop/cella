@@ -49,8 +49,11 @@ are English, as the whole app's are: no language is added for it.
   a capital clause (a share is worth 1 GBP, each member holds at least
   five hundred), a mandate letting any member pay a supplier up to
   2 000 GBP a write, one granting them `post-approved`, so the
-  payment's entry posts in the books with it, and one letting any member
-  record entries in the books, `record-entry`.
+  payment's entry posts in the books with it, one letting any member
+  record entries in the books, `record-entry`, and `log-time`,
+  `claim-expense` and `apply-membership` granted to every circle's
+  members, as Lanterne grants them to the circles each hire makes its
+  worker a member of, each over its holder's own records.
 - **Its registration**: its legal name ends in "Limited", as the Act asks
   of every society's (s. 10), and its particulars say it is registered
   with the Financial Conduct Authority. The register number the FCA

@@ -58,8 +58,8 @@ export function plugged(feat, sockets, plugs, powers) {
       problems.push(`${plug.at ?? feat}: ${feat} plugs the field socket for ${s.kind} with ${list(plug.types ?? [])}, and its models accept ${list(s.types)}: a plug names its socket's types (architecture/plugins.md, "Custom fields")`)
     }
     // Its own: one its SQL registers in cella.power. Another feat's is
-    // refused naming whose it is, and one no slice registers, as a right
-    // is, naming that none does.
+    // refused naming whose it is, and one no slice registers, as
+    // file-record, a mandate an org grants, naming that none does.
     const others = [...new Set(powers.filter((p) => p.power === s.power && p.owner !== feat).map((p) => p.owner))]
     if (!powers.some((p) => p.power === s.power && p.owner === feat)) {
       problems.push(

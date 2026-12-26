@@ -1,11 +1,11 @@
 +++
 title = "expense-membership"
-updated = 2026-12-28
+updated = 2027-01-01
 +++
 
 Whose an expense is, by name. The expense feat holds the claimant's
 address, as a timesheet entry does; this graft names them, member or
-not. Who may claim is every employee's right, `claim-expense`, which
+not. Who may claim is whom the org grants `claim-expense` to, which
 core's guard on every power checks, and that the claim is the actor's
 own `expense.captures`'s, so this graft refuses no claim; it holds an
 approval to its mandate's budget ([circles](#circles)). Declared by
@@ -124,4 +124,5 @@ Related, by the expense's member.
 ## Lanterne
 
 Sofia, Thomas, Chloé and Léa have each claimed one in October; in the
-people scenario Inès, employed and no member, claims one by her right.
+people scenario Inès, employed and no member, claims one by the grant to
+Web's members, the working circle her hire names.

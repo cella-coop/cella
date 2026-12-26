@@ -7,8 +7,8 @@
 // waits in his inbox until he answers, and the text stays out of the log.
 // Each member's inbox holds what waits on them, counted in the sidebar;
 // and Inès,
-// employed, no member and seated in Web, logs her week in the grid by her
-// right, booking hours to a project, and corrects a cell she typed too
+// employed, no member and seated in Web, logs her week in the grid by what
+// Lanterne grants the members of Web, booking hours to a project, and corrects a cell she typed too
 // high from its entry's page. Chloé proposes and discusses a motion in
 // the assembly by what its members hold, which Thomas,
 // with no seat in Marketing, lacks there, and Inès proposes in Web. Run by
@@ -241,7 +241,7 @@ test('each member’s inbox holds what waits on them, counted in the sidebar', a
   await on('2026-10-24')
 })
 
-test('Inès logs her week in the grid by her right, booking hours to a project', async () => {
+test('Inès logs her week in the grid by what Lanterne grants the members of Web, booking hours to a project', async () => {
   // Behind the New button, her week from Monday the 19th, the org's own
   // time last, the days from her hire to today open.
   const [now, before] = await weeks(await reading(ines), ines)
@@ -346,12 +346,17 @@ test('Inès corrects the hours she booked too high from the entry\'s page, and t
 test('Chloé proposes and discusses a motion in the assembly as one of its members; Thomas, with no seat in Marketing, may not propose there, and Inès, seated in Web, proposes in Web and not in the assembly', async () => {
   const chloe = at('chloe')
   // The founding motion grants the members of every circle two mandates
-  // to take part, each a policy of the assembly, and two to read, their
-  // own circle's records and the assembly's.
+  // to take part, each a policy of the assembly, two to read, their own
+  // circle's records and the assembly's, and the open defaults Lanterne
+  // gives every person in a circle over their own.
   const granted = await all<{ power: string; kind: string }>(
     `SELECT m.power, g.kind FROM circle.mandate m JOIN circle.grantee g ON g.id = m.grantee WHERE m.grantee = 'members:*' AND m.revoked IS NULL ORDER BY m.power`,
   )
-  assert.deepEqual(granted, [{ power: 'discuss', kind: 'members' }, { power: 'propose', kind: 'members' }, { power: 'read', kind: 'members' }, { power: 'read', kind: 'members' }])
+  assert.deepEqual(
+    granted.map((g) => g.power),
+    ['discuss', 'file-record', 'keep-agents', 'keep-devices', 'mark-read', 'propose', 'read', 'read', 'record-import', 'upload-file'],
+  )
+  assert.ok(granted.every((g) => g.kind === 'members'))
   // Chloé is a member of the assembly and of Marketing, with no role:
   // each circle membership brings what that circle's members hold.
   const proposed = settled(

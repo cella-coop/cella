@@ -1,8 +1,8 @@
 // A power a person holds on the verdict date and what through: a seat's
 // mandate, in the circle of the seat it is held by, by the tenure that
 // holds its role, or by the seat alone for one granted to the circle's
-// members; or a right
-// the form gives every person, member or employee. Amounts in cents.
+// members; or a legal mandate the law gives them over their own. Amounts
+// in cents.
 export interface Power {
   id: string
   power: string
@@ -22,6 +22,6 @@ export interface Power {
   scope: string | null
   // The name of the circle a scope names, none for `own` or no scope.
   scopeName: string | null
-  // By a right: whom the form gives it.
-  right: 'person' | 'member' | 'employee' | null
+  // By a legal mandate: the law it states, by its article.
+  law: string | null
 }

@@ -61,7 +61,7 @@ test('a socket naming another feat\'s power is refused', () => {
   assert.match(problems[0], /approve-expense is expense's, not task's/)
 })
 
-test('a socket naming a power no slice registers, as a right, is refused', () => {
+test('a socket naming a power no slice registers, as file-record, is refused', () => {
   const { sockets } = socketed('t.ts', source(`fields('tasks', ['text'], 'file-record')`), types)
   const problems = plugged('task', sockets, [plug('task', 'tasks', 'file-record')], powers)
   assert.equal(problems.length, 1)

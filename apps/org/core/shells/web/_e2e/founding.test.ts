@@ -13,12 +13,16 @@
 // at its founding, installs the finance category by motion, then retires
 // returns by motion. The log, an install and a retire among its entries,
 // folds into a fresh database holding the installs the live write left,
-// row for row, though a refused founding's grant moved the rights'
-// sequence before it. Run by `cella test e2e founding`.
+// row for row, though a refused founding's grant moved the mandates'
+// sequence before it. Every pack's founding and every example org's
+// founding motion take their defaults as the notary reads them. Run by
+// `cella test e2e founding`.
 // tier: smoke
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { parse } from 'smol-toml'
 import pg from 'pg'
 import * as personApi from '@cella/org-person/api'
 import * as motionApi from '@cella/org-motion/api'
@@ -122,7 +126,7 @@ const mina = founders[2]
 // founder in the root, so none founds a founder seated nowhere, which
 // `founds` refuses of a founding carrying state, as membership-motion's
 // conformance test holds. The last is refused by `founds` once every
-// part has run, its policies' rights given and their sequence moved past
+// part has run, its policies' mandates given and their sequence moved past
 // them, which the founding after it folds past by the ids its entry
 // carries.
 for (const [what, change, reason] of [
@@ -205,7 +209,7 @@ test('a founder\'s next write passes the guards the founding\'s policies set', a
   const kept = await profile({ person: ines.address, email: 'ines@laurent.example' }, as(app))
   assert.equal(kept.state, 'settled', (kept as { reason?: string }).reason)
   assert.equal(await head(), 2)
-  // Keeping another's profile is no one's right.
+  // Keeping another's profile is no one's: the law gives each their own.
   const other = await profile({ person: founders[1].address, email: 'theo@forged.example' }, as(app))
   assert.equal(other.state, 'refused')
 })
@@ -287,4 +291,47 @@ test('the founding, the profile, the install and the retire after it fold into a
   } finally {
     await unfold(name)
   }
+})
+
+// Every pack's founding, as the seed builds it from the form's defaults,
+// and every example org's founding motion take each default they name as
+// the notary reads it (`policy.takes_flaw`), on their founding's day, so a
+// founding the notary would refuse fails here, not only when it is
+// founded live.
+test('every pack\'s founding and every example org\'s founding motion take their defaults as the notary reads them', async () => {
+  type Taken = { kind: string; args: { kind?: string; wording?: string; friendly?: string; protected?: string; takes?: string } }
+  const flaws: string[] = []
+  const judge = async (who: string, on: string, actions: Taken[]) => {
+    await su.query('BEGIN')
+    try {
+      await su.query(`SELECT set_config('cella.clock', $1, true)`, [on])
+      for (const a of actions.filter((a) => a.kind === 'policy' && a.args.takes)) {
+        const { flaw } = await one<{ flaw: string | null }>('SELECT policy.takes_flaw($1, $2, $3, $4, $5) AS flaw', [
+          a.args.takes, a.args.kind, a.args.wording, a.args.friendly ?? null, a.args.protected ?? null,
+        ])
+        if (flaw) {
+          flaws.push(`${who}: ${flaw}`)
+        }
+      }
+    } finally {
+      await su.query('ROLLBACK')
+    }
+  }
+  const forms = (await su.query<{ form: string }>('SELECT DISTINCT form FROM policy.default ORDER BY form')).rows.map((r) => r.form)
+  assert.ok(forms.length >= 5, forms.join(', '))
+  for (const form of forms) {
+    const made = await seeded.founding(su, { scope: { ...scope, legal_form: form }, founders, day, from: 'atelier' })
+    await judge(`the ${form} pack's founding`, day, actions(made) as unknown as Taken[])
+  }
+  const fixtures = new URL('../../../../fixtures/', import.meta.url)
+  const orgs = readdirSync(fixtures).filter((f) => existsSync(new URL(`${f}/scope.toml`, fixtures)))
+  assert.ok(orgs.length >= 5, orgs.join(', '))
+  for (const org of orgs) {
+    const at = (file: string) => parse(readFileSync(new URL(`${org}/${file}.toml`, fixtures), 'utf8')) as Record<string, unknown>
+    const { founding } = at('scope') as { founding: string }
+    const motion = ((at('motion').motion ?? []) as { id: string; closed: Date; action?: Taken[] }[]).find((m) => m.id === founding)
+    assert.ok(motion, `${org} names its founding motion, ${founding}`)
+    await judge(`${org}'s founding motion`, motion.closed.toISOString().slice(0, 10), motion.action ?? [])
+  }
+  assert.deepEqual(flaws, [])
 })

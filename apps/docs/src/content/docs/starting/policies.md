@@ -7,7 +7,7 @@ sidebar:
 ---
 
 A policy is one binding sentence a circle adopted by motion. Every
-mandate, right, rule and procedure in the org is a policy, and the app
+mandate, rule and procedure in the org is a policy, and the app
 reads its values from the sentence as it is adopted, so what the org
 agreed is what the app enforces.
 
@@ -17,9 +17,6 @@ Each policy has a kind:
 
 - **Mandate**: who may do something. *The Finance role holds
   pay-supplier, to pay suppliers, up to 3 000 € a write.*
-- **Right**: what every person, member or employee may do as such.
-  *Every employee holds log-time, to log, correct and submit their own
-  time.*
 - **Rule**: what else the org agreed. *At least 15 % of each year's
   surplus goes to the reserves.*
 - **Procedure**: how a circle decides. *A motion passes if no one
@@ -34,11 +31,19 @@ that tightens from one that loosens. A policy may also have a wording
 A policy applies from a day, and may end on a day. It may replace an
 earlier policy, which then ends the day the new one applies.
 
+What the law of the org's legal form gives is no policy but a **legal
+mandate**, naming the law by its article, which no motion adopts,
+replaces or ends ([Concepts](/starting/concepts/#legal-mandates)). In
+Lanterne every person keeps their own profile this way, by GDPR art. 16.
+
 ## Defaults of the legal form
 
 Your org's legal form comes with default policies, the ones its law or
 common practice expects. Lanterne's founding motion takes its form's
-defaults for its procedures and many of its rights. A policy that takes a default shows **Default**, or
+defaults for its procedures and for many of its mandates. A mandate
+default the law does not give names no one: the founding motion says
+whom it is granted to, as Lanterne grants *log-time* to the members of
+its working circles. A policy that takes a default shows **Default**, or
 **Default, since updated** where cella has since changed that default's
 wording; one the org wrote itself shows **Its own**.
 
@@ -112,5 +117,5 @@ it is carried out.
 ## Where it connects
 
 - [Motions](/deciding/motions/): every policy is adopted and ended by one.
-- [Circles](/starting/circles/): mandates and rights are policies.
+- [Circles](/starting/circles/): mandates are policies.
 - [Documents](/work/documents/): the statutes are generated from the policies in force.

@@ -1,6 +1,6 @@
 +++
 title = "Notary"
-updated = 2026-12-31
+updated = 2027-01-01
 +++
 
 The `cella` Postgres extension (pgrx, Postgres 18): the notary and the guard primitives as SQL, in schema `cella`. Every item is a thin wrapper over `cella-guards` (`core/libs/guards/rs`) with no logic of its own, and the whole SQL surface is declared in one file, `rs/src/surface.rs`, whose header lists it; `rs/src/notary.rs` is the SPI plumbing `submit` and `verify_log` need.
@@ -314,8 +314,8 @@ which judges the power, each reach it without reaching the others.
 A socket's command declares the check `host` in its label, and
 circle-person's guard, `circle_person.hosted`, attaches to every
 socket's command: the actor holds the power `cella.host` names over the
-record's circle by a seat's mandate, or by a right over a record of
-their own, the person it concerns
+record's circle by a mandate, or by one scoped to its holder over a
+record of their own, the person it concerns
 ([circle-person](../grafts/circle-person/index.md)).
 
 ## Imports

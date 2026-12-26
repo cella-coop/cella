@@ -1,6 +1,6 @@
 +++
 title = "Where a graft sits"
-updated = 2026-12-29
+updated = 2027-01-01
 +++
 
 # Where a graft sits
@@ -151,7 +151,7 @@ types, and calls it by its schema-qualified name with each argument
 cast to the type it was registered with, so a function overloaded
 under its name runs the overload registered and never another: the
 journal's line and entry checks, returns' divisions, a payslip posting's
-withholdings, the rights and the notary's authority are all called so.
+withholdings, the law's legal mandates and the notary's authority are all called so.
 
 `cella check feats` checks this. `tools/sql-check.mjs` collects every
 such write and trigger that the owner's migrations leave standing. A
@@ -252,7 +252,7 @@ makes is held to it by tooling, never by hand:
   `'shared: why'`, as the keyring's is: a device's key checks a
   signature before anyone reads, so `person.device` is every reader's.
 - **Core's structure is its members'.** Core's circles, roles,
-  mandates, rights, members and tenures and the register of policies
+  mandates, members and tenures and the register of policies
   are under row-level security, enabled and forced, by core's own
   policies: a member of the scope, whom the root circle counts among
   its members on the verdict date, reads every row, and a signed-in non-member reads no

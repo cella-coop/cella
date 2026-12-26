@@ -116,7 +116,7 @@ test('Julien issues the spreadsheet\'s invoices, numbered in the series and post
 test('Inès brings her own time from Toggl and Harvest; others\' rows are refused', async () => {
   const toggl = await run('toggl', 'toggl.csv', ines)
   assert.deepEqual(states(toggl.lines), { 2: 'settled', 3: 'settled', 4: 'settled', 5: 'refused', 6: 'failed' })
-  assert.match(toggl.lines[3].done.reason ?? '', /the actor holds log-time as a right, over a record of their own, and this record is not theirs/)
+  assert.match(toggl.lines[3].done.reason ?? '', /the actor holds log-time by no mandate covering .* over its holder's own records alone, and the write concerns another person's/)
   const harvest = await run('harvest', 'harvest.csv', ines)
   assert.deepEqual(states(harvest.lines), { 2: 'settled', 3: 'settled', 4: 'refused' })
   const booked = await all<{ day: string; minutes: number; project: string | null }>(

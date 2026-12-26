@@ -69,7 +69,7 @@ assembly's, unless the write that makes it names another.
 
 ## Commands
 
-`account:capital:spread` (confluent, `spread-capital`, every member's right), served on a member's own page
+`account:capital:spread` (confluent, `spread-capital`, a mandate the org grants, scoped to its holder), served on a member's own page
 while they owe some: what they owe is spread over as many monthly
 instalments as they choose, each rounded up to the cent, from the verdict
 date on. The statutes' ceiling counts every instalment the subscription

@@ -43,7 +43,7 @@ document-membership reads the feats it joins only through their published querie
 
 | Action | Label | Power | Atomic | Why |
 |---|---|---|---|---|
-| `document-membership:version:read` | confluent | `mark-read`, every person's right | each item alone | a fact a person states of themselves, the invitee's as a member's; marking a version read again changes nothing |
+| `document-membership:version:read` | confluent | `mark-read`, a mandate scoped `holder` the org grants (Lanterne: every circle's members) | each item alone | a fact a person states of themselves, the invitee's as a member's; marking a version read again changes nothing |
 
 A reading is this graft's own record, in the circle of the version it
 is of, judged there by `mark-read`, and binds nothing past it but its
@@ -64,7 +64,7 @@ propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagati
 It registers whose record it concerns, the member its payload names,
 read by `document_membership.whose(jsonb)` (`circle.lets_own`,
 `004-own.sql`), so core's guard on `mark-read` judges whose it is: a
-right, or a mandate scoped to its holder, covers only the actor's own
+mandate scoped to its holder covers only the actor's own
 reading.
 
 Every command takes a list of items and answers one shape, `Called`

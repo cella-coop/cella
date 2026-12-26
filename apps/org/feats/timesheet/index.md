@@ -1,6 +1,6 @@
 +++
 title = "Timesheet"
-updated = 2027-01-01
+updated = 2027-01-02
 +++
 
 Time worked, by worker and day, member or not, and each worker's
@@ -175,30 +175,35 @@ so it only expands (`cella check public`): `timesheet:entry:log`, `timesheet:per
 
 | Power | Lanterne |
 |---|---|
-| `log-time` | every employee, by their right, member or not |
+| `log-time` | the members of the working circles, by the circle membership each hire gives (Lanterne's grant), member or not |
 | `approve-time` | the circle leads, finance and the manager |
 
 Logging and submitting register whose time they concern, the member
 the payload names (`circle.lets_own`, `011-own.sql`), and core's guard
-on `log-time` judges it, a right or a mandate scoped `holder` covering
-only the actor's own, so a mandate over a circle's records may log or
-submit another member's time there. A correction names only its entry,
-so it is the member's own by `timesheet.corrects`, and approving never
-is (`timesheet.approves`).
+on `log-time` judges it: a mandate scoped `holder` covers only the
+actor's own, and a mandate over a circle's records may log or submit
+another member's time there. A correction names only its entry and
+registers no person but its record as its actor's own
+(`circle.lets_actor_own`, `011-own.sql`), so core's guard takes it as the
+actor's under `log-time`'s default, scoped to its holder
+(`tools/whose.mjs` lists it),
+and a correction is the member's own by `timesheet.corrects`; approving never is (`timesheet.approves`).
 `002-powers.sql` registers the powers in `cella.power`, and the
 membership feat checks them; that a lead approves only the time
 of those seated in their circle is `membership-timesheet`'s.
-`log-time` is every employee's right, held with no seat from the first
-day of their contract to its last, member or not: what a worker logs is
-their own, and a right opens no one else's time to read, as a seat's
-mandate would ([rights](../../core/feats/circle/index.md#rights)). Whose time an entry
+`log-time` is a mandate default of the legal form's that names no
+grantee, granted to whom the founding motion names: Lanterne grants it to the
+members of Web, Brand, Marketing and Operations, each of them, and a
+hire makes its worker a member of its working circle from the first
+day of the contract to its last, member of the org or not
+([legal mandates](../../core/feats/circle/index.md#legal-mandates)). Whose time an entry
 is on its day, within the worker's employment and no suspended or former
 member's, is `employment-timesheet`'s and `membership-timesheet`'s.
 
 ## Invariants
 
 - an entry is on a day that has come (`timesheet.logs`), its member
-  the actor where a right covers it (core's guard on `log-time`, by
+  the actor where a mandate scoped `holder` covers it (core's guard on `log-time`, by
   `circle.lets_own`);
 - an entry is logged as more than no time (`timesheet.some_time`) and
   is at most a day;
@@ -209,7 +214,7 @@ member's, is `employment-timesheet`'s and `membership-timesheet`'s.
 - no entry goes into an approved month, nor is corrected in one
   (`timesheet.open_period`, `timesheet.lowers`, SQLSTATE `09000`);
 - a month is submitted by the write and holds time of its circle
-  (`timesheet.submits`), its member the actor where a right covers it
+  (`timesheet.submits`), its member the actor where a mandate scoped `holder` covers it
   (core's guard on `log-time`, by `circle.lets_own`);
 - a month is approved once it is over, only once submitted, by someone
   other than its member, and stays approved (`timesheet.approves`,
@@ -429,8 +434,8 @@ last week of October, when Camille gives part of hers to coordination
 and the assembly and Julien an hour a day to the assembly's accounts.
 September is submitted by everyone and approved: each lead approved their
 circle's, Julien in finance the leads and Inès, who is no member yet
-and sits in Web, and Camille as manager Julien. Inès logs hers by her
-right as every worker does. October is open, but for Sofia's, submitted
+and sits in Web, and Camille as manager Julien. Inès logs hers by the
+grant to Web's members, as each worker does by their working circle's. October is open, but for Sofia's, submitted
 early for Hugo to approve. October's months are approved by the same
 hands: Camille as manager approves each worker's, Sofia's once it is
 submitted already, and Julien as treasurer approves Camille's own in

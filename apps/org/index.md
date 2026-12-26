@@ -1,6 +1,6 @@
 +++
 title = "Org"
-updated = 2026-12-28
+updated = 2027-01-01
 +++
 
 The cooperative workspace, for member-governed organisations. One deployment
@@ -109,7 +109,7 @@ guard's reason:
   worker and approved by someone else (ordered), which closes it to new
   entries;
 - a hire with the worker's first device, enrolled at once; an
-  employee's application to join by right after a year, which puts their
+  employee's application to join after a year, which puts their
   admission to the assembly and opens their candidacy, the probation they
   served and the shares they pledge; for a candidate invited by a member,
   their admission proposed from the form their candidacy fills in once
@@ -155,12 +155,11 @@ markup whose script has not run yet.
 Circles, roles, tenures and mandates are core, as groups are in standard
 RBAC: `core/feats/circle`, which every feat builds on, holds the circles, their
 roles, the seats read from their members and the tenures of each role,
-and the mandates and rights, and their page in the sidebar
+and the mandates, and the law's legal mandates through one registry, and their page in the sidebar
 ([circle](core/feats/circle/index.md)).
 
 People are core too: `core/feats/person` holds everyone the org knows, by
-the address they sign with, their devices and the keyring, the rights
-registry, and the Inbox, what waits on the acting person
+the address they sign with, their devices and the keyring, and the Inbox, what waits on the acting person
 ([person](core/feats/person/index.md)). Every feat's rows may name a core
 person, as they name a circle.
 

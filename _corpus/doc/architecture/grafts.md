@@ -1,6 +1,6 @@
 +++
 title = "Grafts"
-updated = 2026-12-28
+updated = 2027-01-01
 +++
 
 # Grafts
@@ -274,7 +274,8 @@ link whose actor holds `issue-invoice` over its invoice's circle and not
 `edit-contact` over its contact's, naming the contact's circle.
 expense-file's attach, and
 expense's capture carrying a receipt, bind the receipt they store by
-`upload-file`, every person's right, over the file's circle, and
+`upload-file`, granted as the founding says (in Lanterne, to the
+members of every circle), over the file's circle, and
 account-transaction's carry binds each account it
 opens in the chart by `carry-books`, the power the chart reads by, over
 the account's circle: a payload member naming a list binds each record

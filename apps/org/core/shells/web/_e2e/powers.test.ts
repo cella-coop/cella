@@ -1,18 +1,19 @@
 // A person's powers, end to end on a seeded Lanterne, through the driver
 // and the built shell: for every person and every power, the Powers tab
-// lists a line exactly where `circle_person.may` or `circle_person.entitled`
-// grants it on the verdict date, each read signed in as the person whose
-// page it is, but that a non-member, who reads none of the structure,
-// finds no mandate on their own tab, their rights alone. Each line of the
+// lists a line exactly where `circle_person.may` grants it to a member, who
+// reads the structure, or a legal mandate (`circle_person.lawful`) does,
+// each read signed in as the person whose page it is, but that a
+// non-member, who reads none of the structure, finds no mandate on their
+// own tab, their legal mandates alone. Each line of the
 // tab and of its Powers held is its own row, its id named once, since the
 // kit's table keys rows by id: a role held for many records lists a line
 // for each record, never one per pair of them. Camille's tab
 // names the manager's tenure, 2024 to 2028, and its 20 000 € commit;
 // Hugo's, Brand's lead, the lead's approve-expense within 1 000 € a
-// month, its budget unchecked; and Inès's, read as herself, her rights as
-// a person and an employee and none of the mandates her seats in Web, Care
-// and Tools hold; and a non-member reading another's tab finds
-// no right on it. Each mandate's line opens its page. Then, in every browser,
+// month, its budget unchecked; and Inès's, read as herself, the law's
+// mandates alone, her seats' mandates among the structure she reads
+// none of, no member; and a non-member reading another's tab finds
+// no mandate on it. Each mandate's line opens its page. Then, in every browser,
 // light and dark, Camille's tab is opened and its commit's line clicked
 // through; `SHOTS` names where its screenshots go. Run by `cella test e2e
 // powers`.
@@ -63,9 +64,9 @@ after(async () => {
   await su.end()
 })
 
-test('for every person and every power, their own tab lists a line exactly where entitled grants it, or may for a member, who reads the structure, each line its own row', async () => {
+test('for every person and every power, their own tab lists a line exactly where a legal mandate grants it, or may for a member, who reads the structure, each line its own row', async () => {
   const people = (await all<{ address: string }>('SELECT address FROM person.person ORDER BY address')).map((p) => p.address)
-  const powers = (await all<{ power: string }>('SELECT power FROM circle.mandate UNION SELECT power FROM circle.right ORDER BY power')).map((p) => p.power)
+  const powers = (await all<{ power: string }>('SELECT power FROM circle.mandate ORDER BY power')).map((p) => p.power)
   assert.ok(people.length >= 12 && powers.length > 30, `${people.length} people, ${powers.length} powers`)
   let lines = 0
   for (const person of people) {
@@ -77,8 +78,11 @@ test('for every person and every power, their own tab lists a line exactly where
     assert.deepEqual(ids(await seats.held(reader(app, person), person)), [], `${person}: each mandate held is its own row`)
     const by = new Set(listed.map((p) => p.power))
     for (const power of powers) {
+      // The structure, `may`, is read only as a member does (`circle.inside`,
+      // the same row-level policies the tab itself reads under); a legal
+      // mandate, `lawful`, every reader reads, member or not.
       const granted = (await all<{ g: boolean }>(
-        'SELECT ($4 AND circle_person.may($1, $2, NULL, NULL, $3)) OR circle_person.entitled($1, $2, NULL, $3) AS g',
+        'SELECT ($4 AND circle_person.may($1, $2, NULL, NULL, $3, $1)) OR EXISTS (SELECT FROM circle_person.lawful($1, $3) l WHERE l.power = $2) AS g',
         [person, power, day, member],
       ))[0].g
       assert.equal(by.has(power), granted, `${person} ${power}`)
@@ -92,7 +96,7 @@ test('Camille holds the commit as manager, by her tenure from 2024 to 2028, up t
   const commit = listed.filter((p) => p.power === 'commit')
   assert.deepEqual(commit.map((p) => [p.role, p.circle, p.since, p.until, p.limit, p.scope]), [['manager', 'ag', '2024-06-20', '2028-06-20', 2_000_000, null]])
   const { html, text } = await tab(camille)
-  for (const says of ['Powers', 'Commit', 'Manager in Assembly', '20 Jun 2024 – 20 Jun 2028', 'the whole org', 'member of Coordination', "every member's right"]) {
+  for (const says of ['Powers', 'Commit', 'Manager in Assembly', '20 Jun 2024 – 20 Jun 2028', 'the whole org', 'member of Coordination', 'member of Assembly']) {
     assert.ok(text.includes(says), `Camille's tab says ${says}`)
   }
   assert.ok(html.includes(`href="/mandates/${await mandate('manager', 'commit')}"`), 'the commit\'s line opens its mandate')
@@ -110,27 +114,27 @@ test('Hugo, Brand\'s lead, approves expenses within 1 000 € a month, its budge
   }
 })
 
-test('Inès, no member, finds a person\'s and an employee\'s rights on her own tab, and none of the mandates her seats in Web, Care and Tools hold', async () => {
+test('Inès, no member, finds the law\'s mandates on her own tab, and none of the structure\'s, her seats\' mandates among it, which she reads none of', async () => {
   const listed = await seats.powers(reader(app, ines), ines)
-  assert.ok((await all('SELECT FROM circle_person.holds($1, $2)', [ines, day])).length > 0, 'her seats hold mandates')
+  assert.ok((await all('SELECT FROM circle_person.holds($1, $2)', [ines, day])).length > 0, 'her seats hold mandates, by the structure, which she reads none of')
   assert.deepEqual(listed.filter((p) => p.mandate !== null), [], 'the structure is the members\', her seats\' mandates among it')
-  assert.deepEqual([...new Set(listed.map((p) => p.right).filter((r) => r !== null))].sort(), ['employee', 'person'])
-  assert.ok(listed.some((p) => p.power === 'log-time' && p.right === 'employee'))
+  assert.deepEqual([...new Set(listed.map((p) => p.law).filter((l) => l !== null))].sort(), ['Code de commerce art. L231-6', 'GDPR art. 16', 'GDPR art. 17'])
+  assert.ok(listed.some((p) => p.power === 'keep-profile' && p.law === 'GDPR art. 16'))
   const { text } = await tab(ines)
-  for (const says of ['Log time', "every employee's right", "every person's right", 'their own']) {
+  for (const says of ['Keep profile', 'the law, GDPR art. 16', 'their own']) {
     assert.ok(text.includes(says), `Inès's tab says ${says}`)
   }
-  assert.ok(!text.includes("every member's right"), 'she holds no member\'s right')
+  assert.ok(!text.includes('Log time'), 'she reads none of the structure, her seats\' mandate for it among it')
   assert.ok(!text.includes('member of Web') && !text.includes('Web, its own'), 'and her tab names no seat of hers')
 })
 
-test('Inès, no member, reading Camille\'s tab finds no right on it', async () => {
+test('Inès, no member, reading Camille\'s tab finds the law\'s mandates, the same every reader reads, and none of the structure\'s', async () => {
   const listed = await seats.powers(reader(app, ines), camille)
-  assert.deepEqual(listed.filter((p) => p.right !== null), [], 'the driver gives her none of Camille\'s rights')
+  assert.deepEqual(listed.filter((p) => p.mandate !== null), [], 'the driver gives her none of the structure, Camille\'s commit among it')
+  assert.ok(listed.some((p) => p.power === 'keep-profile' && p.law === 'GDPR art. 16'), 'a legal mandate is every reader\'s to read, about anyone')
   const { text } = await tab(camille, ines)
-  for (const says of ["every person's right", "every member's right", "every employee's right"]) {
-    assert.ok(!text.includes(says), `the tab says no ${says}`)
-  }
+  assert.ok(text.includes('the law, GDPR art. 16'), 'the tab says the law\'s mandates')
+  assert.ok(!text.includes('Commit') && !text.includes('Manager in Assembly'), 'and none of the structure\'s')
 })
 
 unseeded('in every browser, light and dark, Camille\'s Powers tab opens and its commit\'s line leads to the mandate\'s chain', async () => {
@@ -160,7 +164,7 @@ unseeded('in every browser, light and dark, Camille\'s Powers tab opens and its 
           // a page left before its script has run has its own loads, the
           // shell's modules among them, cut off as the document goes.
           await hydrated(page)
-          assert.match((await section.textContent()) ?? '', /every person's right/, `${engine}, ${scheme}: ${name}'s tab lists their rights`)
+          assert.match((await section.textContent()) ?? '', /the law, GDPR art\. 16/, `${engine}, ${scheme}: ${name}'s tab lists their legal mandates`)
           await page.screenshot({ path: `${shots}/powers-${name}-${engine}-${scheme}.png`, fullPage: true })
         }
         await page.goto(`${dev.base}/people/${encodeURIComponent(camille)}?tab=authority`)

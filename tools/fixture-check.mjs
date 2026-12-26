@@ -115,9 +115,9 @@ const check = (name) => {
   // grantee, a role the circles have, for a collective mandate a circle,
   // a role every circle has marked with a circle, that role as it is held
   // in that circle, or the members of a circle or of every circle
-  // (`{members: every}`), only one, never a person nor a right, and a power
-  // named as an id. A right is a policy of its own kind: it marks the
-  // people it is given to, every person, member or employee, and a power.
+  // (`{members: every}`), only one, never a person, and a power named as
+  // an id. No policy is a right: what the law gives every person or member
+  // is its pack's legal mandate, which no motion adopts.
   const policies = (motion.motion ?? [])
     .filter((d) => d.closed)
     .flatMap((d) => (d.action ?? []).map((m, i) => ({ m, where: `${d.id}/${i + 1}` })))
@@ -126,7 +126,7 @@ const check = (name) => {
     const marked = (name) => new RegExp(`\\{\\s*${name}\\s*:\\s*([^{}]*?)\\s*\\}`).exec(m.args.wording ?? '')?.[1]
     const kind = m.args.kind
     if (kind === 'right') {
-      has(new Set(['person', 'member', 'employee']), marked('right'), 'right', `right ${where}`)
+      fail(`policy ${where}: is a right, which no policy is: what the law gives is its pack's legal mandate, and the rest a mandate granted to a role, a circle's members or a circle`)
     } else if (marked('person') || marked('right')) {
       fail(`mandate ${where}: is granted to a role, a circle's members or a circle, never to ${marked('person') ? 'a person' : 'a right'}`)
     } else if (marked('members')) {

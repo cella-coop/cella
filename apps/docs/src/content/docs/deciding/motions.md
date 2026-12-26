@@ -56,7 +56,7 @@ You may change it until the motion closes; your latest stance counts. On a secre
 - A procedure may let a role **veto**: a stance against, or an objection, from someone in that role on the roll rejects the motion whatever the count.
 - A procedure may **consult** another circle: the motion closes only once someone seated there has said something in its discussion.
 
-Lanterne decides most motions by consent. Its assembly also has an ordinary procedure (a majority with a quorum of a quarter) and an extraordinary one (two thirds with a quorum of half), which protects its rights and the mandates that hand out mandates.
+Lanterne decides most motions by consent. Its assembly also has an ordinary procedure (a majority with a quorum of a quarter) and an extraordinary one (two thirds with a quorum of half), which protects the mandates that let members act on their own records and the mandates that hand out mandates.
 
 ## How to close a motion
 

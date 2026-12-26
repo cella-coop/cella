@@ -50,7 +50,7 @@ before(async () => {
   await db.query(`INSERT INTO circle.role (id, circle, name) VALUES ('agent-keeper', $1, 'Keeper'), ('agent-web', 'web', 'Webber')`, [root])
   await db.query(`INSERT INTO circle.tenure (circle, holder, role) VALUES ($1, $2, 'agent-keeper'), ('web', $3, 'agent-web')`, [root, lea, bea])
   for (const power of ['keep-profile', 'keep-agents']) {
-    await db.query(`INSERT INTO circle.right ("right", power, policy, "from") VALUES ('person', $1, $2, '2025-01-01') ON CONFLICT DO NOTHING`, [power, `a-test/${power}`])
+    await db.query(`INSERT INTO circle.mandate (grantee, issuer, power, policy, "from") VALUES ('person', $1, $2, $3, '2025-01-01') ON CONFLICT DO NOTHING`, [root, power, `a-test/${power}`])
   }
   await db.query(`INSERT INTO circle_person.operator (agent, person) VALUES ($1, $2)`, [bot, ana])
   await db.query(`INSERT INTO circle_person.agent_mandate (agent, term, granted, until) VALUES ($1, 1, '2026-10-24', '2026-10-26')`, [bot])

@@ -1,7 +1,7 @@
 // The privacy scenario, end to end on a seeded Lanterne, through the
 // handlers: Camille erases Margaux Roux, Les Halles' contact, at her
 // request; Léa gives her email and phone, then erases them herself; Chloé
-// leaves, and erases her personal data herself, by her right, no motion's:
+// leaves, and erases her personal data herself, by the law's mandate, no motion's:
 // her name at once, her payslips, time, receipts and capital account's
 // label restricted until their legal clocks run out and the sweep redacts
 // them. The log verifies throughout. Run by `cella test e2e privacy`.
@@ -120,7 +120,7 @@ test('Léa gives her email and phone, which the log commits to and the vault ope
   const given = settled(await profile({ person: lea, email: 'lea@bernard.example', phone: '+33 7 00 00 00 01' }, as(lea)))
   const opened1 = await opened(given.entry)
   assert.deepEqual([opened1.values.email, opened1.values.phone], ['lea@bernard.example', '+33 7 00 00 00 01'])
-  assert.match(reason(await forget({ person: lea }, as(camille))), /the actor holds keep-profile as a right, over a record of their own, and this record is not theirs/)
+  assert.match(reason(await forget({ person: lea }, as(camille))), /the actor holds keep-profile by no mandate covering .* over its holder's own records alone, and the write concerns another person's/)
   settled(await forget({ person: lea }, as(lea)))
   assert.deepEqual(await one('SELECT name, email, phone FROM person.person WHERE address = $1', [lea]), { name: 'Léa Bernard', email: 'redacted', phone: 'redacted' })
   const opened2 = await opened(given.entry)
@@ -150,12 +150,12 @@ test('Chloé logs her time and claims a receipt, which the log commits to, and l
 test('no one erases another: Julien, and Camille as manager, may not erase Chloé, who has left', async () => {
   await on('2026-11-08')
   for (const actor of [julien, camille]) {
-    assert.match(reason(await erase({ member: chloe }, as(actor))), /the actor holds erase-own-data as a right, over a record of their own, and this record is not theirs/)
+    assert.match(reason(await erase({ member: chloe }, as(actor))), /the actor holds erase-own-data by no mandate covering .* over its holder's own records alone, and the write concerns another person's/)
   }
   assert.equal((await one<{ name: string }>('SELECT name FROM person.person WHERE address = $1', [chloe])).name, 'Chloé Moreau')
 })
 
-test('Chloé erases her own data, by her right and no motion: her name at once; her payslips, receipts and capital account kept, restricted', async () => {
+test('Chloé erases her own data, by the law\'s mandate and no motion: her name at once; her payslips, receipts and capital account kept, restricted', async () => {
   const done = settled(await erase({ member: chloe }, as(chloe)))
   const logged = await one<{ form: Record<string, unknown> }>('SELECT form FROM cella.log WHERE n = $1', [done.entry])
   assert.equal(logged.form.motion, undefined, 'her erasure cites no motion')

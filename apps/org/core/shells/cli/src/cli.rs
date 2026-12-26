@@ -199,7 +199,7 @@ pub enum Command {
     },
 
     #[cfg(feature = "dev")]
-    /// Record an expansion of the public contracts in apps/org/public.json, and a new domain event version in apps/org/events.json, refusing what went or changed
+    /// Record an expansion of the public contracts in apps/org/public.json, a new domain event version in apps/org/events.json, and a new legal mandate in apps/org/legal.json, refusing what went or changed
     Public,
 
     #[cfg(feature = "dev")]

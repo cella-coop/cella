@@ -3,13 +3,13 @@
 -- (`circle_person.holds`), in the circle of the seat that holds it, with
 -- the tenure it is held by where it is a role's, the one held for the
 -- record `holds` names, or for none, so a role held for many records
--- lists a line for each and never one per pair, and each right they hold
--- as one of the people it names (`circle_person.rights`). It reads as
+-- lists a line for each and never one per pair, and each legal mandate
+-- the law gives them, with the law it states (`circle_person.lawful`). It reads as
 -- its caller, under the seats' and the mandates' row-level policies, so
 -- the tab shows another person only what its reader reads.
 CREATE FUNCTION membership.powers_of(person text)
 RETURNS TABLE (id text, power text, mandate text, circle text, circle_name text, role text, role_name text, tenure text,
-  since text, until text, "limit" bigint, budget bigint, per text, scope text, scope_name text, "right" text)
+  since text, until text, "limit" bigint, budget bigint, per text, scope text, scope_name text, law text)
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT 'm' || md.id || '@' || h.circle || coalesce('#' || t.id, ''), md.power, md.id::text,
@@ -26,9 +26,9 @@ BEGIN ATOMIC
   LEFT JOIN circle.role r ON r.id = t.role
   LEFT JOIN circle.circle sc ON sc.id = md.scope
   UNION ALL
-  SELECT 'r' || g.id, g.power, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL,
-    cella.minor(g."limit"), NULL, NULL, NULL, NULL, g."right"
-  FROM circle_person.rights(powers_of.person, cella.verdict_date()) g;
+  SELECT 'l' || l.id, l.power, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL,
+    cella.minor(l."limit"), NULL, NULL, l.scope, NULL, l.source
+  FROM circle_person.lawful(powers_of.person, cella.verdict_date()) l;
 END;
 
 -- The reader's own powers, served as a query, `GET
@@ -38,7 +38,7 @@ END;
 -- notary judges every call.
 CREATE VIEW membership.powers WITH (security_invoker = true) AS
 SELECT p.id, p.power, p.mandate, p.circle, p.circle_name, p.role, p.role_name, p.tenure, p.since, p.until,
-  p."limit" AS limit_minor, p.budget AS budget_minor, p.per, p.scope, p.scope_name, p."right" AS right_kind
+  p."limit" AS limit_minor, p.budget AS budget_minor, p.per, p.scope, p.scope_name, p.law
 FROM membership.powers_of(cella.reader()) p;
 
 GRANT SELECT ON membership.powers TO cella_app;

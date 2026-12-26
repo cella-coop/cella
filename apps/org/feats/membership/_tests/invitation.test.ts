@@ -48,8 +48,8 @@ before(async () => {
   await db.query(`INSERT INTO circle.role (id, circle, name) VALUES ('recruiter', 'recruiting', 'Recruiter')`)
   await db.query(`INSERT INTO circle.mandate (grantee, issuer, power, policy, "from") VALUES ('recruiter', 'ag', 'invite-member', 'm-test/invite', '2025-01-01')`)
   await db.query(`INSERT INTO circle.tenure (circle, holder, role) VALUES ('recruiting', $1, 'recruiter')`, [camille])
-  // Taking up an invitation is every person's right.
-  await db.query(`INSERT INTO circle.right ("right", power, policy, "from") VALUES ('person', 'accept-invitation', 'r-test/accept', '2025-01-01')`)
+  // Taking up an invitation needs no power: the link itself is the
+  // acceptance's authority.
 })
 
 after(async () => {

@@ -47,22 +47,21 @@ export async function held(db: Db, member: string): Promise<Held[]> {
 }
 
 // Every power a person holds on the verdict date and what through, as
-// `circle_person.may` and `circle_person.entitled` grant it, read once
+// `circle_person.may` grants it, read once
 // by `membership.powers_of` (`020-powers.sql`), which the reader's own
 // query, `membership.powers`, reads too: each mandate
 // `circle_person.holds` gives, in the circle of its seat, with the tenure
 // that holds its role there, a circle's role's by the role it is, none
-// for one granted to a circle's members, and its caps and scope; and each right
-// `circle_person.rights` gives, with its power and limit, which it reads
-// as its owner and answers the reader for themselves, or for anyone where
-// they are a member: never by joining `circle.right`, which a non-member
-// reads no row of. A power held twice is listed twice.
+// for one granted to a circle's members, and its caps and scope; and each
+// legal mandate `circle_person.lawful` gives, with its power, scope and
+// the law it states, which every reader reads. A power held twice is
+// listed twice.
 export async function powers(db: Db, member: string): Promise<Power[]> {
   const { rows } = await db.query<Power>(
     `SELECT id, power, mandate, circle, circle_name AS "circleName", role, role_name AS "roleName", tenure, since, until,
-       "limit", budget, per, scope, scope_name AS "scopeName", "right"
+       "limit", budget, per, scope, scope_name AS "scopeName", law
      FROM membership.powers_of($1)
-     ORDER BY power, "right" NULLS FIRST, "circleName", tenure NULLS LAST, mandate`,
+     ORDER BY power, law NULLS FIRST, "circleName", tenure NULLS LAST, mandate`,
     [member],
   )
   return rows.map((r) => ({ ...r, limit: whole(r.limit, true), budget: whole(r.budget, true) }))
@@ -93,12 +92,11 @@ export async function named(db: Db, member: string): Promise<string> {
 }
 
 // Whether a person holds a power over a record of a circle on the verdict
-// date, by a seat's mandate covering it or by a right, as circle-person's
+// date, by a seat's mandate covering it or by a legal mandate, as circle-person's
 // guard on every write with a power asks.
 export async function may(db: Db, actor: string, power: string, circle: string): Promise<boolean> {
   const { rows } = await db.query<{ may: boolean }>(
-    `SELECT circle_person.may($1, $2, NULL, $3, cella.verdict_date())
-         OR circle_person.entitled($1, $2, NULL, cella.verdict_date()) AS may`,
+    `SELECT circle_person.may($1, $2, NULL, $3, cella.verdict_date()) AS may`,
     [actor, power, circle],
   )
   return rows[0]?.may ?? false

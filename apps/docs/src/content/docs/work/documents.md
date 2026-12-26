@@ -83,7 +83,7 @@ The statutes are written by no one: the app generates them from the assembly's p
 | Start, edit, save a version, comment | edit-document | every member, by the mandate on the members of the assembly |
 | Adopt a version | adopt-document, a collective mandate used by a carried motion | the assembly for the internal rules, coordination for the rate card |
 | Begin the minutes | keep-minutes | each circle's secretary and lead |
-| Mark a text read | mark-read | every person, as a right |
+| Mark a text read | mark-read, over your own reading alone | every circle's members, by the org's grant |
 
 ## When it is refused
 
@@ -94,7 +94,7 @@ The statutes are written by no one: the app generates them from the assembly's p
 | "*version* is not later than the version adopted" | Adopt a later version. |
 | "*version* does not hash as *motion* names it" | Adopt a version holding the content the members voted on. |
 | "*motion* moves to adopt *document* twice" | Adopt one version of each document per motion. |
-| "the actor holds mark-read as a right, over a record of their own, and this record is not theirs" | Mark a text read as yourself. |
+| "the actor holds mark-read by no mandate covering *circle*'s records: … over its holder's own records alone, and the write concerns another person's" | Mark a text read as yourself. |
 
 ## Where it connects
 

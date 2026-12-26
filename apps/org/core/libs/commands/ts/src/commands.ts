@@ -46,14 +46,17 @@ export type Atomic = boolean | 'caller'
 // command through a socket, as blob's attaches to a record of any feat,
 // which needs the power the record's own feat names for it over the
 // record's circle, as `cella.plug` holds it and circle-person's guard
-// judges it (architecture/plugins.md, "Attachments").
+// judges it (architecture/plugins.md, "Attachments"); `link`, the
+// membership feat's acceptance of an invitation alone, whose authority is
+// the link the invitation made, judged whole by its own guard, the
+// invitee holding no mandate before any circle counts them.
 // A stance is no check: it needs the power its procedure gives the seats
 // on the roll. What is the actor's own is no check: it needs the power
-// their right grants, and the feat's guard that it is theirs. A seat is
+// a mandate scoped to its holder grants. A seat is
 // no check: what it allows is its roles' mandates and those granted to
 // its circle's members. Nor is a passed motion: what it carries
 // needs the power its circle's collective mandate grants.
-export type Check = 'first' | 'host'
+export type Check = 'first' | 'host' | 'link'
 
 export interface Confluent extends Grant {
   label: 'confluent'

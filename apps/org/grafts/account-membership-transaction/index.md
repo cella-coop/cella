@@ -73,7 +73,7 @@ assembly's, unless the write that makes it names another.
 
 ## Commands
 
-`account:account:draw` (bounded on the draw limit, `draw-account`, every member's right), served on a
+`account:account:draw` (bounded on the draw limit, `draw-account`, a mandate scoped `holder`), served on a
 person's page: the bank pays the member, `455` debited and `512` credited,
 on the verdict date, and the draw is recorded as theirs.
 
@@ -94,8 +94,8 @@ versé) credited, as a SCOP's variable capital is called whole when it is
 subscribed; the account under `1013` holds what they pay in.
 
 `account:capital:withdraw` (ordered, `exclude-member` by motion), and
-`account:own:withdraw` (ordered, `withdraw-membership`, the associate's
-own right): a departed associate's
+`account:own:withdraw` (ordered, `withdraw-membership`, the legal mandate of
+the org's form, `person`'s, over their own): a departed associate's
 capital. What their capital accounts hold moves to `4567` (Associés,
 capital à rembourser), what they had not paid of their subscription is
 cancelled, `1012` debited and `4562` credited, and their repayments are
@@ -105,7 +105,7 @@ evenly to the cent.
 The subscription and an excluded associate's withdrawal cite the motion
 that admitted or excluded them, registered
 by `account-motion` in `motion.cites`, so each settles only if that
-motion closed and passed; an associate who withdrew by their right
+motion closed and passed; an associate who withdrew of their own accord
 withdraws their own capital, citing none.
 
 Each payload names the circle of the account feat's record the write
@@ -141,8 +141,8 @@ the member each payload names, the graft registers for the account
 feat, whose payloads name no member of their own:
 `account_membership_transaction.whose(jsonb)`, by `circle.lets_own`
 (`server/drivers/pg/008-own.sql`). Core's guard on the power judges it:
-a right, `draw-account` or `withdraw-membership`, or a mandate scoped
-`holder`, covers the actor's own capital alone, so no guard of the
+a mandate scoped `holder`, as Lanterne's `draw-account` or the legal
+mandate `withdraw-membership`, covers the actor's own capital alone, so no guard of the
 graft's asks that the member is the actor. An associate's own
 withdrawal follows their withdrawal of their membership, whose member
 is identity, not a power, so account's `account.owns` still asks it of
@@ -227,7 +227,8 @@ payload names, and the graft declares `account:account:draw`'s and
 `account:own:withdraw`'s `member` a member
 (`circle_person.register_unbound`), a member being no end. Each reads
 the entry its write posted too, and neither registers it: a draw is
-every member's right and an associate's own withdrawal every person's,
+a member's own, by a mandate scoped `holder`, and an associate's own
+withdrawal by the legal mandate `withdraw-membership`,
 and asking `record-entry` over the books of them refuses every member,
 so which power posting their entry asks is the operator's to rule, and
 both stay listed in `tools/guarded.mjs`.

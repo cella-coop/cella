@@ -27,8 +27,8 @@ const made = (p: templates.Parameters) => {
 
 test('a small worker coop keeping its books later takes every default but coordination\'s and installs governance, office and operations', () => {
   const t = made(small)
-  assert.equal(t.name, 'scop-sarl-fr/worker/small/later@1')
-  assert.deepEqual({ version: t.version, parameters: t.parameters }, { version: 1, parameters: small })
+  assert.equal(t.name, 'scop-sarl-fr/worker/small/later@2')
+  assert.deepEqual({ version: t.version, parameters: t.parameters }, { version: 2, parameters: small })
   assert.deepEqual(t.actions, [
     { kind: 'policy', args: { kind: 'procedure', wording: defaults[0].legal, friendly: 'A motion passes if no one objects.', takes: 'scop-sarl-fr:consent' } },
     { kind: 'policy', args: { kind: 'mandate', wording: defaults[1].legal, protected: 'extraordinary', takes: 'scop-sarl-fr:adopt-policy' } },
@@ -39,7 +39,7 @@ test('a small worker coop keeping its books later takes every default but coordi
 
 test('a medium org keeping its books now makes coordination first, which arranges its own features, decides at the root by majority and installs the books', () => {
   const t = made({ ...small, size: 'medium', books: 'now' })
-  assert.equal(t.name, 'scop-sarl-fr/worker/medium/now@1')
+  assert.equal(t.name, 'scop-sarl-fr/worker/medium/now@2')
   assert.deepEqual(t.actions[0], { kind: 'circle', args: { id: 'coordination', name: 'Coordination', purpose: 'Coordinates the working circles between assemblies' } })
   assert.deepEqual(t.actions.filter((a) => a.kind === 'policy').map((a) => a.args.takes), [
     'scop-sarl-fr:consent', 'scop-sarl-fr:adopt-policy', 'scop-sarl-fr:open-books', undefined,

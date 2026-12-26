@@ -5,7 +5,9 @@ const decider = `json_build_object('id', d.id, 'name', d.name, 'procedure', d.pr
 
 // A member's standing, the assembly that decides it, and the open
 // motions asking something of them; on one's own page, whether one has
-// applied, whether one is an employee, who may, and the deadline an
+// applied, whether one may apply, as core's guard would judge one's own
+// application before it is made (`circle_person.judged`), which reads the
+// seats a non-member reads none of, who may, and the deadline an
 // application's motion starts from, two
 // weeks on. Someone with no membership has a standing only on their own
 // page, where they may apply.
@@ -13,7 +15,7 @@ export async function standing(db: Db, member: string, actor?: string | null): P
   const own = actor === member
   const found = await db.query<Omit<Standing, 'member' | 'open' | 'own'>>(
     `SELECT m.status, to_char(m.applied, 'YYYY-MM-DD') AS applied, ${decider} AS decider,
-            person.holds($1, 'employee', cella.verdict_date()) AS employee, to_char(cella.verdict_date() + 14, 'YYYY-MM-DD') AS until
+            ($2 AND circle_person.judged('membership:member:apply', NULL) IS NULL) AS eligible, to_char(cella.verdict_date() + 14, 'YYYY-MM-DD') AS until
      FROM circle.applied() d LEFT JOIN membership.roster m ON m.address = $1
      WHERE (m.address IS NOT NULL OR $2)`,
     [member, own],

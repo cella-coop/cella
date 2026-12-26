@@ -1,6 +1,6 @@
 +++
 title = "Feats"
-updated = 2026-12-28
+updated = 2027-01-01
 +++
 
 # Feats
@@ -37,7 +37,7 @@ one.
 Circles, roles, tenures and mandates are core, as groups are in standard
 RBAC: every feat builds on them, so none is a feat of `feats/`.
 `apps/org/core/feats/circle` is a core feat of org's core, with SQL, a shell
-slice and commands of its own: the circles and their roles, the grantees, mandates and rights, and
+slice and commands of its own: the circles and their roles, the grantees and mandates, and
 the members of each circle and the tenures of each role, with the seats
 read from them. Its tables are in the `circle` schema, which every feat's
 and graft's SQL may reference as it references `cella.*`; its commands,
@@ -59,10 +59,12 @@ of the feats it joined: no feat's graft joins `circle`. What joins the
 circles to another core feat is a core graft, as `circle-policy` joins
 them to the register ([core grafts](#core-grafts)).
 
-Circles know no policy. A mandate, a right, open books' disclosure
+Circles know no policy. A mandate, open books' disclosure
 values, the publication and the org's particulars are each copied from a policy as it is
 adopted, and the circles keep them in their own tables by the policy's
-id; what reads the policy is the core graft joining the circles to the
+id; the legal mandates of the org's legal form they read through the one
+function registered with them (`circle.register_law`, `circle.legal(day)`);
+what reads the policy and the law is the core graft joining the circles to the
 register, `circle-policy` ([core grafts](#core-grafts)).
 
 ## People are core
@@ -71,15 +73,15 @@ People are core as circles are: every feat comes to name them, as a
 comment's author, a mention, a task's assignee or an expense's claimant,
 so none holds them. `apps/org/core/feats/person` is a core feat of org's core
 with SQL, a shell slice and commands of its own: the people, their
-devices and the keyring that checks every signature, the rights
-registry, and the inbox, what waits on the acting person. Its tables are
+devices and the keyring that checks every signature, whom the org knows
+on a day (`person.known`), and the inbox, what waits on the acting person. Its tables are
 in the `person` schema, which every feat's and graft's SQL may reference
 as it references `circle.*`, a foreign key into `person.person` among
 them; its commands are named for it and declared in its
 `models/commands.ts`. It knows no feat: membership, employment and contact are
 feats of the app whose rows name a core person, as a feat's rows name a
-circle, and membership and employment each register the right their
-people hold
+circle, and membership and employment each register what bars their
+people's seats with core's graft `circle-person`
 ([person](../../../apps/org/core/feats/person/index.md)). No graft joins
 `person`, and `cella check feats` refuses one that does
 (`tools/_tests/tree.test.mjs`); what joins the people to the circles
@@ -130,10 +132,12 @@ Org's core holds two. `circle-policy`
 ([its doc](../../../apps/org/core/grafts/circle-policy/index.md)), joining
 the circles to the register. It reads a policy's values from the
 register and issues them by the circles' writes as the policy is
-adopted (`circle.issue`, `circle.give`, `circle.disclose`,
+adopted (`circle.issue`, `circle.disclose`,
 `circle.publish`) and as it ends or is replaced (`circle.withdraw`), and
 folds them; judges a policy's values sound for its kind
-(`circle_policy.mandate_flaw` and the rest); holds the guards the motion
+(`circle_policy.mandate_flaw` and the rest); maps the form's legal
+mandates to the circles' grantees (`circle_policy.law`, registered by
+`circle.register_law`); holds the guards the motion
 feat attaches to a policy's adoption and end (`circle_policy.grants`,
 `circle_policy.revokes`, `circle_policy.sovereign`); puts the register's
 tables under the circles' row-level policies, which the register,
@@ -148,8 +152,8 @@ circles' row-level policies, which the people, knowing no circle,
 cannot. And it holds **who may act**: whether a seat counts on a day
 (`circle_person.counts`, asking what each kind of person registers by
 `circle_person.register_standing`), the mandates a person holds by
-their seats and the rights they hold as a person (`circle_person.holds`,
-`circle_person.rights`), the authority every read asks
+their seats and the legal mandates the law gives them
+(`circle_person.holds`, `circle_person.lawful`), the authority every read asks
 (`circle_person.may`, `circle_person.covered`, registered in
 `cella.authority`), and the guard on every op with a power
 (`circle_person.empowered`). A core graft joining the circles alters a

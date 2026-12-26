@@ -341,19 +341,21 @@ test('a write over an entry or a month not there, over an approved month, or tha
 })
 
 // Whose time a log or a submission is each op registers, and core's
-// guard on log-time judges it as the notary settles the write: held as a
-// right, every person's, log-time covers the actor's own time alone, so
-// the approver logs and submits none of the worker's.
-test('a log or a submission of another member\'s time is refused by core\'s guard where the actor holds log-time as a right', async () => {
+// guard on log-time judges it as the notary settles the write: held by a
+// mandate scoped to its holder, granted to every person, log-time covers
+// the actor's own time alone, so the approver logs and submits none of
+// the worker's.
+test('a log or a submission of another member\'s time is refused by core\'s guard where the actor holds log-time by a holder-scoped mandate', async () => {
   const { open } = counted()
   const november = { member: worker, month: '2026-11', circle: root }
-  const words = `the actor holds log-time as a right, over a record of their own, and this record is not theirs: a mandate for log-time over ${root}'s records would allow it`
-  await db.query(`INSERT INTO circle.right ("right", power, policy, "from") VALUES ('person', 'log-time', 'r-test/log-time', '2025-01-01')`)
+  await db.query(`INSERT INTO circle.mandate (grantee, issuer, power, policy, scope, "from") VALUES ('person', $1, 'log-time', 'm-test/log-time-holder', 'holder', '2025-01-01')`, [root])
   try {
+    const id = (await db.query<{ id: string }>(`SELECT id::text FROM circle.mandate WHERE policy = 'm-test/log-time-holder'`)).rows[0].id
+    const words = `the actor holds log-time by no mandate covering ${root}'s records: mandate ${id} grants it to every person over its holder's own records alone, and the write concerns another person's; a tenure of a role holding it there, handlers-log-time in ${root} (mandate 1, issued by ${root}), or a motion of ${root} granting it over ${root}'s records would allow it`
     assert.equal(reason(await logged({ member: worker, day: '2026-11-02', minutes: 60, billable: true }, as(approver), open)), words)
     assert.equal(reason(await submit(november, as(approver), open)), words)
   } finally {
-    await db.query(`DELETE FROM circle.right WHERE policy = 'r-test/log-time'`)
+    await db.query(`DELETE FROM circle.mandate WHERE policy = 'm-test/log-time-holder'`)
   }
 })
 

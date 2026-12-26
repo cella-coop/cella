@@ -20,7 +20,8 @@ const select = `SELECT p.id, p.circle, p.kind, p.motion, policy.sentence(w.legal
                    FROM policy.value v WHERE v.policy = p.id), '[]') AS values,
          to_char(p.adopted, 'YYYY-MM-DD') AS adopted, to_char(p.applies, 'YYYY-MM-DD') AS applies,
          to_char(p.ends, 'YYYY-MM-DD') AS ends, p.replaces, p.protected, p.takes,
-         coalesce((SELECT d.hash <> p.hash OR d.protected IS DISTINCT FROM p.protected FROM policy.default d WHERE d.id = p.takes), false) AS outdated
+         coalesce((SELECT d.hash <> policy.hash(CASE WHEN policy.open(d.kind, d.legal) THEN policy.predicate(w.legal) ELSE w.legal END, w.friendly)
+                   OR d.protected IS DISTINCT FROM p.protected FROM policy.default d WHERE d.id = p.takes), false) AS outdated
   FROM policy.policy p JOIN policy.wording w ON w.policy = p.id`
 
 // The policies of a circle in force today, by the day each applies.

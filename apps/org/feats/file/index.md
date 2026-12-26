@@ -1,6 +1,6 @@
 +++
 title = "File"
-updated = 2026-12-28
+updated = 2027-01-01
 +++
 
 The files the org keeps: its own papers, members' receipts and members'
@@ -31,7 +31,7 @@ of a personal class is erased with its blob, its row kept.
 
 | Action | Label | Atomic | Why |
 |---|---|---|---|
-| `POST /api/file/upload` | confluent, `upload-file` | each item alone | a file of the org's own is a fact, the uploader's; two commute; every person's right |
+| `POST /api/file/upload` | confluent, `upload-file` | each item alone | a file of the org's own is a fact, the uploader's; two commute; a mandate the org grants (Lanterne: every circle's members) |
 
 Each of its commands, an upload and a body's save, takes a list of
 items and answers one shape, `Called`

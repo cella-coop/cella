@@ -120,11 +120,11 @@ test('Thomas reads his own powers at GET /api/membership/powers, the rows his Po
   await app.connect()
   try {
     for (const person of [thomas, 'ines@lanterne.example']) {
-      const answered = (await shell.json('/api/membership/powers', person)) as { id: string; power: string; mandate: string | null; right_kind: string | null }[]
+      const answered = (await shell.json('/api/membership/powers', person)) as { id: string; power: string; mandate: string | null; law: string | null }[]
       const listed = await seats.powers(reader(app, person), person)
       assert.ok(listed.length, `${person} holds some power`)
-      const key = (r: { id: string; power: string; mandate: string | null }, right: string | null) => `${r.id} ${r.power} ${r.mandate} ${right}`
-      assert.deepEqual(answered.map((r) => key(r, r.right_kind)).sort(), listed.map((r) => key(r, r.right)).sort(), `${person}’s query lists what their tab does`)
+      const key = (r: { id: string; power: string; mandate: string | null }, law: string | null) => `${r.id} ${r.power} ${r.mandate} ${law}`
+      assert.deepEqual(answered.map((r) => key(r, r.law)).sort(), listed.map((r) => key(r, r.law)).sort(), `${person}’s query lists what their tab does`)
     }
   } finally {
     await app.end()

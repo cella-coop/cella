@@ -22,7 +22,7 @@ CREATE TABLE policy.form (
 );
 
 -- A default policy of a form, `scop-sarl-fr:ordinary`, in the form's
--- order: its kind, its wordings and their hash, as `policy.hash` makes
+-- order: its kind, its wordings and their hash, as `policy.offered_hash` makes
 -- it, perhaps the procedure that alone changes it, the law it states, by
 -- its article, or none where it is cella's practice, and the day a coop
 -- lawyer reviewed it, empty until one has. Only `policy.offer` writes it,
@@ -32,7 +32,7 @@ CREATE TABLE policy.default (
   form text NOT NULL REFERENCES policy.form,
   key text NOT NULL CHECK (key ~ '^[a-z][a-z0-9-]*$'),
   n integer NOT NULL CHECK (n > 0),
-  kind text NOT NULL CHECK (kind IN ('mandate', 'right', 'rule', 'procedure')),
+  kind text NOT NULL CHECK (kind IN ('mandate', 'rule', 'procedure')),
   legal text NOT NULL,
   friendly text,
   hash bytea NOT NULL,
@@ -55,7 +55,7 @@ CREATE TABLE policy.default (
 CREATE TABLE policy.offering (
   id text NOT NULL REFERENCES policy.default,
   since date NOT NULL,
-  kind text NOT NULL CHECK (kind IN ('mandate', 'right', 'rule', 'procedure')),
+  kind text NOT NULL CHECK (kind IN ('mandate', 'rule', 'procedure')),
   legal text NOT NULL,
   friendly text,
   hash bytea NOT NULL,
@@ -63,20 +63,88 @@ CREATE TABLE policy.offering (
   PRIMARY KEY (id, since)
 );
 
--- The forms, their defaults and the wordings they were offered with are
--- registries: a release writes them, and a founding carries none of them,
--- so a log folds into the forms as the release it is migrated to offers
--- them.
+-- A legal mandate of a form, `scop-sarl-fr:withdraw-membership`: a power
+-- the law prescribes, held by every org of the form while the law stands,
+-- from its founding, adopted by no motion. Its grantee is `person`, every
+-- person the org knows, `root`, the members of the org's root circle, or
+-- `every`, the members of every circle; its power, its scope, always
+-- `holder`, since a legal mandate opens no one else's rows, perhaps a
+-- limit in the minor units of its currency, what it lets its holder do
+-- (`says`), and the law it states, by its article (`source`). Its issuer
+-- is the law, no circle, so nothing is issued under it. The law changing
+-- is cella changing: a release appends a row naming the row it supersedes
+-- (`supersedes`) from the day it does (`from`), never editing the old
+-- one, so a row ends on the `from` of the first row superseding it, or on
+-- the `until` the law fixed when it was written; a law repealed with no
+-- successor is a row superseding it that grants nothing (`power` null).
+-- Only `policy.enact` writes it, from a form's migration.
+CREATE TABLE policy.legal (
+  id text PRIMARY KEY,
+  form text NOT NULL REFERENCES policy.form,
+  key text NOT NULL CHECK (key ~ '^[a-z][a-z0-9-]*$'),
+  grantee text NOT NULL CHECK (grantee IN ('person', 'root', 'every')),
+  power text CHECK (power ~ '^[a-z][a-z-]*$'),
+  scope text NOT NULL CHECK (scope = 'holder'),
+  currency char(3) NOT NULL DEFAULT cella.base() CHECK (currency ~ '^[A-Z]{3}$'),
+  "limit" cella.amount,
+  says text NOT NULL CHECK (btrim(says) <> ''),
+  source text NOT NULL CHECK (btrim(source) <> ''),
+  "from" date NOT NULL DEFAULT '-infinity',
+  until date,
+  supersedes text UNIQUE REFERENCES policy.legal,
+  UNIQUE (form, key),
+  CHECK (id = form || ':' || key),
+  CHECK (until IS NULL OR "from" < until)
+);
+
+-- The forms, their defaults, the wordings they were offered with and
+-- their legal mandates are registries: a release writes them, and a
+-- founding carries none of them, so a log folds into the forms as the
+-- release it is migrated to offers them.
 SELECT cella.lets_registry('policy.form');
 SELECT cella.lets_registry('policy.default');
 SELECT cella.lets_registry('policy.offering');
+SELECT cella.lets_registry('policy.legal');
+
+-- Enacts a legal mandate of a form, from the form's migration: a new row,
+-- in force from the day it says or from the start, perhaps until a day
+-- the law fixed, perhaps superseding a row of the same form from that
+-- day, which must be after the day the row it supersedes is from. A row
+-- of another form superseded, a row superseded twice or from a day not
+-- after its own, is refused (SQLSTATE 09000). Returns its id.
+CREATE FUNCTION policy.enact(
+  form text, key text, grantee text, power text, scope text, says text, source text,
+  "from" date DEFAULT NULL, until date DEFAULT NULL, supersedes text DEFAULT NULL,
+  "limit" cella.amount DEFAULT NULL, currency text DEFAULT NULL
+) RETURNS text
+LANGUAGE plpgsql AS $$
+DECLARE
+  made text := enact.form || ':' || enact.key;
+  prior policy.legal;
+BEGIN
+  IF enact.supersedes IS NOT NULL THEN
+    SELECT * INTO prior FROM policy.legal l WHERE l.id = enact.supersedes;
+    IF prior.id IS NULL OR prior.form <> enact.form OR enact."from" IS NULL OR enact."from" <= prior."from" THEN
+      RAISE EXCEPTION '% supersedes %, which is no legal mandate of % from before %: a law superseded is one of its form, from a day before the new one''s',
+        made, enact.supersedes, enact.form, coalesce(enact."from"::text, 'no day')
+        USING ERRCODE = 'triggered_action_exception';
+    END IF;
+  END IF;
+  INSERT INTO policy.legal (id, form, key, grantee, power, scope, currency, "limit", says, source, "from", until, supersedes)
+  VALUES (made, enact.form, enact.key, enact.grantee, enact.power, enact.scope, coalesce(enact.currency, cella.base()), enact."limit",
+          enact.says, enact.source, coalesce(enact."from", '-infinity'), enact.until, enact.supersedes);
+  RETURN made;
+END
+$$;
+
+REVOKE EXECUTE ON FUNCTION policy.enact(text, text, text, text, text, text, text, date, date, text, cella.amount, text) FROM PUBLIC;
 
 -- A policy's id is the action that adopted it: its motion and its number
 -- there, `m-2026-013/1`.
 CREATE TABLE policy.policy (
   id text PRIMARY KEY,
   circle text NOT NULL,
-  kind text NOT NULL CHECK (kind IN ('mandate', 'right', 'rule', 'procedure')),
+  kind text NOT NULL CHECK (kind IN ('mandate', 'rule', 'procedure')),
   motion text NOT NULL,
   n integer NOT NULL CHECK (n > 0),
   -- What the motion adopted: the BLAKE3 of its wordings (`policy.hash`).
@@ -130,6 +198,37 @@ CREATE TABLE policy.value (
   PRIMARY KEY (policy, name),
   UNIQUE (policy, n)
 );
+
+-- The org's legal form: that of the defaults its policies take, the
+-- founding's guard holding them to the one it names, or null before a
+-- founding. It runs as its owner, past the register's row-level
+-- policies, which open `policy.policy` to members alone: the law a
+-- legal mandate states is every reader's to know, signed in or not, as
+-- `circle_person.lawful` reads it for them.
+CREATE FUNCTION policy.founded() RETURNS text
+LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path = pg_catalog, pg_temp
+BEGIN ATOMIC
+  SELECT d.form FROM policy.policy p JOIN policy.default d ON d.id = p.takes
+  ORDER BY p.adopted, p.id
+  LIMIT 1;
+END;
+COMMENT ON FUNCTION policy.founded() IS 'audience: shared: the org''s legal form, which every reader reads, signed in or not, so a legal mandate the law gives them shows';
+REVOKE EXECUTE ON FUNCTION policy.founded() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION policy.founded() TO cella_app, cella_guards;
+
+-- The legal mandates of the org's form in force on a day: from that day
+-- or before, not past the `until` the law fixed, and superseded by no row
+-- from that day or before; a row granting nothing, a repeal, is none.
+CREATE FUNCTION policy.law(day date) RETURNS SETOF policy.legal
+LANGUAGE sql STABLE
+BEGIN ATOMIC
+  SELECT l.* FROM policy.legal l
+  WHERE l.form = policy.founded() AND l.power IS NOT NULL
+    AND l."from" <= law.day AND (l.until IS NULL OR l.until > law.day)
+    AND NOT EXISTS (SELECT FROM policy.legal s WHERE s.supersedes = l.id AND s."from" <= law.day)
+  ORDER BY l.id;
+END;
 
 -- The values marked in a legal wording, in the order they read: `{rate:
 -- 20 %}` is the value `rate`, written `20 %`. A value may say after a bar
@@ -255,6 +354,31 @@ CREATE FUNCTION policy.hash(legal text, friendly text) RETURNS bytea
 LANGUAGE sql IMMUTABLE
 RETURN cella.digest(jsonb_build_array(legal, nullif(btrim(friendly), ''))::text);
 
+-- Whether a default is open: a mandate whose legal wording marks no
+-- grantee, no circle, role or circle's members, so the motion taking it
+-- names whom it is granted to. Cella offers what no law prescribes so,
+-- until an org template carries it.
+CREATE FUNCTION policy.open(kind text, legal text) RETURNS boolean
+LANGUAGE sql IMMUTABLE
+RETURN open.kind = 'mandate' AND NOT EXISTS (SELECT FROM policy.marks(open.legal) m WHERE m.name IN ('circle', 'role', 'members'));
+
+-- A mandate's wording from its power on, what an open default says and a
+-- policy taking it says after the grantee it names: from the mark of its
+-- power, or the whole wording where it marks none.
+CREATE FUNCTION policy.predicate(legal text) RETURNS text
+LANGUAGE sql IMMUTABLE
+RETURN CASE WHEN strpos(predicate.legal, '{power:') > 0 THEN substr(predicate.legal, strpos(predicate.legal, '{power:')) ELSE predicate.legal END;
+
+-- What a policy taking a default is held to: the hash of the default's
+-- wordings, or, for an open default, of its wording from its power on,
+-- as `policy.offer` keeps it, so a policy naming any grantee before the
+-- same words takes it.
+CREATE FUNCTION policy.offered_hash(kind text, legal text, friendly text) RETURNS bytea
+LANGUAGE sql IMMUTABLE
+RETURN CASE WHEN policy.open(offered_hash.kind, offered_hash.legal)
+  THEN policy.hash(policy.predicate(offered_hash.legal), offered_hash.friendly)
+  ELSE policy.hash(offered_hash.legal, offered_hash.friendly) END;
+
 -- The policies of a circle in force on a day: applying from it or
 -- before, and not ended by it.
 CREATE FUNCTION policy.in_force(circle text, day date) RETURNS SETOF policy.policy
@@ -299,7 +423,7 @@ BEGIN
   SELECT * INTO newest FROM policy.offering o WHERE o.id = made ORDER BY o.since DESC LIMIT 1;
   IF newest.id IS NULL THEN
     since := coalesce(offer.since, '-infinity');
-  ELSIF newest.hash <> policy.hash(offer.legal, offer.friendly) OR newest.kind <> offer.kind
+  ELSIF newest.hash <> policy.offered_hash(offer.kind, offer.legal, offer.friendly) OR newest.kind <> offer.kind
      OR newest.protected IS DISTINCT FROM offer.protected THEN
     IF offer.since IS NULL OR offer.since <= newest.since THEN
       RAISE EXCEPTION '% is offered anew from %, not after %, the day its newest wording is from: a default offered anew says a later day',
@@ -312,7 +436,7 @@ BEGIN
   VALUES (made, offer.form, offer.key,
           coalesce((SELECT max(o.n) FROM policy.default o WHERE o.form = offer.form), 0) + 1,
           offer.kind, offer.legal, nullif(btrim(offer.friendly), ''),
-          policy.hash(offer.legal, offer.friendly), offer.protected, offer.source)
+          policy.offered_hash(offer.kind, offer.legal, offer.friendly), offer.protected, offer.source)
   ON CONFLICT (id) DO UPDATE SET kind = excluded.kind, legal = excluded.legal, friendly = excluded.friendly,
     hash = excluded.hash, protected = excluded.protected, source = excluded.source,
     reviewed = CASE WHEN d.hash = excluded.hash AND d.kind = excluded.kind
@@ -321,7 +445,7 @@ BEGIN
   IF since IS NOT NULL THEN
     INSERT INTO policy.offering (id, since, kind, legal, friendly, hash, protected)
     VALUES (made, since, offer.kind, offer.legal, nullif(btrim(offer.friendly), ''),
-            policy.hash(offer.legal, offer.friendly), offer.protected);
+            policy.offered_hash(offer.kind, offer.legal, offer.friendly), offer.protected);
   END IF;
   RETURN made;
 END
@@ -329,9 +453,11 @@ $$;
 
 -- What keeps a policy from taking a default, or null: the default is
 -- one the register offers, and the policy is of the kind, worded, by the
--- hash of its wordings, and protected as the default's wording in force
--- on the verdict date is, so a fold judges an adoption by the wording it
--- took when it was carried. A guard may call it: it reads no wording.
+-- hash of its wordings, or of its wording from its power on where the
+-- default is open (`policy.offered_hash`), and protected as the default's
+-- wording in force on the verdict date is, so a fold judges an adoption
+-- by the wording it took when it was carried. A guard may call it: it
+-- reads no default's wording.
 CREATE FUNCTION policy.takes_flaw(takes text, kind text, legal text, friendly text, protected text) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
@@ -341,7 +467,8 @@ BEGIN ATOMIC
     WHEN o.id IS NULL THEN d.id || ' is offered from ' || d.since::text || ', after '
       || to_char(cella.verdict_date(), 'YYYY-MM-DD') || ': a policy takes a default only once it is offered'
     WHEN o.kind <> takes_flaw.kind THEN d.id || ' is a ' || o.kind || ', not a ' || coalesce(takes_flaw.kind, 'policy of no kind')
-    WHEN o.hash <> policy.hash(takes_flaw.legal, takes_flaw.friendly)
+    WHEN o.hash NOT IN (policy.hash(takes_flaw.legal, takes_flaw.friendly),
+                        policy.hash(policy.predicate(takes_flaw.legal), takes_flaw.friendly))
       THEN 'a policy takes ' || d.id || ' worded as it reads: one worded otherwise takes no default'
     WHEN o.protected IS DISTINCT FROM nullif(takes_flaw.protected, '')
       THEN d.id || CASE WHEN o.protected IS NULL THEN ' is protected by no procedure'
@@ -384,7 +511,8 @@ BEGIN ATOMIC
       WHEN t.id IS NULL THEN 'not taken'
       WHEN t.ends <= standing.day AND t.left_by IS NULL THEN 'lapsed'
       WHEN t.ends <= standing.day THEN 'left'
-      WHEN t.hash <> d.hash OR t.protected IS DISTINCT FROM d.protected THEN 'updated'
+      WHEN d.hash NOT IN (t.hash, policy.hash(policy.predicate(w.legal), w.friendly))
+        OR t.protected IS DISTINCT FROM d.protected THEN 'updated'
       ELSE 'taken'
     END,
     t.id,
@@ -393,6 +521,7 @@ BEGIN ATOMIC
   FROM policy.form f
   JOIN policy.default d ON d.form = f.id
   LEFT JOIN took t ON t.takes = d.id
+  LEFT JOIN policy.wording w ON w.policy = t.id
   WHERE f.id IN (SELECT o.form FROM took k JOIN policy.default o ON o.id = k.takes)
   ORDER BY f.id, d.n;
 END;
@@ -425,7 +554,8 @@ END;
 -- it binds until the day before it ends (`policy.in_force`), a
 -- replacement of a policy not in force there, a default it is not worded
 -- and protected as, or one a policy in force it does not replace takes
--- already, is refused (SQLSTATE 09000). It
+-- already, but an open default, which a policy takes for each grantee it
+-- names, is refused (SQLSTATE 09000). It
 -- runs with its owner's rights, since nothing else writes the register,
 -- and only the app may call it; the notary's trigger refuses its rows
 -- outside a write.
@@ -462,7 +592,8 @@ BEGIN
     UPDATE policy.policy p SET ends = adopt.applies WHERE p.id = adopt.replaces;
   END IF;
   SELECT f.id INTO taken FROM policy.in_force(adopt.circle, adopt.applies) f
-  WHERE f.takes = adopt.takes AND f.id IS DISTINCT FROM adopt.replaces;
+  WHERE f.takes = adopt.takes AND f.id IS DISTINCT FROM adopt.replaces
+    AND NOT EXISTS (SELECT FROM policy.default d WHERE d.id = adopt.takes AND policy.open(d.kind, d.legal));
   IF taken IS NOT NULL THEN
     RAISE EXCEPTION '% takes % already: a policy taking it again replaces that one', taken, adopt.takes
       USING ERRCODE = 'triggered_action_exception';
@@ -514,5 +645,7 @@ REVOKE EXECUTE ON FUNCTION policy.offer(text, text, text, text, text, text, text
 -- reads no policy's.
 GRANT SELECT ON policy.form, policy.default, policy.offering TO cella_app;
 GRANT SELECT ON policy.form TO cella_guards;
+-- The legal mandates bind as the law: both roles read them whole.
+GRANT SELECT ON policy.legal TO cella_app, cella_guards;
 GRANT SELECT (id, form, key, n, kind, hash, protected, source, reviewed) ON policy.default TO cella_guards;
 GRANT SELECT (id, since, kind, hash, protected) ON policy.offering TO cella_guards;

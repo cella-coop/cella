@@ -35,8 +35,8 @@ const as = (actor: string): Deps => ({ db, actor, sign: signer(scope, actor, fix
 const operators: Record<string, string> = { [scribe]: `person:${ana}`, [clerk]: 'role:mandate-keeper' }
 const on = (day: string) => db.query(`SET cella.clock = '${day}'`)
 
-// The agent's own write, its profile's name, which every person's right
-// lets it make, so its agent's mandate alone decides it.
+// The agent's own write, its profile's name, which a mandate granted to
+// `person` lets it make, so its agent's mandate alone decides it.
 const named = (who: string, name: string) =>
   write(as(who), {
     op: 'person:person:profile' as const,
@@ -77,11 +77,21 @@ before(async () => {
   for (const id of ['web', 'brand']) {
     await db.query('INSERT INTO circle.circle (id, name) VALUES ($1, $1) ON CONFLICT DO NOTHING', [id])
   }
-  await db.query(`INSERT INTO circle.role (id, circle, name) VALUES ('mandate-keeper', $1, 'Keeper')`, [root])
-  await db.query(`INSERT INTO circle.tenure (circle, holder, role) VALUES ($1, $2, 'mandate-keeper')`, [root, lea])
-  // Every person keeps their profile and their agents by a right.
+  await db.query(`INSERT INTO circle.role (id, circle, name) VALUES ('mandate-keeper', $1, 'Keeper'), ('mandate-kept', $1, 'Kept')`, [root])
+  await db.query(`INSERT INTO circle.tenure (circle, holder, role) VALUES ($1, $2, 'mandate-keeper'), ($1, $3, 'mandate-kept'), ($1, $4, 'mandate-kept')`, [root, lea, scribe, clerk])
+  // Every person keeps their profile and their agents by a mandate
+  // granted to `person`, which a mandate gives neither agent directly
+  // (`holds` excludes them): each also holds a seat of its own, `mandate-kept`, and its
+  // operating role, `mandate-keeper`, holds the same, so `unoperated`'s
+  // checks of the agent's own seat and of its operator both pass.
   for (const power of ['keep-profile', 'keep-agents']) {
-    await db.query(`INSERT INTO circle.right ("right", power, policy, "from") VALUES ('person', $1, $2, '2025-01-01')`, [power, `m-test/${power}`])
+    await db.query(
+      `INSERT INTO circle.mandate (grantee, issuer, power, policy, "from") VALUES
+         ('person', $1, $2, $3, '2025-01-01'),
+         ('mandate-kept', $1, $2, $4, '2025-01-01'),
+         ('mandate-keeper', $1, $2, $5, '2025-01-01')`,
+      [root, power, `m-test/${power}`, `m-test/${power}-kept`, `m-test/${power}-keeper`],
+    )
   }
   await db.query(`INSERT INTO circle_person.operator (agent, person) VALUES ($1, $2)`, [scribe, ana])
   await db.query(`INSERT INTO circle_person.operator (agent, grantee) VALUES ($1, 'mandate-keeper')`, [clerk])
@@ -142,13 +152,19 @@ test('a revoked mandate refuses the agent\'s next write, until its operator gran
   assert.match(refusedAt(await renewMandate([{ agent: scribe }], as(scribe))), /holds no agent's mandate in force/)
 })
 
-test('a scoped mandate refuses a power over another circle\'s records, and lets its own and the agent\'s rights', async () => {
+test('a scoped mandate refuses a power over another circle\'s records, even the agent\'s own profile, now a mandate judged by the same scope', async () => {
   assert.equal(refusedAt(await grantMandate([{ agent: scribe, scope: 'web' }], as(ana))), '')
   const acting = async (about: string) =>
     (await db.query<{ r: string | null }>(`SELECT circle_person.unoperated($1, 'mandate-test', NULL, $2, '2026-10-27') AS r`, [scribe, about])).rows[0].r
   assert.match((await acting('brand'))!, /the actor is an agent whose mandate covers web's records alone, and the write concerns brand's: its operator granting it a mandate over brand, or the whole org, would allow it/)
   assert.doesNotMatch((await acting('web')) ?? '', /covers web's records alone/)
-  assert.equal(reason(await named(scribe, 'Scoped')), '', 'a right reaches past the scope, as its renewal does')
+  // Unlike a right, which bypassed the agent's mandate's scope entirely,
+  // keep-profile is a mandate like any other now: scribe's own profile
+  // is ag's record, which a mandate scoped to web alone does not cover.
+  assert.match(reason(await named(scribe, 'Scoped')), /the actor is an agent whose mandate covers web's records alone, and the write concerns ag's/)
+  // Restore an unscoped mandate for the tests that follow.
+  assert.equal(refusedAt(await grantMandate([{ agent: scribe }], as(ana))), '')
+  assert.equal(reason(await named(scribe, 'Unscoped again')), '')
 })
 
 test('whoever answers for the operator enrols the agent’s device, and the agent signs by it; no one else does', async () => {

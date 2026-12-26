@@ -1,6 +1,6 @@
 +++
 title = "What may depend on what"
-updated = 2026-12-28
+updated = 2027-01-01
 +++
 
 # What may depend on what
@@ -64,7 +64,7 @@ or says that no tool can see it, as the section stating it says too.
 Every feat outside core can be removed, and removing one removes exactly
 the grafts that join it and what it registers: its schema and rows, its
 collections and what it adds to others', its reactions, importers and
-invitations, and the rights, powers and folds its SQL registers, each in
+invitations, and the powers, standings and folds its SQL registers, each in
 its own package and its own pg driver. Nothing below it names it: core
 depends on no feat, in code or in SQL, and stands with nothing a feat
 registers; the shell imports the slices above core only in its

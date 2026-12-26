@@ -1,5 +1,5 @@
 -- Who reads the structure: core's circles, roles and grantees, the
--- mandates, rights and open books' values, the members and the tenures
+-- mandates and open books' values, the members and the tenures
 -- are the members of the scope's, and so is the register of policies,
 -- which core's graft `circle-policy` puts under the same test. A member
 -- reads every row; anyone else signed in, none of it, not even their
@@ -32,6 +32,57 @@ BEGIN ATOMIC
 END;
 
 REVOKE EXECUTE ON FUNCTION circle.register_counting(regprocedure, text) FROM PUBLIC;
+
+-- What reads the law's mandates: the legal mandates of the org's legal
+-- form in force on a day, `(day) → rows`, each with its id, its grantee
+-- as a grantee of the circles (`person`, or the members of a circle or of
+-- every circle, `circle.members_of`), its power, scope, limit, days, what
+-- it lets its holder do and the law it states. The circles know no policy:
+-- core's graft joining them to the register, `circle_policy.law`, is the
+-- one function registered, by `register_law`, never inserted by hand.
+-- Where none is registered, no law grants anything.
+CREATE TABLE circle.law (
+  one boolean PRIMARY KEY DEFAULT true CHECK (one),
+  fn regprocedure NOT NULL,
+  owner text NOT NULL
+);
+
+COMMENT ON TABLE circle.law IS 'registry: what reads the legal mandates of the org''s legal form, as core''s circle-policy registers it';
+
+GRANT SELECT ON circle.law TO cella_app, cella_guards;
+ALTER TABLE circle.law ENABLE ROW LEVEL SECURITY, FORCE ROW LEVEL SECURITY;
+CREATE POLICY registry ON circle.law FOR SELECT TO cella_app USING (true);
+CREATE POLICY registry_guards ON circle.law FOR SELECT TO cella_guards USING (true);
+
+CREATE FUNCTION circle.register_law(fn regprocedure, owner text) RETURNS void
+LANGUAGE sql
+BEGIN ATOMIC
+  INSERT INTO circle.law (fn, owner) VALUES (register_law.fn, register_law.owner);
+END;
+
+REVOKE EXECUTE ON FUNCTION circle.register_law(regprocedure, text) FROM PUBLIC;
+
+-- The legal mandates in force on a day, as the registered function reads
+-- them, or none where none is registered. Its issuer is the law, no
+-- circle: nothing is issued under one, and no motion grants or ends it.
+CREATE FUNCTION circle.legal(day date) RETURNS TABLE (
+  id text, grantee text, power text, scope text, currency char(3), "limit" cella.amount, "from" date, until date, says text, source text
+)
+LANGUAGE plpgsql STABLE AS $$
+DECLARE
+  call text;
+BEGIN
+  SELECT format('SELECT * FROM %I.%I($1::date)', p.nspname, p.proname)
+  INTO call
+  FROM circle.law c
+  CROSS JOIN LATERAL (SELECT p.proname, n.nspname FROM pg_catalog.pg_proc p JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace WHERE p.oid = c.fn OFFSET 0) p;
+  IF call IS NOT NULL THEN
+    RETURN QUERY EXECUTE call USING legal.day;
+  END IF;
+END
+$$;
+
+GRANT EXECUTE ON FUNCTION circle.legal(date) TO cella_app, cella_guards;
 
 -- Whether the reader is a member of the scope: the root circle counts
 -- them among its members on the verdict date, seated there by a circle
@@ -199,11 +250,6 @@ CREATE POLICY structure ON circle.batch TO cella_app
     OR mandate IN (SELECT m.id FROM circle.mandate m WHERE m.grantee = ANY ((SELECT circle.held())::text[]))
     OR (SELECT circle.published('mandates'))) WITH CHECK (true);
 CREATE POLICY structure_guards ON circle.batch FOR SELECT TO cella_guards USING (true);
-
-ALTER TABLE circle.right ENABLE ROW LEVEL SECURITY, FORCE ROW LEVEL SECURITY;
-CREATE POLICY structure ON circle.right TO cella_app
-  USING ((SELECT circle.whole()) OR (SELECT circle.inside())) WITH CHECK (true);
-CREATE POLICY structure_guards ON circle.right FOR SELECT TO cella_guards USING (true);
 
 ALTER TABLE circle.disclosure ENABLE ROW LEVEL SECURITY, FORCE ROW LEVEL SECURITY;
 CREATE POLICY structure ON circle.disclosure TO cella_app

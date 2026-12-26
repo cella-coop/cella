@@ -2,7 +2,7 @@
 -- under the state's law, Ley 27/1999 de Cooperativas, whose members work
 -- in it, and its default policies, in the SCOP SARL's order: the
 -- procedures, the mandates of every circle's members, the assembly's collective
--- mandates, the rights, and the law's floors on the surplus. Each names
+-- mandates, the open mandates, whose grantee the org names, and the law's floors on the surplus. Each names
 -- the law it states, by its article, or none where it is cella's
 -- practice, worded as the SCOP SARL's are. Every source is the building
 -- lane's reading of Ley 27/1999 and the GDPR, not settled law: none is
@@ -74,56 +74,44 @@ SELECT policy.offer('cta-es', 'arrange-features', 'mandate',
 SELECT policy.offer('cta-es', 'install-feats', 'mandate',
   'The {circle: ag} circle holds {power: install-feats}, to install feats in the coop, by motion',
   NULL, NULL, NULL);
-SELECT policy.offer('cta-es', 'withdraw-membership', 'right',
-  'Every {right: person} holds {power: withdraw-membership}, to withdraw their own membership',
-  NULL, 'extraordinary', 'Ley 27/1999 art. 17');
-SELECT policy.offer('cta-es', 'erase-own-data', 'right',
-  'Every {right: person} holds {power: erase-own-data}, to erase their own personal data once they have left',
-  NULL, 'extraordinary', 'GDPR art. 17');
-SELECT policy.offer('cta-es', 'keep-profile', 'right',
-  'Every {right: person} holds {power: keep-profile}, to keep their own profile and contact details',
-  NULL, 'extraordinary', 'GDPR art. 16');
-SELECT policy.offer('cta-es', 'keep-devices', 'right',
-  'Every {right: person} holds {power: keep-devices}, to enrol and revoke their own devices',
+SELECT policy.offer('cta-es', 'keep-devices', 'mandate',
+  'Those the org grants it to hold {power: keep-devices}, to enrol and revoke their own devices, over the records of its {scope: holder} alone',
   NULL, 'extraordinary', NULL);
-SELECT policy.offer('cta-es', 'keep-agents', 'right',
-  'Every {right: person} holds {power: keep-agents}, to grant, renew and revoke the mandates of the agents they answer for',
+SELECT policy.offer('cta-es', 'keep-agents', 'mandate',
+  'Those the org grants it to hold {power: keep-agents}, to grant, renew and revoke the mandates of the agents they answer for, over the records of its {scope: holder} alone',
   NULL, 'extraordinary', NULL);
-SELECT policy.offer('cta-es', 'upload-file', 'right',
-  'Every {right: person} holds {power: upload-file}, to upload a file of the coop''s',
+SELECT policy.offer('cta-es', 'upload-file', 'mandate',
+  'Those the org grants it to hold {power: upload-file}, to upload a file of the coop''s',
   NULL, 'extraordinary', NULL);
-SELECT policy.offer('cta-es', 'accept-invitation', 'right',
-  'Every {right: person} holds {power: accept-invitation}, to take up their invitation to join',
+SELECT policy.offer('cta-es', 'file-record', 'mandate',
+  'Those the org grants it to hold {power: file-record}, to file a record of their own, over the records of its {scope: holder} alone',
   NULL, 'extraordinary', NULL);
-SELECT policy.offer('cta-es', 'file-record', 'right',
-  'Every {right: person} holds {power: file-record}, to file a record of their own',
+SELECT policy.offer('cta-es', 'mark-read', 'mandate',
+  'Those the org grants it to hold {power: mark-read}, to mark a text the coop adopted read, over the records of its {scope: holder} alone',
   NULL, 'extraordinary', NULL);
-SELECT policy.offer('cta-es', 'mark-read', 'right',
-  'Every {right: person} holds {power: mark-read}, to mark a text the coop adopted read',
+SELECT policy.offer('cta-es', 'record-import', 'mandate',
+  'Those the org grants it to hold {power: record-import}, to record an import of their own, over the records of its {scope: holder} alone',
   NULL, 'extraordinary', NULL);
-SELECT policy.offer('cta-es', 'record-import', 'right',
-  'Every {right: person} holds {power: record-import}, to record an import of their own',
+SELECT policy.offer('cta-es', 'draw-account', 'mandate',
+  'Those the org grants it to hold {power: draw-account}, to draw on their own account within its draw limit, over the records of its {scope: holder} alone',
   NULL, 'extraordinary', NULL);
-SELECT policy.offer('cta-es', 'draw-account', 'right',
-  'Every {right: member} holds {power: draw-account}, to draw on their own account within its draw limit',
+SELECT policy.offer('cta-es', 'spread-capital', 'mandate',
+  'Those the org grants it to hold {power: spread-capital}, to spread what they owe for their shares over their pay, over the records of its {scope: holder} alone',
   NULL, 'extraordinary', NULL);
-SELECT policy.offer('cta-es', 'spread-capital', 'right',
-  'Every {right: member} holds {power: spread-capital}, to spread what they owe for their shares over their pay',
+SELECT policy.offer('cta-es', 'mark-attendance', 'mandate',
+  'Those the org grants it to hold {power: mark-attendance}, to mark their own attendance at a meeting, over the records of its {scope: holder} alone',
   NULL, 'extraordinary', NULL);
-SELECT policy.offer('cta-es', 'mark-attendance', 'right',
-  'Every {right: member} holds {power: mark-attendance}, to mark their own attendance at a meeting',
+SELECT policy.offer('cta-es', 'save-report', 'mandate',
+  'Those the org grants it to hold {power: save-report}, to save a report of their own, over the records of its {scope: holder} alone',
   NULL, 'extraordinary', NULL);
-SELECT policy.offer('cta-es', 'save-report', 'right',
-  'Every {right: member} holds {power: save-report}, to save a report of their own',
+SELECT policy.offer('cta-es', 'log-time', 'mandate',
+  'Those the org grants it to hold {power: log-time}, to log, correct and submit their own time, over the records of its {scope: holder} alone',
   NULL, 'extraordinary', NULL);
-SELECT policy.offer('cta-es', 'log-time', 'right',
-  'Every {right: employee} holds {power: log-time}, to log, correct and submit their own time',
+SELECT policy.offer('cta-es', 'claim-expense', 'mandate',
+  'Those the org grants it to hold {power: claim-expense}, to claim their expenses and file their receipts, over the records of its {scope: holder} alone',
   NULL, 'extraordinary', NULL);
-SELECT policy.offer('cta-es', 'claim-expense', 'right',
-  'Every {right: employee} holds {power: claim-expense}, to claim their expenses and file their receipts',
-  NULL, 'extraordinary', NULL);
-SELECT policy.offer('cta-es', 'apply-membership', 'right',
-  'Every {right: employee} holds {power: apply-membership}, to apply to join once they have worked a year, which the assembly must rule on',
+SELECT policy.offer('cta-es', 'apply-membership', 'mandate',
+  'Those the org grants it to hold {power: apply-membership}, to apply to join once they have worked a year, which the assembly must rule on, over the records of its {scope: holder} alone',
   NULL, 'extraordinary', NULL);
 SELECT policy.offer('cta-es', 'reserves', 'rule',
   'At least {reserve_share: 20 % | more is stricter} of each year''s cooperative surplus goes to the compulsory reserve fund',
@@ -159,3 +147,19 @@ SELECT policy.offer('cta-es', 'open-books', 'mandate',
 SELECT policy.offer('cta-es', 'disclosure', 'rule',
   'Open books shares a total of members'' own figures with every member where at least {disclosure_contributors: 5 | more is stricter} people put into it, none of them more than {disclosure_largest: 50 % | less is stricter} of it and no two more than {disclosure_two: 80 % | less is stricter}; and a month''s payroll where at least {disclosure_payslip__months_contributors: 8 | more is stricter} people put into it, none of them more than {disclosure_payslip__months_largest: 50 % | less is stricter} of it and no two more than {disclosure_payslip__months_two: 80 % | less is stricter}; and what a project''s members spent for it where at least {disclosure_expense_project__spent_contributors: 3 | more is stricter} people put into it, none of them more than {disclosure_expense_project__spent_largest: 80 % | less is stricter} of it and no two more than {disclosure_expense_project__spent_two: 100 % | less is stricter}',
   NULL, NULL, NULL);
+
+-- The legal mandates, the powers the law prescribes, each the law's by its
+-- article: held by every org of the form from its founding while the law
+-- stands, adopted by no motion, each over its holder's own alone.
+SELECT policy.enact('cta-es', 'withdraw-membership', 'person', 'withdraw-membership', 'holder',
+  'to withdraw their own membership',
+  'Ley 27/1999 art. 17');
+SELECT policy.enact('cta-es', 'erase-own-data', 'person', 'erase-own-data', 'holder',
+  'to erase their own personal data once they have left',
+  'GDPR art. 17');
+SELECT policy.enact('cta-es', 'keep-profile', 'person', 'keep-profile', 'holder',
+  'to keep their own profile and contact details',
+  'GDPR art. 16');
+SELECT policy.enact('cta-es', 'post-approved', 'person', 'post-approved', 'holder',
+  'to post the entry their own withdrawal makes to their own account, until it is settled',
+  'Ley 27/1999 art. 17');

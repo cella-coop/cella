@@ -62,7 +62,7 @@ each a choice the motion feat's template generator takes
 ([templates](../../../feats/motion/index.md#templates)), and shows the
 template it makes of them as its founding motion carries it, grouped by
 what each action does: the circles it makes beside the assembly, how
-the assembly decides, its procedures, mandates, rights and rules, and
+the assembly decides, its procedures, mandates and rules, and
 the features it installs. The founders strike any action, edit a
 policy's wording, which then takes no default, and name themselves,
 each by their name, the address they sign with and their device's

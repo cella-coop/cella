@@ -258,7 +258,7 @@ export interface Body {
 }
 
 // Whether a person holds a power over a record of a circle, on the
-// verdict date, by a mandate or a right, as the guard on every write with
+// verdict date, by a mandate or a legal mandate, as the guard on every write with
 // a power asks: what a live session asks again as its peers edit. The
 // membership feat serves it; with no slice serving it, no one holds any.
 export type May = (db: Db, actor: string, power: string, circle: string) => Promise<boolean>

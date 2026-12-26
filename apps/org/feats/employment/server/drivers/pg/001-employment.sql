@@ -92,9 +92,6 @@ GRANT USAGE ON SCHEMA employment TO cella_app, cella_guards;
 GRANT SELECT ON employment.worker TO cella_app, cella_guards;
 GRANT INSERT ON employment.worker TO cella_app;
 
--- Every employee's right is held by those employed on the day, as
--- core's person asks of each right.
-SELECT person.register_right('employee', 'employment.employed(text, date)', 'employment');
 
 -- What the grafts joining employment call, published as its queries
 -- (architecture/package.md, "Queries in SQL").

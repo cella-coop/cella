@@ -10,8 +10,8 @@
   // the close carries it out. A member's withdrawal, and the erasure of
   // their data once they have left, are their own, on their page, no
   // motion's. On an employee's own page, with no membership or only
-  // invited, and no motion open to admit them, applying to join by their
-  // right, which puts their admission to the assembly; a year's
+  // invited, and no motion open to admit them, applying to join by the
+  // mandate they hold over their own (`eligible`), which puts their admission to the assembly; a year's
   // employment is the guards' to check.
   let { data }: { data: Standing | null; id: string } = $props()
 
@@ -23,7 +23,7 @@
     : [],
   )
   const applies = $derived(
-    !!data && data.own && data.employee && (data.status === null || (data.status === 'invited' && !data.applied)) && !data.open.length,
+    !!data && data.own && data.eligible && (data.status === null || (data.status === 'invited' && !data.applied)) && !data.open.length,
   )
   const state = useAsking(() => offered[0]?.value ?? '')
 </script>

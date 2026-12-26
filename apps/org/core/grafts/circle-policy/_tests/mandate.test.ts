@@ -1,12 +1,13 @@
-// Mandates and rights, alone, on a database holding only the app's core:
-// a mandate is a policy granted to one grantee, a circle or a role, whose
-// values this graft holds sound, copies into `circle.mandate` as it is
-// adopted and revokes as it ends, and a right one of its own kind, copied
-// into `circle.right`, and a publication of the assembly its parts,
-// copied into `circle.publication`, which a person who is no member reads
-// by while it stands; its guards refuse a mandate policy adopted without
-// its mandate, and an end that leaves it standing. Run by `cella test
-// slice circle-policy`.
+// Mandates, alone, on a database holding only the app's core: a mandate
+// is a policy granted to one grantee, a circle or a role, never
+// `person`, the grantee no circle holds, whose mandates are the law's
+// alone, whose values this graft holds sound, copies into
+// `circle.mandate` as it is adopted and revokes as it ends, and a
+// publication of the assembly its parts, copied into
+// `circle.publication`, which a person who is no member reads by while
+// it stands; its guards refuse a mandate policy adopted without its
+// mandate, and an end that leaves it standing. Run by `cella test slice
+// circle-policy`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -76,6 +77,17 @@ test('a mandate marks one grantee, a role or a circle, a power in lower case and
     assert.equal(await flaw({ members: 'operations', power: 'claim-expense', scope: 'holder' }), null, 'a scope may be its holder\'s own records')
     assert.equal(await flaw({ role: 'finance', power: 'draw-account', scope: 'holder' }), null)
     assert.match((await flaw({ circle: 'operations', power: 'admit-member', scope: 'holder' })) ?? '', /a mandate on a circle as a whole is used by its motions and has no holder of its own/)
+    // A power an op needs that registers no person its record concerns,
+    // nor its record as its actor's own, is one a holder-scoped mandate
+    // would reach none of: refused at adoption, until the op registers.
+    await db.query(`INSERT INTO cella.power (op, power, amount, owner) VALUES ('circle:test:approve', 'approve-test', NULL, 'circle')`)
+    assert.match(
+      (await flaw({ role: 'finance', power: 'approve-test', scope: 'holder' })) ?? '',
+      /\{scope: holder\} covers its holder's own records, and circle:test:approve, which needs approve-test, registers no person its record concerns/,
+    )
+    assert.equal(await flaw({ role: 'finance', power: 'approve-test', scope: 'operations' }), null, 'scoped to a circle, it reaches its records')
+    await db.query(`SELECT circle.lets_actor_own('circle:test:approve', 'circle')`)
+    assert.equal(await flaw({ role: 'finance', power: 'approve-test', scope: 'holder' }), null, 'registered as its actor\'s own, the holder\'s alone')
     // A collective mandate marks a circle instead: one grantee, whose kind
     // is the one it is marked as.
     assert.equal(await flaw({ circle: 'operations', power: 'admit-member' }), null)
@@ -99,7 +111,10 @@ test('a mandate marks one grantee, a role or a circle, a power in lower case and
     assert.match((await flaw({ person: 'julien@lanterne.coop', power: 'pay-supplier' })) ?? '', /a person holds no mandate/)
     assert.match((await flaw({ role: 'person', power: 'keep-profile', scope: 'holder' })) ?? '', /person, the grantee no circle holds, holds only what the law gives a person over their own/, 'person is the law\'s grantee, never the org\'s')
     assert.match((await flaw({ circle: 'person', power: 'keep-profile' })) ?? '', /person, the grantee no circle holds/)
-    assert.match((await flaw({ right: 'employee', power: 'claim-expense' })) ?? '', /a right is no mandate/)
+    assert.match(
+      (await flaw({ right: 'employee', power: 'claim-expense' })) ?? '',
+      /what the law gives every person or member is its legal form's legal mandate, which no motion grants/,
+    )
   } finally {
     await db.query('ROLLBACK')
   }
@@ -249,35 +264,7 @@ test('every circle, every role and every circle\'s members are a grantee, and a 
   }
 })
 
-test('a right is a policy of its own kind, copied into circle.right with no grantee, and ending it revokes it', async () => {
-  await staged()
-  try {
-    const right = async (marked: object) => (await db.query<{ r: string | null }>('SELECT circle_policy.right_flaw($1) AS r', [marked])).rows[0].r
-    assert.equal(await right({ right: 'employee', power: 'claim-expense' }), null)
-    assert.match((await right({ power: 'claim-expense' })) ?? '', /names who it is given to/)
-    assert.match((await right({ right: 'visitor', power: 'keep-profile' })) ?? '', /every person, member or employee, as {right: member}, not visitor/)
-    assert.match((await right({ right: 'member', role: 'finance', power: 'draw-account' })) ?? '', /not role/)
-
-    const policy = await adopt('right', 'Every {right: employee} holds {power: log-time}, to log, correct and submit their own time', 'm-2026-020', 1)
-    assert.match((await guard('grants', policy)) ?? '', /gives no right: its values are copied as it is adopted/)
-    assert.equal(await db.query('SELECT mandate AS m FROM circle_policy.mandate_from($1)', [policy]).then((r) => r.rows[0].m), null, 'a right is no mandate')
-    assert.equal(await guard('grants', policy), null)
-    assert.deepEqual(
-      (await db.query(`SELECT "right", power, to_char(revoked, 'YYYY-MM-DD') AS revoked FROM circle.right WHERE policy = $1`, [policy])).rows,
-      [{ right: 'employee', power: 'log-time', revoked: null }],
-    )
-    assert.equal((await db.query('SELECT count(*)::int AS n FROM circle.mandate WHERE policy = $1', [policy])).rows[0].n, 0)
-
-    await db.query(`SELECT policy.end($1, 'm-2026-021', 1)`, [policy])
-    assert.match((await guard('revokes', policy)) ?? '', /right \d+ of m-2026-020\/1 is not revoked the day it ends/)
-    await db.query('SELECT circle_policy.mandate_ended($1)', [policy])
-    assert.equal(await guard('revokes', policy), null)
-  } finally {
-    await db.query('ROLLBACK')
-  }
-})
-
-const books = (contributors: string, largest = '50 %', two = '80 %') =>
+const books =(contributors: string, largest = '50 %', two = '80 %') =>
   `Open books shares a total of members' own figures with every member where at least {disclosure_contributors: ${contributors} | more is stricter} people put into it, none of them more than {disclosure_largest: ${largest} | less is stricter} of it and no two more than {disclosure_two: ${two} | less is stricter}`
 const payroll = (contributors: string, largest = '50 %', two = '80 %') =>
   `A month's payroll is shared where at least {disclosure_payslip__months_contributors: ${contributors} | more is stricter} people put into it, none of them more than {disclosure_payslip__months_largest: ${largest} | less is stricter} of it and no two more than {disclosure_payslip__months_two: ${two} | less is stricter}`

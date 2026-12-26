@@ -201,10 +201,10 @@ const ending: Columns<Ending> = {
 
 // Core's guards on a policy's adoption and end, which this feat attaches
 // to its own writes (`010-circle.sql`): their SQL is core's, each over
-// the mandates, rights and values a policy grants.
+// the mandates and values a policy grants.
 const cores = [
-  { fn: 'circle_policy.grants', sqlOnly: 'core\'s, which motion attaches: several records, the mandate, right and values the adopted policy grants and what the one it replaces granted' },
-  { fn: 'circle_policy.revokes', sqlOnly: 'core\'s, which motion attaches: several records, the mandate, right and values the ended policy granted, revoked the day it ends' },
+  { fn: 'circle_policy.grants', sqlOnly: 'core\'s, which motion attaches: several records, the mandate and values the adopted policy grants and what the one it replaces granted' },
+  { fn: 'circle_policy.revokes', sqlOnly: 'core\'s, which motion attaches: several records, the mandate and values the ended policy granted, revoked the day it ends' },
   { fn: 'circle_policy.sovereign', sqlOnly: 'core\'s, which motion attaches: several records, the assembly\'s collective adopt-policy mandates in force' },
   { fn: 'circle.narrows', sqlOnly: 'core\'s, which motion attaches: several records, every standing mandate\'s chain, by circle.overreach' },
 ]
@@ -236,7 +236,7 @@ export const guards = [
   { fn: 'motion.asks', sqlOnly: 'several records: each policy and each end the motion carries, against the policies in force, their procedures and their defaults' },
   { fn: 'motion.empowers', sqlOnly: 'authority: the motion\'s circle holds a collective mandate for every action it carries, scoped to cover the circle each concerns, as circle.holds reads it' },
   { fn: 'motion.requires', sqlOnly: 'several records: the procedure every action the motion carries requires, by motion.requirements' },
-  { fn: 'motion.circle_asks', sqlOnly: 'several records: each mandate, right and rule the motion carries, against the circles, mandates and rules standing' },
+  { fn: 'motion.circle_asks', sqlOnly: 'several records: each mandate and rule the motion carries, against the circles, mandates and rules standing' },
   { fn: 'motion.fixed', sqlOnly: 'several records: the motion\'s roll against those its procedure calls, by motion.called' },
   { fn: 'motion.counted_roll', sqlOnly: 'several records: those counted at the close against the roll whose seats count, by circle_person.counts' },
   { fn: 'motion.consulted', sqlOnly: 'several records: the messages on the motion from a seat in the circle its procedure consults' },

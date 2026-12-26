@@ -1,6 +1,6 @@
 +++
 title = "Shells"
-updated = 2026-12-28
+updated = 2027-01-01
 +++
 
 # Shells
@@ -438,10 +438,10 @@ command's power, `x-cella-power`, the one its op registers in
 stance or a socket's `host`, names none. The powers a person's Powers
 tab lists are served as a query, membership's `powers`, `GET
 /api/membership/powers`, the reader's own: each mandate their seats give
-them and each right they hold, on the verdict date. So `cella
+them and each legal mandate they hold, on the verdict date. So `cella
 <slice>`, and `cella <slice> --help`, lists the slice's queries and
 shows a command only where the person holds its power over some circle,
-or by a right, or where it names none; `--all` lists the rest, each
+or by a legal mandate, or where it names none; `--all` lists the rest, each
 marked with the power it needs. A scope that serves no powers, its
 membership pruned, shows every command. Showing is a convenience: the
 notary judges every call, and a command not shown is still sent. A

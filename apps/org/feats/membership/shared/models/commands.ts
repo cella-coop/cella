@@ -8,13 +8,14 @@ export const actions = {
   // a fact; two links do no harm, and the first taken up ends them all;
   // each item alone
   'membership:member:link': confluent({ power: 'invite-member', atomic: false }),
-  // a fact, once to a person; an employee asks to join by their own
-  // right, and the same write puts the motion to admit them; each item
+  // a fact, once to a person; an employee asks to join over their own,
+  // and the same write puts the motion to admit them; each item
   // alone
   'membership:member:apply': confluent({ power: 'apply-membership', atomic: false }),
   // enrols the invitee's first device: ordered against revoke, as an
-  // enrolment is; the invitee's own, so a call stands or falls whole
-  'membership:member:accept': ordered({ power: 'accept-invitation', atomic: true }),
+  // enrolment is; the invitee's own, so a call stands or falls whole; its
+  // authority is the link its invitation made, no mandate
+  'membership:member:accept': ordered({ check: 'link', atomic: true }),
   // changes who votes; the cited motion admits; each item alone
   'membership:member:admit': ordered({ decide: 'consent', power: 'admit-member', atomic: false }),
   // changes who votes; the cited motion suspends; each item alone

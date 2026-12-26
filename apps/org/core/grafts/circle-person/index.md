@@ -1,6 +1,6 @@
 +++
 title = "circle-person"
-updated = 2027-01-01
+updated = 2027-01-02
 +++
 
 Core's graft joining the circles to the people, two of org's core feats
@@ -27,9 +27,7 @@ is:
   people's tables under row-level security, enabled and forced, with the
   policies the circles put a slice's table under as it is made
   (`circle.scoped`, [reading](../../feats/circle/index.md#reading)): a person
-  and a device under `circle`, read by their owning circle, and
-  `person.rights`, a registry, under `registry`, which every reader
-  reads. The circles' event trigger passes the people's schema by, as it
+  and a device under `circle`, read by their owning circle. The circles' event trigger passes the people's schema by, as it
   does the register's (`circle.cored`), and `cella migrate` fails a run
   that leaves one of its tables outside them (`circle.unsecured`).
 - `002-authority.sql`: who may act, below, and the agents' operators,
@@ -84,8 +82,8 @@ so it is kept here.
 - `circle_person.unoperated(actor, power, cents, about, day)`: why an
   agent's operator does not give it the power over a record of the
   circle `about` on the day, or null where it does, or where the actor
-  is no agent. A right every person holds is the agent's own, as it is
-  anyone's (`entitled`); a power held by a mandate passes only where the
+  is no agent. A legal mandate is never an agent's, being a person's
+  alone (`lawful`); a power held by a mandate passes only where the
   operator gives it: a person operating it holds it too (`refused`); a
   role operating it is granted it by a mandate in force covering the
   record's circle, within its limit; a circle operating it issued the
@@ -93,7 +91,7 @@ so it is kept here.
   of a circle its agent's mandate's scope does not cover is refused
   before them, by `unscoped` ([the agent's
   mandate](#the-agents-mandate)). An agent with no operator uses no power
-  but its rights. Its reasons name the role or circle that operates the
+  at all. Its reasons name the role or circle that operates the
   agent and what would fix it, never a person: a person operating one is
   "its operator, a person".
 - `circle_person.answers(actor, agent, day)`: whether the actor answers
@@ -150,8 +148,8 @@ and its device are kept by, by the same people.
 |---|---|---|
 | `circle-person:agent:add` | whoever answers for the operator it names on the verdict date, as `answers` reads it of an agent that exists (`answers_for`): the person it names being the actor, a holder of the role by a seat that counts, a seat of the circle that counts; never an agent (`circle_person.adds`) | enters the agent by person's published write (`entering`), its kind `agent` and its owning circle the payload's, by its id, never person's table, and writes its `circle_person.operator`, `added` the day; an address taken already, by a person or an agent, is refused, and so is an owning circle named by anything but the id of one there is, its name among them |
 
-It needs `keep-agents`, the right that keeps an agent's mandate and
-device. It is ordered: an agent's address is unique in the scope, and
+It needs `keep-agents`, the mandate that keeps an agent's mandate and
+device, which an org grants (Lanterne: the members of every circle). It is ordered: an agent's address is unique in the scope, and
 who answers for its operator is read on the verdict date
 ([conflicts](../../../../../_corpus/doc/conflicts.md#the-verdicts)). It
 is plural and not atomic, each agent its own. The agent's name is
@@ -183,8 +181,7 @@ appends, entering the agent through `entering` and putting its operator.
 
 The web shell serves it at `POST /api/circle-person/add`, and the
 people collection offers it from New, a create form, `Agent`, beside
-an invitation and a hire, as any person sees it, since `keep-agents`
-is every person's right: the agent's name, its address, its operator,
+an invitation and a hire, as anyone holding `keep-agents` sees it: the agent's name, its address, its operator,
 the viewer where it names none, and its owning circle, a select of
 the circles the viewer reads, posting the circle's id, the assembly
 where none is chosen, which the extension's `about` offers
@@ -198,7 +195,7 @@ revoked by its operator ([every agent has an
 operator](../../../../../_corpus/doc/architecture/agents.md#every-agent-has-an-operator)).
 Its key has no end date; what ends is the mandate. It is no mandate of
 a policy's (`circle.mandate`), which grants a power: an agent's powers
-are still its seats' and rights', bounded by its operator's
+are still its seats', bounded by its operator's
 (`unoperated`), and this says only whether it may write on the verdict
 date, and over which circle's records.
 
@@ -227,19 +224,19 @@ date, and over which circle's records.
 - `circle_person.unscoped(actor, about)`: why the agent's mandate does
   not cover a record of the circle `about`, or null where it does: one
   scoped to a circle covers that circle's records alone, and `about`
-  null asks of no record. `unoperated` asks it first after a right, so a
-  scoped mandate refuses a power held by a mandate over another circle's
-  records, while a right, its renewal's `keep-agents` and its own
-  profile's among them, reaches past the scope. Its reason names the
+  null asks of no record. `unoperated` asks it first, so a scoped
+  mandate refuses a power held by a mandate over another circle's
+  records. Its reason names the
   circles, never a person.
 
 Three commands keep it, each ordered against a revocation, so a grant or
 a renewal made before one does not survive it, plural and not atomic,
 since each agent's mandate is its own (`shared/models/commands.ts`). Each
-needs `keep-agents`, a right every person holds, "to grant, renew and
-revoke the mandates of the agents they answer for", which every
-legal form offers and Lanterne, Telar and Kiln adopt with their statutes
-([rights](../../feats/circle/index.md#rights)); whose agent it is, its
+needs `keep-agents`, "to grant, renew and revoke the mandates of the
+agents they answer for", an open default every legal form offers, which
+Lanterne grants the members of every circle and Telar and Kiln the
+members of their root circle with their statutes
+([legal mandates](../../feats/circle/index.md#legal-mandates)); whose agent it is, its
 guard judges:
 
 | Command | Who | What it does |
@@ -288,7 +285,7 @@ line names ([signatures](../../../../../_corpus/doc/signatures.md#a-devices-algo
 | `circle-person:device:unenrol` | as an enrolment (`circle_person.unenrols`) | revokes the agent's device the key names on the day, by person's published write (`revoking`), so the keyring refuses the next write it signs and every session it would open; a key that is not the agent's, or revoked already, is refused |
 
 Each is ordered, as every enrolment and revocation is, plural and not
-atomic, and needs `keep-agents`, the right that keeps an agent's
+atomic, and needs `keep-agents`, the mandate that keeps an agent's
 mandate. Since an agent answers for no one, a key that was taken
 enrols, and revokes, no other. An enrolment's entry names the agent, its
 owning circle and the key, its label as a commitment, and folds by
@@ -345,7 +342,7 @@ the mandate, as an agent's ([the agent's mandate](#the-agents-mandate)).
   gives them none of what is granted to the circle's members, or to
   every circle's, since it is no circle membership. `may`,
   `covered` and the authority every read asks follow from `holds`, so
-  what a support person reads and writes past their rights is the role's
+  what a support person reads and writes past what the law gives them is the role's
   and no more, and from the day it ends, nothing.
 - `circle_person.support_flaw(circle, person, role, until, day)`: why a
   support mandate on those terms is not sound on the day, or null: the
@@ -432,8 +429,9 @@ such rule refuses an agent nothing here.
 
 Whether a seat counts on a day, and so who may use a power: the seats
 and the mandates are the circles'
-([circle](../../feats/circle/index.md#seats)), the people and the rights they
-hold as such the people's ([person](../../feats/person/index.md)), and what
+([circle](../../feats/circle/index.md#seats)), the people the people's ([person](../../feats/person/index.md)), the
+law's legal mandates the register's, read through the circles
+([legal mandates](../../feats/circle/index.md#legal-mandates)), and what
 reads both is here, in core, so no feat outside it holds the authority
 and removing one changes no other slice's authorization.
 
@@ -490,7 +488,9 @@ and removing one changes no other slice's authorization.
   whose)` with no `whose`, as every read asks it, finds none. Circles never nest, so
   a power held in one circle reaches no other by where it sits; the
   record's circle grants nothing by itself, and a seat in it nothing
-  without a mandate. `about` null asks of no record and any mandate for
+  without a mandate. It takes a legal mandate the actor holds
+  (`lawful`) the same way, by its scope alone, so a person with no seat
+  holds what the law gives them over their own. `about` null asks of no record and any mandate for
   the power answers it, as a key's reach and the log's disclosure ask.
   A `budget` is not checked: it needs the spend over its period
   tracked.
@@ -526,7 +526,8 @@ and removing one changes no other slice's authorization.
   every person core's person knows on the day (`person.known`) who is
   no agent (`circle_person.agent`), with no seat, `circle` null, so its
   scope alone says what it reaches; it never votes, a roll counting
-  seats. `circle_person.reaches(scope, held, within, about[, holder,
+  seats. No org may grant one (`mandate_flaw`), so what the law gives
+  `person` comes from `lawful`, below. `circle_person.reaches(scope, held, within, about[, holder,
   whose])` says whether a mandate so held reaches a record of `about`:
   one scoped `holder` where its holder is the record's person, `whose`,
   in any circle, clamped to `within` as any, and no record where either
@@ -559,27 +560,20 @@ and removing one changes no other slice's authorization.
   (`cella.authority`, which this graft registers): on the verdict date
   it says in which circles the reader holds `read`, or a power a feat
   names as reading its rows in `cella.reading`
-  ([reading](../../feats/circle/index.md#reading)), and it finds no right and no
-  mandate scoped `holder`, which covers no circle's records.
-- `circle_person.rights(person, day)`: the rights in force in
-  `circle.right` the person holds on the day, where core's person says
-  they are one of the people each names (`person.holds`). It is the one
-  place the rights and the people are joined, as `holds` is for the
-  seats: `entitled` asks it, and a person's page lists it. It runs as
-  its owner, and to the app's reader it answers for themselves, or for
-  anyone where they are a member (`circle.inside()`), and otherwise
-  nothing: a person who is not a member reads the rights they hold,
-  each with its power and limit, and no other row of `circle.right`.
-- `circle_person.entitled(actor, power, cents, day[, whose])`: the
-  actor holds the power by a right, with no seat: a right `rights` gives
-  them on the day, within its `limit`. A right lets each act on what is
-  their own, so it opens no one else's rows to read
-  ([rights](../../feats/circle/index.md#rights)): where the write's op
-  registers whose record it is (`circle.whose`), `whose`, the right
-  covers it only where that person is the actor, so no slice checks
-  "their own" again for an op it registers; with none, as a read and a
-  page offering a write before its payload is known ask it, it reaches
-  the whole org, the feat's guard judging whose the record is.
+  ([reading](../../feats/circle/index.md#reading)), and it finds no legal mandate
+  and no mandate scoped `holder`, which covers no circle's records.
+- `circle_person.lawful(person, day)`: the legal mandates in force the
+  person holds on the day, the law's beside the seats', as the circles
+  read them (`circle.legal`): one granted to `person` where core's
+  person knows them (`person.known`), and one granted to the members of
+  the root circle or of every circle by a circle membership of theirs
+  that counts there on the day (`counts`); never an agent's, and never
+  by a support mandate, which is no circle membership. Each has no
+  seat's circle, so its scope alone says what it reaches (`reaches`),
+  each its holder's own, so it opens no one else's rows. `may`,
+  `uncapped` and `why_not` read it beside `holds`, and a person's page
+  lists it, with the law it states; it reads the law, which every
+  reader reads ([legal mandates](../../feats/circle/index.md#legal-mandates)).
 - Whose record each of core person's ops concerns, which person may not
   register itself, since it names no other core feat's schema
   (`server/drivers/pg/008-own.sql`, by `circle.lets_own`): a profile's
@@ -667,10 +661,10 @@ and removing one changes no other slice's authorization.
   the actor holds the power the record's own feat names for it, as
   `cella.host` reads it, over the record's owning circle as its feat
   finds it, on the verdict date, by a seat's mandate covering that
-  circle (`may`), or by a right (`entitled`) over a record of their own,
-  the person it concerns. A right reaches only a record of one's own: a
-  socket's command has no guard of the host's to check that, so this one
-  does, saying so in words naming no one. A record of a kind no feat
+  circle (`may`), or by one scoped to its holder over a record of their
+  own, the person it concerns, the record's subject, passed as `whose`:
+  a socket's command has no guard of the host's to check that, so this
+  one does, saying so in words naming no one. A record of a kind no feat
   plugs, or none there is, is refused, saying so; otherwise `refused`
   says by what mandate, missing or exceeded, and what would fix it
   ([sockets](../../notary/index.md#sockets)).
@@ -678,14 +672,13 @@ and removing one changes no other slice's authorization.
   `hosted` the guards that read a permission's scope: the actor holds
   power on the verdict date over every circle the write changes or binds
   ([permission propagation](../../../../../_corpus/doc/architecture/grafts.md#permission-propagation)),
-  each by a seat's mandate covering it (`may`) or by a right
-  (`entitled`): the action's power over the record the write concerns,
+  each by a mandate covering it, a seat's or the law's (`may`): the action's power over the record the write concerns,
   for the amount the payload names in the action's `amount` field, and
   the power each end it binds names over that end's record, with no
   amount. A limit or a budget is in the org's base until
   foreign exchange is built, so an amount in another currency, the
   payload's `currency`, is refused before any limit is compared,
-  saying so and what would do, and allowed only by a mandate or a right
+  saying so and what would do, and allowed only by a mandate
   with no cap (`uncapped`), judged with no amount. The circles it judges
   are `circle_person.owning_circles(payload)`'s, a set of each circle
   with the power asked over it: the record's own first, then each end
@@ -754,17 +747,28 @@ and removing one changes no other slice's authorization.
   again: a project's, a month's and a meeting's circle are read here,
   from the payload their writes name. What it answers once the payload
   names its amount is `circle_person.refused(actor, power, cents, about,
-  day[, whose])`: null where `may` or `entitled` grants it; where a
-  right would but the record is another person's or no one's, "the
-  actor holds <power> as a right, over a record of their own, and this
-  record is not theirs", and that a mandate over the record's circle
-  would allow it, naming no one; else `why_not`'s reason, and then, for an agent, `unoperated`'s (`acting`). Each of
+  day[, whose])`: null where `may` grants it; else `why_not`'s reason,
+  which names a legal mandate by its id and its law ("legal mandate
+  scop-sarl-fr:keep-profile, the law's by GDPR art. 16") and a
+  holder-scoped one's refusal on another person's record in words naming
+  no one, and then, for an agent, `unoperated`'s (`acting`). Each of
   them takes `whose`, the person the write's record is of as its op
   registers it (`circle.whose`, [whose a record
   is](../../feats/circle/index.md#whose-a-record-is)), which `empowered`
-  reads from the payload and passes on, so a mandate scoped `holder`
-  covers the write where it is the actor's own; an end a write binds is
-  judged with none yet, so a holder-scoped mandate binds no end.
+  reads from the payload and passes on, or the actor for an op its
+  slice registers as its actor's own (`circle.lets_actor_own`,
+  `circle_person.whose`), whose feat's guard keeps "their own" until its
+  payload names its person, `tools/whose.mjs` listing each such op a
+  holder-scoped mandate covers, and null for an op registering neither,
+  which a holder-scoped mandate reaches none of, so a mandate scoped `holder`
+  covers the write where it is the actor's own; an end a write binds
+  under the op's own power is judged as the record's own, with the same
+  person, so a holder-scoped mandate binds it only where the write covers
+  the actor's own record, as marking one's own reading binds the version
+  read and attaching a receipt to one's own expense binds that expense;
+  an end under another power concerns another record, whose person only
+  the op's registration says (`circle.whose`), so the legal
+  `post-approved` binds no entry of an approval registering none.
 - `circle_person.judged(op, about[, payload])`: the same judgement asked before the
   write, as a guard refuses as early as its terms are known ([early and
   actionable](../../../../../_corpus/doc/architecture/guards.md#early-and-actionable)):
@@ -777,8 +781,10 @@ and removing one changes no other slice's authorization.
   Given the payload the write would carry, it judges each end the op
   binds too, as `empowered` does, and answers the first refusal, and
   reads whose its record is from it (`circle.whose`), so a
-  holder-scoped mandate covers it as it would the write; with none, a
-  holder-scoped mandate covers nothing. It
+  holder-scoped mandate covers it as it would the write; with none, as a
+  page asks of the writes it offers, the record is taken as the reader's
+  own, so a holder-scoped mandate offers the write, and the notary judges
+  whose it is once the payload names it. It
   runs as its owner, reading the seats, the mandates and what bars a
   seat whole as the guard does as the guards role, and judges the reader
   alone: a scalar, it says only what making the write would say to
@@ -852,8 +858,8 @@ over 7 is refused; the agent renews its own mandate by its own key
 before its end, and a person's renewal is refused; past its end its
 write and its renewal are refused, and the trigger refuses a renewal
 written directly; a revoked mandate refuses its next write and its
-renewal; a scoped mandate refuses a power over another circle's records
-and lets its rights; and the log its commands wrote folds and replays
+renewal; a scoped mandate refuses a power over another circle's records;
+and the log its commands wrote folds and replays
 to the same mandates, row for row (`replay.ts`); and
 `_tests/support.test.ts`: a support mandate gives its holder the role's
 mandates in its circle and no seat, no power of its circle's members and no

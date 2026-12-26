@@ -24,7 +24,7 @@ test('employment\'s socket, naming hire-worker, its own power, which its SQL plu
   assert.deepEqual(plugged('employment', sockets, [plug('employment', 'workers', 'hire-worker', 'payroll')], powers), [])
 })
 
-test('a right no slice registers, as membership\'s file-record, passes', () => {
+test('a power no slice registers, as membership\'s file-record, a mandate an org grants, passes', () => {
   const { sockets } = socketed('m.ts', source(`attachments('members', 'file-record', 'profile')`))
   assert.deepEqual(plugged('membership', sockets, [plug('membership', 'members', 'file-record', 'profile')], powers), [])
 })

@@ -79,7 +79,8 @@ has four tabs:
 - **Work**: their employment, timesheets, payslips and records on file;
 - **Authority**: their **Seats** (each circle and role, since and
   until), the **Powers held** through those seats, every **Power** they
-  hold and through what (a role in a circle, or a right), with its cap
+  hold and through what (a role or a membership in a circle, or the law,
+  such as "the law, GDPR art. 16"), with its cap
   and what it covers, and their **Devices**.
 
 A tab with nothing in it is not shown. On your own page you can
@@ -99,15 +100,17 @@ circle. See [Concepts](/starting/concepts/#agents).
 
 ## Who may
 
-Every person holds the rights to keep their own profile and their own
-devices, and to bring in an agent they answer for. No one edits another
+Every person keeps their own profile, by law where the org's legal form
+gives it, as in Lanterne. Keeping your own devices and bringing in an
+agent you answer for are powers the org grants to the members it
+chooses; in Lanterne, every circle's members. No one edits another
 person's profile or revokes another person's device.
 
 ## When it is refused
 
 | Refused when | What fixes it |
 |---|---|
-| "the actor holds keep-profile as a right, over a record of their own, and this record is not theirs" | Sign in as the person whose profile it is. |
+| "the actor holds keep-profile by no mandate covering *circle*'s records: legal mandate … grants it to every person over its holder's own records alone, and the write concerns another person's" | Sign in as the person whose profile it is. |
 | "a person opts their own figures in or out of open books' disclosure rule alone" | Sign in as the person whose figures they are: no mandate, motion or role opts in for them. |
 | "device (its key) is another person's, and a person revokes only their own" | Sign in as the person whose device it is. |
 | "no device (its key) is enrolled" | Name a device the org holds. |

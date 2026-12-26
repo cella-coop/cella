@@ -1,6 +1,6 @@
 +++
 title = "account-membership"
-updated = 2026-12-28
+updated = 2027-01-01
 +++
 
 Members' capital accounts: who holds each, the value of a share, what each
@@ -22,7 +22,7 @@ The parent of the members' capital accounts is named by its account role,
   The graft keeps no share value of its own.
 - `account_membership.allowance`: what each member may draw on their account,
   granted in advance, in its `currency`, the org's base unless it says
-  otherwise, its amount in that currency's minor units; the right
+  otherwise, its amount in that currency's minor units; the limit
   `account.draw` spends.
 - A capital account's holder is a member: the only write naming one is
   `account-membership-transaction`'s subscription of a member admitted,
@@ -40,7 +40,7 @@ The app role and the guards role may select.
 
 The graft keeps no link table ([link
 tables](../../../../_corpus/doc/architecture/grafts.md#link-tables)): an
-allowance is a record of its own, a right granted to a member, commented
+allowance is a record of its own, a limit granted to a member, commented
 `'record: …'`, and no row of it only links a member to an account. So
 it names its owning circle, `circle`, a foreign key into core's circles
 ([owning circle](../../../../_corpus/doc/architecture/sql.md)): the

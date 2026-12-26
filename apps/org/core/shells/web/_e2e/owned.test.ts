@@ -225,14 +225,12 @@ const supported = async (power: string, circle: string, device: Device) => {
   await su.query(`SET LOCAL session_replication_role = origin`)
 }
 
-// The slices every op of which needs a power each person holds by a
-// right, which reaches every circle (`circle.right`), so no circle a
-// payload names widens it: their own guards hold that each acts on what
-// is their own.
-const everyone = new Map([
-  ['circle-person', 'keeping agents, devices and a profile are rights of every person\'s'],
-  ['document-membership', 'marking a version read is a right of every person\'s'],
-])
+// Every power now comes from a mandate, judged by its scope like any
+// other: keeping agents, devices and a profile, and marking a version
+// read, once rights that reached every circle, are mandates to the
+// members of every circle now, clamped the same as any support
+// mandate's, so no slice is exempt from being refused by the record's
+// own circle.
 
 // Each write is refused, and core's guard on the power, judged in the
 // write's own transaction on its payload, refuses it naming the record's
@@ -269,7 +267,7 @@ test('in every slice registering a resolver, a write signed by one holding its p
       )
       const { there, here } = acting[0]
       if (here === null) {
-        return `${r.power} is held over ${circle} by a right of every person's`
+        return `${r.power} is held over ${circle} by a mandate she holds anyway`
       }
       assert.equal(there, null, `${margaux} holds ${r.power} over ${named}`)
       assert.ok(here.includes(circle), `her refusal over ${circle} names it: ${here}`)
@@ -313,14 +311,10 @@ test('in every slice registering a resolver, a write signed by one holding its p
   }
   const slices = [...new Set(rows.map((r) => r.owner))]
   assert.deepEqual(
-    slices.filter((s) => !own.has(s) && !judged.has(s) && !everyone.has(s)).map((s) => `${s}: ${(came.get(s) ?? []).join('; ')}`),
+    slices.filter((s) => !own.has(s) && !judged.has(s)).map((s) => `${s}: ${(came.get(s) ?? []).join('; ')}`),
     [],
-    'every slice but those of rights has an op so refused',
+    'every slice has an op so refused',
   )
-  for (const [slice, why] of everyone) {
-    assert.ok(!own.has(slice) && !judged.has(slice), `${slice} has an op a circle bounds, so it is no slice of rights alone`)
-    assert.ok((came.get(slice) ?? []).every((c) => c.includes('by a right of every person\'s')), `${slice}: ${why}`)
-  }
   console.log(`refused by the guard on the power: ${[...own].map(([s, op]) => `${s} (${op})`).join(', ')}`)
   console.log(`refused first by another guard, the guard on the power refusing it too: ${[...judged].filter(([s]) => !own.has(s)).map(([s, op]) => `${s} (${op})`).join(', ')}`)
 })

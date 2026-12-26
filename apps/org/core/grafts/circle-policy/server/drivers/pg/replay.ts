@@ -18,8 +18,7 @@ export async function against(db: Db, state: Evolved, only?: string[]): Promise<
   )
   const { rows: copies } = await db.query<Copy>(
     `SELECT t.* FROM (
-       SELECT 'right' AS "table", policy, ${day('"from"')}, ${day('until')}, ${day('revoked')} FROM circle.right
-       UNION ALL SELECT 'disclosure', policy, ${day('"from"')}, ${day('until')}, ${day('revoked')} FROM circle.disclosure
+       SELECT 'disclosure' AS "table", policy, ${day('"from"')}, ${day('until')}, ${day('revoked')} FROM circle.disclosure
        UNION ALL SELECT 'publication', policy, ${day('"from"')}, ${day('until')}, ${day('revoked')} FROM circle.publication
        UNION ALL SELECT 'particulars', policy, ${day('"from"')}, ${day('until')}, ${day('revoked')} FROM circle.particulars
        UNION ALL SELECT 'setting_value', policy, ${day('"from"')}, ${day('until')}, ${day('revoked')} FROM circle.setting_value

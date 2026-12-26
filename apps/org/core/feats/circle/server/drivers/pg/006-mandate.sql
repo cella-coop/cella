@@ -1,12 +1,12 @@
 -- A mandate is a policy's: a sentence a circle adopted by motion, marking
 -- its grantee, the role it grants to or the circle for a collective
 -- mandate, the power, and perhaps a limit per write or a budget over a
--- month or a year. A right is a policy of its own kind, no mandate: the
--- power the legal form gives every person, member or employee as such,
--- with no grantee. The circles know no policy but by its id: core's graft
+-- month or a year. What the law prescribes is no policy a circle adopts:
+-- it is the legal form's legal mandate, read live (`circle.legal`). The
+-- circles know no policy but by its id: core's graft
 -- joining them to the register, `circle-policy`, reads a policy's values
 -- as it is adopted and issues them by the writes below, `circle.issue`,
--- `circle.give`, `circle.disclose` and `circle.publish`, in the same
+-- `circle.disclose` and `circle.publish`, in the same
 -- write, and revokes them as it ends or is replaced, `circle.withdraw`.
 
 
@@ -349,20 +349,6 @@ END;
 
 INSERT INTO cella.importer (fn, owner) VALUES ('circle.batch_for(bytea)', 'circle');
 
--- Gives the right the policy `ref` gives, with its values, its limit in
--- `currency`, the policy's, or the org's base where it has none. Returns
--- it.
-CREATE FUNCTION circle.give(ref text, "right" text, power text, "limit" cella.amount, "from" date, until date, currency text) RETURNS bigint
-LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, pg_temp
-BEGIN ATOMIC
-  INSERT INTO circle.right ("right", power, policy, currency, "limit", "from", until)
-  VALUES (give."right", give.power, give.ref, coalesce(give.currency, cella.base()), give."limit", give."from", give.until)
-  RETURNING id;
-END;
-COMMENT ON FUNCTION circle.give(text, text, text, cella.amount, date, date, text) IS 'audience: the app''s writes: gives the right a policy gives, under the write''s own verdict, and returns only its id';
-REVOKE EXECUTE ON FUNCTION circle.give(text, text, text, cella.amount, date, date, text) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION circle.give(text, text, text, cella.amount, date, date, text) TO cella_app;
-
 -- Sets open books' disclosure values the rule `ref` marks, on its days:
 -- those for every view, null where it marks none, and each view's,
 -- `views`, by `<schema>.<view>`, each its `contributors`, `largest` and
@@ -419,24 +405,8 @@ BEGIN ATOMIC
   RETURNING id;
 END;
 
--- Revokes on `day` the right the policy `policy` gave, where it stands. Says
--- whether it revoked one.
-CREATE FUNCTION circle.revoke_right(policy text, day date) RETURNS boolean
-LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, pg_temp
-BEGIN ATOMIC
-  WITH gone AS (
-    UPDATE circle.right r SET revoked = revoke_right.day
-    WHERE r.policy = revoke_right.policy AND r.revoked IS NULL
-    RETURNING 1
-  )
-  SELECT EXISTS (SELECT FROM gone);
-END;
-COMMENT ON FUNCTION circle.revoke_right(text, date) IS 'audience: the app''s writes: revokes the right a policy gave, under the write''s own verdict, and returns only whether it did';
-REVOKE EXECUTE ON FUNCTION circle.revoke_right(text, date) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION circle.revoke_right(text, date) TO cella_app;
-
 -- Revokes on `day` what the policy `ref` granted that is not revoked
--- yet: its right, its disclosure values, its publication, its
+-- yet: its disclosure values, its publication, its
 -- particulars, its setting value and its human-only commands, and its
 -- mandate with every mandate issued under it that still stands then
 -- (`circle.revoke`). Returns the mandate, or null, and the mandates it
@@ -452,7 +422,6 @@ BEGIN
   UPDATE circle.particulars o SET revoked = day WHERE o.policy = ref AND o.revoked IS NULL;
   UPDATE circle.setting_value o SET revoked = day WHERE o.policy = ref AND o.revoked IS NULL;
   UPDATE circle.human_only o SET revoked = day WHERE o.policy = ref AND o.revoked IS NULL;
-  PERFORM circle.revoke_right(ref, day);
   SELECT m.id, circle.revoke(m.id, day) INTO made, gone FROM circle.mandate m WHERE m.policy = ref;
   RETURN QUERY SELECT made, coalesce(gone, '{}');
 END
@@ -464,14 +433,6 @@ CREATE FUNCTION circle.pin_mandate(id bigint) RETURNS void
 LANGUAGE sql
 BEGIN ATOMIC
   SELECT setval(pg_get_serial_sequence('circle.mandate', 'id'), pin_mandate.id, false);
-END;
-
--- Pins the id the next right given takes, as a fold replaying an entry
--- that gave one takes its id from the entry.
-CREATE FUNCTION circle.pin_right(id bigint) RETURNS void
-LANGUAGE sql
-BEGIN ATOMIC
-  SELECT setval(pg_get_serial_sequence('circle.right', 'id'), pin_right.id, false);
 END;
 
 -- Pins the id the next disclosure made takes, and the first of the next

@@ -1,6 +1,6 @@
 +++
 title = "Telar"
-updated = 2026-12-28
+updated = 2027-01-01
 +++
 
 # Telar
@@ -48,7 +48,7 @@ Spain into the libraries, so a line left without a rate takes Spain's
   adopts every default of its legal form, `cta-es`
   ([legal forms](../../../../_corpus/doc/forms.md#cooperativa-de-trabajo-asociado-spain)),
   all forty-seven, each worded as the form offers it and taking it:
-  its procedures, mandates, rights and funds, open books and its
+  its procedures, mandates and funds, open books and its
   disclosure rule, and the five rules of what only a person decides. A
   default the form gains is one more action the motion takes, or
   `policy.standing` reads it not taken and the scenario fails. Beside

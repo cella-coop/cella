@@ -51,7 +51,7 @@ Each reads only a mark whose own record its reader reads: a meeting's only of a 
 | `POST /api/meeting-membership/attendance.mark` | confluent | each item alone | a register per member, the last mark winning; fixed by the hold |
 | `POST /api/meeting-membership/attendance.record` | confluent | each item alone | as mark |
 
-- **mark** is a member's own: `mark-attendance`, every member's right.
+- **mark** is a member's own: `mark-attendance`, a mandate the org grants, scoped to its holder (Lanterne: the members of `ag`).
   The op registers whose record it concerns, the member its payload
   names, read by `meeting_membership.whose(jsonb)` (`circle.lets_own`,
   `007-own.sql`), so core's guard on the power judges whose it is: a

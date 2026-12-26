@@ -1,6 +1,6 @@
 +++
 title = "Expense"
-updated = 2026-12-28
+updated = 2027-01-02
 +++
 
 What the org's workers spend for it from their own pocket, to be paid back:
@@ -110,9 +110,9 @@ other column takes no drop.
 
 | Action | Label | Atomic | Why |
 |---|---|---|---|
-| `POST /api/expense/capture` | confluent, `claim-expense` | each item alone | a claim is a fact, the claimant's own; every employee's right |
-| `POST /api/expense/update` | confluent, `claim-expense` | each item alone | the claimant's own draft, set whole: the last edit wins, and one made once the draft is submitted is refused; every employee's right |
-| `POST /api/expense/submit` | confluent, `claim-expense` | each item alone | the claimant's own, once; every employee's right |
+| `POST /api/expense/capture` | confluent, `claim-expense` | each item alone | a claim is a fact, the claimant's own, by a mandate the org grants |
+| `POST /api/expense/update` | confluent, `claim-expense` | each item alone | the claimant's own draft, set whole: the last edit wins, and one made once the draft is submitted is refused |
+| `POST /api/expense/submit` | confluent, `claim-expense` | each item alone | the claimant's own, once, by a mandate the org grants |
 | `POST /api/expense/approve` | bounded on the approver's budget | all or nothing | spends a budget granted in advance by the approver's mandate |
 | `POST /api/expense/refuse` | ordered | the caller's choice | decides the expense against an approval: only one stands |
 | `POST /api/expense/reimburse` | ordered | all or nothing | money leaves the bank, once |
@@ -161,14 +161,14 @@ so it only expands (`cella check public`): `expense:expense:approve`, `expense:e
 
 | Action | Power | Lanterne |
 |---|---|---|
-| capture, update, submit | `claim-expense`, every employee's right: the claimant's own | every worker, member or not |
+| capture, update, submit | `claim-expense`, a mandate the org grants, scoped to its holder: the claimant's own, by its guards, as these ops register no person but register the expense as their actor's own (`circle.lets_actor_own`, `010-own.sql`, `tools/whose.mjs`), so core's guard takes it as the actor's | the members of Web, Brand, Marketing and Operations, each by their hire, member or not |
 | approve | `approve-expense`, within the mandate's limit for the expense's total, and its budget for the month | each lead, 1 000 € a month; Camille, as manager, up to 2 000 € an expense |
 | refuse | `approve-expense` | as approve |
 | reimburse | `reimburse-expense`, within the mandate's limit | Julien, as finance, up to 3 000 € |
 
 `002-powers.sql` registers them in `cella.power`; the membership
-feat checks the power and the limit, a right's for a claim
-([rights](../../core/feats/circle/index.md#rights)), and the `expense-membership`
+feat checks the power and the limit, a mandate's for a claim
+([legal mandates](../../core/feats/circle/index.md#legal-mandates)), and the `expense-membership`
 graft the budget.
 
 ## Invariants

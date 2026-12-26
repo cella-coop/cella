@@ -1,6 +1,6 @@
 +++
 title = "Plugins"
-updated = 2026-12-28
+updated = 2027-01-01
 +++
 
 # Plugins
@@ -206,8 +206,8 @@ right reaching only a record of the actor's own
 ([sockets](../../../apps/org/core/notary/index.md#sockets)). The host
 writes no attach command, guard or fold of its own. Employment's socket
 names `hire-worker`, so whoever hires keeps a worker's employment
-records, of class payroll; membership's names `file-record`, every
-person's right over their own record, so a member files their own
+records, of class payroll; membership's names `file-record`, a
+mandate the org grants scoped to its holder, so a member files their own
 records, of class profile. Motion's names `propose`, so whoever may put a
 motion in its circle attaches to it, of class profile about its
 proposer; and its proposal attaches the file an option carries in its

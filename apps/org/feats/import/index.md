@@ -1,6 +1,6 @@
 +++
 title = "Import"
-updated = 2026-12-22
+updated = 2026-12-26
 +++
 
 What a coop brings in from the tools it leaves, the five to eight a small
@@ -32,6 +32,10 @@ refused before any write. A **dry run** makes each write and rolls it back,
 so it says what would be created and what refused; since the notary takes
 one receipt for a transaction, each write runs in its own, and a line is
 judged on the coop as it stands, not on the lines before it.
+The root's import action reads the import's command only as it is
+called, never as its module loads, so the import and the slices it runs
+load in either order: a test importing the import first finds the root
+whole.
 
 Nothing comes in around the guards: a member comes in invited, their first
 device made when they take up the invitation, a worker's time is their

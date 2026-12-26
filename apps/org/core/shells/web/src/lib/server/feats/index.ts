@@ -15,7 +15,17 @@ export const root: Slice = {
   extends: {
     imports: {
       about: async () => ({ kinds: kinds().map(({ kind, title, formats }) => ({ kind, title, formats })) }),
-      actions: { run: { op: 'import:run:record', fields: run.fields, run: (form, deps, id) => run.run(form, deps, id) } },
+      // Read as it is called, never as this module loads: the import's
+      // module reads the slices, so either may load first.
+      actions: {
+        run: {
+          op: 'import:run:record',
+          get fields() {
+            return run.fields
+          },
+          run: (form, deps, id) => run.run(form, deps, id),
+        },
+      },
     },
   },
 }

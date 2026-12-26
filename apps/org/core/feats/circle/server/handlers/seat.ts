@@ -1,6 +1,7 @@
-import type { Called, Db, Deps, Write } from '@cella/org-db'
+import { refusal, type Called, type Db, type Deps, type Write } from '@cella/org-db'
 import type { actions } from '../../shared/models/commands.ts'
-import type { Add, Added, HeldSeat, Join, Remove, Removed, RoleSeat } from '../../shared/models/seat.ts'
+import { evolve } from '../../shared/models/evolve.ts'
+import type { Add, Added, HeldSeat, Join, Part, Remove, Removed, RoleSeat } from '../../shared/models/seat.ts'
 import type { Named, Open } from '../ports/index.ts'
 import { calling } from './circle.ts'
 import { appending } from './evolving.ts'
@@ -75,6 +76,31 @@ export async function unseatingHeld(tx: Db, input: HeldSeat, open: Open): Promis
 // root circle. No motion is cited, so no command of circle's carries it.
 export async function joining(tx: Db, input: Join, open: Open): Promise<Added> {
   return added(tx, open, 'circle:seat:add', { circle: input.circle, member: input.member, role: null }, null)
+}
+
+// Core's published write that ends a circle membership on a day: the
+// plain circle membership `joining` made, by its seat id, ending on the day
+// named inside the write of the slice that made it, its entry that
+// slice's and judged under its command's power, as a worker's leaving ends
+// their working circle's on the day after their last. One that ends on
+// that day or sooner already, or that is none, it leaves as it is,
+// ending nothing: `seat` 0. No motion is cited, so no command of circle's
+// carries it.
+export async function parting(tx: Db, input: Part, open: Open): Promise<Removed> {
+  const port = open(tx)
+  const { held } = await port.member(input.seat)
+  const m = held.members.get(input.seat)
+  if (!m || (m.until !== null && m.until <= input.until)) {
+    return { seat: 0, until: '' }
+  }
+  if (m.since !== null && m.since >= input.until) {
+    throw refusal(`the circle membership began on ${m.since}, so cannot end on ${input.until}`, 'End it on a day after it began.')
+  }
+  const next = evolve(held, { type: 'unseated', n: 0, seat: input.seat, role: null, day: input.until })
+  if (!(await port.append(next, held))) {
+    throw refusal(`seat ${input.seat} moved on since it was read`, 'Write it again over what it is now.')
+  }
+  return { seat: input.seat, until: input.until }
 }
 
 // The seat as a write of its own, ordered and decided: the guards on the

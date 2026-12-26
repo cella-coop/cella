@@ -5,7 +5,7 @@ import * as roles from '../handlers/role.ts'
 import * as seats from '../handlers/seat.ts'
 import { postgres } from '../drivers/pg/circles.ts'
 import type { Amend, Arrange, Create, Enable, Found, Hide, Icon, Install, Make, Remake, Retire, Saving, Show } from '../../shared/models/circle.ts'
-import type { Add, HeldSeat, Join, Remove, RoleSeat } from '../../shared/models/seat.ts'
+import type { Add, HeldSeat, Join, Part, Remove, RoleSeat } from '../../shared/models/seat.ts'
 
 // The feat's writes, each handler bound to the Circles port's pg driver,
 // so the shell, a graft and a test call them by name and never see the
@@ -51,6 +51,7 @@ export const seating = (tx: Db, input: Add) => seats.seating(tx, input, postgres
 export const seatingHeld = (tx: Db, input: HeldSeat) => seats.seatingHeld(tx, input, postgres)
 export const unseatingHeld = (tx: Db, input: HeldSeat) => seats.unseatingHeld(tx, input, postgres)
 export const joining = (tx: Db, input: Join) => seats.joining(tx, input, postgres)
+export const parting = (tx: Db, input: Part) => seats.parting(tx, input, postgres)
 export const addSeat = (items: Add[], deps: Deps, o: Asked = {}) => seats.addSeat(items, deps, postgres, o)
 export const removeSeat = (items: Remove[], deps: Deps, o: Asked = {}) => seats.removeSeat(items, deps, postgres, o)
 export const seatRole = (items: RoleSeat[], deps: Deps, o: Asked = {}) => seats.seatRole(items, deps, postgres, o)

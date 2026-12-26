@@ -1,6 +1,6 @@
 +++
 title = "Conflicts"
-updated = 2026-12-24
+updated = 2026-12-27
 +++
 
 # Conflicts
@@ -689,12 +689,14 @@ for the candidacy.
 | `candidacy.open` vs `candidacy.open`, one worker | the second refused | as A | two probations, two pledges |
 | `candidacy.open` vs `membership.admit` | the admission follows | refused: a member is no candidate | — |
 | `membership.apply` vs `membership.apply`, one employee | the second refused before the notary: one applies once | as A | two motions to admit one person |
+| `employment:worker.end` vs `timesheet:entry.log` by them, a day after the last | the log refused: no longer employed | the log stands, and the leaving ends the contract before it | time logged on a day no contract runs |
+| `employment:worker.end` vs `employment:worker.end`, one worker | the second refused where the contract has ended or it names a later last day | as A | two last days for one contract |
 
-Every write is a fact, the hire and the candidacy once each, so all stay
+The hire and the candidacy are facts, once each, so they stay
 confluent: what can break is only a second of one, which the key
-refuses in either order. Ending a contract is not built; it will contend
+refuses in either order. The leaving (`employment:worker:end`) contends
 with the logs and payslips of the days after it, as approving a month
-does with its entries, and be ordered.
+does with its entries, so it is ordered.
 
 **Lanterne.** Inès, hired in September 2025 and no member, logs her own
 time and is paid in October's run; Camille hires Bastien, an apprentice,

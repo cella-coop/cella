@@ -232,8 +232,9 @@ work for their circle, unbooked, never a project member), and what the coop char
   developer hired on 1 September 2025, employed and no member. Everyone
   hired after the founding served a probation of six months to a year as
   a candidate before the assembly admitted them; Inès's ended on 31
-  August 2026. She sits in Web since her hire, a seat any person may
-  hold, member or not, though only the assembly's asks a membership.
+  August 2026. She is a member of Web by her hire, as every worker is
+  a member of their working circle by theirs while employed, member of
+  the coop or not, though only the assembly's asks a membership.
   She signs from the laptop her hire enrolled, logs her own time with
   the web circle, and has not yet marked the internal rules read, which
   every member has.

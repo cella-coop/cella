@@ -215,6 +215,7 @@ test('a hire needs the manager\'s power and carries a first device; Camille hire
     start: '2026-11-02',
     until: '2028-08-31',
     minutes: 35 * 60,
+    working: 'web',
   }
   const byHugo = await hire({ ...contract, key: laptop.key, label: 'laptop' }, as(hugo))
   assert.match(reason(byHugo), /the actor holds no mandate for hire-worker/)

@@ -175,6 +175,23 @@ export const postgres = (tx: Db): Circles => ({
     return held
   },
 
+  // A plain circle membership by its id, whatever its end, as evolve
+  // holds it.
+  async member(seat) {
+    const { rows } = await tx.query<{ running: Record<string, unknown>[] } & By>(
+      `SELECT coalesce((SELECT json_agg(r) FROM (
+           SELECT s.id::float8 AS id, s.circle, s.person, s.role, to_char(s.since, 'YYYY-MM-DD') AS since, to_char(s.until, 'YYYY-MM-DD') AS until
+           FROM circle.member s WHERE s.id = $1::bigint AND s.person IS NOT NULL AND s.role IS NULL) r), '[]') AS running, ${by}`,
+      [seat],
+    )
+    const { running, actor, today } = rows[0]
+    const held = none()
+    for (const r of running) {
+      held.members.set(Number(r.id), r as unknown as EvolvedMember)
+    }
+    return { held, by: { actor, today } }
+  },
+
   // A person's seat is a membership or a tenure by the role it names; a
   // role's, its membership. The oldest running first, the one a seat ends.
   async seats(named, fresh) {
@@ -264,7 +281,7 @@ export const postgres = (tx: Db): Circles => ({
       const was = from.members.get(id)
       if (!was) {
         await tx.query(`INSERT INTO circle.member (id, circle, person, role, since) VALUES ($1, $2, $3, $4, $5)`, [id, m.circle, m.person, m.role, m.since])
-      } else if (m.until !== was.until && !(await ended(tx, id, m.until))) {
+      } else if (m.until !== was.until && !(await ended(tx, id, m.until, was.until))) {
         return false
       }
     }
@@ -327,9 +344,10 @@ export const postgres = (tx: Db): Circles => ({
   },
 })
 
-// Ends a membership on its day, only where it still runs.
-async function ended(tx: Db, id: number, until: string | null): Promise<boolean> {
-  const { rowCount } = await tx.query(`UPDATE circle.member SET until = $2 WHERE id = $1 AND until IS NULL`, [id, until])
+// Ends a membership on its day, only where its end is still as loaded:
+// one still running, or one a slice's write ends sooner.
+async function ended(tx: Db, id: number, until: string | null, was: string | null): Promise<boolean> {
+  const { rowCount } = await tx.query(`UPDATE circle.member SET until = $2 WHERE id = $1 AND until IS NOT DISTINCT FROM $3::date`, [id, until, was])
   return rowCount === 1
 }
 

@@ -160,6 +160,17 @@ const check = (name) => {
       fail(`${p.address}: no person holds their membership or employment`)
     }
   }
+  // A hire makes its worker a member of the circle they work in, which
+  // is a circle of the coop and not its root, whose members are the
+  // membership feat's.
+  const assembly = (circle.circle ?? []).find((c) => c.assembly)?.id
+  for (const w of read('employment').worker ?? []) {
+    if (w.working !== undefined && !ids(circle.circle).has(w.working)) {
+      fail(`worker ${w.address}: works in ${w.working}, which is no circle`)
+    } else if (w.working !== undefined && w.working === assembly) {
+      fail(`worker ${w.address}: works in the root circle, whose members are the membership feat's; name a working circle`)
+    }
+  }
   for (const d of person.device ?? []) {
     if (!everyone.has(d.address)) {
       fail(`device: ${d.address} is no person`)

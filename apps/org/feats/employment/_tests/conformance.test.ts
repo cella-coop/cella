@@ -15,7 +15,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import pg from 'pg'
 import { day, replays, type Written } from '@cella/org-models'
 import { disagreeing, seedOf, unheld, unlisted, unsaid, vary } from '@cella/org-db'
-import { evolve, rules, upcasters, versions, type Carrying, type Event, type Evolved, type Hiring } from '../shared/models/index.ts'
+import { evolve, rules, upcasters, versions, type Carrying, type Ending, type Event, type Evolved, type Hiring } from '../shared/models/index.ts'
 import { guards } from '../server/drivers/pg/rules.ts'
 
 const dir = new URL('../server/drivers/pg/', import.meta.url)
@@ -64,6 +64,7 @@ const fitting: Hiring = {
   namedStart: first,
   namedUntil: last,
   namedMinutes: 1800,
+  working: 'web',
   today,
 }
 const near: Record<string, Parameters<typeof vary<Hiring>>[0]> = {
@@ -81,6 +82,14 @@ const near: Record<string, Parameters<typeof vary<Hiring>>[0]> = {
   },
 }
 
+// `ends` judges a leaving by the worker as it leaves them and the last day
+// it names: one hired before the day, ending on it.
+const ending: Parameters<typeof vary<Ending>>[0] = {
+  fitting: { address: 'ines@lanterne.example', hired: today, until: last, namedUntil: last, today },
+  others: { hired: [day('2027-06-01')], until: [null, first, day('2026-11-01')], namedUntil: [null, first], today: [first, day('2027-06-01')] },
+  absent: { address: null, hired: null, until: null },
+}
+
 // `carries` judges a hire by the key the payload names alone.
 const carrying: Parameters<typeof vary<Carrying>>[0] = {
   fitting: { key: 'a1b2c3', device: 'a1b2c3' },
@@ -88,7 +97,11 @@ const carrying: Parameters<typeof vary<Carrying>>[0] = {
 }
 
 const states = (fn: string) => (op: string) =>
-  (fn === 'employment.carries' ? vary(carrying, 400, seedOf(op)) : vary(near[op], 400, seedOf(op))) as readonly object[]
+  (fn === 'employment.carries'
+    ? vary(carrying, 400, seedOf(op))
+    : fn === 'employment.ends'
+      ? vary(ending, 400, seedOf(op))
+      : vary(near[op], 400, seedOf(op))) as readonly object[]
 
 test('over generated states, the compiled SQL refuses and allows as decide does, by the same rule and in the same words', async () => {
   for (const g of guards) {
@@ -96,8 +109,9 @@ test('over generated states, the compiled SQL refuses and allows as decide does,
   }
 })
 
-// Each domain event at every version, v1 for each today, on two workers:
-// one hired permanent and erased, one hired fixed-term.
+// Each domain event at every version, on two workers: one hired permanent
+// at v1, with no circle membership, and erased; one hired fixed-term at
+// v2, with the circle membership the hire made, who left early.
 const workerName = { $commit: 'a1'.repeat(32) }
 const log: Written<Event>[] = [
   {
@@ -117,7 +131,7 @@ const log: Written<Event>[] = [
   },
   { v: 1, event: { type: 'erased', n: 2, worker: 'sofia@lanterne.example' } },
   {
-    v: 1,
+    v: 2,
     event: {
       type: 'hired',
       n: 3,
@@ -129,8 +143,10 @@ const log: Written<Event>[] = [
       until: '2026-08-01',
       minutes: 1800,
       date: '2026-02-01',
+      membership: 7,
     },
   },
+  { v: 1, event: { type: 'left', n: 4, worker: 'ines@lanterne.example', until: '2026-06-30' } },
 ]
 
 test('its fixture log replays through every upcaster chain into evolve', () => {
@@ -138,4 +154,6 @@ test('its fixture log replays through every upcaster chain into evolve', () => {
   const workers = replays({ versions, upcasters, fold }, log)
   assert.equal(workers.get('sofia@lanterne.example')?.name?.commitment, null)
   assert.equal(workers.get('ines@lanterne.example')?.contract, 'fixed-term')
+  assert.equal(workers.get('ines@lanterne.example')?.until, '2026-06-30')
+  assert.equal(workers.get('ines@lanterne.example')?.membership, 7)
 })

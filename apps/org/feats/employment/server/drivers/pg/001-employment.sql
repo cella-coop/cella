@@ -8,6 +8,9 @@ CREATE SCHEMA employment;
 -- recorded. Who they are is the person's, the core this feat nests in;
 -- whether they are a member, membership's;
 -- their pay, employment-payslip's; their time, employment-timesheet's.
+-- `membership` is the circle membership of their working circle the hire
+-- made, core's seat by its id, which the standing reads; no foreign key
+-- crosses out of the slice to it.
 CREATE TABLE employment.worker (
   circle text NOT NULL DEFAULT circle.assembly() REFERENCES circle.circle,
   address text PRIMARY KEY,
@@ -18,6 +21,7 @@ CREATE TABLE employment.worker (
   until date,
   minutes integer NOT NULL CHECK (minutes > 0 AND minutes <= 48 * 60),
   hired date NOT NULL,
+  membership bigint,
   CHECK (until IS NULL OR until >= start),
   CHECK (contract = 'permanent' OR until IS NOT NULL)
 );
@@ -49,7 +53,12 @@ END;
 -- _tests/conformance.test.ts holds them equal.
 
 -- employment:worker:hire — the write recorded the worker's hire on the
--- verdict date, with the contract its payload names.
+-- verdict date, with the contract its payload names; it names a working
+-- circle that is not the root circle, whose members are the membership
+-- feat's, and one the scope holds; and it made the worker a plain member
+-- of that circle from the verdict date by core's published circle
+-- membership write, the circle membership the worker keeps. The last
+-- three read core circle's records, rules marked sqlOnly.
 CREATE FUNCTION employment.hires(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
@@ -59,10 +68,19 @@ BEGIN ATOMIC
     WHEN w.contract IS DISTINCT FROM p.contract OR w.start IS DISTINCT FROM p.start OR w.until IS DISTINCT FROM p.until
       OR w.minutes IS DISTINCT FROM p.minutes
       THEN 'the worker''s contract is not what the write names. Hire them on the contract the write names.'
+    WHEN p.working IS NULL OR p.working = circle.assembly()
+      THEN 'the worker is hired into no working circle. Name the circle they work in, which is not the root circle.'
+    WHEN NOT EXISTS (SELECT FROM circle.circle c WHERE c.id = p.working)
+      THEN 'the scope holds no circle ' || coalesce(p.working::text, 'none') || '. Name a circle the scope holds as the one they work in.'
+    WHEN NOT EXISTS (
+      SELECT FROM circle.member m
+      WHERE m.id = w.membership AND m.circle = p.working AND m.person = w.address AND m.role IS NULL
+        AND m.since = cella.verdict_date() AND m.until IS NULL
+    ) THEN 'the write did not make the worker a member of ' || coalesce(p.working::text, 'none') || '. Make them a member of the circle they work in, in the hire''s own write.'
   END
   FROM (
     SELECT payload ->> 'worker' AS worker, payload ->> 'contract' AS contract, (payload ->> 'start')::date AS start,
-           (payload ->> 'until')::date AS until, (payload ->> 'minutes')::integer AS minutes
+           (payload ->> 'until')::date AS until, (payload ->> 'minutes')::integer AS minutes, payload ->> 'working' AS working
   ) p
   LEFT JOIN employment.worker w ON w.address = p.worker;
 END;

@@ -57,10 +57,13 @@ export interface Circles {
   // names no person; and, where `fresh`, a new seat's id from the seats'
   // sequence.
   seats(named: Named, fresh: boolean): Promise<{ held: Evolved; seat: number | null; by: By }>
+  // Loads a person's plain circle membership by its seat id, ended or
+  // not, none where there is none, with who writes and the verdict date.
+  member(seat: number): Promise<{ held: Evolved; by: By }>
   // Writes what evolve left of what `from` held: a circle, a role, a seat
   // or a view it made inserted; a circle's or a role's terms changed only
   // where they are still as loaded, and its icon; a seat it ended ended
-  // only where it still runs; the layout it arranged laid; a circle's row
+  // only where its end is still as loaded; the layout it arranged laid; a circle's row
   // set or cleared; and a feat installed, retired or reinstated only where
   // the coop's install of it is still as loaded. False where any changed
   // no row.

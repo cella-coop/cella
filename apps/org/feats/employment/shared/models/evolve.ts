@@ -42,11 +42,15 @@ export interface Evolved {
   until: string | null
   minutes: number
   hired: string
+  // The circle membership of their working circle the hire made, core's
+  // seat by its id, null where it made none.
+  membership: number | null
 }
 
-// Employment's domain event, an entry of its one command read as its
-// fold reads it: a hire, of the worker, job, contract, days and minutes
-// its entry names, on its day. An erasure of a worker's `payroll` data
+// Employment's domain events, an entry of each of its commands read as
+// its fold reads it: a hire, of the worker, job, contract, days and
+// minutes its entry names, on its day, with the circle membership it
+// made; and a leaving, the last day its entry names. An erasure of a worker's `payroll` data
 // takes their name's commitment, as its fold takes it
 // (`cella.fold_erasures`).
 export type Event =
@@ -61,16 +65,20 @@ export type Event =
       until: string | null
       minutes: number
       date: string
+      membership: number | null
     }
+  | { type: 'left'; n: number; worker: string; until: string }
   | { type: 'erased'; n: number; worker: string }
 
 // Each domain event's version, frozen once written (architecture.md,
 // "Domain events over time").
-export const versions = { hired: 1, erased: 1 } as const satisfies Versions<Event>
+export const versions = { hired: 2, left: 1, erased: 1 } as const satisfies Versions<Event>
 
 // Each domain event's steps from one version to the next, one pure
-// function each; none while every event is at v1.
-export const upcasters: Upcasters<Event> = Object.freeze({})
+// function each: a hire at v1 made no circle membership, which v2 carries.
+export const upcasters: Upcasters<Event> = Object.freeze({
+  hired: [(e: Readonly<Record<string, unknown>>) => ({ ...e, membership: e.membership ?? null })],
+})
 
 // The version entry `entry`'s event of `type` was written at, as the
 // notary stamped it; refused where the entry holds none, as a log made
@@ -97,13 +105,23 @@ const committed = (value: unknown, n: number, address: string): Committed | null
   return { commitment: hex, n }
 }
 
+// The seat of the circle membership a hire carries under `members`, by
+// core circle's keys, as its fold keeps it; null where it carries none.
+const seatOf = (members: unknown): number | null => {
+  const joined = (members as { joined?: { seat?: unknown }[] } | undefined)?.joined ?? []
+  return joined.length > 0 && joined[0].seat != null ? Number(joined[0].seat) : null
+}
+
 // The domain event an entry of the log is, or null for one that changes
 // no worker's row: another feat's.
 export function event(entry: Entry): Event | null {
+  const p = entry.payload
+  if (entry.op === 'employment:worker:end') {
+    return { type: 'left', n: entry.n, worker: String(p.worker), until: String(p.until) }
+  }
   if (entry.op !== 'employment:worker:hire') {
     return null
   }
-  const p = entry.payload
   return {
     type: 'hired',
     n: entry.n,
@@ -115,6 +133,7 @@ export function event(entry: Entry): Event | null {
     until: text(p.until),
     minutes: Number(p.minutes),
     date: entry.date,
+    membership: seatOf(p.members),
   }
 }
 
@@ -158,13 +177,15 @@ export function breaks(s: Evolved): string | null {
 }
 
 // The worker after an event, from the one before: a hire from none, as
-// its entry names them, hired on its day; an erasure, of a worker there,
+// its entry names them, hired on its day, with the circle membership it
+// made; a leaving, of a worker there, their last day the one it names; an
+// erasure, of a worker there,
 // taking their name's commitment, the column still `redacted`. A hire
 // leaving the worker breaking what `employment.worker` holds is refused,
 // as the fold refuses it.
 export function evolve(s: Evolved | null, e: Event): Evolved {
   const next = step(s, e)
-  const broken = e.type === 'hired' ? holds.find((h) => h.broken(next)) : undefined
+  const broken = e.type === 'hired' || e.type === 'left' ? holds.find((h) => h.broken(next)) : undefined
   if (broken) {
     throw new Error(broken.folded(next, e.n))
   }
@@ -188,7 +209,14 @@ export function step(s: Evolved | null, e: Event): Evolved {
       until: e.until,
       minutes: e.minutes,
       hired: e.date,
+      membership: e.membership,
     }
+  }
+  if (e.type === 'left') {
+    if (!s) {
+      throw new Error(`employment: entry ${e.n} ends the contract of ${e.worker}, who is not a worker`)
+    }
+    return { ...s, until: e.until }
   }
   if (!s) {
     throw new Error(`employment: entry ${e.n} has ${e.worker} erased, who is not a worker`)
@@ -216,6 +244,7 @@ export function carried(entry: Entry): Evolved[] {
       until: text(r.until),
       minutes: Number(r.minutes),
       hired: String(r.hired),
+      membership: r.membership == null ? null : Number(r.membership),
     }
   })
 }

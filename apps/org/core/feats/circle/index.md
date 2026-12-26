@@ -1421,7 +1421,20 @@ motion. An admission makes the admitted a member of the root circle so,
 by a motion of whatever circle or by none: its entry carries the seat
 and the root's id, `{ seat, circle }`, which `circle.fold_admitting`
 folds into `circle.member`, and circle's evolve reads as `seated`
-(`Admits`).
+(`Admits`). A circle membership so made is ended on a day by core's
+published write that ends one, `parting(tx, { seat, until })`
+(`./api`), inside another slice's write as `joining` is: the plain
+circle membership by its seat id ends on the day named, one ending
+sooner left as it is, so the leaving of a worker ends their working
+circle's on the day after their last. A slice whose write makes or ends
+one so carries it under `members`, `{ joined: [{ seat, circle, member
+}], parted: [{ seat, until }] }`, by circle's own keys, which its
+handler returns from each call; core folds it by `circle.fold_members`,
+which the slice's own fold of its op calls, each joined from the
+entry's day and each parted on the day it names, and circle's evolve
+reads it as `seated` and `unseated` where the shell names the op
+(`Joins`): employment's hire and leaving
+([employment](../../../feats/employment/index.md#the-working-circle)).
  Lanterne's members and
 tenures are seeded, the lead role's seat in coordination among them.
 
@@ -2107,6 +2120,10 @@ the state before it (`server/drivers/pg/011-folds.sql`,
   none, makes the admitted a member of the root circle by the seat id
   and circle its entry carries, from the entry's day, as `joining`
   made them one, a plain member with no role.
+- An entry of another slice carrying `members` (`circle.fold_members`,
+  called by that slice's own fold) makes each circle membership it
+  joined from the entry's day and ends each it parted on the day it
+  names, as `joining` and `parting` made and ended them.
 
 What a policy's adoption and end write here, circle-policy folds
 ([its doc](../../grafts/circle-policy/index.md#folds)).

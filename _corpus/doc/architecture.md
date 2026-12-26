@@ -8057,12 +8057,15 @@ membership write in the hire's own transaction, its entry the hire's and
 judged under `hire-worker`, as membership-project makes a project's
 people its members; employment keeps the circle membership it gave
 (`employment.worker.membership`, a column this design coins), which the
-standing reads.
+standing reads. A hire naming a working circle the scope does not hold
+is refused, naming the circle, by its handler and by `employment.hires`,
+so no worker is a member of a circle core lacks, which would give them
+nothing granted to its members.
 
 **An employment's end ends the circle membership and the mandates it gave.** An
 employment ends on its contract's last day, `until`, fixed at the hire
 for a fixed term or set by a leaving (`employment:worker:end`, a command
-this design coins; "Ending a contract" is not built). From the next day
+this design coins). From the next day
 the standing keeps the circle from counting them with no write and no
 motion, so a fixed term that lapses ends what its worker holds by it on
 its own; the leaving ends the circle membership it gave in its own transaction,
@@ -8070,14 +8073,25 @@ its own; the leaving ends the circle membership it gave in its own transaction,
 membership write, so the roll and `circle.inside()` stop counting them
 with no motion, and the mandates held through it end with it. A role a
 motion gave them there, a lead's, stands until a motion ends it, as a
-member's does. **Gap**, verified on main: employment registers no
-standing, only the right `employee` (`person.register_right` in
-`001-employment.sql`), and its hire makes no one a member, Inès's circle
-membership of Web being a fixture's (`apps/org/fixtures/lanterne/circle.toml`),
-so a departed employee stays a member of their working circle, holding
-what is granted to its members, until a motion ends it, though the
-ruling judges employees' powers by standing as members' are; closed by
-the increment after the grantee's.
+member's does. A leaving is never backdated: its last day is its own
+verdict date or later, and `employment.ends` refuses one before it,
+naming the earliest day it may name, as every other write ends a circle
+membership on its verdict date. The days before were judged under the
+employment that held then, which a leaving never rewrites; what was
+logged or claimed on them is corrected by those records' own commands.
+So it is built: employment registers its standing
+(`009-standing.sql`) beside the right `employee`, which still works
+until the rights retire; its hire makes the worker a member of the
+working circle its payload names (`working`) by core's published circle
+membership write (`joining`) and keeps it
+(`employment.worker.membership`); its leaving ends that circle
+membership by core's published write that ends one on a day
+(`parting`); and core folds both from what the entry carries under
+`members` (`circle.fold_members`). Inès's circle membership of Web is
+her hire's, and every Lanterne worker is a member of Web, Brand,
+Marketing or Operations by their hire
+(`apps/org/fixtures/lanterne/employment.toml`), Paul's of Brand ending
+the day after he left.
 
 **A legal mandate is the law's, issued by the jurisdiction pack.** Where
 the law prescribes a power, as the GDPR a person's keeping and erasing
@@ -8300,7 +8314,7 @@ names the built-in circle.
    her hire's, every Lanterne worker becoming a member of Web, Brand,
    Marketing or Operations by their hire, the circle memberships Lanterne's
    grant of `log-time` and `claim-expense` reads once the right goes, and
-   the right `employee` still works beside it.
+   the right `employee` still works beside it. Built.
 4. Core holds `person`'s mandates and judges the holder scope:
    `person`'s grantee and source in `circle_person.holds`,
    `circle.lets_own`, `reaches` and `why_not` on `holder`, `mandate_flaw`

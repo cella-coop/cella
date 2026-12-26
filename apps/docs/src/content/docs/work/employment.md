@@ -23,7 +23,7 @@ A worker's page gains:
 
 On **Payslips**, each payslip can show its **Worker name**.
 
-In Lanterne, all twelve workers are on permanent contracts of 35 hours. The four founders were hired on 1 March 2021. Inès, a junior developer, was hired on 1 September 2025 and is employed but not yet a member; Camille attached her contract to her record.
+In Lanterne, all twelve workers are on permanent contracts of 35 hours. The four founders were hired on 1 March 2021. Inès, a junior developer, was hired on 1 September 2025 and is employed but not yet a member; Camille attached her contract to her record. Each worker is a member of their working circle, Web, Brand, Marketing or Operations, by their hire: Inès of Web since the day she was hired.
 
 ## How to hire someone
 
@@ -32,10 +32,17 @@ In Lanterne, all twelve workers are on permanent contracts of 35 hours. The four
 3. Pick the **Contract**: **Permanent**, **Fixed-term** or **Apprenticeship**.
 4. Set **Starts** and, for a fixed-term contract or an apprenticeship, **Ends**.
 5. Enter **Hours a week** (35 by default).
-6. Name their **Device** and enter its **Device key**, the 64 hex digits their device shows.
-7. Press **Hire**.
+6. Pick the circle they **Work in**: any circle but the root circle.
+7. Name their **Device** and enter its **Device key**, the 64 hex digits their device shows.
+8. Press **Hire**.
 
-The hire enrols that device, so the worker signs their own changes from their first day, member or not. The new worker shows once the hire is recorded.
+The hire enrols that device, so the worker signs their own changes from their first day, member or not. It also makes them a member of the circle they work in, from that day, so they hold what the coop grants that circle's members while they are employed: before their contract starts, and after its last day, that membership does not count. The new worker shows once the hire is recorded.
+
+## When a worker leaves
+
+A leaving sets the last day of a worker's contract and ends the membership of their working circle that their hire gave, on the day after it. A role a motion gave them there, a lead's, stays until a motion ends it. A leaving can bring a contract's last day forward, never push it back.
+
+It has no form on a page yet: it is sent through the API, `POST /api/employment/end` with the worker's **address** and their last day, **until**, or with `cella employment end`.
 
 ## How to attach an employment record
 
@@ -56,7 +63,7 @@ The path from hire to membership shows on their **Membership** tab, under **Path
 
 ## Who may
 
-- **Hire** and **attach** a record: a holder of the hire power over the worker's circle. In Lanterne, Camille, as manager.
+- **Hire**, record a **leaving** and **attach** a record: a holder of the hire power over the worker's circle. In Lanterne, Camille, as manager.
 - **Log time**, **claim expenses**, **apply to join**: the employee, for themselves.
 
 ## When it is refused
@@ -70,6 +77,9 @@ The path from hire to membership shows on their **Membership** tab, under **Path
 | "the worker is hired for (minutes) minutes a week: hire them for more than none and at most 48 hours" | Enter between a few minutes and 48 **Hours a week**. |
 | "a device key is 32 bytes in hex, as the worker's device shows it" | Copy the full 64-digit key from their device. |
 | "the worker is hired with no first device" | Hire them with the key of their first device. |
+| "the worker is hired into no working circle" | Pick the circle they work in, not the root circle. |
+| "the last day, (day), is after the contract's, (day)" | Name a last day on or before the contract's. |
+| "the contract ended on (day)" | A leaving ends a contract that still runs. |
 | "the worker is not employed on (day)" | Log a day of your employment. |
 | "the applicant was hired on (day): an employee applies to join after a year's employment, from (day)" | Apply a year after the hire. |
 

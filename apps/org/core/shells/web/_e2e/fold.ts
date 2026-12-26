@@ -222,6 +222,12 @@ const admits: circle.Admits = (e) => (e.op === 'membership:member:admit' ? e.pay
 // carries, as `circle.fold_tenures` does.
 const holds: circle.Holds = (e) => (e.op === 'membership-project:project:place' ? (e.payload.tenures as ReturnType<circle.Holds>) ?? null : null)
 
+// The circle memberships a worker's hire made and their leaving ended,
+// which circle's evolve makes from what each carries, as
+// `circle.fold_members` does.
+const joins: circle.Joins = (e) =>
+  e.op === 'employment:worker:hire' || e.op === 'employment:worker:end' ? (e.payload.members as ReturnType<circle.Joins>) ?? null : null
+
 // Replay equality (architecture.md, "Replay equality"): core's circles', expense's, bill's,
 // membership's, task's, meeting's, invoice's, timesheet's, payslip's, contact's, document's, project's, employment's, motion's, account's, returns', transaction's, file's, import's, report's, field's, blob's, person's and policy's state, and expense-file's, expense-project's, expense-transaction's, bill-transaction's, invoice-transaction's, payslip-transaction's, returns-transaction's, account-membership-transaction's, account-transaction's, account-membership-payslip-transaction's, account-membership-returns-transaction's, project-task's, project-timesheet's, payslip-timesheet's, membership-task's, contact-invoice's, contact-project's, invoice-project's, membership-project's, membership-motion's, document-membership's, document-motion's, employment-membership's, motion-returns', document-meeting's, meeting-membership's, meeting-motion's and core's circle-policy's, the grafts', each evolved from `db`'s log by its
 // model and compared, row for row, with its fold, `into`, `<db>_fold` as
@@ -251,7 +257,7 @@ export async function evolved(db: string, into = `${db}_fold`): Promise<{ circle
     await source.connect()
     await fold.connect()
     const log = await logged(source)
-    const structure = circle.replay(log, admits, holds)
+    const structure = circle.replay(log, admits, holds, joins)
 
     const expenses = replay(log, base)
     const bills = bill.replay(log, base)

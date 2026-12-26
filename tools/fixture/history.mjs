@@ -134,10 +134,12 @@ export function history(read, over = {}) {
   const workers = (get('employment').worker ?? []).map((w) => ({ address: w.address, start: D(w.start), until: D(w.until) }))
   const circle = get('circle')
   const lead = new Map((circle.tenure ?? []).filter((t) => t.role === 'lead').map((t) => [t.circle, t.holder]))
+  // Each worker's home is the working circle their hire made them a member
+  // of; a lead's, the circle they lead.
   const home = new Map()
-  for (const m of circle.member ?? []) {
-    if (['web', 'brand', 'marketing'].includes(m.circle) && m.person && !home.has(m.person) && !m.since) {
-      home.set(m.person, m.circle)
+  for (const w of get('employment').worker ?? []) {
+    if (w.working) {
+      home.set(w.address, w.working)
     }
   }
   for (const [c, a] of lead) {

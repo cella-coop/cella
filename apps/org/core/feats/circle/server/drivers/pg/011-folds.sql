@@ -247,3 +247,25 @@ BEGIN
   ORDER BY x.at;
 END
 $$;
+
+-- Another slice's entry carrying the circle memberships it made and
+-- ended by core's published writes (`joining`, `parting`), under
+-- `members` by circle's own keys, `{ joined: [{ seat, circle, member }],
+-- parted: [{ seat, until }] }`: each it parted ends on the day it names,
+-- then each it joined is made by its seat id from the entry's day, a
+-- plain member with no role, as the write made them. The slice's own
+-- fold of its op calls it; an entry carrying none folds to nothing.
+CREATE FUNCTION circle.fold_members(entry jsonb) RETURNS void
+LANGUAGE plpgsql AS $$
+DECLARE
+  m jsonb := entry -> 'payload' -> 'members';
+BEGIN
+  UPDATE circle.member c SET until = (x ->> 'until')::date
+  FROM jsonb_array_elements(coalesce(m -> 'parted', '[]')) x
+  WHERE c.id = (x ->> 'seat')::bigint;
+  INSERT INTO circle.member (id, circle, person, since)
+  SELECT (j ->> 'seat')::bigint, j ->> 'circle', j ->> 'member', (entry ->> 'date')::date
+  FROM jsonb_array_elements(coalesce(m -> 'joined', '[]')) WITH ORDINALITY x(j, at)
+  ORDER BY x.at;
+END
+$$;

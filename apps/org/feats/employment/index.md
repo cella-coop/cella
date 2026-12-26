@@ -1,6 +1,6 @@
 +++
 title = "Employment"
-updated = 2026-12-24
+updated = 2026-12-27
 +++
 
 A person's employment, member or not: the job, the contract, the days it
@@ -38,7 +38,7 @@ employment and opens the candidacy that follows it.
 
 | Entity | Fields | Notes |
 |---|---|---|
-| worker | `address`, `name`, `job`, `contract`, `start`, `until?`, `minutes`, `hired` | `contract` is `permanent`, `fixed-term` or `apprenticeship`; `minutes` is the time a week, typed in hours and read by string into whole minutes by core's `minutes`, past two decimals refused |
+| worker | `address`, `name`, `job`, `contract`, `start`, `until?`, `minutes`, `hired`, `membership?` | `contract` is `permanent`, `fixed-term` or `apprenticeship`; `minutes` is the time a week, typed in hours and read by string into whole minutes by core's `minutes`, past two decimals refused |
 
 A worker is named by their person's address. A contract runs from `start`
 to `until`, both included; a permanent one runs until the worker leaves, a
@@ -46,38 +46,89 @@ fixed-term one or an apprenticeship names its last day. `hired` is the
 day the hire was recorded, which may come before the contract starts.
 `name` is the register of the staff's copy of the person's name at their
 hire, which the register keeps after the person's own may be erased.
+`membership` is the circle membership the hire made, core's seat by its
+id, which the standing reads; it is null for a worker no hire made one
+for.
+
+## The working circle
+
+An employee is a member of their working circle while employed
+([every power from a
+mandate](../../../../_corpus/doc/architecture.md#every-power-from-a-mandate)).
+A hire names the circle they work in, `working`, and makes them a plain
+member of it, with no role, from the hire's day, by core's published
+circle membership write (`joining`,
+[circle](../../core/feats/circle/index.md#seats)) in the hire's own
+transaction, its entry the hire's and judged under `hire-worker`; the
+worker keeps that circle membership as `membership`. The root circle is
+no working circle: its members are the membership feat's, and a hire
+naming it is refused; and so is a hire naming a working circle the
+scope does not hold, naming the circle, since a circle membership of
+a circle core lacks gives its worker nothing granted to that circle's
+members.
+
+Employment registers its standing with core, `employment.standing(person,
+circle, day)` (`009-standing.sql`, by `circle_person.register_standing`),
+as the membership feat registers its own: outside the root circle, the
+circle membership a hire gave does not count on a day its worker is not
+employed, before their contract starts or after its last day, unless
+another circle membership of theirs in that circle runs on the day, a
+plain one, a role's tenure there or a role of theirs seated there. Its
+reason names the circle's rule and never the person: `its circle
+membership from a hire counts while the employment runs`. So a fixed
+term that lapses ends what its worker holds as a member of their working
+circle with no write and no motion, and a power asked of a past day
+reads who was employed then.
+
+The leaving (`employment:worker:end`) sets the contract's last day,
+`until`, and ends the circle membership the hire gave on the day after
+it, by core's published write that ends one on a day (`parting`), in the
+leaving's own transaction, so the roll and the structure stop counting
+them with no motion. A role a motion gave them there, a lead's, stands
+until a motion ends it. A leaving shortens a contract and never extends
+it: one naming a day after the contract's last day, or of a contract
+that ended before the verdict date, is refused, and so is a last day
+before the hire was recorded or the contract starts. A leaving is
+never backdated: its last day is its own verdict date or later, and
+one before it is refused, naming the earliest day it may name. The
+days before were judged under the employment that held then, which a
+leaving never rewrites; what was logged or claimed on them is corrected
+by those records' own commands.
 
 ## Commands
 
 | Action | Label | Atomic | Power | Why |
 |---|---|---|---|---|
 | `POST /api/employment/hire` | confluent | each item alone | `hire-worker` | a fact; two hires of one worker cannot both stand, whichever comes first, and hires of two commute; each worker's hire stands alone |
+| `POST /api/employment/end` | ordered | each item alone | `hire-worker` | contends with the time logged and the pay run on the days after the last ([conflicts](../../../../_corpus/doc/conflicts.md#a-workers-time-and-pay-rest-on-their-employment)); each worker's leaving stands alone |
 
 Its command takes a list of items and answers one shape, `Called`
 ([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
 what applied, the items' values in the call's order; what was refused,
 each item by its place with its reason and fix; and the one entry that
-logged the call. Its label in `shared/models/commands.ts` declares
+logged the call. Their labels in `shared/models/commands.ts` declare
 `atomic` false: a hire of several workers applies each one its handler
-and guards let stand. A call of several is one entry, signed once; a
-call of one is the entry it always was.
+and guards let stand, and a leaving of several each one. A call of
+several is one entry, signed once; a call of one is the entry it always
+was.
 
 Each form on a person's page declares its fields beside its reader, in
 `server/api/index.ts`, and a command's flags, and its body in the
 description, are those fields
 ([rest](../../../../_corpus/doc/architecture.md#rest)): a hire's
 `address`, `name` and `job`, its `contract`, one of permanent,
-fixed-term and apprenticeship, its `start`, a date, its `hours` a week
-and the first device's `key`, each required, and its `until`, a date,
-and the device's `label`; an attached record's `record`, a file, which
-a page uploads and a body posted as JSON does not carry. So `cella
-employment hire --help` lists them, and a flag or a field none declares
-is refused before anything is signed.
+fixed-term and apprenticeship, its `start`, a date, its `hours` a week,
+its `working` circle and the first device's `key`, each required, and
+its `until`, a date, and the device's `label`; a leaving's `address` and
+`until`, its last day, a date, both required; an attached record's
+`record`, a file, which a page uploads and a body posted as JSON does
+not carry. So `cella employment hire --help` lists them, and a flag or a
+field none declares is refused before anything is signed.
 
 A hire carries the worker's first device and enrols it in its own
 transaction, so a worker signs their own writes from their first day,
-member or not. Ending a contract, changing one, and a salary set from the
-shell are not built; the salary is the `payslip` feat's.
+member or not. Changing a contract, and a salary set from the shell, are
+not built; the salary is the `payslip` feat's.
 
 ## Attachments
 
@@ -109,9 +160,12 @@ them nor their bytes (`cella test e2e attachments`).
 | Action | Power | Lanterne |
 |---|---|---|
 | hire | `hire-worker`, no limit | Camille, as manager |
+| leaving | `hire-worker`, no limit | Camille, as manager |
 
-`002-powers.sql` registers it in `cella.power`, and the
-membership feat checks it. What a hire costs is the salary's,
+`002-powers.sql` registers the hire's in `cella.power`, and
+`010-leaving.sql` the leaving's: whoever hires ends a contract too, and
+core's circle-person checks it, both judged over the root circle, whose
+a worker's record is. What a hire costs is the salary's,
 which the `payslip` feat holds, so the power has no limit. Its
 attachments socket names `hire-worker` too: Camille, as manager,
 attaches a worker's records.
@@ -119,7 +173,16 @@ attaches a worker's records.
 ## Guards
 
 - `employment.hires`, on `employment:worker:hire`: the write recorded the
-  hire on the verdict date, with the contract its payload names.
+  hire on the verdict date, with the contract its payload names; it
+  names a working circle that is not the root circle, and one the
+  scope holds; and it made the
+  worker a plain member of that circle from the verdict date, the
+  circle membership the worker keeps.
+- `employment.ends`, on `employment:worker:end`: the write set the
+  contract's last day to the day its payload names, a day on or after
+  the hire was recorded and on or after the verdict date; and the
+  circle membership the hire gave runs no
+  later than the day after it.
 - `employment.carries`, on `employment:worker:hire`: the hire enrolled the
   device its payload names, under the worker's address, on the verdict
   date and by no device; a hire with no device is refused, so no one is
@@ -133,14 +196,23 @@ attaches a worker's records.
   applies to join, from the first day of
   their contract to its last
   ([rights](../../core/feats/circle/index.md#rights)).
+- `employment.standing(person, circle, day)`: why the circle membership
+  a hire gave does not count on a day, or null where it bars nothing,
+  registered with core's circle-person as the membership feat's is
+  ([the working circle](#the-working-circle)).
 
 Each guard's conditions are employment's rules, declared
 once as data in `shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)): the
-write hired the worker on its day, on the contract it names; and the
-hire names a first device. Both guards judge a hire, so each names its
-own rules; that the hire enrolled the device reads core person's
-record, a rule marked `sqlOnly`, its `WHEN` SQL's alone. The driver,
+write hired the worker on its day, on the contract it names; the hire
+names a first device; and the leaving set the last day it names, on or
+after the hire and on or after its own day. Two guards judge a hire,
+so each names its own rules;
+that the hire enrolled the device reads core person's record, and that
+it named no root circle, named one the scope holds and made its worker
+a member of the one it
+names, and that a leaving ended that circle membership, read core
+circle's, rules marked `sqlOnly`, their `WHEN`s SQL's alone. The driver,
 `server/drivers/pg/rules.ts`, lists each guard employment registers
 with the columns its rules read. `_tests/conformance.test.ts`
 (`cella test conformance employment`) holds each guard's `WHEN`s equal to
@@ -156,8 +228,12 @@ first device. Hire them with the key of their first device.`
 ## Schema
 
 `employment` (`server/drivers/pg/`): `employment.worker`; `employment.employed`,
-`employment.employed_in`, `employment.hires` and `employment.carries`. The
-app role may select and insert; the guards role may select.
+`employment.employed_in`, `employment.standing`, `employment.hires`,
+`employment.carries` and `employment.ends`. The app role may select,
+insert and update a worker's last day; the guards role may select. A
+worker's `membership` names core's seat by its id and no foreign key,
+since none crosses out of a slice but to its owning circle, a grantee
+and core's people.
 
 Every record names its owning circle, `circle`, a foreign key into
 core's circles ([owning
@@ -187,12 +263,27 @@ the entry carries them, their name as its commitment, hired on the
 entry's day; core's person folds the person it enters and the device
 it enrols, so a hire's entry carries the version of core's person's
 `entered` and `enrolled` beside its own `hired`, all three registered
-in `006-folds.sql`.
+in `006-folds.sql`. The circle membership the hire made, its entry
+carries under `members` by core circle's own keys, `{ joined: [{ seat,
+circle, member }] }`; the fold keeps its seat as the worker's
+`membership` and calls core's `circle.fold_members`, which makes it
+from the entry's day as the write did.
+
+`employment:worker:end` (`employment.fold_end`, `010-leaving.sql`) sets
+the worker's last day to the one its entry names, and calls
+`circle.fold_members` on what it carries under `members`, `{ parted: [{
+seat, until }] }`, the circle membership the hire gave ending on the day
+after the last; its event is `left`. A hire's event, `hired`, is at v2,
+which carries the circle membership it made; one written at v1 made
+none, and its upcaster makes it so.
 
 Its evolve (`shared/models/evolve.ts`) makes a worker from its
 domain events as its fold does: hired under the address its entry
 names, of the job, contract, days and minutes it keeps, hired on the
-entry's day, their name as the commitment the log keeps. It refuses
+entry's day, their name as the commitment the log keeps, and the circle
+membership it made; and left, their last day the one its entry names.
+Core circle's evolve makes the circle memberships each carries, read by
+its own keys, which the shell hands it by naming employment's ops. It refuses
 what `employment.worker` refuses: a hire of a worker there, a job left
 empty, a contract it does not know, a contract running backward, a
 fixed-term one or an apprenticeship naming no last day, and minutes
@@ -219,12 +310,24 @@ column.
 - `hire` (confluent), and `hiring`, one item's write: brings the person
   in (`entering`, the person's), records the contract on the verdict date
   with the register's copy of the name, and enrols the first device
-  (`enrolling`, the person's);
+  (`enrolling`, the person's), and makes the worker a member of their
+  working circle (`joining`, core circle's);
   submits `{ worker, job, contract, start, until, minutes, hired, key,
-  name }`, the name committed. The member signs the request with the key
-  in lower case, as the payload restates it. A contract it does not
-  know, a key that is not 32 bytes in hex, or one enrolled already, is
+  name, working, members }`, the name committed. The member signs the
+  request with the key in lower case, as the payload restates it. A
+  contract it does not know, a key that is not 32 bytes in hex, or one
+  enrolled already, the root circle named as the working circle, and
+  a working circle the scope does not hold (the Staff port's `holds`), are
   refused before it reaches the notary.
+- `end` (ordered), and `ending`, one item's write: loads the worker, one
+  not there or one its reader cannot read refused; refuses a contract
+  that ended before the verdict date and a last day after the
+  contract's; evolves the worker by `left` and judges it as the hire
+  does, a last day before the contract starts, the hire was recorded
+  or the leaving's own day
+  refused; writes the last day and ends the circle membership the hire
+  gave on the day after it (`parting`, core circle's); submits `{
+  worker, until, members }`.
 
 `hire`, which the api calls `hireWorker`, its verb and its entity, takes
 a list: it maps each item to `hiring`, the write a hire of
@@ -257,15 +360,18 @@ The handler reaches the database only through one port, `Staff`
 (`server/ports/`, [ports and
 drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
 opened on the write's transaction: to load the worker an address names
-as evolve holds them, with who writes and the verdict date, and to
-append the worker evolve made. Its pg driver,
+as evolve holds them, with who writes, the verdict date and the root
+circle; to append the worker evolve made, with the circle membership
+the hire gave; and to write the last day a leaving set, only where the
+last day is still as loaded. Its pg driver,
 `server/drivers/pg/staff.ts`, holds their SQL; the api binds the
 handler to it (`server/api/writes.ts`), so the shell and every
 write a test calls take no port. Its query by address, `worker(db,
 addresses)`, takes the addresses it reads and returns their workers,
 one the reader cannot read or that is no worker left out. Bringing the person in and enrolling
-their device are core person's writes, `entering` and `enrolling`,
-called on the same transaction.
+their device are core person's writes, `entering` and `enrolling`, and
+making and ending the circle membership core circle's, `joining` and
+`parting`, called on the same transaction.
 
 ## Tests
 
@@ -282,7 +388,16 @@ another write hired since the load is refused, the person and the
 device it brought in rolled back with it; a call of several is one
 entry, signed once, applying each hire the handler lets stand, its
 refusals by place with their reasons, and a call where nothing applied
-is no entry.
+is no entry; a hire makes its worker a member of their working circle,
+and one naming the root circle is refused. `_tests/leaving.test.ts`,
+the leaving's handler and `employment.ends`: it writes the last day and
+ends the circle membership the hire gave on the day after it, which the
+log replays to; a later last day, a contract that has ended and a last
+day before the hire are refused. `_tests/standing.test.ts`,
+`employment.standing` through `circle_person.counts`: the circle
+membership a hire gave counts from the contract's first day to its
+last, a lapsed fixed term's no longer, and another circle membership of
+theirs in that circle, or a lead's tenure there, still counts.
 
 ## Shell
 
@@ -290,7 +405,7 @@ The people are core's person's, so the employment adds to the `people`
 collection rather than owning one. Each row gains the Worker chip,
 employed or left, to filter and group by, with the job, the contract and
 the day employed beside it; the New form gains a hire with the worker's
-first device, under "Hire", its action `plural` (`@cella/org-db`): the
+first device and their working circle, under "Hire", its action `plural` (`@cella/org-db`): the
 form's post calls `hireWorker` with one item and answers its write's outcome,
 and a post of `items`, over REST or by `send`, calls it once with them
 all, answering 200 where any applied and 422 where none did, each
@@ -303,7 +418,11 @@ and its days in the activity, and a
 Work tab: their employment records, core's attachments socket on the
 worker, each opening its bytes, and another attached; what the grafts
 joining employment fill, their payslips (`employment-payslip`); and its
-own panels, where they are a worker.
+own panels, where they are a worker. The Hire form offers as the
+working circle each circle its reader reads but the root circle, the
+day's and the circles both its `about`. The leaving is drawn on no page
+yet: it is posted over REST, `POST /api/employment/end`, or by `cella
+employment end`.
 
 Neither of its forms predicts its result ([immediate
 intent](../../core/libs/ui/index.md#immediate-intent)): Hire makes a
@@ -333,9 +452,9 @@ its folders are its layers. Its package sits at its own folder, its
 
 | Folder | Layer | Holds |
 |---|---|---|
-| `shared/models/` | models | the worker, their contracts and their terms, the hire, its action and its rules, its domain events and their evolve, and its `panels` socket; `./models` |
+| `shared/models/` | models | the worker, their contracts and their terms, the hire and the leaving, their actions and their rules, its domain events and their evolve, and its `panels` socket; `./models` |
 | `server/ports/` | interfaces | `Staff`, what its handler needs of storage |
-| `server/handlers/` | handlers | `hire`, a call of hires, and `hiring`, one hire's write, handed its port |
+| `server/handlers/` | handlers | `hire`, a call of hires, and `hiring`, one hire's write, and `end`, a call of leavings, and `ending`, one leaving's write, each handed its port |
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations and its analytical contract; the `Staff` port over `employment.*`, its reads of each person's employment and the day, its rules compiled to its guards' SQL, and its folded workers compared for replay equality |
 | `server/api/` | api | its slice on core's people, its writes bound to the pg driver, its published query and its analytical contract; `./api` |
 | `client/components/` | components | `Hire`, `Contract` and `Panels`: the hire form, with the worker's first device, the Work panel saying a person's contract, and the Work tab's plugs |
@@ -348,7 +467,11 @@ founders hired on 1 March 2021, everyone else six months to a year
 before the assembly admitted them, Paul until he left on 30 November
 2025, and Inès, a junior developer hired on 1 September 2025, employed
 and not yet a member, her contract attached to her worker record by
-Camille as manager.
+Camille as manager. Each is a member of their working circle by their
+hire, Web, Brand, Marketing or Operations
+(`apps/org/fixtures/lanterne/employment.toml`), beside a lead's tenure
+there: Inès of Web since 1 September 2025, and Paul of Brand until the
+day after he left.
 
 ## Queries
 

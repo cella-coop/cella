@@ -226,7 +226,10 @@ holders = 1
 # sits in three to five circles; each
 # working circle's lead holds its lead role, which is a member of
 # coordination, so every lead sits there; Camille, the manager, sits there
-# as a member.
+# as a member. Each worker's circle membership of their working circle,
+# Web, Brand, Marketing or Operations, is their hire's, named in
+# employment.toml, so it lasts while they are employed; a lead's tenure
+# there is listed below.
 
 [[member]]
 circle = "ag"
@@ -273,38 +276,6 @@ person = "amina@lanterne.example"
 [[member]]
 circle = "ag"
 person = "chloe@lanterne.example"
-
-[[member]]
-circle = "brand"
-person = "camille@lanterne.example"
-
-[[member]]
-circle = "web"
-person = "lea@lanterne.example"
-
-[[member]]
-circle = "web"
-person = "thomas@lanterne.example"
-
-[[member]]
-circle = "brand"
-person = "sofia@lanterne.example"
-
-[[member]]
-circle = "web"
-person = "amina@lanterne.example"
-
-[[member]]
-circle = "marketing"
-person = "chloe@lanterne.example"
-
-# Inès, employed and no member yet, is a member of Web since her hire:
-# any person may sit in a circle, and only the assembly's seats ask a
-# membership.
-[[member]]
-circle = "web"
-person = "ines@lanterne.example"
-since = 2025-09-01
 
 [[member]]
 circle = "coordination"

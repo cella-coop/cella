@@ -201,6 +201,13 @@ export type Admits = (entry: Entry) => Record<string, unknown> | null
 // admission's.
 export type Holds = (entry: Entry) => { ended?: unknown[]; seated?: Record<string, unknown>[] } | null
 
+// What another slice's write carries of the circle memberships it made
+// and ended by core's published writes, `joining` and `parting`, under
+// `members`, by circle's own keys, or null for an entry that makes and
+// ends none, as `circle.fold_members` reads it: a worker's hire and
+// leaving. The shell names the op, as it names an admission's.
+export type Joins = (entry: Entry) => { joined?: Record<string, unknown>[]; parted?: Record<string, unknown>[] } | null
+
 // The events an entry's tenures are, in the order `circle.fold_tenures`
 // applies them: each it ended, then each it seated, by its seat id.
 function tenured(entry: Entry, holds: Holds): Event[] {
@@ -213,6 +220,23 @@ function tenured(entry: Entry, holds: Holds): Event[] {
     ...(t.ended ?? []).map((seat): Event => ({ type: 'unseated', ...at, seat: Number(seat), role: 'held', day: entry.date })),
     ...(t.seated ?? []).map((s): Event => ({
       type: 'tenured', ...at, seat: Number(s.seat), circle: String(s.circle), member: String(s.member), role: String(s.role), record: String(s.held), day: entry.date,
+    })),
+  ]
+}
+
+// The events an entry's circle memberships are, in the order
+// `circle.fold_members` applies them: each it parted, on the day it names,
+// then each it joined, from the entry's day, by its seat id.
+function membered(entry: Entry, joins: Joins): Event[] {
+  const m = joins(entry)
+  if (!m) {
+    return []
+  }
+  const at = { n: entry.n }
+  return [
+    ...(m.parted ?? []).map((p): Event => ({ type: 'unseated', ...at, seat: Number(p.seat), role: null, day: String(p.until) })),
+    ...(m.joined ?? []).map((j): Event => ({
+      type: 'seated', ...at, seat: Number(j.seat), circle: String(j.circle), member: String(j.member), role: null, day: entry.date,
     })),
   ]
 }
@@ -610,13 +634,14 @@ export const none = (): Evolved => ({
 // founding carried, each event upcast from the version its entry was
 // written at to the latest and evolved on the state before it, the
 // members an admission seats among them (`admits`), what a founding made
-// beside its root (`beside`), and the tenures another slice's write
-// seated and ended for a record (`holds`). An admission's entry
+// beside its root (`beside`), the tenures another slice's write
+// seated and ended for a record (`holds`), and the circle memberships
+// another slice's write made and ended (`joins`). An admission's entry
 // is another slice's, stamped with that slice's versions alone, since a
 // feat registers versions for its own ops only: the seat circle reads
 // from it by its own keys is made at its latest, as an `erased` a
 // replay makes from an erasure is.
-export function replay(entries: Iterable<Entry>, admits: Admits = () => null, holds: Holds = () => null): Evolved {
+export function replay(entries: Iterable<Entry>, admits: Admits = () => null, holds: Holds = () => null, joins: Joins = () => null): Evolved {
   let state = none()
   for (const entry of entries) {
     state = carried(entry) ?? state
@@ -630,6 +655,9 @@ export function replay(entries: Iterable<Entry>, admits: Admits = () => null, ho
     }
     if (!entry.op.startsWith('circle:')) {
       for (const e of tenured(entry, holds)) {
+        state = evolve(state, e)
+      }
+      for (const e of membered(entry, joins)) {
         state = evolve(state, e)
       }
     }

@@ -67,6 +67,11 @@ before(async () => {
   )
   await db.query(`INSERT INTO circle.role (id, circle, name) VALUES ('member', circle.assembly(), 'Member') ON CONFLICT DO NOTHING`)
   await db.query(`INSERT INTO circle.tenure (circle, holder, role) VALUES (circle.assembly(), $1, 'member'), (circle.assembly(), $2, 'member')`, [hall, both])
+  // Members the root circle counts, so they read the structure.
+  await db.query(
+    `INSERT INTO membership.member (circle, address, status, since, shares) VALUES (circle.assembly(), $1, 'active', '2022-01-10', 1), (circle.assembly(), $2, 'active', '2022-01-10', 1)`,
+    [hall, both],
+  )
   await db.query(`INSERT INTO person.person (circle, address, name) VALUES ('reads-yard', $1, 'Mira'), ('reads-yard', $2, 'Noor')`, [mira, noor])
   await db.query(
     `INSERT INTO membership.member (circle, address, status, since, shares) VALUES ('reads-yard', $1, 'active', '2022-01-10', 1), ('reads-yard', $2, 'active', '2022-01-10', 1)`,

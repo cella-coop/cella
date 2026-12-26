@@ -209,17 +209,22 @@ SELECT cella.lets_version('circle:seat:remove', 'unseated', 1);
 SELECT cella.lets_version('circle:role:seat', 'joined', 1);
 SELECT cella.lets_version('circle:role:unseat', 'left', 1);
 
--- membership:member:admit, as a carried motion admits: the member seated
--- in the motion's circle as a member, by the seat id, circle and day its
--- entry carries; an admission by no motion seats no one.
+-- membership:member:admit, by a motion or by none: the admitted made a
+-- member of the root circle by the seat id, circle, role and day its
+-- entry carries, as core's published circle membership write
+-- (`joining`) made them one: a plain member where it names no role, and
+-- a tenure of the role it names otherwise.
 CREATE FUNCTION circle.fold_admitting(entry jsonb) RETURNS void
 LANGUAGE plpgsql AS $$
 DECLARE
   p jsonb := entry -> 'payload';
 BEGIN
-  IF (p ->> 'seat') IS NOT NULL THEN
+  IF (p ->> 'seat') IS NOT NULL AND (p ->> 'role') IS NOT NULL THEN
     INSERT INTO circle.tenure (id, circle, holder, role, since)
-    VALUES ((p ->> 'seat')::bigint, p ->> 'circle', p ->> 'member', 'member', (entry ->> 'date')::date);
+    VALUES ((p ->> 'seat')::bigint, p ->> 'circle', p ->> 'member', p ->> 'role', (entry ->> 'date')::date);
+  ELSIF (p ->> 'seat') IS NOT NULL THEN
+    INSERT INTO circle.member (id, circle, person, since)
+    VALUES ((p ->> 'seat')::bigint, p ->> 'circle', p ->> 'member', (entry ->> 'date')::date);
   END IF;
 END
 $$;

@@ -112,12 +112,15 @@ after(async () => {
   await db.end()
 })
 
-test('an admission, a credit and a suspension write what membership\'s evolve leaves', async () => {
+test('an admission, a credit and a suspension write what membership\'s evolve leaves, the admission making the member a member of the root circle', async () => {
   await inside(async () => {
     const loaded = await postgres(db).load(nora)
+    await db.query(`SELECT set_config('cella.actor', $1, true)`, [camille])
     const by = await postgres(db).by()
     const admitted = await admitting(db, { member: nora, shares: 3, motion: 'm-handlers' }, postgres)
     assert.equal(admitted.since, '2026-10-24')
+    assert.equal(admitted.circle, 'ag')
+    assert.deepEqual((await db.query('SELECT circle, person, role, since::text FROM circle.member WHERE id = $1', [admitted.seat])).rows, [{ circle: 'ag', person: nora, role: null, since: '2026-10-24' }])
     const want = evolve(loaded, happened('membership:member:admit', { member: nora, shares: 3 }, by))
     assert.deepEqual(await postgres(db).load(nora), want)
     assert.equal(await crediting(db, nora, 2, postgres), 5)

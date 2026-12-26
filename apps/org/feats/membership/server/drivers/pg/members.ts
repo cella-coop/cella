@@ -48,6 +48,13 @@ export const postgres: Open = (tx: Db): Members => ({
     return rows[0].n
   },
 
+  async root() {
+    const { rows } = await tx.query<{ circle: string | null; role: string | null }>(
+      `SELECT circle.assembly() AS circle, (SELECT r.id FROM circle.role r WHERE r.id = 'member' AND r.circle = circle.assembly()) AS role`,
+    )
+    return rows[0]
+  },
+
   async active(address) {
     const { rows } = await tx.query<{ active: boolean }>('SELECT membership.active($1, cella.verdict_date()) AS active', [address])
     return rows[0].active

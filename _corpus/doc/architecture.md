@@ -5439,8 +5439,8 @@ makes is held to it by tooling, never by hand:
 - **Core's structure is its members'.** Core's circles, roles,
   mandates, rights, members and tenures and the register of policies
   are under row-level security, enabled and forced, by core's own
-  policies: a member of the scope, who holds the member role seated in
-  the assembly, reads every row, and a signed-in non-member reads no
+  policies: a member of the scope, whom the root circle counts among
+  its members on the verdict date, reads every row, and a signed-in non-member reads no
   private structure, not even their own seats, the circles and roles
   those name or the mandates on those roles
   ([circle](../../apps/org/core/feats/circle/index.md#who-reads-the-structure)),
@@ -7983,8 +7983,8 @@ instead, the same people, as the roll counts each of a circle's members
 once however many roles they hold in it. A procedure naming another
 role, a gérante's, is unchanged.
 
-**Every member is a member of the root circle, verified on main** path
-by path, with the gaps this design closes:
+**Every member is a member of the root circle**, path by path, each
+gap the design found on main closed by its first increment:
 
 1. *The founding* (`membership-motion:scope:found`,
    `grafts/membership-motion/server/drivers/pg/016-founding.sql`) is
@@ -7997,30 +7997,42 @@ by path, with the gaps this design closes:
    role goes, and Telar's three are plain members of its root
    (`apps/org/fixtures/telar/circle.toml`), Telar having no member role.
 2. *An admission by motion* (`grafts/membership-motion/server/handlers/carried.ts`'s
-   `admit`, folded by `circle.fold_admitting`) gives the member the role
-   `member` in the motion's circle, in the transaction that admits them,
-   a refused write refusing the admission. That circle is the root
-   wherever the root alone holds `admit-member`, as in Lanterne and
-   Telar; a circle the root issued it to would give them the role in its
-   own circle, where the root's role is no role, so the write is
-   refused. And since a role is held in its own circle, Telar, with no
-   member role, can admit no one by motion. **Gap**: closed by the
-   admission making them a member of the root circle, a plain circle membership
-   by core's published circle membership write, whatever the motion's circle,
-   with no role.
+   `admit`) runs the membership feat's `admitting`, which makes the
+   admitted a member of the root circle by core's published circle
+   membership write (`joining`), whatever the motion's circle, in the
+   transaction that admits them, a refused write refusing the
+   admission; `circle.fold_admitting` folds it, and
+   `membership_motion.closes` holds the seat to the root circle
+   (`membership_motion.seating`). So Telar, with no member role, admits
+   by motion, a plain circle membership of its root, and a circle the
+   root issued `admit-member` to admits into the root circle too. While
+   the root circle holds a role `member`, as Lanterne's does, the
+   admission seats the admitted in it there in place of a plain
+   circle membership, so what Lanterne grants its member role still
+   reaches each member it admits; the next increment moves those
+   mandates to the root circle's members and retires that bridge with
+   the role, so every admission is a plain circle membership.
 3. *An admission by no motion*, where the membership-motion graft is not
-   installed, makes them a member of no circle (`circle.fold_admitting`).
-   **Gap**: the member holds nothing granted to the root circle's
-   members; closed by the admission's own write making them one, motion
-   or none.
+   installed, makes them a member of the root circle by the same write,
+   the admission's own, so they hold what is granted to the root
+   circle's members.
 4. *Leaving*: withdrawal, exclusion and suspension end no circle membership of
    the root circle (`membership.fold_ending`); the standing keeps the
    root circle from counting them on every day they are not active,
-   which is what the powers need. But `circle.inside()`, who reads the
-   structure, reads Lanterne's member role in the root alone and no
-   standing (`011-structure.sql`), so a member who has left reads the
-   structure until a motion ends their role. **Gap**: closed by `inside`
-   asking `circle_person.counts` of the root circle's members.
+   which is what the powers need. `circle.inside()`, who reads the
+   structure, reads the members the root circle counts on the verdict
+   day, seated there by a circle membership, a role or a role that is
+   its member, and asks `circle_person.counts` of them through the one
+   function circle-person registers (`circle.register_counting`), so a
+   member who has left, been excluded or is suspended reads none of it,
+   whatever seat still runs, and Telar's members read it as plain
+   members of its root. A meeting's roll, its quorum and the keeper's
+   record read the same way: the members seated in the meeting's circle
+   on its day whose seat counts then, by `circle_person.counted`, which
+   asks `circle_person.counts` as its owner whoever reads them, so a
+   member not active on that day is on no roll, counts toward no quorum
+   and is recorded by no keeper
+   ([meeting-membership](../../apps/org/grafts/meeting-membership/index.md#circles)).
 
 **An employment registers a standing as the membership feat does.** Employment's
 SQL registers `employment.standing(person, circle, day)` by
@@ -8267,7 +8279,8 @@ names the built-in circle.
    core's published circle membership write, motion or none and whatever the
    motion's circle, so Telar admits by motion; and `circle.inside()`
    asks `counts`. Rights and Lanterne's member role still work beside
-   it.
+   it, an admission seating its member in that role while the root
+   circle holds it. Built.
 2. Core's grantee `members`: a kind of `circle.grantee` naming a circle
    or every circle, read by `circle_person.holds` through the circle
    memberships that count, with the preview's mirror and core's

@@ -91,6 +91,8 @@ test('a reader who holds a role and is no member reads no mandate, not even the 
     const deep = await grant('withheld-buyer', 'operations', mid, 'm-2099-913/1', '120000')
     const holder = 'holder@withheld.example'
     const member = 'member@withheld.example'
+    // The member is one the coop knows, whom the root circle counts.
+    await db.query(`INSERT INTO person.person (address, name) VALUES ($1, 'Member') ON CONFLICT DO NOTHING`, [member])
     await db.query(`INSERT INTO circle.tenure (holder, role, circle) VALUES ($1, 'withheld-buyer', 'brand'), ($2, 'member', 'ag')`, [holder, member])
 
     // What the page reads of a mandate, as the app's role reads it for `actor`.

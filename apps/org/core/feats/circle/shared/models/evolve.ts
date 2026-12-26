@@ -187,10 +187,11 @@ const written = (entry: Entry, type: Event['type']): number => {
 }
 
 // What another slice's write carries for circle to seat, read by
-// circle's own keys, `seat`, `circle` and `member`, or null for an entry
-// that seats no one: an admission a carried motion makes, as
-// `circle.fold_admitting` reads it. The shell names the op, since a
-// feat names no other feat's.
+// circle's own keys, `seat`, `circle`, `member` and `role`, or null for an
+// entry that seats no one: an admission, which makes the admitted a
+// member of the root circle, by the role it names, if any, as
+// `circle.fold_admitting` reads it. The shell names the op, since a feat
+// names no other feat's.
 export type Admits = (entry: Entry) => Record<string, unknown> | null
 
 // What another slice's write carries of the tenures it seated and ended
@@ -333,7 +334,7 @@ export function event(entry: Entry, admits: Admits = () => null): Event | null {
   }
   const a = admits(entry)
   if (a && a.seat !== null && a.seat !== undefined) {
-    return { type: 'seated', ...at, seat: Number(a.seat), circle: String(a.circle), member: String(a.member), role: 'member', day: entry.date }
+    return { type: 'seated', ...at, seat: Number(a.seat), circle: String(a.circle), member: String(a.member), role: text(a.role) || null, day: entry.date }
   }
   return null
 }

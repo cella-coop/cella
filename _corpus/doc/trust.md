@@ -1011,15 +1011,6 @@ What the build does not yet do, and what lifts each:
   ([reading](architecture.md#reading)). The denial test proves on rows
   only what Lanterne seeds: a table it leaves empty, such as a payroll
   plan's or a capital call's, is named unproven, not passed.
-- **A member of the scope is read from the seat alone.** Core's
-  structure is its members' ([circle](../../apps/org/core/feats/circle/index.md#who-reads-the-structure)):
-  a member holds the member role, seated in the assembly by a tenure
-  running on the verdict date. Core knows no feat, so it asks no
-  membership whether the seat counts: a suspended member whose tenure
-  of the member role stands reads the structure until a motion ends
-  it, though their seat grants no power. A signed-in non-member reads
-  none of the private structure, not even their own seats, circles,
-  roles or mandates; only parts the coop publishes by motion are open.
 - **A published part is published whole.** What the coop publishes by
   motion ([what the coop publishes](../../apps/org/core/feats/circle/index.md#what-the-coop-publishes))
   every person signed in reads, every row of the part, never a chosen

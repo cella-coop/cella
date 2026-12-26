@@ -22,6 +22,11 @@ export interface Members {
   // How many entries the log holds, as the write's transaction reads
   // it: none before the founding.
   logged(): Promise<number>
+  // The root circle an admission makes its member a member of, and the
+  // role it seats them in there: `member` while the root circle holds a
+  // role of that id, as Lanterne's does until the mandates design's next
+  // increment retires it, and none otherwise, a plain circle membership.
+  root(): Promise<{ circle: string | null; role: string | null }>
   // Whether a membership is active on the verdict date
   // (`membership.active`), as the write's transaction reads it.
   active(address: string): Promise<boolean>

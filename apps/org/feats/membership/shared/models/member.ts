@@ -43,9 +43,15 @@ export interface Admit {
   motion: string
 }
 
+// An admission's outcome: the member, the day they were admitted, and
+// the root circle, the role there, if any, and the seat that made them
+// its member.
 export interface Admitted {
   member: string
   since: string
+  circle: string
+  role: string | null
+  seat: number
 }
 
 // The founders of a coop, its first members, which membership's part of

@@ -1,6 +1,6 @@
 import type { Called, Db, Deps, Write } from '@cella/org-db'
 import type { actions } from '../../shared/models/commands.ts'
-import type { Add, Added, HeldSeat, Remove, Removed, RoleSeat } from '../../shared/models/seat.ts'
+import type { Add, Added, HeldSeat, Join, Remove, Removed, RoleSeat } from '../../shared/models/seat.ts'
 import type { Named, Open } from '../ports/index.ts'
 import { calling } from './circle.ts'
 import { appending } from './evolving.ts'
@@ -66,6 +66,16 @@ export async function seatingHeld(tx: Db, input: HeldSeat, open: Open): Promise<
 
 export async function unseatingHeld(tx: Db, input: HeldSeat, open: Open): Promise<Removed> {
   return ended(tx, open, 'circle:seat:remove', { circle: input.circle, member: input.member, role: input.role, held: input.held }, null)
+}
+
+// Core's published circle membership write: makes a person a member of a
+// circle from the verdict date, a plain member where it names no role and
+// by a tenure of the role it names otherwise, inside the write of the
+// slice that makes them one, its entry that slice's and judged under its
+// command's power, as an admission makes the admitted a member of the
+// root circle. No motion is cited, so no command of circle's carries it.
+export async function joining(tx: Db, input: Join, open: Open): Promise<Added> {
+  return added(tx, open, 'circle:seat:add', { circle: input.circle, member: input.member, role: input.role }, null)
 }
 
 // The seat as a write of its own, ordered and decided: the guards on the

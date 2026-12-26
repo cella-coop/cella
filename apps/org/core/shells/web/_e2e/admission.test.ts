@@ -120,7 +120,7 @@ test('the app role cannot write the log', async () => {
   await assert.rejects(app.query('DELETE FROM cella.guard'), /permission denied/)
 })
 
-test('m-2026-012 closes on 31 October and, in the same transaction, admits Inès and seats her in the assembly, an effect citing the close', async () => {
+test('m-2026-012 closes on 31 October and, in the same transaction, admits Inès and makes her a member of the root circle by Lanterne\'s member role there, an effect citing the close', async () => {
   await on('2026-10-31')
   const closed = await close({ motion: 'm-2026-012' }, as(camille))
   assert.equal(closed.state, 'settled')

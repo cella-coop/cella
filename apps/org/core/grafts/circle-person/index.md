@@ -1,6 +1,6 @@
 +++
 title = "circle-person"
-updated = 2026-12-24
+updated = 2026-12-26
 +++
 
 Core's graft joining the circles to the people, two of org's core feats
@@ -452,6 +452,17 @@ and removing one changes no other slice's authorization.
   reason barring it. `circle_person.sits_in(person, circle, day)`: they
   hold a seat in the circle on the day, and it counts; the guards that
   know the circle an action concerns ask it.
+  `circle_person.counted(person, circle, day)`: whether the seat counts,
+  as `counts` says, judged as its owner past the row-level policies on
+  the people and what each kind of person registers, saying whether and
+  never why; a read showing a circle's seats as its reader asks it of
+  each, so a meeting's roll drops a member who has left, been excluded
+  or is suspended whoever reads it
+  ([meeting-membership](../../../grafts/meeting-membership/index.md#circles)).
+  This graft registers `counts` with circle by
+  `circle.register_counting`, so `circle.inside()`, who reads the
+  structure, reads the members the root circle counts on the verdict
+  date ([circle](../../feats/circle/index.md#who-reads-the-structure)).
 - `circle_person.floored(day)`: the people whose own figures keep each
   feat's floor under open books' disclosure rule standing on the day:
   every person the coop knows who is not in the electorate of the motion

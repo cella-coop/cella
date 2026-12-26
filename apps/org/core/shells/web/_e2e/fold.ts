@@ -212,9 +212,9 @@ const hosted: person.Hosts = (e) => {
   return null
 }
 
-// The members an admission seats in its motion's circle, which circle's
-// evolve seats from what the admission carries, as `circle.fold_admitting`
-// does.
+// The member an admission makes a member of the root circle, by a
+// motion or none, which circle's evolve seats from what the admission
+// carries, as `circle.fold_admitting` does.
 const admits: circle.Admits = (e) => (e.op === 'membership:member:admit' ? e.payload : null)
 
 // The tenures a placing of a project's members seated and ended, held

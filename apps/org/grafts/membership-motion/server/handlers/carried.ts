@@ -1,7 +1,7 @@
 import { atomic, call, done, single, write, type Deps, type Done, type Write } from '@cella/org-db'
 import type { Pending, Permission, Refused, Settled } from '@cella/org-commands'
 import { admitting, excludeMember, reinstateMember, suspendMember } from '@cella/org-membership/api'
-import { addSeat, amending, arranging, create, enabling, hiding, install, makeRole, remaking, removeSeat, retire, seatRole, seating, showing, unseatRole } from '@cella/org-circle/api'
+import { addSeat, amending, arranging, create, enabling, hiding, install, makeRole, remaking, removeSeat, retire, seatRole, showing, unseatRole } from '@cella/org-circle/api'
 import { actions } from '@cella/org-circle/models'
 import { circles } from '@cella/org-motion/api'
 import { endSupport, grantSupport } from '@cella/org-graft-circle-person/api'
@@ -25,32 +25,34 @@ const count = (v: unknown) => (v === undefined || v === null || v === '' ? null 
 // A row's `yes` or `no` as the motion gives it.
 const yes = (v: unknown) => String(v ?? '').trim().toLowerCase() === 'yes'
 
-// A member a passing close admitted, with their shares and the seat it
-// gave them.
+// A member a passing close admitted, with their shares and the seat in
+// the root circle the admission gave them.
 export interface Admitted {
   member: string
   shares: number
+  circle: string
+  role: string | null
   seat: number
 }
 
-// Admits a member the motion admits and seats them in its circle as
-// `member`, in one effect of the close: the membership feat's `admitting`,
-// then core's `seating`. `membership.admitted`, `membership_motion.admits`
-// and `membership_motion.closes` judge it, that they were admitted with
-// the shares the motion asks and seated as its circle asks; a refused
-// seat refuses the admission. The subscription that follows it is an
+// Admits a member the motion admits, in one effect of the close: the
+// membership feat's `admitting`, which makes them a member of the root
+// circle, whatever the motion's circle. `membership.admitted`,
+// `membership_motion.admits` and `membership_motion.closes` judge it,
+// that they were admitted with the shares the motion asks and made a
+// member of the root circle; a refused circle membership refuses the
+// admission. The subscription that follows it is an
 // effect it requires.
-function admit(input: { member: string; shares: number; motion: string; circle: string }, deps: Deps): Promise<Settled<Admitted> | Refused> {
+function admit(input: { member: string; shares: number; motion: string }, deps: Deps): Promise<Settled<Admitted> | Refused> {
   const request = { member: input.member, shares: input.shares, motion: input.motion }
   return write(deps, {
     op: 'membership:member:admit',
     request,
     state: async (tx) => {
-      await admitting(tx, request)
-      const added = await seating(tx, { circle: input.circle, member: input.member, role: 'member', motion: input.motion })
-      return { member: input.member, shares: input.shares, seat: added.seat }
+      const admitted = await admitting(tx, request)
+      return { member: input.member, shares: input.shares, circle: admitted.circle, role: admitted.role, seat: admitted.seat }
     },
-    payload: (v) => ({ ...request, circle: input.circle, seat: v.seat }),
+    payload: (v) => ({ ...request, circle: v.circle, role: v.role, seat: v.seat }),
   })
 }
 
@@ -99,7 +101,7 @@ function listed<T, L = void>(w: Write<T, L>, deps: Deps, open: Open): Promise<Se
 const writes: Record<string, { op: Permission; run: (a: Args, motion: string, deps: Deps, n: number, circle: string, open: Open) => Promise<Settled<unknown> | Pending | Refused> }> = {
   admit: {
     op: 'membership:member:admit',
-    run: (a, motion, deps, _, circle) => admit({ member: String(a.member), shares: Number(a.shares), motion, circle }, deps),
+    run: (a, motion, deps) => admit({ member: String(a.member), shares: Number(a.shares), motion }, deps),
   },
   suspend: { op: 'membership:member:suspend', run: (a, motion, deps) => suspend({ member: String(a.member), motion }, deps) },
   reinstate: { op: 'membership:member:reinstate', run: (a, motion, deps) => reinstate({ member: String(a.member), motion }, deps) },

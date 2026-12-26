@@ -86,6 +86,11 @@ before(async () => {
     `INSERT INTO circle.tenure (circle, holder, role) SELECT circle.assembly(), a, 'member' FROM unnest($1::text[]) a`,
     [[desk, yard, both]],
   )
+  // Members the root circle counts, so they read the structure.
+  await db.query(
+    `INSERT INTO membership.member (circle, address, status, since, shares) SELECT circle.assembly(), a, 'active', '2022-01-10', 1 FROM unnest($1::text[]) a`,
+    [[desk, yard, both]],
+  )
 })
 
 after(async () => {

@@ -43,10 +43,10 @@ END;
 -- refuse, so each WHEN of such a guard holds only where it has.
 
 -- membership:member:admit — an admission a close carries, an effect in
--- the close's transaction, seats the member it admits in the motion's
--- circle as `member`, as `seats` judges a seat of its own. That the
--- motion asks it, with its shares, is `admits`; that the write admitted
--- them, `membership.admitted`. An admission no passed close carries is
+-- the close's transaction, makes the member it admits a member of the
+-- root circle, with no role, whatever the motion's circle, as `seats`
+-- judges a seat of its own. That the motion asks it, with its shares, is
+-- `admits`; that the write admitted them, `membership.admitted`. An admission no passed close carries is
 -- the motion feat's to refuse (`motion.carried`), so this one says nothing
 -- of it, and that reason comes first.
 CREATE FUNCTION membership_motion.closes(payload jsonb) RETURNS text
@@ -54,7 +54,7 @@ LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
     WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND (s.id IS NULL OR s.member IS DISTINCT FROM payload ->> 'member')
-      THEN 'motion ' || coalesce((payload ->> 'motion')::text, 'none') || ' admits a member this write seats nowhere: an admission seats its member in the motion''s circle. Seat the member the admission admits.'
+      THEN 'motion ' || coalesce((payload ->> 'motion')::text, 'none') || ' admits a member this write seats nowhere: an admission makes its member a member of the root circle. Seat the member the admission admits.'
     WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND membership_motion.seats(jsonb_build_object('seat', s.id, 'motion', payload ->> 'motion')) IS NOT NULL
       THEN 'the admission''s seat is not one the motion gives: ' || coalesce((membership_motion.seats(jsonb_build_object('seat', s.id, 'motion', payload ->> 'motion')))::text, 'none') || '. Seat the member as the motion gives.'
   END

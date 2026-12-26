@@ -16,15 +16,19 @@ SELECT motion.register_carries('unseat', 'End a seat', '[{"name": "circle", "lab
 SELECT motion.register_cite('circle:circle:create', 'create-circle', 'membership-motion');
 SELECT motion.register_carries('circle', 'Create a circle', '[{"name": "id", "label": "Id", "type": "text"}, {"name": "name", "label": "Name", "type": "text"}, {"name": "purpose", "label": "Purpose", "type": "text", "optional": true}]', 'circle:circle:create', 'membership-motion');
 
--- The seats motions give and end: an admission seats the member in the
--- motion's circle as `member`; a `seat` or `unseat` action names its
--- circle, member and role, none for a plain seat.
+-- The seats motions give and end: an admission makes the member a
+-- member of the root circle, whatever the motion's circle, a plain
+-- member, or by a tenure of the role `member` while the root circle
+-- holds one, as Lanterne's does (the membership feat's `admitting`); a
+-- `seat` or `unseat` action names its circle, member and role, none for
+-- a plain seat.
 CREATE VIEW membership_motion.seating WITH (security_invoker = true) AS
 SELECT m.motion, m.n, m.kind, m.args ->> 'circle' AS circle, m.args ->> 'member' AS member, m.args ->> 'role' AS role
 FROM motion.actions m
 WHERE m.kind IN ('seat', 'unseat')
 UNION ALL
-SELECT a.motion, a.n, 'seat', d.circle, a.member, 'member'
+SELECT a.motion, a.n, 'seat', circle.assembly(), a.member,
+  (SELECT r.id FROM circle.role r WHERE r.id = 'member' AND r.circle = circle.assembly())
 FROM membership_motion.action a
 JOIN motion.docket d ON d.id = a.motion
 WHERE a.kind = 'admit';

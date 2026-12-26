@@ -74,6 +74,19 @@ LANGUAGE sql STABLE
 RETURN EXISTS (SELECT FROM circle.seated(sits_in.circle, sits_in.day) s WHERE s = sits_in.person)
   AND circle_person.counts(sits_in.person, sits_in.circle, sits_in.day);
 
+-- Whether a seat counts on a day, as `counts` says, judged as its owner,
+-- past the row-level policies on the people and what each kind of person
+-- registers, so a read that shows a circle's seats as its reader, as a
+-- meeting's roll does, drops a seat that does not count whoever reads
+-- it. It says whether, never why.
+CREATE FUNCTION circle_person.counted(person text, circle text, day date) RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path = pg_catalog, pg_temp
+RETURN circle_person.counts(counted.person, counted.circle, counted.day);
+COMMENT ON FUNCTION circle_person.counted(text, text, date) IS 'audience: shared: whether a seat counts on a day, never why, which a read showing a circle''s seats to its reader asks of each seat it shows';
+REVOKE EXECUTE ON FUNCTION circle_person.counted(text, text, date) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION circle_person.counted(text, text, date) TO cella_app, cella_guards;
+
 -- The support mandates: a named outside person's hold on one role in one
 -- circle, which a motion grants until a day at most 30 days on and a
 -- later motion ends (`005-support.sql` keeps its commands), one row per
@@ -651,6 +664,10 @@ END;
 -- of each power over each circle alone.
 INSERT INTO cella.authority (fn, covered, owning, owner) VALUES
   ('circle_person.may(text, text, bigint, text, date)', 'circle_person.covered(text, text, date)', 'circle_person.owning_of(text, jsonb)', 'circle-person');
+
+-- Who reads the structure: the members the root circle counts on the
+-- verdict date, as every seat is counted (`circle.inside`).
+SELECT circle.register_counting('circle_person.counts(text, text, date)', 'circle-person');
 
 -- Every agent's operator, who answers for it and bounds it: a person of
 -- kind `person`, or a grantee, a role or a circle, exactly one. An agent is a person

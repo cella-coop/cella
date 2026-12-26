@@ -196,8 +196,8 @@ made for one circle holds only what a motion grants it.
 
 **Open books** is one mandate of the assembly, no part of the bundle:
 `The {role: member} role holds {power: read}, to read every circle's
-records`, marking no scope, so whoever holds the member role, every
-active member, seated in the assembly, reads every circle's records
+records`, marking no scope, so whoever holds the member role in the
+assembly reads every circle's records
 ([reading](#reading)). A coop that keeps its books closed adopts none,
 and its members read their own circles' records and what the law gives
 them. What every member reads of the totals of members' own figures,
@@ -417,9 +417,14 @@ The coop's structure is its members' (the operator, 6 November 2026:
 reads none of it"): core's circles, roles and grantees, the mandates,
 the rights and open books' values, the members and the tenures, and
 the [register of policies](../policy/index.md). A member of the scope
-holds the member role, `member`, seated in the assembly by a tenure
-running on the verdict date (`circle.inside()`), and reads every row of
-it. A signed-in person who is not a member reads none of the private
+is one the root circle counts among its members on the verdict date
+(`circle.inside()`): seated there by a circle membership, a role or a
+role that is its member, and counted as `circle_person.counts` counts
+every seat, so a member membership has suspended, excluded or let go
+reads none of it, whatever seat of theirs still runs. The count is the
+one function `circle.counting` holds, which core's circle-person graft
+registers by `circle.register_counting`, so this feat names no graft.
+A member reads every row of it. A signed-in person who is not a member reads none of the private
 structure, not even their own seats, their tenures, the circles and
 roles those name or the mandates on their roles: a seat opens no read
 of the structure. What their seats let them do the authority still
@@ -1378,6 +1383,17 @@ entry's day,
  and circle's evolve reads it as `tenured` and `unseated`
 where the shell names the op (`Holds`), as it reads an admission's
 seat (`Admits`).
+A person is made a member of a circle inside another slice's write by
+core's published circle membership write, `joining(tx, { circle,
+member, role })` (`./api`), from the verdict date, a plain member where
+it names no role and by a tenure of the role it names otherwise, under
+that command's own power, its entry the slice's, citing no motion. An
+admission makes the admitted a member of the root circle so, by a
+motion of whatever circle or by none: its entry carries the seat, the
+root's id and the role, `{ seat, circle, role }`, which
+`circle.fold_admitting` folds into `circle.member`, or into
+`circle.tenure` where it names a role, and circle's evolve reads as
+`seated` (`Admits`).
  Lanterne's members and
 tenures are seeded, the lead role's seat in coordination among them.
 
@@ -2060,10 +2076,11 @@ the state before it (`server/drivers/pg/011-folds.sql`,
 - `circle:role:unseat` (`circle.fold_role_unseat`) ends the membership
   its entry names on the entry's day; one naming no seat, `0`, ends
   none.
-- `membership:member:admit` (`circle.fold_admitting`), as a motion
-  carried admits, seats the member in the motion's circle as a member,
-  by the seat id and circle its entry carries, from the entry's day; an
-  admission that names no seat seats no one.
+- `membership:member:admit` (`circle.fold_admitting`), by a motion or
+  none, makes the admitted a member of the root circle by the seat id,
+  circle and role its entry carries, from the entry's day, as `joining`
+  made them one: a plain member where it names no role, a tenure of the
+  role it names otherwise.
 
 What a policy's adoption and end write here, circle-policy folds
 ([its doc](../../grafts/circle-policy/index.md#folds)).

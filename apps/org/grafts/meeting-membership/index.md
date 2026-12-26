@@ -1,6 +1,6 @@
 +++
 title = "meeting-membership"
-updated = 2026-12-24
+updated = 2026-12-27
 +++
 
 Who came to a meeting, who was expected, the circle's seats on its day,
@@ -189,10 +189,14 @@ shell `meeting-membership/circles`, `api/circles.ts` and
 `app/circles.ts`). It adds no table.
 
 - `meeting_membership.roll`: for each meeting, the members seated in
-  its circle on its day, with their marks, then the members marked who
-  are not seated there, its guests. It reads as its reader, its marks
-  through `circle.linked`, so a guest its reader cannot read is a
-  Restricted row, its member null.
+  its circle on its day whose seat counts then, as core's
+  `circle_person.counted` says whoever reads the roll, with
+  their marks, then the members marked who are not, its guests: a
+  member who has left, been excluded or is suspended on the meeting's
+  day, though their circle membership of the root circle still runs,
+  is on no roll and counts toward no quorum. It reads as its reader,
+  its marks through `circle.linked`, so a guest its reader cannot read
+  is a Restricted row, its member null.
 - `meeting_membership.quorum`: each meeting's seats, the seated
   members present and how many must be, the circle's share of its seats
   rounded up. Guests count for nothing. It reads as its reader.
@@ -211,7 +215,8 @@ shell `meeting-membership/circles`, `api/circles.ts` and
   their own circle, covers it alone, and the manager's, on the whole
   coop, every circle.
 - `meeting_membership.records`, on `meeting-membership:attendance:record`:
-  the member recorded is seated in the meeting's circle on its day; any
+  the member recorded is seated in the meeting's circle on its day and
+  their seat counts then (`circle_person.sits_in`); any
   other member marks themselves, as a guest.
 
 Each guard's conditions are meeting-membership's rules, declared once

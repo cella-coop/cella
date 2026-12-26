@@ -51,6 +51,8 @@ function pruned(files = {}, keep = null) {
   }
   const pkg = (dir, name, deps = []) =>
     write(join(dir, 'package.json'), JSON.stringify({ name, dependencies: Object.fromEntries(deps.map((d) => [d, 'workspace:*'])) }))
+  spawnSync('git', ['init', '-q', repo])
+  write('.gitignore', 'node_modules/\n')
   write('package.json', '{}')
   write('apps/org/app.toml', 'name = "org"\n')
   pkg('apps/org/core/feats/circle', '@t/circle')
@@ -224,4 +226,16 @@ test('keeping a slice the app lacks, or a joint of a feat it lacks, is refused',
   const lacking = pruned({ 'apps/org/grafts/ledger-motion/package.json': JSON.stringify({ name: '@t/graft-ledger-motion' }) }, 'ledger-motion')
   assert.equal(lacking.code, 2)
   assert.match(lacking.errors, /prune: apps\/org\/grafts\/ledger-motion joins ledger, no feat of apps\/org\/feats/)
+})
+
+test('a folder a removed joint left holding only ignored files is no joint', () => {
+  const left = { 'apps/org/grafts/meeting-proposal/node_modules/x/package.json': '{}', 'apps/org/grafts/document-motion/node_modules/x/package.json': '{}' }
+  const gone = pruned(left, 'meeting-proposal')
+  assert.equal(gone.code, 2)
+  assert.match(gone.errors, /prune: no feat, graft or plugin meeting-proposal in apps\/org/)
+  const joined = Object.fromEntries(Object.entries(JOINED).filter(([path]) => !path.startsWith('apps/org/grafts/document-motion/')))
+  const among = pruned({ ...joined, ...left }, 'document-meeting-motion')
+  assert.equal(among.errors, '')
+  assert.equal(among.code, 0)
+  assert.match(among.read('apps/org/app.toml'), /grafts = \[\n {2}"meeting-motion",\n {2}"document-meeting-motion",\n\]/)
 })

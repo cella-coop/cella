@@ -493,7 +493,7 @@ test('the statutes are generated anew with the new terms where the founding ones
   doc.import(new Uint8Array(v.snapshot))
   assert.equal(hash(doc), v.hash, 'anyone holding the version computes its hash')
   const guards = await one<{ owners: string[] }>(`SELECT array(SELECT g ->> 'owner' FROM jsonb_array_elements(guards) g ORDER BY 1) AS owners FROM cella.log WHERE n = $1`, [generatedAt])
-  assert.deepEqual(guards.owners, ['circle-person', 'document', 'document', 'motion', 'motion', 'motion'])
+  assert.deepEqual(guards.owners, ['circle-person', 'document', 'document', 'motion', 'motion', 'motion', 'motion'])
 
   const earlier = await one<{ hash: string; again: string }>(
     `SELECT encode(hash, 'hex') AS hash, encode(cella.document_hash(snapshot), 'hex') AS again FROM document.version WHERE id = 'statutes@3'`,

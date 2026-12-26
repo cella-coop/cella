@@ -3,11 +3,14 @@
 // shows a person-bearing column, payload field or `cella.actor()` is
 // refused; one that reads them only to decide, or shows circles, roles,
 // amounts and dates, passes, as does SQL built by `||`. A TypeScript
-// refusal is read alike.
+// refusal is read alike, and a Rust one of every crate of the tree.
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { sqlReasons, tsReasons, rustReasons } from '../reasons.mjs'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
+import { sqlReasons, tsReasons, rustReasons, rsFiles, personal } from '../reasons.mjs'
 
 const lib = await import('libpg-query')
 await lib.loadModule?.()
@@ -117,4 +120,37 @@ END $$;
   assert.match(raises(`RAISE EXCEPTION '% of %', NEW.id, coalesce(cella.actor(), 'none') USING ERRCODE = 'triggered_action_exception';`)[0], /a RAISE shows cella\.actor\(\)/)
   assert.deepEqual(raises(`RAISE EXCEPTION 'the member is %, and cannot become %', OLD.status, NEW.status;`), [])
   assert.deepEqual(raises(`RAISE EXCEPTION 'cella: % keeps the % of %', n, field, subject;`), [])
+})
+
+test('every crate of the tree is read, the cli and the analytics shell as a library; a target, a crate\'s tests and a src with no Cargo.toml beside it are not', async () => {
+  const at = mkdtempSync(join(tmpdir(), 'reasons-'))
+  const put = (path, text) => {
+    mkdirSync(dirname(join(at, path)), { recursive: true })
+    writeFileSync(join(at, path), text)
+  }
+  try {
+    const refusal = 'fn x() {\n    refuse(format!("{} may not run it", open.actor), "d");\n}\n'
+    put('apps/org/core/libs/guards/rs/Cargo.toml', '')
+    put('apps/org/core/libs/guards/rs/src/lib.rs', refusal)
+    put('apps/org/core/shells/cli/Cargo.toml', '')
+    put('apps/org/core/shells/cli/src/call.rs', refusal)
+    put('apps/org/core/shells/cli/src/nested/proof.rs', refusal)
+    put('apps/org/core/shells/cli/tests/help.rs', refusal)
+    put('apps/org/core/shells/cli/target/debug/build/out.rs', refusal)
+    put('apps/org/core/shells/analytics/Cargo.toml', '')
+    put('apps/org/core/shells/analytics/src/main.rs', '#[error("{member} may not read it")]\nDenied,\n')
+    put('apps/org/core/shells/web/src/stray.rs', refusal)
+    assert.deepEqual(rsFiles(at, 'apps/org').sort(), [
+      'apps/org/core/libs/guards/rs/src/lib.rs',
+      'apps/org/core/shells/analytics/src/main.rs',
+      'apps/org/core/shells/cli/src/call.rs',
+      'apps/org/core/shells/cli/src/nested/proof.rs',
+    ])
+    const found = await personal(at)
+    assert.equal(found.length, 4)
+    assert.ok(found.some((f) => /^apps\/org\/core\/shells\/cli\/src\/call\.rs:2: a refusal's reason shows actor/.test(f)))
+    assert.ok(found.some((f) => /^apps\/org\/core\/shells\/analytics\/src\/main\.rs:1: an Error variant's #\[error\] shows member/.test(f)))
+  } finally {
+    rmSync(at, { recursive: true, force: true })
+  }
 })

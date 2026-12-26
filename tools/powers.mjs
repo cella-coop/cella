@@ -220,10 +220,13 @@ export function granted(ops, grants, stances = []) {
 // `<feat>.comment` table, its replies by `parent`, needs post, resolve
 // and react,
 // each needing `discuss` and folding, the `<feat>.mention` table and a
-// guard on react, which reads whether the circle takes reactions. `feats`
-// lists each feat's core package, `{ name, file, mounts }`, `file` its
-// commands.ts, `mounts` whether its slice mounts a body; `found` is what
-// the SQL check read, its columns, tables, guards and folds.
+// guard on react, which reads whether the circle takes reactions. A body
+// is written only through core body's two functions, as `sealed` below
+// holds. `feats` lists each feat's core package, `{ name, file, mounts,
+// sources }`, `file` its commands.ts, `mounts` whether its slice mounts a
+// body, `sources` its server's TypeScript outside its `_tests/`, each
+// `{ path, text }`; `found` is what the SQL check read, its columns,
+// tables, guards, folds and what each function writes.
 export function whole(feats, ops, found) {
   const out = []
   const byOp = new Map(ops.map((o) => [o.op, o]))
@@ -244,7 +247,7 @@ export function whole(feats, ops, found) {
   // report's own `save` already takes that verb, so its body's is given
   // one by hand.
   const singleVerb = { report: 'save-body' }
-  for (const { name: F, file, mounts } of feats) {
+  for (const { name: F, file, mounts, sources } of feats) {
     // Its address is POST /api/<feat>/<verb>, the entity playing no part
     // in it, so a feat with several bodies (account's, returns') needs
     // a verb of its own for each: its guard's function is still named by
@@ -254,6 +257,7 @@ export function whole(feats, ops, found) {
     for (const body of bodies) {
       const table = body.key.split('.')[1]
       const what = `a body in ${body.key}`
+      out.push(...sealed(F, `${F}.${table}`, found, sources))
       if (bodies.length === 1) {
         const op = `${F}:body:${singleVerb[F] ?? 'save'}`
         out.push(...needs(file, F, what, op))
@@ -292,6 +296,144 @@ export function whole(feats, ops, found) {
     }
   }
   return out
+}
+
+// Where a feat's body in `record`, its table, bypasses core body's two
+// functions, so that registering it personal would not seal it: every
+// function of the SQL that sets it sets it to `cella.body_folded` naming
+// the table, and every string of its server's TypeScript that updates or
+// inserts it returns as its `snapshot` what `cella.body_logged` answers
+// naming the table, and the body by no other column, one of them at
+// least (core body's doc, "Personal bodies"). A function is read by its
+// own body and a string by its text: SQL a name built at run time spells
+// no tool sees.
+export function sealed(F, record, found, sources) {
+  const out = []
+  const why = `so a body its slice registers personal would enter the log as written (core body's doc, "Personal bodies")`
+  for (const [fn, f] of found.written ?? []) {
+    const sets = (f.writes ?? []).filter((w) => w.table === record && w.cols.includes('body')).flatMap((w) => w.sets?.body ?? [null])
+    if (sets.some((c) => c?.fn !== 'cella.body_folded' || c.first !== record)) {
+      out.push(`${f.path}:${f.line}: ${fn} sets the body of ${record} otherwise than to cella.body_folded('${record}', …), ${why}: set it to cella.body_folded('${record}', <key>, <id>, n, <snapshot>)`)
+    }
+  }
+  const escaped = record.replace('.', '\\.')
+  const writes = new RegExp(String.raw`\bUPDATE\s+${escaped}\b[\s\S]*?\bSET\b[\s\S]*?\bbody\s*=|\bINSERT\s+INTO\s+${escaped}\s*\([^)]*\bbody\b`, 'gi')
+  const logged = new RegExp(String.raw`^cella\.body_logged\(\s*'${escaped}'`)
+  const literals = /`(?:[^`\\]|\\.)*`|'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"/g
+  let any = false
+  for (const { path, text } of sources ?? []) {
+    for (const m of text.matchAll(literals)) {
+      const sql = m[0].slice(1, -1)
+      const levels = depths(sql)
+      const line = `${path}:${text.slice(0, m.index).split('\n').length}`
+      // Every write setting the body is judged, not only the first: its
+      // statement returns what its handler logs only at its top level, so
+      // one nested in a WITH or a subquery is refused whatever it returns,
+      // for the outer statement's snapshot is not its own.
+      for (const write of sql.matchAll(writes)) {
+        if (levels[write.index] !== 0) {
+          out.push(`${line}: sets the body of ${record} in a statement nested in a WITH or a subquery, whose snapshot is not the one its handler logs, ${why}: set it by a statement of its own returning cella.body_logged('${record}', <key>, <id>::text, body) AS snapshot`)
+        } else if (logs(sql, write.index, levels, logged)) {
+          any = true
+        } else {
+          out.push(`${line}: sets the body of ${record} but returns as its snapshot something other than cella.body_logged('${record}', …), or the body by another column, ${why}: return cella.body_logged('${record}', <key>, <id>::text, body) AS snapshot, and the body by no other column`)
+        }
+      }
+    }
+  }
+  if (!any && sources) {
+    out.push(`${F}: keeps a body in ${record}.body but its server sets it nowhere through cella.body_logged('${record}', …), ${why}: save it by an UPDATE returning cella.body_logged('${record}', <key>, <id>::text, body) as the entry's snapshot`)
+  }
+  return out
+}
+
+// Whether a statement setting a body, its write at `at` in `sql` and at
+// its top level by `levels`, returns at that level, by the first
+// RETURNING after it, as its `snapshot` the call `logged` matches, whole,
+// and the body by no other column, the statement ending there or at a
+// semicolon with nothing after it: the snapshot its handler writes to the
+// log is the one it returns, so one returned beside the call,
+// `encode(body, 'hex') AS snapshot, cella.body_logged(…) AS ignored`,
+// logs the body as written, and so does a call a statement nested in it
+// returns.
+function logs(sql, at, levels, logged) {
+  const returning = /\bRETURNING\b/gi
+  returning.lastIndex = at
+  let from = -1
+  for (let m; (m = returning.exec(sql)); ) {
+    if (levels[m.index] === 0) {
+      from = m.index + m[0].length
+      break
+    }
+  }
+  if (from < 0) {
+    return false
+  }
+  // Its returned columns, split at the commas of its top level.
+  const items = []
+  let i = from
+  for (; i < sql.length && !(levels[i] === 0 && sql[i] === ';'); i++) {
+    if (levels[i] === 0 && sql[i] === ',') {
+      items.push(sql.slice(from, i))
+      from = i + 1
+    }
+  }
+  if (sql.slice(i + 1).trim()) {
+    return false
+  }
+  items.push(sql.slice(from, i))
+  let snapshot = false
+  for (const item of items) {
+    const [, expr, alias] = item.trim().match(/^([\s\S]*?)(?:\s+AS\s+"?(\w+)"?)?$/i)
+    if (alias === 'snapshot' && logged.test(expr) && closes(expr)) {
+      snapshot = true
+    } else if (alias === 'snapshot' || /(^|\.)\*$|\bbody\b/i.test(expr.replace(/'(?:[^']|'')*'/g, "''"))) {
+      return false
+    }
+  }
+  return snapshot
+}
+
+// Each character's depth of parentheses in `sql`, null inside a quoted
+// string or name, where neither a parenthesis nor a keyword counts.
+function depths(sql) {
+  const out = []
+  let depth = 0
+  let quote = null
+  for (let i = 0; i < sql.length; i++) {
+    const c = sql[i]
+    if (quote || c === "'" || c === '"') {
+      out.push(null)
+      quote = quote ? (c === quote ? null : quote) : c
+    } else if (c === '(') {
+      out.push(depth++)
+    } else if (c === ')') {
+      out.push((depth = Math.max(depth - 1, 0)))
+    } else {
+      out.push(depth)
+    }
+  }
+  return out
+}
+
+// Whether a call's first parenthesis closes at its end, so nothing is
+// joined to what it answers.
+function closes(expr) {
+  let depth = 0
+  let quote = null
+  for (let i = 0; i < expr.length; i++) {
+    const c = expr[i]
+    if (quote) {
+      quote = c === quote ? null : quote
+    } else if (c === "'" || c === '"') {
+      quote = c
+    } else if (c === '(') {
+      depth++
+    } else if (c === ')' && !--depth) {
+      return i === expr.length - 1
+    }
+  }
+  return false
 }
 
 // The kinds, each a feat's collection, whose record keeps no body of its

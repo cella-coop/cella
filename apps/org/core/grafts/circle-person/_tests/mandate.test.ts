@@ -102,8 +102,14 @@ test('an agent holding no mandate writes nothing, and its operator\'s grant lets
 test('a grant or revocation by someone who does not answer for the operator is refused, naming no person', async () => {
   const lea_ = await grantMandate([{ agent: scribe, term: 3 }], as(lea))
   assert.match(refusedAt(lea_), /the actor does not answer for the agent's operator: the person operating it keeps its mandate/)
-  assert.ok(!refusedAt(lea_).includes(ana), 'it names no person')
-  assert.match(refusedAt(await revokeMandate([{ agent: scribe }], as(lea))), /does not answer for the agent's operator/)
+  for (const who of [ana, lea, scribe]) {
+    assert.ok(!refusedAt(lea_).includes(who), `the grant's refusal names no person: ${who}`)
+  }
+  const revoked = refusedAt(await revokeMandate([{ agent: scribe }], as(lea)))
+  assert.match(revoked, /the actor does not answer for the agent's operator: the person operating it keeps its mandate/)
+  for (const who of [ana, lea, scribe]) {
+    assert.ok(!revoked.includes(who), `the revocation's refusal names no person: ${who}`)
+  }
   assert.match(refusedAt(await grantMandate([{ agent: clerk }], as(ana))), /does not answer for the agent's operator: a holder of mandate-keeper keeps its mandate/)
   assert.equal(refusedAt(await grantMandate([{ agent: clerk, term: '2' }], as(lea))), '', 'a holder of the operating role answers for it')
   assert.match(refusedAt(await grantMandate([{ agent: clerk, term: 9 }], as(lea))), /an agent's mandate holds 1 to 7 whole days/)

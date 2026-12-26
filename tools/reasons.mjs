@@ -462,15 +462,19 @@ export function rustReasons(path, text) {
   return out
 }
 
-// Every `.rs` file of a Rust crate's own source, but its inline tests.
-function rsFiles(repo, dir, out = []) {
+// Every `.rs` file of a Rust crate's own source, the `src/` beside its
+// `Cargo.toml`, wherever the crate sits: the notary's and the libraries'
+// under their `rs/`, the cli's and the analytics shell's at their shell's
+// folder; but its inline tests, its `tests/` and its `target/`. `crate`
+// is whether `dir` is a crate's `src/` or inside one.
+export function rsFiles(repo, dir, out = [], crate = false) {
   for (const e of readdirSync(join(repo, dir), { withFileTypes: true })) {
     const p = join(dir, e.name)
     if (e.isDirectory()) {
       if (!['node_modules', 'target', 'build'].includes(e.name)) {
-        rsFiles(repo, p, out)
+        rsFiles(repo, p, out, crate || (e.name === 'src' && existsSync(join(repo, dir, 'Cargo.toml'))))
       }
-    } else if (e.name.endsWith('.rs') && /\/rs\/src\//.test(`/${p}`) && e.name !== 'tests.rs') {
+    } else if (crate && e.name.endsWith('.rs') && e.name !== 'tests.rs') {
       out.push(p)
     }
   }

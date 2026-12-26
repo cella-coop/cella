@@ -64,7 +64,8 @@ RETURN schema IN ('cella', 'vault', 'migration', 'public', 'information_schema',
 -- policies, so a row reads where every end reads; an end left null reads
 -- where the others do. A write's transaction sees the whole, and the
 -- guards role reads the whole. A link declared on a table that names a
--- circle is refused: a link keeps no circle of its own.
+-- circle, or keeps a copy of one in a column of any name keyed into
+-- circle.circle, is refused: a link keeps no circle of its own.
 --
 -- Beside `ends`, a link table takes `ends_links`, for `cella_links`
 -- alone: an OR of the same EXISTS, so a row reads to that role where any
@@ -132,6 +133,14 @@ BEGIN
       WHERE a.attrelid = linked.t AND a.attname = 'circle' AND a.attnum > 0 AND NOT a.attisdropped
     ) THEN
       RAISE EXCEPTION '% names a circle, so it is no link: a link keeps no circle of its own and reads where every end reads; drop its circle', linked.t;
+    END IF;
+    SELECT a.attname INTO either
+    FROM pg_constraint k
+    JOIN pg_attribute a ON a.attrelid = k.conrelid AND a.attnum = ANY (k.conkey)
+    WHERE k.conrelid = linked.t AND k.contype = 'f' AND k.confrelid = 'circle.circle'::regclass
+    LIMIT 1;
+    IF either IS NOT NULL THEN
+      RAISE EXCEPTION '% keeps a copy of a circle in %, keyed into circle.circle, so it is no link: a link keeps no circle of its own and reads where every end reads; drop %', linked.t, either, either;
     END IF;
     test := NULL;
     either := NULL;

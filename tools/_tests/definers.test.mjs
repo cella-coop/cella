@@ -226,6 +226,26 @@ COMMENT ON FUNCTION ledger.totals() IS 'audience: shared by account: the coop''s
   assert.match(await check(`${totals + revoke + grant}DROP FUNCTION ledger.totals();\n${totals}`, [executes]), /yet any login may call it/, 'a drop takes its privileges')
 })
 
+test('a declared function a guard calls, directly or through an invoker function or a view, is granted to cella_guards', async () => {
+  const totals = `${fn('totals() RETURNS TABLE (account text, total bigint)', 'SELECT l.account, sum(l.amount)::bigint FROM ledger.line l GROUP BY l.account')}
+COMMENT ON FUNCTION ledger.totals() IS 'audience: shared by account: the coop''s totals by account';
+REVOKE EXECUTE ON FUNCTION ledger.totals() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION ledger.totals() TO cella_app;
+`
+  const guard = (body, security = 'SECURITY INVOKER') => `CREATE FUNCTION ledger.over(entry jsonb) RETURNS text LANGUAGE sql STABLE ${security} SET search_path = pg_catalog, pg_temp BEGIN ATOMIC ${body}; END;
+INSERT INTO cella.guard (op, fn, owner) VALUES ('ledger:line:post', 'ledger.over(jsonb)', 'ledger');
+`
+  const direct = guard('SELECT CASE WHEN EXISTS (SELECT FROM ledger.totals() t WHERE t.total > 0) THEN NULL END')
+  assert.match(await check(totals + direct, [executes]), /ledger.totals runs as its owner and declares its audience, and the guard ledger.over\(jsonb\) calls it as cella_guards, who may not: GRANT EXECUTE ON FUNCTION ledger.totals\(\) TO cella_guards/)
+  assert.equal(await check(`${totals}GRANT EXECUTE ON FUNCTION ledger.totals() TO cella_guards;\n${direct}`, [executes]), '')
+  const inner = `${fn('open() RETURNS boolean', 'SELECT EXISTS (SELECT FROM ledger.totals() t WHERE t.total > 0)', 'SECURITY INVOKER')}`
+  assert.match(await check(totals + inner + guard('SELECT CASE WHEN ledger.open() THEN NULL END'), [executes]), /the guard ledger.over\(jsonb\) calls it as cella_guards/, 'through an invoker function')
+  const view = 'CREATE VIEW ledger.positive AS SELECT t.account FROM ledger.totals() t WHERE t.total > 0;\n'
+  assert.match(await check(totals + view + guard('SELECT CASE WHEN EXISTS (SELECT FROM ledger.positive) THEN NULL END'), [executes]), /the guard ledger.over\(jsonb\) calls it as cella_guards/, 'through a view, whose call is its caller\'s')
+  assert.equal(await check(totals + direct.replace('SECURITY INVOKER', 'SECURITY DEFINER'), [executes]), '', 'a definer guard calls it as its owner')
+  assert.equal(await check(totals + direct.replace(/INSERT INTO cella.guard.*\n/, ''), [executes]), '', 'a function no guard registers is no guard')
+})
+
 test('a drop naming no arguments takes the sole overload with arguments\' privileges, or is ambiguous', async () => {
   const withArg = `${fn('totals(since date) RETURNS TABLE (account text, total bigint)', 'SELECT l.account, sum(l.amount)::bigint FROM ledger.line l GROUP BY l.account')}
 COMMENT ON FUNCTION ledger.totals(date) IS 'audience: shared by account: the coop''s totals by account';

@@ -33,7 +33,6 @@
 // for it, is the module's check (nix/check.nix); a host running is
 // proven by `cella smoke` ([releases](../../../../../../_corpus/doc/operations.md#releases)).
 // covers: core
-// unfolded: its writes, each a member's invite as `_e2e/probe.ts` makes it, land in copies on a cluster of its own, which the run's fold of its worker cannot reach; the worker's database stays as seeded
 
 import { after, before, it } from 'node:test'
 import assert from 'node:assert/strict'

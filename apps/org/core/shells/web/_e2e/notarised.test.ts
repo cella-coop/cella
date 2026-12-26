@@ -12,7 +12,7 @@
 // `cella.follows` lets it follow, and one citing anything else, or
 // appended with no write begun, uses no number; and only a superuser
 // unbinds. Run by `cella test e2e notarised`.
-// unfolded: it registers a test's effect around the notary, which no migration registers and its logged effects then follow
+// unfolded: its log does not verify: it registers a test's effect around the notary, which no migration registers and its logged effects then follow
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'

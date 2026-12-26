@@ -57,9 +57,16 @@ export function plugged(feat, sockets, plugs, powers) {
     } else if ((plug.types ?? []).join() !== s.types.join()) {
       problems.push(`${plug.at ?? feat}: ${feat} plugs the field socket for ${s.kind} with ${list(plug.types ?? [])}, and its models accept ${list(s.types)}: a plug names its socket's types (architecture.md, "Custom fields")`)
     }
+    // Its own: one its SQL registers in cella.power. Another feat's is
+    // refused naming whose it is, and one no slice registers, as a right
+    // is, naming that none does.
     const others = [...new Set(powers.filter((p) => p.power === s.power && p.owner !== feat).map((p) => p.owner))]
-    if (others.length && !powers.some((p) => p.power === s.power && p.owner === feat)) {
-      problems.push(`${s.file}: a field socket names one of its own feat's powers: ${s.power} is ${others.join(' and ')}'s, not ${feat}'s (architecture.md, "Custom fields")`)
+    if (!powers.some((p) => p.power === s.power && p.owner === feat)) {
+      problems.push(
+        others.length
+          ? `${s.file}: a field socket names one of its own feat's powers: ${s.power} is ${others.join(' and ')}'s, not ${feat}'s (architecture.md, "Custom fields")`
+          : `${s.file}: a field socket names one of its own feat's powers, one its SQL registers: no slice registers ${s.power}; register it for one of ${feat}'s ops in cella.power, or name one ${feat} does (architecture.md, "Custom fields")`,
+      )
     }
   }
   for (const p of own.filter((p) => !sockets.some((s) => s.kind === p.kind && s.power === p.power))) {

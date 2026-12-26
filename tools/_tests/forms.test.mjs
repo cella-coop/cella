@@ -1,5 +1,5 @@
 // forms.mjs: a command's form reads only the fields it declares, every
-// slice's (architecture.md, "Rest").
+// slice's and the web shell's root's (architecture.md, "Rest").
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -7,7 +7,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { check, forms, mounted, offered, reads, undeclared, unread } from '../forms.mjs'
+import { check, forms, mounted, offered, reads, rooted, undeclared, unread } from '../forms.mjs'
 
 const repo = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 
@@ -87,4 +87,26 @@ test('a family, `arg.*`, declares every field its name begins, and no other', ()
   assert.deepEqual(undeclared('apps/org/feats/motion', actions), [])
   assert.deepEqual(unread(reads('x.ts', "form.get('arg.grantee'); form.get('kind')"), actions), [])
   assert.match(unread(reads('x.ts', "form.get('argue')"), actions)[0], /form\.get\('argue'\) reads a field no action of its slice declares/)
+})
+
+test('the web shell\'s root is read as a slice: its import declares its file, kind and mode; a root action declaring none, or a read of a field none declares, is refused', async () => {
+  assert.deepEqual(await rooted(repo, 'apps/org'), [])
+  // Loaded once `rooted` has loaded `slices.ts` first, as the shell does.
+  const [run] = mounted(await import(join(repo, 'apps/org/core/shells/web/src/lib/server/feats/index.ts')))
+  assert.equal(run.where, 'org imports.run')
+  assert.deepEqual(Object.keys(run.action.fields).sort(), ['file', 'kind', 'mode'])
+  const at = mkdtempSync(join(tmpdir(), 'forms-root-'))
+  const server = join(at, 'apps/org/core/shells/web/src/lib/server')
+  try {
+    mkdirSync(join(server, 'feats'), { recursive: true })
+    writeFileSync(join(server, 'feats/index.ts'), "export const root = { name: 'org', extends: { imports: { actions: { run: { op: 'import:run:record' }, peek: { op: 'import:run:peek', fields: { file: { kind: 'file' } } } } } } }\n")
+    writeFileSync(join(server, 'feats/import.ts'), "export const run = (form) => ({ file: form.file('file'), kind: form.get('kind') })\n")
+    const [none, read, ...rest] = await rooted(at, 'apps/org')
+    assert.match(none, /^apps\/org\/core\/shells\/web: org imports\.run, import:run:record, declares no fields/)
+    assert.match(read, /^apps\/org\/core\/shells\/web\/src\/lib\/server\/feats\/import\.ts:1: form\.get\('kind'\) reads a field no action of its slice declares/)
+    assert.deepEqual(rest, [], 'a read of a field another of its actions declares passes')
+    assert.deepEqual(await rooted(at, 'apps/none'), [], 'an app with no web shell has no root')
+  } finally {
+    rmSync(at, { recursive: true, force: true })
+  }
 })

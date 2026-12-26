@@ -41,7 +41,9 @@
 // the cella extension, the notary's own neither: it changes by its upgrade.
 //
 // Beyond the references, a feat's or a graft's SQL:
-//   - creates, alters, drops, indexes and grants only in its own schema;
+//   - creates, alters, renames, moves, gives away, comments on, drops,
+//     indexes and grants only in its own schema, by every form of DDL,
+//     and holds no statement of a form this check does not read (`KNOWN`);
 //   - holds no foreign key out of its own schema, but its owning circle's
 //     into core's circle table, a grantee's into core's grantees and a
 //     person's into core's people, person.person;
@@ -53,7 +55,8 @@
 //     commented 'record: why', or a registry; a link table declares its
 //     ends, commented 'link: <column> = <schema>.<table>.<key>, …', each
 //     a column of its row and a table of a feat it joins, names no
-//     circle and carries no reading policy of its own, since core's
+//     circle, keeps no copy of one in a column keyed into circle.circle
+//     and carries no reading policy of its own, since core's
 //     circles make its policy `ends` (`links`);
 //   - writes cella.* only to register, under its own name: its guards, on
 //     ops of its own feat, of the feats it joins, of the lower-order
@@ -97,7 +100,8 @@
 //     (`definers`);
 //   - makes no SECURITY DEFINER function declared 'audience: …', in a
 //     slice or a node's core, that any login may call: it revokes EXECUTE
-//     from PUBLIC and grants it to cella_app (`executes`);
+//     from PUBLIC and grants it to cella_app, and to cella_guards where a
+//     registered guard calls it as that role (`executes`);
 //   - makes no view that reads as its owner, beside its contract, unless
 //     it is declared 'audience: shared by <columns>: why' or 'audience:
 //     shared: why' and keeps it: it sums by exactly the columns it names
@@ -576,12 +580,23 @@ export function folded(parse, trees, pl, param) {
   const nil = (e) =>
     !e || e.A_Const?.isnull || (e.TypeCast && nil(e.TypeCast.arg)) ||
     (e.CaseExpr && (e.CaseExpr.args ?? []).every((w) => nil(w.CaseWhen?.result)) && nil(e.CaseExpr.defresult))
+  // The call a value is, its function and its first argument where that
+  // is a literal, `cella.body_folded('task.task', …)`; null for any
+  // other value.
+  const call = (e) => {
+    const c = e?.FuncCall
+    const first = c?.args?.[0]
+    return c ? { fn: strings(c.funcname).join('.'), first: lit(first) ?? lit(first?.TypeCast?.arg) ?? null } : null
+  }
   const write = (table, set) => {
     const given = set.filter(([, vals]) => vals.some((v) => !nil(v)))
     return {
       table,
       cols: given.map(([c]) => c),
       keys: Object.fromEntries(given.map(([c, vals]) => [c, [...new Set(vals.flatMap((v) => [...keys(v)]))]])),
+      // What sets each column, but NULL: the call each value is, which
+      // a body's fold is read by (`whole` in tools/powers.mjs).
+      sets: Object.fromEntries(given.map(([c, vals]) => [c, vals.filter((v) => !nil(v)).map(call)])),
       currency: given.some(([c, vals]) => c === 'currency' && vals.some((v) => has(v, entry))),
     }
   }
@@ -790,6 +805,18 @@ function owning(defs) {
   return required && keyed
 }
 
+// The columns a table's definitions key into core's circle table, whatever
+// they are named, by the column or by a constraint of the table: a copy
+// of a circle, which a link keeps none of (`links`).
+function circled(defs) {
+  return (defs ?? []).flatMap((d) => {
+    if (d.ColumnDef) {
+      return (d.ColumnDef.constraints ?? []).some((c) => c.Constraint?.contype === 'CONSTR_FOREIGN' && circleTable(c.Constraint.pktable)) ? [d.ColumnDef.colname] : []
+    }
+    return d.Constraint?.contype === 'CONSTR_FOREIGN' && circleTable(d.Constraint.pktable) ? strings(d.Constraint.fk_attrs) : []
+  })
+}
+
 // The tables of a feat or a graft that name no owning circle and are no
 // registry, a table its migrations fill, the same in every scope, which
 // is commented 'registry: why'.
@@ -856,6 +883,11 @@ export function links(found) {
     }
     if (columns(t.key).includes('circle')) {
       out.push(`${t.path}: ${t.key} is a link and names a circle: a link keeps no circle of its own and reads where every end reads; drop its circle (architecture.md, "Link tables")`)
+    }
+    for (const col of new Set(found.relations?.get(t.key)?.circled ?? [])) {
+      if (col !== 'circle') {
+        out.push(`${t.path}: ${t.key} is a link and keeps a copy of a circle in ${col}, keyed into circle.circle: a link keeps no circle of its own and reads where every end reads; drop ${col} (architecture.md, "Link tables")`)
+      }
     }
     for (const p of found.policies?.get(t.key)?.values() ?? []) {
       if (p.reads && !p.guards) {
@@ -1328,6 +1360,7 @@ function lineage(stmt, found, ctes = new Map(), outer = new Map(), seen = new Se
 // Named by its signature, `sig`, so the fix names the open overload.
 export function executes(found) {
   const out = []
+  const guarded = guardsCall(found)
   for (const f of found.callable?.values() ?? []) {
     if (!f.definer || !/^audience:/.test(f.comment ?? '')) {
       continue
@@ -1338,8 +1371,45 @@ export function executes(found) {
     if (!f.roles.has('cella_app')) {
       out.push(`${f.path}: ${f.name} runs as its owner and declares its audience, and the app may not call it: GRANT EXECUTE ON FUNCTION ${f.sig} TO cella_app, and to cella_guards where a guard calls it (AGENTS.md, "Ownership")`)
     }
+    if (guarded.has(f.name) && !f.roles.has('cella_guards')) {
+      out.push(`${f.path}: ${f.name} runs as its owner and declares its audience, and the guard ${guarded.get(f.name)} calls it as cella_guards, who may not: GRANT EXECUTE ON FUNCTION ${f.sig} TO cella_guards (AGENTS.md, "Ownership")`)
+    }
   }
   return out
+}
+
+// The functions each registered guard calls as the guards' role, by name,
+// each with the guard that reaches it: what its body calls, and what the
+// views and the invoker functions it reads and calls call in turn, since a
+// view's call is checked as its caller's; a definer function's calls run
+// as its owner, and the walk stops there, or never starts at a definer
+// guard.
+function guardsCall(found) {
+  const reached = new Map()
+  const bodies = [...(found.bodies?.values() ?? [])]
+  const definer = (name) => [...(found.callable?.values() ?? [])].some((c) => c.name === name && c.definer)
+  for (const g of (found.guards ?? []).filter((g) => g.fn && !definer(g.fn.split('(')[0]))) {
+    const todo = [g.fn.split('(')[0]]
+    const seen = new Set()
+    while (todo.length) {
+      const name = todo.pop()
+      if (seen.has(name)) {
+        continue
+      }
+      seen.add(name)
+      for (const b of bodies.filter((b) => b.name === name)) {
+        for (const next of [...b.calls, ...[...b.reads].filter((r) => found.bodies.get(r)?.view)]) {
+          if (!reached.has(next)) {
+            reached.set(next, g.fn)
+          }
+          if (!definer(next)) {
+            todo.push(next)
+          }
+        }
+      }
+    }
+  }
+  return reached
 }
 
 // What a keyed arm shows that its digest does not key, or null
@@ -1944,7 +2014,39 @@ function registersMember(call, o, fail, found) {
   ;(found.unbound ??= []).push({ op, member, owner: o.name, at: found.at })
 }
 
+// The parts of an object a statement names, `schema.object[.member]`: a
+// relation's, a function's, a type's or a list of names; and its schema,
+// the first of two or more, or the one name where the statement names a
+// schema itself. A lone name of anything else is unqualified, null, which
+// no owner's schema is.
+const partsOf = (obj) =>
+  obj?.RangeVar ? [obj.RangeVar.schemaname, obj.RangeVar.relname].filter(Boolean)
+  : obj?.ObjectWithArgs ? strings(obj.ObjectWithArgs.objname)
+  : obj?.TypeName ? strings(obj.TypeName.names)
+  : obj?.List ? strings(obj.List.items)
+  : obj?.String ? [obj.String.sval]
+  : []
+const schemaIn = (parts, objtype) => (objtype === 'OBJECT_SCHEMA' || parts.length > 1 ? parts[0] ?? null : null)
+
+// The statements the SQL check reads, each refused or taken by the rules
+// above; any other a slice's or a core library's SQL holds is refused, so
+// a form the check does not know never passes unread. A node's core also
+// makes event triggers and grants roles, as core's circles do; the
+// notary's SQL is exempt.
+const KNOWN = new Set([
+  'CreateSchemaStmt', 'CreateStmt', 'CreateSeqStmt', 'AlterSeqStmt', 'ViewStmt', 'IndexStmt', 'AlterTableStmt',
+  'CommentStmt', 'CreateFunctionStmt', 'AlterFunctionStmt', 'CreatePolicyStmt', 'AlterPolicyStmt',
+  'CompositeTypeStmt', 'CreateEnumStmt', 'AlterEnumStmt', 'AlterTypeStmt', 'DefineStmt', 'CreateDomainStmt', 'AlterDomainStmt',
+  'RenameStmt', 'AlterObjectSchemaStmt', 'AlterOwnerStmt', 'DropStmt', 'GrantStmt', 'CreateTrigStmt',
+  'VariableSetStmt', 'DoStmt', 'SelectStmt', 'InsertStmt', 'UpdateStmt', 'DeleteStmt', 'MergeStmt', 'TruncateStmt', 'CopyStmt', 'CallStmt',
+])
+const CORED = new Set(['CreateEventTrigStmt', 'GrantRoleStmt'])
+
 function statement(type, b, o, s, fail, owned, named, found) {
+  if (!privileged(o) && !KNOWN.has(type) && !(o.kind === 'core' && CORED.has(type))) {
+    fail(`holds a ${type.replace(/Stmt$/, '')} statement, which the SQL check does not read: write what it does by a form the check knows, or teach the check to read it (tools/sql-check.mjs)`)
+    return
+  }
   switch (type) {
     case 'CreateSchemaStmt':
       owned(b.schemaname, `creates the schema ${b.schemaname}`)
@@ -1952,7 +2054,7 @@ function statement(type, b, o, s, fail, owned, named, found) {
     case 'CreateStmt':
       owned(b.relation.schemaname, `creates ${named(b.relation)}`)
       // Every table's columns, core's among them, for a `*` that reads it.
-      ;(found.relations ??= new Map()).set(named(b.relation), { names: (b.tableElts ?? []).map((d) => d.ColumnDef?.colname).filter(Boolean) })
+      ;(found.relations ??= new Map()).set(named(b.relation), { names: (b.tableElts ?? []).map((d) => d.ColumnDef?.colname).filter(Boolean), circled: circled(b.tableElts) })
       priced(b.relation, b.tableElts, found.at, found)
       if (o.kind !== 'core') {
         columns(b.relation, b.tableElts, found.at, found)
@@ -1978,6 +2080,36 @@ function statement(type, b, o, s, fail, owned, named, found) {
     case 'CreateSeqStmt':
       owned(b.sequence.schemaname, `creates ${named(b.sequence)}`)
       break
+    case 'AlterSeqStmt':
+      owned(b.sequence.schemaname, `alters ${named(b.sequence)}`)
+      break
+    // A rename, a move to another schema and a change of owner, of a
+    // relation, a function, a type or a schema: each keeps to its own
+    // schema, the one it moves to as the one it moves from, and a schema
+    // renamed is no longer its name.
+    case 'RenameStmt': {
+      const parts = b.relation ? partsOf({ RangeVar: b.relation }) : b.renameType === 'OBJECT_SCHEMA' ? [b.subname] : partsOf(b.object)
+      const what = [...parts, ...(b.relation && b.subname ? [b.subname] : [])].join('.')
+      // Its own trigger on another's table, as it drops it.
+      if (!(b.renameType === 'OBJECT_TRIGGER' && s.triggers?.has(what))) {
+        owned(b.relation ? b.relation.schemaname ?? null : schemaIn(parts, b.renameType), `renames ${what}`)
+      }
+      if (b.renameType === 'OBJECT_SCHEMA') {
+        owned(b.newname, `renames the schema ${b.subname} to ${b.newname}`)
+      }
+      break
+    }
+    case 'AlterObjectSchemaStmt': {
+      const parts = b.relation ? partsOf({ RangeVar: b.relation }) : partsOf(b.object)
+      owned(b.relation ? b.relation.schemaname ?? null : schemaIn(parts, b.objectType), `moves ${parts.join('.')}`)
+      owned(b.newschema, `moves ${parts.join('.')} to ${b.newschema}`)
+      break
+    }
+    case 'AlterOwnerStmt': {
+      const parts = b.relation ? partsOf({ RangeVar: b.relation }) : partsOf(b.object)
+      owned(b.relation ? b.relation.schemaname ?? null : schemaIn(parts, b.objectType), `changes the owner of ${parts.join('.')}`)
+      break
+    }
     case 'ViewStmt': {
       owned(b.view.schemaname, `creates ${named(b.view)}`)
       ;(found.composites ??= new Set()).add(named(b.view))
@@ -2046,51 +2178,49 @@ function statement(type, b, o, s, fail, owned, named, found) {
         const added = (b.cmds ?? []).map((c) => c.AlterTableCmd).filter((c) => c?.subtype === 'AT_AddColumn').map((c) => c.def)
         priced(b.relation, [...added, ...(b.cmds ?? []).map((c) => c.AlterTableCmd).filter((c) => c?.subtype === 'AT_AddConstraint').map((c) => c.def)], found.at, found)
         found.relations?.get(named(b.relation))?.names.push(...added.map((d) => d?.ColumnDef?.colname).filter(Boolean))
+        found.relations?.get(named(b.relation))?.circled?.push(...circled([...added, ...(b.cmds ?? []).map((c) => c.AlterTableCmd).filter((c) => c?.subtype === 'AT_AddConstraint').map((c) => c.def)]))
       }
       if (type === 'AlterTableStmt' && o.kind !== 'core') {
         const added = (b.cmds ?? []).map((c) => c.AlterTableCmd).filter((c) => c?.subtype === 'AT_AddColumn').map((c) => c.def)
         columns(b.relation, added, found.at, found)
       }
       break
-    case 'CommentStmt':
+    case 'CommentStmt': {
+      // A comment changes what it is on, so it keeps to its own schema as
+      // any other change, a core graft's on a policy of a core feat it
+      // secures aside.
+      const on = partsOf(b.object)
+      owned(schemaIn(on, b.objtype), `comments on ${b.objtype === 'OBJECT_POLICY' ? `the policy ${on[2]} on ${on.slice(0, 2).join('.')}` : on.join('.')}`, b.objtype === 'OBJECT_POLICY')
       if (b.objtype === 'OBJECT_TABLE' && /^registry: ./.test(b.comment ?? '')) {
-        const parts = strings(b.object?.List?.items)
-        owned(parts[0], `comments on ${parts.join('.')}`)
-        ;(found.registries ??= new Set()).add(parts.join('.'))
+        ;(found.registries ??= new Set()).add(on.join('.'))
       }
       // A graft's link table declares its ends; a record of its own says
       // why it keeps its circle (`links`).
       if (b.objtype === 'OBJECT_TABLE' && /^link:/.test(b.comment ?? '')) {
-        const parts = strings(b.object?.List?.items)
-        owned(parts[0], `comments on ${parts.join('.')}`)
         if (o.kind === 'graft') {
-          ;(found.links ??= new Map()).set(parts.join('.'), { path: found.at, graft: o.name, joins: s.feats, said: b.comment })
+          ;(found.links ??= new Map()).set(on.join('.'), { path: found.at, graft: o.name, joins: s.feats, said: b.comment })
         } else {
-          fail(`declares ${parts.join('.')} a link: only a graft names two feats, so only a graft's table links their records (architecture.md, "Link tables")`)
+          fail(`declares ${on.join('.')} a link: only a graft names two feats, so only a graft's table links their records (architecture.md, "Link tables")`)
         }
       }
       if (b.objtype === 'OBJECT_TABLE' && /^record: ./.test(b.comment ?? '')) {
-        const parts = strings(b.object?.List?.items)
-        owned(parts[0], `comments on ${parts.join('.')}`)
         if (o.kind === 'graft') {
-          ;(found.records ??= new Set()).add(parts.join('.'))
+          ;(found.records ??= new Set()).add(on.join('.'))
         } else {
-          fail(`comments ${parts.join('.')} a record of its own: a feat's table is its record already, and only a graft says which of its tables keep records (architecture.md, "Link tables")`)
+          fail(`comments ${on.join('.')} a record of its own: a feat's table is its record already, and only a graft says which of its tables keep records (architecture.md, "Link tables")`)
         }
       }
       if (b.objtype === 'OBJECT_POLICY' && /^shared: ./.test(b.comment ?? '')) {
-        const parts = strings(b.object?.List?.items)
-        owned(parts[0], `comments on the policy ${parts[2]} on ${parts.slice(0, 2).join('.')}`)
-        const p = found.policies?.get(parts.slice(0, 2).join('.'))?.get(parts[2])
+        const p = found.policies?.get(on.slice(0, 2).join('.'))?.get(on[2])
         if (p) {
           p.shared = true
         }
       }
-      if (b.objtype === 'OBJECT_VIEW' && found.views?.has(strings(b.object?.List?.items).join('.'))) {
-        found.views.get(strings(b.object.List.items).join('.')).comment = b.comment ?? null
+      if (b.objtype === 'OBJECT_VIEW' && found.views?.has(on.join('.'))) {
+        found.views.get(on.join('.')).comment = b.comment ?? null
       }
       if (b.objtype === 'OBJECT_FUNCTION') {
-        const name = strings(b.object?.ObjectWithArgs?.objname).join('.')
+        const name = on.join('.')
         const sig = signature(name, b.object?.ObjectWithArgs?.objfuncargs)
         for (const fn of [overload(found.functions, name, b.object?.ObjectWithArgs), found.callable?.get(sig)]) {
           if (fn) {
@@ -2098,14 +2228,11 @@ function statement(type, b, o, s, fail, owned, named, found) {
           }
         }
       }
-      if (b.objtype === 'OBJECT_COLUMN') {
-        const parts = strings(b.object?.List?.items)
-        owned(parts[0], `comments on ${parts.join('.')}`)
-        if (/^not personal: ./.test(b.comment ?? '')) {
-          found.impersonal.push(parts.join('.'))
-        }
+      if (b.objtype === 'OBJECT_COLUMN' && /^not personal: ./.test(b.comment ?? '')) {
+        found.impersonal.push(on.join('.'))
       }
       break
+    }
     case 'CreateFunctionStmt': {
       const f = strings(b.funcname)
       owned(f.length > 1 ? f[0] : null, `creates ${f.join('.')}`)
@@ -2171,9 +2298,17 @@ function statement(type, b, o, s, fail, owned, named, found) {
       ;(found.composites ??= new Set()).add(named(b.typevar))
       break
     case 'CreateEnumStmt':
-    case 'DefineStmt': {
-      const parts = strings(b.typeName ?? b.defnames)
+    case 'DefineStmt':
+    case 'CreateDomainStmt': {
+      const parts = strings(b.domainname ?? b.typeName ?? b.defnames)
       owned(parts.length > 1 ? parts[0] : null, `creates ${parts.join('.')}`)
+      break
+    }
+    case 'AlterEnumStmt':
+    case 'AlterTypeStmt':
+    case 'AlterDomainStmt': {
+      const parts = strings(b.typeName)
+      owned(parts.length > 1 ? parts[0] : null, `alters ${parts.join('.')}`)
       break
     }
     case 'DropStmt':
@@ -2183,13 +2318,13 @@ function statement(type, b, o, s, fail, owned, named, found) {
         fail('drops the cella extension: the notary changes by its upgrade, ALTER EXTENSION cella UPDATE, never by a drop')
       }
       for (const obj of b.objects ?? []) {
-        const parts = strings(obj.List?.items ?? obj.ObjectWithArgs?.objname ?? (obj.String ? [obj] : []))
+        const parts = partsOf(obj)
         // Its own trigger on another's table, which it drops to stop
         // writing there.
         if (b.removeType === 'OBJECT_TRIGGER' && s.triggers?.has(parts.join('.'))) {
           continue
         }
-        owned(parts.length > 1 ? parts[0] : parts[0] ?? null, `drops ${parts.join('.')}`)
+        owned(schemaIn(parts, b.removeType), `drops ${parts.join('.')}`)
         if (b.removeType === 'OBJECT_FUNCTION') {
           const name = parts.join('.')
           found.functions?.delete(overload(found.functions, name, obj.ObjectWithArgs)?.sig)
@@ -2217,11 +2352,11 @@ function statement(type, b, o, s, fail, owned, named, found) {
       if ((b.grantees ?? []).some((g) => g.RoleSpec?.rolename === 'cella_analytics')) {
         fail(`${b.is_grant ? 'grants' : 'revokes'} to cella_analytics: cella migrate grants it the views each slice's analytics.sql publishes, and nothing else`)
       }
+      // On whatever it names, a type, a domain or a language as a table:
+      // only in its own schema.
       for (const obj of b.objects ?? []) {
-        const schema = obj.String?.sval ?? obj.RangeVar?.schemaname ?? strings(obj.ObjectWithArgs?.objname)[0] ?? null
-        if (b.objtype === 'OBJECT_SCHEMA' || obj.RangeVar || obj.ObjectWithArgs || b.targtype === 'ACL_TARGET_ALL_IN_SCHEMA') {
-          owned(schema, `${b.is_grant ? 'grants' : 'revokes'} on ${schema}`)
-        }
+        const schema = b.targtype === 'ACL_TARGET_ALL_IN_SCHEMA' ? obj.String?.sval ?? null : schemaIn(partsOf(obj), b.objtype)
+        owned(schema, `${b.is_grant ? 'grants' : 'revokes'} on ${schema ?? partsOf(obj).join('.')}`)
       }
       if (['OBJECT_FUNCTION', 'OBJECT_ROUTINE', 'OBJECT_PROCEDURE'].includes(b.objtype) && ['ACL_TARGET_OBJECT', 'ACL_TARGET_ALL_IN_SCHEMA'].includes(b.targtype)) {
         granted(b, found, fail)

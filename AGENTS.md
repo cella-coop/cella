@@ -200,8 +200,10 @@ notary.**
 
 - *enforced* (`sql-check`): **Each feat and each graft owns a Postgres
   schema**, its SQL in its pg driver, `server/drivers/pg/`, beside the
-  TypeScript that queries it. It creates, alters, indexes, drops and
-  grants only in its own.
+  TypeScript that queries it. It creates, alters, renames, moves,
+  gives away, indexes, comments on, drops and grants only in its own,
+  by every form of DDL, and the check refuses a statement of a form it
+  does not read ([SQL](_corpus/doc/architecture.md#sql)).
 - *enforced* (`writes`, `sql-check`): **Writes stay home.** A feat's
   rows change only through its own code. A graft writes only its own
   schema: it changes a feat by calling that feat's published write from

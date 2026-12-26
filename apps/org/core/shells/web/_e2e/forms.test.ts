@@ -15,7 +15,7 @@
 // left and changes no policy, its new wording taken only by a motion,
 // carried; the log folds into a fresh database holding the new wordings,
 // the founding's policy taking the old and the motion's the new.
-// unfolded: it offers a form's new wordings around the notary, as a release's migration would, which the fresh database the run folds into lacks; it folds its log itself, into one holding them, and replays it
+// unfolded: a write stops it: it offers a form's new wordings around the notary, as a release's migration would, which the fresh database the run folds into lacks; it folds its log itself, into one holding them, and replays it
 // Run by `cella test e2e forms`.
 // tier: smoke
 

@@ -3006,11 +3006,12 @@ why'`. A **registry** names none and is commented `'registry: why'`
 ([ownership](#ownership)).
 
 *Enforced*: `sql-check` (`links`) refuses a graft's table that is none
-of the three, a link table that names a circle, one that carries a
-reading policy of its own, an end that names no column of its row or no
+of the three, a link table that names a circle or keeps a copy of one, a
+column of any name keyed into `circle.circle`, made with the table or
+added after, one that carries a reading policy of its own, an end that names no column of its row or no
 table of a feat the graft joins, and a link declared in a feat's or a
 core's SQL; and `circle.scoped` refuses, as the comment is made, a link
-declared on a table that names a circle. No link table keeps its
+declared on a table that names a circle or keeps a copy of one. No link table keeps its
 circle, and none is excepted: every graft's table is a link reading
 where its ends read, a record of its own or a registry.
 
@@ -5613,6 +5614,13 @@ among them, or an extension's beside its control file, and a `.sql` file
 outside one or a pg driver, which no check would read. A schema takes its owner's name;
 a graft's hyphens become underscores, so `contact-invoice` owns the schema
 `contact_invoice`.
+A slice's SQL makes, alters, renames, moves, gives away, comments on,
+drops and grants only what is in its own schema, by whatever form of
+DDL: `sql-check` reads a rename, a move to another schema, a change of
+owner, a type's, a domain's and a sequence's alteration as it reads a
+creation, and refuses a statement of a form it does not read, so none
+passes unread. Only the notary's SQL is exempt, and a node's core also
+makes event triggers and grants roles.
 
 A coop's customisations are custom feats: a feat of its own, with its own
 schema, SQL and grafts, built on the same primitives and enabled by
@@ -8431,12 +8439,21 @@ test e2e` folds each scenario's log after it and compares, so a write
 whose entry carries less than it changed fails the day it is written. A
 scenario that stages state around the notary, as only the host may,
 undoes it before it ends; one whose logged writes then build on what it
-staged, which no log can rebuild, says why in an `// unfolded:` line,
-and is not folded: today editor, which carries its documents in,
-notarised, which registers a test's effect, front, whose writes land
-on a cluster of its own that the run's fold cannot reach, and install,
-which stages feats available that Lanterne's founding installed, so a
-fresh scope's install, in founding, folds instead. A scenario that
+staged, which no log can rebuild, says how its fold fails and why in a
+line `// unfolded: <how>: <why>`, the how one of `a write stops it`,
+`its log does not verify` and `its rows differ`, and its log is still
+read: the run checks it alone, every write naming the circle it must
+(`_e2e/replayed.ts` with no fold), then tries its fold, and the scenario
+passes only where the fold fails as its line says. A fold that matches
+row for row fails it, since its line no longer holds, and so does a
+fold failing another way than its line names, a failed clone or
+migration, or a replay that differs. Today a write stops editor's, which carries its documents in,
+forms', which offers a form's new wordings as a release's migration
+would and folds its own log into a database holding them, and
+install's, which stages feats available that Lanterne's founding
+installed, so a fresh scope's install, in founding, folds instead; and
+notarised's log does not verify, since it registers a test's effect
+that its logged effects follow. A scenario that
 needs a role makes it and seats its holder by a motion it carries,
 `circle:role:make` and `circle:seat:add`, and ends a tenure by
 `circle:seat:remove`, as role-seat does, and folds: provenance and

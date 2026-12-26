@@ -1,4 +1,4 @@
-import { done as made, importing, single, type Command, type Deps, type Done, type Importer, type Line } from '@cella/org-db'
+import { declared, done as made, importing, single, type Command, type Deps, type Done, type FormFields, type Importer, type Line } from '@cella/org-db'
 import { recordRun } from '@cella/org-import/api'
 import type { Kind } from '@cella/org-import/models'
 import { slices } from '../slices.ts'
@@ -47,10 +47,20 @@ export async function imported(deps: Deps, kind: string, name: string, bytes: Ui
   return { lines, done: made('import:run:record', outcome) }
 }
 
+// What the Imports page's New form posts: the file, its kind, and
+// whether to import it or try it in a dry run, the default.
+const fields = {
+  file: { kind: 'file', required: true },
+  kind: { kind: 'text', required: true },
+  mode: { kind: 'text', values: ['dry', 'import'] },
+} as const satisfies FormFields
+
 // The Imports page's New form: a file of a kind, as a dry run or not.
 export const run: Command = {
   op: 'import:run:record',
-  run: async (form, deps) => {
+  fields,
+  run: async (posted, deps) => {
+    const form = declared('import:run:record', fields, posted)
     const file = form.file('file')
     if (!file) {
       throw new Error('choose a file to import')

@@ -1,6 +1,6 @@
 +++
 title = "Body"
-updated = 2026-12-23
+updated = 2026-12-25
 +++
 
 Core's body: free-form content as a Loro tree of blocks, its
@@ -483,7 +483,16 @@ record's state hash matches the source's by its commitment
 ([folds](../../../../../_corpus/doc/architecture.md#folds)). Both are org
 core's, beside the notary (`core/notary/sql/020-bodies.sql`), and every
 feat that keeps a body saves and folds through them, so a slice turns
-its body personal by its `cella.personal` row alone. The contact feat
+its body personal by its `cella.personal` row alone. The feat check
+holds it: a slice keeping a body whose SQL sets it otherwise than to
+`cella.body_folded` naming its own table, or whose server's SQL sets it
+and returns as the entry's `snapshot` anything but what
+`cella.body_logged` answers naming that table, or returns the body by
+another column beside it, is refused by file; every write of a query
+that sets the body is judged, each by what its own statement returns at
+its top level, so one nested in a WITH or a subquery is refused whatever
+it returns, as is a second statement after the save, so
+no body bypasses them and marking one personal seals it. The contact feat
 registers its body so, of class `contact` under the contact
 ([contact](../../../feats/contact/index.md#body)), and its notes are the
 only personal body today: core person keeps no body, and what the coop

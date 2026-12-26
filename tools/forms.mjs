@@ -1,8 +1,9 @@
 // forms: a command's form reads only the fields it declares
 // (architecture.md, "Rest"), every slice's: core's feats and grafts, feats
-// and grafts. Every action a slice's server mounts, on its collections,
-// its extensions and its settings pages, declares its form's fields as
-// data beside its reader, each by its name and its kind, `@cella/org-db`'s
+// and grafts, and the web shell's root's, read as a slice's, whose import
+// runs a file across the slices. Every action a slice's server mounts,
+// on its collections, its extensions and its settings pages, declares
+// its form's fields as data beside its reader, each by its name and its kind, `@cella/org-db`'s
 // `FormFields`, so the description names them and the cli lists them as
 // flags; and every form read in the
 // slice's TypeScript, outside its `_tests/`, `form.get`, `form.all` or
@@ -138,9 +139,16 @@ export function unread(read, actions) {
   return out
 }
 
-// What is wrong with the forms of the slice at `dir`: an action of its
-// declaring no fields, and a read of a field neither its actions nor the
-// declarations its api exports declare.
+// What is wrong with the forms a module mounts, `exported` its exports,
+// for `dir`: an action declaring no fields, and a read of `read` naming a
+// field neither its actions nor the declarations it exports declare.
+export function judged(dir, exported, read) {
+  const actions = mounted(exported)
+  return [...undeclared(dir, actions), ...unread(read, [...actions, ...offered(exported)])]
+}
+
+// What is wrong with the forms of the slice at `dir`, by its api and the
+// text of its api and handlers.
 export async function forms(repo, dir) {
   const root = join(repo, dir)
   if (!existsSync(join(root, 'package.json'))) {
@@ -148,18 +156,45 @@ export async function forms(repo, dir) {
   }
   const api = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).exports?.['./api']
   const exported = api ? await import(pathToFileURL(join(root, api)).href) : {}
-  const actions = mounted(exported)
   const read = sources(repo, join(dir, home(root, 'api'))).concat(sources(repo, join(dir, home(root, 'handlers')))).flatMap((f) => reads(f, readFileSync(join(repo, f), 'utf8')))
-  return [...undeclared(dir, actions), ...unread(read, [...actions, ...offered(exported)])]
+  return judged(dir, exported, read)
 }
 
-// Every slice of the tree held to declare its forms' fields: answers the
-// refusals and how many slices are held.
+// Where a node's web shell keeps its root, the slice of its own that may
+// join feats no graft joins, as its import does: `feats/index.ts` under
+// the shell's server, beside `slices.ts`.
+export const ROOT = { shell: 'core/shells/web', server: 'src/lib/server' }
+
+// What is wrong with the forms of the web shell's root of the app at
+// `app`, read as a slice's: its actions as `feats/index.ts` mounts them,
+// loaded after `slices.ts`, as the shell loads them, since each imports
+// the other, and its reads by the text of that folder. An app with no
+// web shell has no root.
+export async function rooted(repo, app) {
+  const dir = join(app, ROOT.shell)
+  const server = join(dir, ROOT.server)
+  if (!existsSync(join(repo, server, 'feats/index.ts'))) {
+    return []
+  }
+  if (existsSync(join(repo, server, 'slices.ts'))) {
+    await import(pathToFileURL(join(repo, server, 'slices.ts')).href)
+  }
+  const exported = await import(pathToFileURL(join(repo, server, 'feats/index.ts')).href)
+  const read = sources(repo, join(server, 'feats')).flatMap((f) => reads(f, readFileSync(join(repo, f), 'utf8')))
+  return judged(dir, exported, read)
+}
+
+// Every slice of the tree held to declare its forms' fields, and every
+// app's web shell's root: answers the refusals and how many are held.
 export async function check(repo) {
   const held = tree(repo)
+  const roots = readdirSync(join(repo, 'apps'), { withFileTypes: true }).filter((e) => e.isDirectory() && existsSync(join(repo, 'apps', e.name, ROOT.shell, ROOT.server, 'feats/index.ts'))).map((e) => join('apps', e.name))
   const errors = []
   for (const dir of held) {
     errors.push(...(await forms(repo, dir)))
   }
-  return { errors, held: held.length }
+  for (const app of roots) {
+    errors.push(...(await rooted(repo, app)))
+  }
+  return { errors, held: held.length + roots.length }
 }

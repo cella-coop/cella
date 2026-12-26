@@ -7811,7 +7811,7 @@ template systems". It reverses the ruling that rights come from the
 legal form and start protected by the extraordinary assembly's procedure
 ([protected policies](#policies)). The operator chose its first two
 forks on 23 Dec ("for 1 and 2 its a") and its third with no classes, and
-on 25 Dec made membership the one way a person is in a circle ("So we
+on 25 Dec made circle membership the one way a person is in a circle ("So we
 speak of membership really. Intuitive"): a person is a member of a
 circle, a mandate names as its grantee the members of a circle, and the
 one grantee no circle holds, `person`, holds only what the law gives a
@@ -7834,7 +7834,7 @@ by another word, this design says they are its member, and the words the
 code keeps are its own.
 
 **Org membership is root-circle membership.** The org's members are the
-members of its root circle, counted by membership's standing
+members of its root circle, counted by the membership feat's standing
 (`membership.standing`, registered by `circle_person.register_standing`)
 as today: on a day a member is suspended, excluded or gone the root
 circle does not count them, and a power asked of a past day reads who
@@ -7905,7 +7905,7 @@ own. An agent still uses only the mandate its operator grants it
   a circle needs is granted once, and why an org that grants
   `claim-expense` to every circle's members lets every member claim,
   since it chooses to. `circle_person.holds` reads it through
-  the memberships it reads already, those that count, with no new
+  the circle memberships it reads already, those that count, with no new
   source. The built-in participant role, which each member of every
   circle holds today, gives way to it, its mandates granted to the
   members of its circle; and the member role Lanterne makes in its root
@@ -7919,14 +7919,14 @@ own. An agent still uses only the mandate its operator grants it
   no circle counts yet; the legal `post-approved` over a departed
   associate's own account until it is settled; and the withdrawal the
   law gives a member, which a suspended member may make too and which
-  ends the membership on its own verdict date, a day the root circle no
+  ends their org membership on its own verdict date, a day the root circle no
   longer counts them, so it is worded on every person, as main words it
   today, and held to a member, active or suspended, withdrawing
-  themselves by membership's guard (`membership.withdraws`). The
+  themselves by the membership feat's guard (`membership.withdraws`). The
   withdrawal states `person`'s reach one step wider than the operator's
   word of 23 Dec, which named one's own data beyond leaving; the approve
   settles it. `circle_person.holds` takes `person`'s mandates as its one
-  source beside the memberships and the support mandates, with no circle
+  source beside the circle memberships and the support mandates, with no circle
   (`circle` null), so `reaches` judges them by their scope alone; they
   are held by people only, never an agent or a service, and never vote.
   Nothing an org chooses is granted to `person`: only the jurisdiction
@@ -7944,11 +7944,11 @@ by path, with the gaps this design closes:
 1. *The founding* (`membership-motion:scope:found`,
    `grafts/membership-motion/server/drivers/pg/016-founding.sql`) is
    refused leaving a founder outside the root circle, a founder being a
-   member whose membership began by the day the founding motion closed.
-   It asks a membership of the root circle or a role held there, and so
+   member whose org membership began by the day the founding motion closed.
+   It asks a circle membership of the root circle or a role held there, and so
    needs nothing new: Lanterne's founders hold its member role in `ag`
    (`apps/org/fixtures/lanterne/circle.toml`, ten active members and
-   Paul until 30 November 2025), which becomes membership of `ag` as the
+   Paul until 30 November 2025), which becomes circle membership of `ag` as the
    role goes, and Telar's three are plain members of its root
    (`apps/org/fixtures/telar/circle.toml`), Telar having no member role.
 2. *An admission by motion* (`grafts/membership-motion/server/handlers/carried.ts`'s
@@ -7960,15 +7960,15 @@ by path, with the gaps this design closes:
    own circle, where the root's role is no role, so the write is
    refused. And since a role is held in its own circle, Telar, with no
    member role, can admit no one by motion. **Gap**: closed by the
-   admission making them a member of the root circle, a plain membership
-   by core's published membership write, whatever the motion's circle,
+   admission making them a member of the root circle, a plain circle membership
+   by core's published circle membership write, whatever the motion's circle,
    with no role.
 3. *An admission by no motion*, where the membership-motion graft is not
    installed, makes them a member of no circle (`circle.fold_admitting`).
    **Gap**: the member holds nothing granted to the root circle's
    members; closed by the admission's own write making them one, motion
    or none.
-4. *Leaving*: withdrawal, exclusion and suspension end no membership of
+4. *Leaving*: withdrawal, exclusion and suspension end no circle membership of
    the root circle (`membership.fold_ending`); the standing keeps the
    root circle from counting them on every day they are not active,
    which is what the powers need. But `circle.inside()`, who reads the
@@ -7977,42 +7977,42 @@ by path, with the gaps this design closes:
    structure until a motion ends their role. **Gap**: closed by `inside`
    asking `circle_person.counts` of the root circle's members.
 
-**An employment registers a standing as a membership does.** Employment's
+**An employment registers a standing as the membership feat does.** Employment's
 SQL registers `employment.standing(person, circle, day)` by
-`circle_person.register_standing`, as membership registers
-`membership.standing` (`010-standing.sql`), so core judges an employee's
-membership as it judges every membership, on the verdict's day: outside
-the root circle, whose members are membership's to judge, the membership
+`circle_person.register_standing`, as the membership feat registers
+`membership.standing` (`010-standing.sql`), so core judges an employee's circle
+membership as it judges every circle membership, on the verdict's day: outside
+the root circle, whose members are the membership feat's to judge, the circle membership
 an employment gave does not count on a day its worker is not employed
 (`employment.employed`), before the contract's start or after its last
-day, where no other membership of that circle is theirs. Its reason
-names the circle's rule and never the person: "its membership from a
+day, where no other circle membership of that circle is theirs. Its reason
+names the circle's rule and never the person: "its circle membership from a
 hire counts while the employment runs". `circle_person.holds` reads only
-the memberships that count, so on that day every holder-scoped mandate
+the circle memberships that count, so on that day every holder-scoped mandate
 granted to the circle's members holds nothing for them, a past day
 reading who was employed then; the mandate stays its members', held by
 every other. The hire makes the worker a member of the working circle
-its payload names, from the hire's day, written by core's published
+its payload names, from the hire's day, written by core's published circle
 membership write in the hire's own transaction, its entry the hire's and
 judged under `hire-worker`, as membership-project makes a project's
-people its members; employment keeps the membership it gave
+people its members; employment keeps the circle membership it gave
 (`employment.worker.membership`, a column this design coins), which the
 standing reads.
 
-**An employment's end ends the membership and the mandates it gave.** An
+**An employment's end ends the circle membership and the mandates it gave.** An
 employment ends on its contract's last day, `until`, fixed at the hire
 for a fixed term or set by a leaving (`employment:worker:end`, a command
 this design coins; "Ending a contract" is not built). From the next day
 the standing keeps the circle from counting them with no write and no
 motion, so a fixed term that lapses ends what its worker holds by it on
-its own; the leaving ends the membership it gave in its own transaction,
-`circle.member.until` the day after the last, by core's published
+its own; the leaving ends the circle membership it gave in its own transaction,
+`circle.member.until` the day after the last, by core's published circle
 membership write, so the roll and `circle.inside()` stop counting them
 with no motion, and the mandates held through it end with it. A role a
 motion gave them there, a lead's, stands until a motion ends it, as a
 member's does. **Gap**, verified on main: employment registers no
 standing, only the right `employee` (`person.register_right` in
-`001-employment.sql`), and its hire makes no one a member, Inès's
+`001-employment.sql`), and its hire makes no one a member, Inès's circle
 membership of Web being a fixture's (`apps/org/fixtures/lanterne/circle.toml`),
 so a departed employee stays a member of their working circle, holding
 what is granted to its members, until a motion ends it, though the
@@ -8038,7 +8038,7 @@ live.** The pack's migration writes rows of `policy.legal`, a name this
 design coins, as `policy.offer` writes a default today, each with its
 form, grantee, power, scope, limit, `from`, `until` and source;
 `circle_person.holds` reads those of the org's form in force on the
-day, those granted to a circle's members through the memberships that
+day, those granted to a circle's members through the circle memberships that
 count, `person`'s by `person.known`. The law changing is cella changing:
 a release appends a row naming the row it supersedes and the day it does
 (`supersedes`, `from`), never editing the old one, so a row's end is the
@@ -8115,11 +8115,11 @@ root circle, and Telar's one circle is its root:
 
 | Right today | Power | Becomes | Grantee | The law, or the template proposing it | Founding | Scope |
 |---|---|---|---|---|---|---|
-| person | `withdraw-membership` | legal mandate: worded on every person, since a suspended member withdraws too and the withdrawal ends the membership on its own verdict date, and held to a member, active or suspended, withdrawing themselves by membership's guard | person | both packs: Code de commerce art. L231-6; Ley 27/1999 art. 17 | the law's, adopted by no motion | holder |
+| person | `withdraw-membership` | legal mandate: worded on every person, since a suspended member withdraws too and the withdrawal ends their org membership on its own verdict date, and held to a member, active or suspended, withdrawing themselves by the membership feat's guard | person | both packs: Code de commerce art. L231-6; Ley 27/1999 art. 17 | the law's, adopted by no motion | holder |
 | none: a mandate today, on the roles that approve | `post-approved` | legal mandate, new: the entry an associate's withdrawal posts, since the withdrawal the law gives is done only once their capital moves to what is owed them; so an associate who has left posts it until it is settled, and no motion ends it, while a member's draw is refused once an org ends `draw-account` | person | both packs, with `withdraw-membership`: Code de commerce art. L231-6; Ley 27/1999 art. 17 | the law's, adopted by no motion | holder: their own account |
 | person | `erase-own-data` | legal mandate | person | both packs: GDPR art. 17 | the law's, adopted by no motion | holder |
 | person | `keep-profile` | legal mandate | person | both packs: GDPR art. 16 | the law's, adopted by no motion | holder |
-| employee | `apply-membership` | legal mandate in `scop-sarl-fr`; in `cta-es` a mandate an org grants, a worker coop template's proposal, until a lawyer finds its article | in `scop-sarl-fr` every circle's members, by the membership the hire gives while the employment runs; in `cta-es` the org's choice | loi n° 78-763; the template | Lanterne: the law's; Telar: no one, employing no one, until a motion grants it | holder |
+| employee | `apply-membership` | legal mandate in `scop-sarl-fr`; in `cta-es` a mandate an org grants, a worker coop template's proposal, until a lawyer finds its article | in `scop-sarl-fr` every circle's members, by the circle membership the hire gives while the employment runs; in `cta-es` the org's choice | loi n° 78-763; the template | Lanterne: the law's; Telar: no one, employing no one, until a motion grants it | holder |
 | person | `keep-devices` | mandate an org grants | the org's choice | the base template | Lanterne: every circle's members; Telar: its root circle's | holder |
 | person | `keep-agents` | mandate an org grants | the org's choice | the base template | Lanterne: every circle's members; Telar: its root circle's | holder: the agents they answer for |
 | person | `upload-file` | mandate an org grants | the org's choice | the base template | Lanterne: every circle's members; Telar: its root circle's | none: an upload writes a new file of the org's, no one's record, as today |
@@ -8130,8 +8130,8 @@ root circle, and Telar's one circle is its root:
 | member | `save-report` | mandate an org grants | the org's choice | the base template | both: the root circle's members | holder |
 | member | `draw-account` | mandate an org grants | the org's choice | a worker coop template | both: the root circle's members | holder |
 | member | `spread-capital` | mandate an org grants | the org's choice | a worker coop template | both: the root circle's members | holder |
-| employee | `log-time` | mandate an org grants | the org's choice | a template with employment | Lanterne: the members of Web, Brand, Marketing and Operations, by the membership each hire gives while the employment runs; Telar: no one, employing no one, until a motion grants it | holder |
-| employee | `claim-expense` | mandate an org grants | the org's choice | a template with employment | Lanterne: the members of Web, Brand, Marketing and Operations, by the membership each hire gives while the employment runs; Telar: no one, employing no one, until a motion grants it | holder |
+| employee | `log-time` | mandate an org grants | the org's choice | a template with employment | Lanterne: the members of Web, Brand, Marketing and Operations, by the circle membership each hire gives while the employment runs; Telar: no one, employing no one, until a motion grants it | holder |
+| employee | `claim-expense` | mandate an org grants | the org's choice | a template with employment | Lanterne: the members of Web, Brand, Marketing and Operations, by the circle membership each hire gives while the employment runs; Telar: no one, employing no one, until a motion grants it | holder |
 
 **An invitation's acceptance needs no mandate: its link is its
 authority.** The right `person` grants `accept-invitation` today, and
@@ -8147,7 +8147,7 @@ invitation names, judged by core's guard on that write, and the link
 that write made (`membership:member:invite`), or a new one for the same
 invitee made under the same power (`membership:member:link`), carries
 that authority to the one person it names. Core's guard on the power
-never judges an op declaring `link`; membership's guard judges the whole
+never judges an op declaring `link`; the membership feat's guard judges the whole
 acceptance, as it does today (`membership.accepts`): the actor is the
 invitee the link names, the link is one their invitation made and the
 invitation is still open, and the write enrols the device that signs it
@@ -8160,7 +8160,7 @@ the invitation taken up, and whatever the person may do after comes
 from the circles they are a member of and the roles they hold, as
 today. So `person` keeps to the law alone, with no exception, and an org
 that wants no one invited ends `invite-member`, never the acceptance.
-`cella check feats`'s powers check holds `link` to membership's
+`cella check feats`'s powers check holds `link` to the membership feat's
 acceptance alone, as it holds `first` to the founding, and refuses it on
 any other op.
 
@@ -8177,7 +8177,7 @@ mandates a person's alone. `person.register_right` and the `member` and
 `person` and employment's standing what keeps an employee gone from
 counting; `circle_person.holds` gains `person`'s source, the `members`
 grantee and the `policy.legal` rows, those granted to a circle's members
-coming through the memberships it reads already. `circle_policy.right_flaw`
+coming through the circle memberships it reads already. `circle_policy.right_flaw`
 retires, and `mandate_flaw` takes `{scope: holder}` and the `members`
 grantee, and refuses the law as issuer and `person` as an org's
 grantee. The motion feat's refusal to end a right (`motion/010-circle.sql`)
@@ -8190,20 +8190,20 @@ scope's refusal.
 `holds` reads the `members` grantee, `person` and the holder scope from
 the same rows, and every ruled slice's conformance test generates actors
 who are and are not the record's person, members active and not;
-membership's `rights.test.ts` becomes the test of what the root circle's
+the membership feat's `rights.test.ts` becomes the test of what the root circle's
 members hold, holding a suspended and a departed member to nothing by
 it. `cella check feats`'s powers check refuses a power no mandate or
 collective mandate grants among Lanterne's policies, with no right
 beside them, and `check: 'self'` stays refused, saying it needs a
 holder-scoped mandate. `feat-check` refuses an op a holder-scoped
 mandate covers in a fixture with no registered person, the powers check
-refuses `link` on any op but membership's acceptance, and a new check
+refuses `link` on any op but the membership feat's acceptance, and a new check
 holds the legal rows append-only once launched. `cella test e2e
 founding` holds an admission, by motion and by none, making the admitted
 a member of the root circle. An e2e scenario holds an employee whose
 fixed term has lapsed, and one who has left, to nothing granted to the
 members of their working circle, the leaving's entry ending the
-membership the hire gave.
+circle membership the hire gave.
 
 **What moves in cella's `AGENTS.md`.** The powers rule, "a mandate,
 collective mandate or right that Lanterne adopts grants it", loses the
@@ -8219,12 +8219,12 @@ names the built-in circle.
 **The increments that would build it**, each a lane's day, in order:
 
 1. An admission makes the admitted a member of the root circle, by
-   core's published membership write, motion or none and whatever the
+   core's published circle membership write, motion or none and whatever the
    motion's circle, so Telar admits by motion; and `circle.inside()`
    asks `counts`. Rights and Lanterne's member role still work beside
    it.
 2. Core's grantee `members`: a kind of `circle.grantee` naming a circle
-   or every circle, read by `circle_person.holds` through the
+   or every circle, read by `circle_person.holds` through the circle
    memberships that count, with the preview's mirror and core's
    conformance; the participant role's mandates move to the members of
    their circle, Lanterne's member role's to the members of `ag`, its
@@ -8233,11 +8233,11 @@ names the built-in circle.
    motion's or a later one's.
 3. An employment registers its standing (`employment.standing`, by
    `circle_person.register_standing`), the hire makes the worker a member
-   of its working circle and keeps the membership it gave
+   of its working circle and keeps the circle membership it gave
    (`employment.worker.membership`), and the leaving
-   (`employment:worker:end`) ends it; Inès's membership of Web becomes
+   (`employment:worker:end`) ends it; Inès's circle membership of Web becomes
    her hire's, every Lanterne worker becoming a member of Web, Brand,
-   Marketing or Operations by their hire, the memberships Lanterne's
+   Marketing or Operations by their hire, the circle memberships Lanterne's
    grant of `log-time` and `claim-expense` reads once the right goes, and
    the right `employee` still works beside it.
 4. Core holds `person`'s mandates and judges the holder scope:
@@ -8255,9 +8255,9 @@ names the built-in circle.
    employees alone and Telar's no one until a motion grants them; and
    `circle.right`, the kind `right`,
    `person.register_right`, `circle_person.rights` and `entitled` retire,
-   membership's acceptance declaring `link` in place of
+   the membership feat's acceptance declaring `link` in place of
    `accept-invitation`, with the glossary, this page's rights
-   paragraphs, circle's, person's, membership's and policy's pages, and
+   paragraphs, the circle, person, membership and policy feats' pages, and
    `AGENTS.md`.
 7. The checks: the powers check without rights, the registered person
    for every holder-scoped op, the legal rows' fingerprint; the e2e

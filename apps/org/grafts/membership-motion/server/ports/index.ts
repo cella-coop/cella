@@ -1,7 +1,7 @@
 import type { Db } from '@cella/org-db'
 import type { Propose } from '@cella/org-motion/models'
 import type { Replaced } from '../../shared/models/evolve.ts'
-import type { Founded } from '../../shared/models/founding.ts'
+import type { Carried } from '../../shared/models/founding.ts'
 
 // The circle that decides an employee's application, the coop's assembly,
 // and the applicant's name, null where they have none yet.
@@ -58,7 +58,7 @@ export interface Motions {
   // so it checks no version.
   keep(row: Replaced): Promise<void>
   // The rows the founding carries in and their Refs.
-  carried(): Promise<Pick<Founded, 'carried' | 'refs'>>
+  carried(): Promise<Pick<Carried, 'carried' | 'refs'>>
 }
 
 // Opens the port on a connection or a write's transaction, so its

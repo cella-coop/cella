@@ -43,6 +43,11 @@ export const postgres: Open = (tx: Db): Members => ({
     return rows[0]
   },
 
+  async logged() {
+    const { rows } = await tx.query<{ n: number }>(`SELECT coalesce((SELECT h.n FROM cella.head h), 0)::float8 AS n`)
+    return rows[0].n
+  },
+
   async active(address) {
     const { rows } = await tx.query<{ active: boolean }>('SELECT membership.active($1, cella.verdict_date()) AS active', [address])
     return rows[0].active

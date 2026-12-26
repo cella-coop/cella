@@ -31,4 +31,8 @@ export const actions = {
   // erasure wins over every update; one who has left erases their own
   // data, so a call stands or falls whole
   'membership:member:erase': ordered({ power: 'erase-own-data', atomic: true }),
+  // the founders' memberships, the founding's part of membership's: the
+  // log's first entry, before any policy grants a power, all or nothing
+  // as the founding is
+  'membership:member:found': ordered({ check: 'first', atomic: true }),
 } satisfies Commands

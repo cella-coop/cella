@@ -274,6 +274,24 @@ export function event(entry: Entry, proposes: (entry: Entry) => Record<string, u
   }
 }
 
+// The events a founding motion makes, under motion's own keys, as
+// `motion.fold_founding` folds them: the motion proposed by the founder
+// its entry names on the entry's day; each stance it carries, by its
+// receipt; its close at the cutoff it carries; and each policy it names
+// adopted, which may make a procedure. The founding's own entry carries
+// them as motion's part of it, so its replay reads them by this.
+export function founding(entry: Entry): Event[] {
+  const { n, date, payload: p } = entry
+  const motion = p.motion
+  const list = (v: unknown) => (Array.isArray(v) ? (v as Record<string, unknown>[]) : [])
+  return [
+    { type: 'proposed', n, actor: String(p.proposer), date, p },
+    ...list(p.votes).map((s): Event => ({ type: 'voted', n, date, p: { motion, ...s } })),
+    { type: 'closed', n, date, p: { motion, cutoff: p.cutoff } },
+    ...list(p.policies).map((a): Event => ({ type: 'adopted', n, p: { motion, ...a } })),
+  ]
+}
+
 // The motion an entry names, open: refused where the motions do not hold
 // it or it closed, as `motion.open_for_votes` refuses it.
 const open = (s: Evolved, motion: string, n: number, what: string): MotionRow => {
@@ -578,16 +596,18 @@ export function erased(entry: Entry): { subject: string; classes: string[] }[] {
 // founding carried, each event upcast from the version its entry was
 // written at to the latest and evolved on the state before it, a motion
 // another slice's entry proposes by the proposal `proposes` reads from
-// it. An entry's erasures follow its event, as its folds are followed by
+// it, and a founding motion by the events its entry makes. An entry's erasures follow its event, as its folds are followed by
 // them.
 export function replay(entries: Iterable<Entry>, proposes?: (entry: Entry) => Record<string, unknown> | null): Evolved {
   let state = empty()
   for (const entry of entries) {
     state = founded(entry) ?? state
-    const was = event(entry, proposes)
-    if (was) {
-      const e = upcast<Event>(versions, upcasters, was, written(entry, was.type))
-      state = evolve(state, e)
+    const own = entry.op === 'motion:motion:found' ? founding(entry) : [event(entry, proposes)]
+    for (const was of own) {
+      if (was) {
+        const e = upcast<Event>(versions, upcasters, was, written(entry, was.type))
+        state = evolve(state, e)
+      }
     }
     for (const { subject, classes } of erased(entry)) {
       state = evolve(state, { type: 'erased', n: entry.n, subject, classes })

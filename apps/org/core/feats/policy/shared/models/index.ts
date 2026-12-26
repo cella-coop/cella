@@ -1,3 +1,4 @@
+export * from './commands.ts'
 // The kinds of policy: who may do something, what the legal form gives
 // every person, member or employee, what else the coop agreed, and how
 // a circle decides.
@@ -113,3 +114,52 @@ export interface Left {
   action: string
 }
 export * from './evolve.ts'
+
+// A first policy as the founding motion's action carries it: the
+// action's number there, its kind, its legal and friendly wording and the
+// procedure protecting it, the founders' terms as they kept or edited
+// them, and the default of the form it takes, left out where it takes
+// none.
+export interface FoundTerms {
+  n: number
+  kind: Kind
+  legal: string
+  friendly: string | null
+  protected: string | null
+  takes?: string
+}
+
+// A coop's first policies as its founding adopts them: by the root circle
+// that adopts them, the legal form whose defaults they may take, the
+// founding motion, the procedure the root decides by, which one of them
+// makes, and each policy on the terms the motion's action adopting it
+// carries, those taking a default in the form's order.
+export interface Found {
+  circle: string
+  form: string
+  motion: string
+  procedure: string
+  defaults: FoundTerms[]
+}
+
+// A policy the founding adopted, on the terms it was adopted on, as its
+// entry carries it under `policies` and `policy.fold_founded` adopts it
+// again: its id, the motion's action, `m-2026-001/3`, and its hash in hex.
+export interface FoundedPolicy {
+  policy: string
+  circle: string
+  kind: Kind
+  legal: string
+  friendly: string | null
+  motion: string
+  n: number
+  applies: string
+  protected: string | null
+  takes: string | null
+  hash: string
+}
+
+// The founding's first policies as it adopted them.
+export interface Founded {
+  policies: FoundedPolicy[]
+}

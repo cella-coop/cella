@@ -152,12 +152,19 @@ importers:
 
   apps/org/core/feats/policy:
     dependencies:
+      '@cella/org-commands':
+        specifier: workspace:*
+        version: link:../../libs/commands/ts
       '@cella/org-db':
         specifier: workspace:*
         version: link:../../libs/db/ts
       '@cella/org-models':
         specifier: workspace:*
         version: link:../../libs/models/ts
+    devDependencies:
+      '@cella/org-sign':
+        specifier: workspace:*
+        version: link:../../libs/sign/ts
 
   apps/org/core/grafts/circle-person:
     dependencies:
@@ -1817,6 +1824,9 @@ importers:
       '@cella/org-graft-circle-person':
         specifier: workspace:*
         version: link:../../core/grafts/circle-person
+      '@cella/org-graft-circle-policy':
+        specifier: workspace:*
+        version: link:../../core/grafts/circle-policy
       '@cella/org-membership':
         specifier: workspace:*
         version: link:../../feats/membership
@@ -1829,6 +1839,9 @@ importers:
       '@cella/org-person':
         specifier: workspace:*
         version: link:../../core/feats/person
+      '@cella/org-policy':
+        specifier: workspace:*
+        version: link:../../core/feats/policy
       '@cella/org-ui':
         specifier: workspace:*
         version: link:../../core/libs/ui/ts

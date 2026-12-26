@@ -14,6 +14,10 @@ export const actions = {
   // a new circle, by the motion it cites, holding the default bundle from
   // that day; ordered, since the same motion's later actions seat people in it
   'circle:circle:create': ordered({ power: 'create-circle', atomic: true }),
+  // the root, the one assembly, and its founders' seats, the founding's
+  // part of circle's: the log's first entry, before any policy grants a
+  // power, all or nothing as the founding is
+  'circle:circle:found': ordered({ check: 'first', atomic: true }),
   // a circle's name, purpose or procedure, by the motion it cites;
   // ordered, since the procedure it sets decides the motions put to the
   // circle after it

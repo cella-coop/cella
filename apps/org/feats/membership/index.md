@@ -1,6 +1,6 @@
 +++
 title = "Membership"
-updated = 2026-12-24
+updated = 2026-12-25
 +++
 
 A person's membership, from invited to exited, with the shares they hold.
@@ -24,6 +24,7 @@ what belonging adds.
 | `POST /api/membership/withdraw` | ordered | all or nothing | a member leaves by their own right; their capital's freeze and withdrawal follow it |
 | `POST /api/membership/exclude` | ordered | each item alone | the assembly's motion ends a membership; the capital's freeze and withdrawal follow it |
 | `POST /api/membership/erase` | ordered | all or nothing | a person who has left erases their own personal data by their right; erasure wins over every update |
+| `membership:member:found`, from the founding | ordered, `first` | all or nothing | the founders' memberships, once, in the log's first entry |
 
 Every command takes a list of items and answers one shape, `Called`
 ([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
@@ -35,12 +36,13 @@ admission, a suspension, a reinstatement or an exclusion of several
 applies each one that stands, each a person's own, as a list of
 invitations or the admissions a motion carries are; and an acceptance,
 a withdrawal or an erasure, each its signer's own about themselves,
-applies all or none. A call of several is one entry, signed once; a
+applies all or none, and the founders' memberships stand or fall
+together, as the founding does. A call of several is one entry, signed once; a
 call of one is the entry it always was. Its api names each command by
 its verb and its entity, `member`, as `tools/calls.mjs` reads them:
 `inviteMember`, `linkMember`, `acceptMember`, `applyMember`,
 `admitMember`, `suspendMember`, `reinstateMember`, `withdrawMember`,
-`excludeMember` and `eraseMember`.
+`excludeMember`, `eraseMember` and `foundMember`.
 
 A person's own name and contact details are the person's writes
 (`profile`, `forget`).
@@ -59,7 +61,7 @@ declares is refused before anything is signed.
 
 The ops other slices guard on, run or react to, marked public in its
 slice's `public`, each request fingerprinted in `apps/org/public.json`
-so it only expands (`cella check public`): `membership:member:admit`, `membership:member:apply`, `membership:member:exclude`, `membership:member:reinstate`, `membership:member:suspend` and `membership:member:withdraw`.
+so it only expands (`cella check public`): `membership:member:admit`, `membership:member:apply`, `membership:member:exclude`, `membership:member:found`, `membership:member:reinstate`, `membership:member:suspend` and `membership:member:withdraw`.
 
 ## Powers
 
@@ -76,9 +78,43 @@ check.
 | suspend, exclude | `suspend-member`, `exclude-member`, collective mandates: the cited motion suspends or excludes the member, and carried | the assembly, by motion |
 | reinstate | `suspend-member`, the collective mandate that suspends: the cited motion reinstates the suspended member, and carried | the assembly, by motion |
 | erase | `erase-own-data`, every person's right: the membership is the actor's own, and they have left | each former member, of their own data |
+| found | none: its check is `first`, the log's first entry, before any policy grants a power | the founders, before the log |
 
 `004-powers.sql` registers invite's, apply's, withdraw's and erase's powers in `cella.power`, and `008-link.sql` link's and accept's; the writes a motion carries
-are listed in `motion.cites`, with their powers, by the `membership-motion` graft.
+are listed in `motion.cites`, with their powers, by the `membership-motion` graft;
+found's label declares the check `first` in a power's place, as the
+founding's does.
+
+## Founding
+
+A coop's founders are its first members, and come in with its founding,
+the log's first entry
+([founding](../../grafts/membership-motion/index.md#founding)).
+Membership publishes its part of it: `found` (`membership:member:found`)
+makes each founder an active member since the founding day, invited
+that day too, holding the shares the founding names for them, at least
+one. It is membership's own code and SQL, folded by its own fold,
+`membership.fold_founders`; the founding's write runs its state and
+logs its payload inside its own, as an application runs the motion
+feat's proposal, and the founding's fold calls membership's, so the
+notary spans membership's schema as it settles. `found` is a part of
+the founding's write (`membership-motion:scope:found`) and never a
+write of its own: settled alone, its guard, `membership.founds`,
+refuses it, whatever the log holds, saying it is a part of the founding
+and to found the coop through `membership-motion:scope:found`, so no
+founder is a member but with the founding's other parts and under its
+guard. Inside the founding's write, a founding being the log's first
+entry, its state reads the log empty before it writes, and refuses a
+log that holds one. The founders are the only members no motion admits; everyone after is
+invited or applies, and is admitted by the assembly.
+
+Its request, `{ founders: [{ member, shares }] }`, is public
+([V. Evolution](../../../../_corpus/doc/architecture.md#v-evolution)):
+the founding composes it, so it only expands, fingerprinted member by
+member in `apps/org/public.json`. It refuses, each naming what it read
+and what would fix it: a log that holds an entry; a founding naming no
+founder; a founder named twice; a founder holding no share; and a
+founder a membership holds already.
 
 ## Schema
 
@@ -223,17 +259,22 @@ acceptance commits to it, as the invitation's and as the device's.
 - `membership.withdraws`, on `membership:member:withdraw`: the member is the actor, and the write left them exited on the verdict date, `exit` `withdrew`; the lifecycle lets only an active or a suspended member exit.
 - `membership.ends`, on `membership:member:suspend`, `:reinstate` and `:exclude`: the write left the member suspended on the verdict date with `reinstated` cleared, so the two bound the latest suspension, active again from a suspension on the verdict date, `reinstated`, or exited with `exit` `excluded` on the verdict date. A carried one refused is forgone in the log with its reason, so the reason names no one: its rule's words, which name the member by no address.
 - `membership.erases`, on `membership:member:erase`: the member is the actor and has left, and the write erased every class of their personal data, at once or restricted.
+- `membership.founds`, on `membership:member:found`: membership's part of a founding is never settled alone, whatever the log holds: `membership's part of a founding, the founders' memberships, is never a write of its own: it is written inside the founding's write, the log's first entry. Found the coop through membership-motion:scope:found.`
 
 Each guard's conditions are membership's rules, declared once as data in
 `shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), the
-list above in that order; `membership.invites` and `membership.carries`,
+list above in that order but `membership.founds`, which reads no term
+at all, refusing membership's part of a founding settled alone, so it
+is `sqlOnly`;
+`membership.invites` and `membership.carries`,
 both on invite, each name their own rules, those of the invitation's
 link `carries`'. `membership.ends` judges three commands, so each of its rules holds on the other two by the command's
 verb, and the acceptance and the link a write names are read by a join
 on their keys, so no guard holds an `EXISTS`. The driver,
 `server/drivers/pg/rules.ts`, lists each guard membership registers
-with the columns its rules read, none `sqlOnly`. Each guard says its
+with the columns its rules read, and `membership.founds` `sqlOnly`
+with why. Each guard says its
 rule's words, its reason and its fix with the values it read, the
 member's status and never their address, so a refusal reads the same
 in the preview and from the notary, and a carried write refused is
@@ -266,7 +307,13 @@ writes for an extender that credits shares folds by
 `membership.fold_credit`, which its fold calls: what the member holds
 once it credits them, the register's figure its entry keeps, while they
 are active, since the shares it credits are theirs and logged as their
-commitment. Core's person folds the person an invitation enters and the
+commitment. A founding's founders fold by `membership.fold_founders`
+(`server/drivers/pg/022-found.sql`), which the founding's own fold
+calls: each founder its entry carries under `founders` inserted active,
+invited and a member since the entry's day, holding the shares it
+names; its entry carries the version of membership's `invited` and
+`admitted`, each founder invited then admitted, as evolve replays
+them. Core's person folds the person an invitation enters and the
 first device an acceptance enrols, so their entries carry the version
 of core's person's `entered` and `enrolled`, registered in
 `017-folds.sql` beside membership's own.
@@ -326,6 +373,7 @@ the notary settles it, the authority.
 - `suspend`, `exclude` (ordered): evolve sets the status and its day, a suspension clearing the day the last was lifted and an exclusion setting `exit` `excluded`; submit `{ member, motion }`. A member suspended or exited already, even that day, is refused before evolve, and an address no membership holds by `membership.ends`' words, `no such member. Name a member the coop holds.` `membership-motion` carries them out when the motion that asks them passes, and a refused one is forgone with its reason.
 - `reinstate` (ordered): evolve makes a suspended member active again, keeping the day of their suspension, so a day inside it reads as not active (`membership.active`); submits `{ member, motion }`. A member invited, active or exited is refused before evolve. `membership-motion` carries it out when the motion that asks it passes.
 - `crediting`, inside another write's transaction: loads the member, adds shares to what they hold and appends it, refusing a member not active on the verdict date (`membership.active`). It is no action of its own: the write that runs it and its guards decide how many, as `account-membership-returns-transaction`'s `employ` adds the shares an associate's part of the work share buys, that graft's fold credits them (`membership.fold_credit`), and membership's evolve applies them as `credited`, handed by that graft.
+- `found` (ordered, `first`): its write, `founding` in `./api`, whose state and payload the founding's write runs inside its own, reads the log empty, a log holding an entry refused, then loads each founder's membership on the write's transaction, one held already refused. Evolve invites each founder from none and admits them on the verdict date with their shares, and the append inserts each; it submits `{ founders: [{ member, shares }] }`. A founding naming no founder, a founder named twice and one holding no share are refused before anything is loaded.
 - `erase` (ordered): a person who has left erases their own personal data by their right, signing it themselves: submits `{ member, erasure }`, citing no motion, the erasure of every class of their personal data, which the notary carries out as it settles: their name and contact details deleted from the vault and redacted, payroll, receipts and the books restricted until their clocks run out. Someone erasing another, or a member who has not left, is refused by the guards. It changes no membership, so it loads none.
 
 A command maps each item to the write its handler makes of one and runs
@@ -360,7 +408,7 @@ secret is `linked` to and whether an invitation was `accepted`, and
 `accept` it. Its pg driver, `server/drivers/pg/members.ts`, holds
 their SQL; the api binds each handler to it (`server/api/writes.ts`),
 so `inviting`, `applying`, `admitting` and `crediting`, as the grafts
-call them, and its commands take no port. Bringing a person in and enrolling a device
+call them, and `founding`, as the founding runs it, and its commands take no port. Bringing a person in and enrolling a device
 stay the person's writes, `entering` and `enrolling`, run on the same
 transaction.
 
@@ -513,16 +561,28 @@ event evolves it, from active or suspended, its devices untouched; every
 other write, an admission, a suspension or an erasure among them, a
 withdrawal its lifecycle does not make from the status shown and a page
 holding no membership are predicted by none.
+`found.test.ts`: `found` settled alone on an empty log refused by
+`membership.founds`, leaving it empty; the founders' memberships
+founded through a wrapping write, as the founding's write runs it,
+each active, invited and a member since the founding day with
+the shares the founding names; a founder named twice and one holding
+no share refused, leaving the log empty; on a log that holds an entry,
+refused by `membership.founds` and, run inside another write, by its
+state, each leaving no row; and the founding's entry folded into a
+scope with no membership by `membership.fold_founders` and replayed by
+evolve, row for row.
 `conformance.test.ts` (`cella test conformance membership`) holds
 each guard's `WHEN`s to its rules, the two agreeing on generated
 states, and `membership.member` to its lifecycle, naming it apart with
 its trigger dropped, a refusal added or its CHECK dropped.
-The slice's files run at once on one database. `invitation.test.ts`
-and `moves.test.ts` and `handlers.test.ts` commit what their writes make, as each write is a
-transaction of its own, the notary's; `counts`, `evolve`, `holds`, `may` and `why-not` write inside a
-transaction each rolls back; and `rights.test.ts`, whose read as the
-app's reader is another connection's, commits its rows and reads only
-the rights it registers, never the invitation's.
+Each of the slice's files runs on a database of its own, so what one
+commits never reaches another. `invitation.test.ts`, `moves.test.ts`,
+`handlers.test.ts` and `found.test.ts` commit what their writes make,
+as each write is a transaction of its own, the notary's, `found.test.ts`
+on a log empty until its founding; `counts`, `evolve`, `holds`, `may`
+and `why-not` write inside a transaction each rolls back; and
+`rights.test.ts`, whose read as the app's reader is another
+connection's, commits its rows.
 
 ## Code
 
@@ -536,7 +596,7 @@ its folders are its layers. Its package sits at its own folder, its
 |---|---|---|
 | `shared/models/` | models | the member, its status, its evolve, its powers, its actions and its rules; `./models` |
 | `server/ports/` | interfaces | `Members`, what its handlers need of storage |
-| `server/handlers/` | handlers | `invite`, `link`, `accept`, `admit`, `suspend`, `reinstate`, `exclude`, `withdraw` and `erase`, the writes the grafts run, `inviting`, `applying`, `admitting` and `crediting`, each handed the port |
+| `server/handlers/` | handlers | `invite`, `link`, `accept`, `admit`, `suspend`, `reinstate`, `exclude`, `withdraw`, `erase` and `found`, the writes the grafts run, `inviting`, `applying`, `admitting` and `crediting`, and `founding`, the founding's part, each handed the port |
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations and its analytical contract; the `Members` port over `membership.*`, its reads of members, seats and the inbox, its replay, and its rules compiled to its guards' SQL |
 | `server/api/` | api | its slice, its seats' slice, its importer, its commands, each taking a list, and the writes the grafts run, bound to the pg driver, and its analytical contract; `./api` |
 | `client/hooks/` | hooks | `LinkState`, an invitation's link while it is made, reached through `useLink` |

@@ -16,6 +16,9 @@ export interface Circles {
   // Who writes and the verdict date, as the write's transaction reads
   // them.
   by(): Promise<By>
+  // How many entries the log holds, as the write's transaction reads
+  // it: none before the founding.
+  logged(): Promise<number>
   // Loads the circle named, none where there is none, held against every
   // other write of it where `lock`.
   circle(id: string, lock: boolean): Promise<{ held: Evolved; by: By }>

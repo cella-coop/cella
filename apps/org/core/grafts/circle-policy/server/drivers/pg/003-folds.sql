@@ -21,11 +21,17 @@ BEGIN
 END
 $$;
 
+-- An adoption's grant, its mandate's id pinned to the entry's, and the
+-- right's where the entry says the right it gave, as the founding's
+-- granting part does: a right other than the entry's refuses, so a
+-- founding after one refused, whose grant moved the rights' sequence,
+-- folds row for row.
 CREATE FUNCTION circle_policy.fold_granting(entry jsonb) RETURNS void
 LANGUAGE plpgsql AS $$
 DECLARE
   p jsonb := entry -> 'payload';
   r record;
+  given bigint;
 BEGIN
   IF nullif(p ->> 'policy', '') IS NULL THEN
     RETURN;
@@ -33,8 +39,18 @@ BEGIN
   IF p ->> 'mandate' IS NOT NULL THEN
     PERFORM circle.pin_mandate((p ->> 'mandate')::bigint);
   END IF;
+  IF p ->> 'right' IS NOT NULL THEN
+    PERFORM circle.pin_right((p ->> 'right')::bigint);
+  END IF;
   SELECT * INTO r FROM circle_policy.mandate_from(p ->> 'policy');
   PERFORM circle_policy.folded_grant(entry, r.mandate, r.revoked);
+  IF p ? 'right' THEN
+    SELECT g.id INTO given FROM circle.right g WHERE g.policy = p ->> 'policy';
+    IF given IS DISTINCT FROM (p ->> 'right')::bigint THEN
+      RAISE EXCEPTION 'circle-policy: entry % says right %, where the fold gives right %',
+        entry ->> 'n', coalesce(p ->> 'right', 'none'), coalesce(given::text, 'none');
+    END IF;
+  END IF;
 END
 $$;
 

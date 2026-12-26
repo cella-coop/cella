@@ -2,7 +2,8 @@ import type { Upcasters, Versions } from '@cella/org-models'
 import { upcast } from '@cella/org-models'
 
 // Core's circles evolved from their domain events (architecture.md,
-// "Layers and state"): a circle made, amended and its layout arranged; a
+// "Layers and state"): the root founded with its founders seated; a
+// circle made, amended and its layout arranged; a
 // role made and amended; a seat added and removed, a role seated in a
 // circle and unseated; and a member an admission seats, each as its fold
 // in `011-folds.sql` applies its entry. The folds stay the authority:
@@ -144,6 +145,7 @@ export const key = (circle: string, of: string): string => `${circle}/${of}`
 // where it is not.
 export type Event =
   | { type: 'created'; n: number; circle: string; name: string; purpose: string }
+  | { type: 'rooted'; n: number; circle: string; name: string; purpose: string; procedure: string; seats: { seat: number; member: string }[]; day: string }
   | { type: 'amended'; n: number; circle: string; was: Record<string, unknown>; name: string | null; purpose: string | null; procedure: string | null }
   | { type: 'arranged'; n: number; circle: string; was: string; features: string; groups: string[]; installed: string[] }
   | { type: 'made'; n: number; role: string; circle: string; name: string; duty: string; holders: number | null }
@@ -164,7 +166,7 @@ export type Event =
 // Each domain event's version, frozen once written (architecture.md,
 // "Domain events over time").
 export const versions = {
-  created: 1, amended: 1, arranged: 1, made: 1, remade: 1, seated: 1, tenured: 1, unseated: 1, joined: 1, left: 1,
+  created: 1, rooted: 1, amended: 1, arranged: 1, made: 1, remade: 1, seated: 1, tenured: 1, unseated: 1, joined: 1, left: 1,
   shown: 1, hidden: 1, enabled: 1, iconed: 1, viewed: 1, installed: 1, retired: 1,
 } as const satisfies Versions<Event>
 
@@ -217,6 +219,20 @@ function tenured(entry: Entry, holds: Holds): Event[] {
 const text = (v: unknown): string | null => (v === null || v === undefined ? null : String(v))
 const list = (v: unknown): string[] => (Array.isArray(v) ? v.map(String) : [])
 
+// The root a founding made, under `root` by circle's own keys, as
+// `circle.fold_root` inserts it: the assembly by its id, name, purpose
+// and procedure, and each founder's seat in it from the entry's day. The
+// founding's own entry carries it as circle's part of it, so its shell
+// reads it by this.
+export function rooted(entry: Entry): Event {
+  const r = (entry.payload.root ?? {}) as Record<string, unknown>
+  const seats = (Array.isArray(r.seats) ? r.seats : []) as Record<string, unknown>[]
+  return {
+    type: 'rooted', n: entry.n, circle: String(r.circle), name: String(r.name), purpose: String(r.purpose ?? ''), procedure: String(r.procedure),
+    seats: seats.map((s) => ({ seat: Number(s.seat), member: String(s.member) })), day: entry.date,
+  }
+}
+
 // The domain event an entry of the log is, or null for one that changes
 // none of circle's structure, roles, seats, layout, features, installs
 // or views.
@@ -226,6 +242,8 @@ export function event(entry: Entry, admits: Admits = () => null): Event | null {
   switch (entry.op) {
     case 'circle:circle:create':
       return { type: 'created', ...at, circle: String(p.circle), name: String(p.name), purpose: String(p.purpose) }
+    case 'circle:circle:found':
+      return rooted(entry)
     case 'circle:circle:amend':
       return {
         type: 'amended', ...at, circle: String(p.circle), was: (p.was as Record<string, unknown> | undefined) ?? {},
@@ -349,6 +367,17 @@ const unlike = (was: Record<string, unknown>, held: Record<string, unknown>) =>
 // its entry says it was; and a view of no circle, or by an id taken.
 export function evolve(s: Evolved, e: Event): Evolved {
   switch (e.type) {
+    case 'rooted': {
+      if ([...s.circles.values()].some((c) => c.assembly || c.id === e.circle)) {
+        throw new Error(`circle: entry ${e.n} founds the root ${e.circle}, where evolve holds an assembly or a circle of that id already`)
+      }
+      const circles = new Map(s.circles).set(e.circle, { id: e.circle, name: e.name, assembly: true, purpose: e.purpose, procedure: e.procedure, icon: null })
+      const members = new Map(s.members)
+      for (const seat of e.seats) {
+        members.set(seat.seat, { id: seat.seat, circle: e.circle, person: seat.member, role: null, since: e.day, until: null })
+      }
+      return { ...s, circles, members }
+    }
     case 'created': {
       const circles = new Map(s.circles)
       circles.set(e.circle, { id: e.circle, name: e.name, assembly: false, purpose: e.purpose, procedure: 'consent', icon: null })

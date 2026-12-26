@@ -7,8 +7,9 @@ import * as message from '../handlers/post.ts'
 import * as policy from '../handlers/adopt.ts'
 import * as mandate from '../handlers/policy.ts'
 import * as put from '../handlers/put.ts'
+import * as foundation from '../handlers/found.ts'
 import { postgres } from '../drivers/pg/motions.ts'
-import type { Adopt, Close, End, Propose, Ranking, Vote } from '../../shared/models/motion.ts'
+import type { Adopt, Close, End, Found, Propose, Ranking, Vote } from '../../shared/models/motion.ts'
 import type { Post } from '../../shared/models/thread.ts'
 import type { Put } from '../../shared/models/circles.ts'
 
@@ -37,6 +38,10 @@ export const castBallot = (items: Ranking[], deps: Deps, o: Asked = {}) => ballo
 export const postMessage = (items: Post[], deps: Deps, o: Asked = {}) => message.post(items, deps, postgres, o)
 export const adoptPolicy = (items: Adopt[], deps: Deps, o: Asked = {}) => policy.adopt(items, deps, postgres, o)
 export const endPolicy = (items: End[], deps: Deps, o: Asked = {}) => policy.end(items, deps, postgres, o)
+export const found = (items: Found[], deps: Deps, o: Asked = {}) => foundation.found(items, deps, postgres, o)
+// Motion's part of a founding, whose state and payload the founding's
+// write runs inside its own.
+export const founding = (input: Found) => foundation.founding(input, postgres)
 
 // Circles' writes: an adoption or an end that grants or revokes the
 // mandate a mandate policy carries, and the proposal a motion about a

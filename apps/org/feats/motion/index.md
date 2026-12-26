@@ -22,6 +22,7 @@ A motion's page is laid out as `body` ([record page layout](../../../../_corpus/
 | `POST /api/motion/post` | confluent | all or nothing | a message on its deliberation; messages add up in any order |
 | `POST /api/motion/adopt` | ordered | all or nothing | a policy its motion carries binds from its verdict |
 | `POST /api/motion/end` | ordered | all or nothing | a policy its motion ends binds no longer from its verdict |
+| `motion:motion:found`, from the founding | ordered, `first` | all or nothing | the founding motion, once, in the log's first entry |
 
 Every command takes a list of items and answers one shape, `Called`
 ([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
@@ -33,8 +34,9 @@ together, as a set of motions on one matter is put; a member's stances
 on several motions each stand alone, so a stance on a motion closed
 since leaves the others given, and so do their ballots; motions closed together each close
 alone, so one closed since, or not yet due, leaves the rest to close;
-messages posted together stand or fall together; and policies adopted
-or ended together bind together or not at all. A call of several is
+messages posted together stand or fall together; policies adopted
+or ended together bind together or not at all; and the founding motion
+stands or falls as the founding does. A call of several is
 one entry, signed once; a call of one is the entry it always was. No
 label leaves `atomic` to its caller, so a call asking otherwise than
 its label, by REST or a remote function too, is refused before it
@@ -58,11 +60,62 @@ its `deadline`, each required, its `body` and the kind's arguments,
 `arg.*`. So `cella motion propose --help` lists them, and a flag or a
 field none declares is refused before anything is signed.
 
+## Founding
+
+A coop decides its first policies by its founding motion, which comes in
+with its founding, the log's first entry
+([founding](../../grafts/membership-motion/index.md#founding)), and
+motion publishes its part of it: `found` (`motion:motion:found`)
+writes the root circle's founding motion, numbered the year's first
+(`m-2041-001`), proposed as the root by the founder the founding names
+as its proposer, by the procedure the root decides by, with that
+procedure's ballot, its title and text in the founders' words and its
+actions as the founders struck or edited them, in their order; fixes its
+roll, those its procedure calls in the root on the founding day
+(`motion.fix`); gives each founder's stance on it, each by a receipt
+before the founding's own, in the founders' order; and closes it on the
+founding day, its deadline that day too, at the founding's own receipt,
+its cutoff, so every stance counts, and counts its roll (`motion.count`).
+The founding's first policies are policy's part, adopted by this motion
+by their actions' numbers ([policy](../../core/feats/policy/index.md#founding));
+what each makes in this feat is copied as any adopted policy's is: a
+procedure policy's values into the procedure they make
+(`motion.procedure_from`), and who counted on the motion kept with core's
+circles as the policy's electorate (`motion.elect`), for each policy the
+register holds as adopted by it when its part runs.
+
+It is motion's own code and SQL, folded by its own fold,
+`motion.fold_founding`; the founding's write runs its state and logs its
+payload inside its own, as an application runs this feat's proposal,
+and the founding's fold calls motion's, so the notary spans motion's
+schema as it settles. `found` is a part of the founding's write
+(`membership-motion:scope:found`) and never a write of its own: settled
+alone, its guard, `motion.founds`, refuses it, whatever the log holds,
+saying it is a part of the founding and to found the coop through
+`membership-motion:scope:found`, so no founding motion closes but with
+the founding's other parts. Inside the founding's write, a founding
+being the log's first entry, its state reads the log empty before it
+writes, and refuses a log that holds one. Whether the motion carried, and
+whether every founder sat in the root with a vote and gave a stance, is
+the founding's guard's (`membership_motion.founds`), which reads what
+every part wrote.
+
+Its request, `{ circle, proposer, title, body, procedure, actions: [{
+kind, args }], stances: [{ member, stance }] }`, is public
+([V. Evolution](../../../../_corpus/doc/architecture.md#v-evolution)):
+the founding composes it, so it only expands, fingerprinted member by
+member in `apps/org/public.json`. It refuses, each naming what it read
+and what would fix it: a log that holds an entry; a procedure the coop
+has none of; a founding motion with no stance; a member giving two; a
+stance by someone off its roll; and a stance its procedure's method does
+not count, consent's being `object`, `abstain` and `consent`, a
+majority's `against`, `abstain` and `for`.
+
 ## Public
 
 The ops other slices guard on, run or react to, marked public in its
 slice's `public`, each request fingerprinted in `apps/org/public.json`
-so it only expands (`cella check public`): `motion:ballot:cast`, `motion:message:post`, `motion:motion:close`, `motion:motion:propose`, `motion:motion:vote`, `motion:policy:adopt` and `motion:policy:end`.
+so it only expands (`cella check public`): `motion:ballot:cast`, `motion:message:post`, `motion:motion:close`, `motion:motion:found`, `motion:motion:propose`, `motion:motion:vote`, `motion:policy:adopt` and `motion:policy:end`.
 
 ## Schema
 
@@ -509,6 +562,7 @@ folding row for row.
 - `motion.decides_by`, on `motion:motion:propose`: the procedure the motion is put to is built in, or its policy is in force on the verdict date.
 - `motion.adopts`, on `motion:policy:adopt`: the policy the register keeps is the one the cited motion's action carries: named by that action, of the motion's circle and the action's kind, its wordings hashing as the action holds them (`policy.hash`; a guard reads no wording back), adopted on the verdict date and applying from the day the action names or the verdict date, whichever is later, until the day it names, which is after that: a motion closed so late that its `until` falls on or before the day the policy would apply adopts nothing, and its action is refused with that reason, as a guard refuses any carried action, while the close stands; the policy it replaces is in force that day and replaced by no other, since another motion may have replaced it while this one was open, or the action is refused the same way, the reason naming the policy that replaces it and the day it applies, never broken by the register's unique `replaces` or by `policy.adopt`'s exception; it ends that day and is not protected from the motion; it is protected as the action names (`protected`) and takes the default it names (`takes`), worded as that default reads; the entry commits to its hash; and a procedure policy has made the procedure its values say, which names it in `motion.procedure`.
 - `motion.ends`, on `motion:policy:end`: the policy the cited motion's action names ended on the verdict date, by that action, was the motion's circle's, and is not protected from the motion. That a mandate policy's mandate is copied or revoked with it is core's circles' guard on both actions, which this feat attaches ([circles](#circles)).
+- `motion.founds`, on `motion:motion:found`: motion's part of a founding is never settled alone, whatever the log holds: `motion's part of a founding, the founding motion, is never a write of its own: it is written inside the founding's write, the log's first entry. Found the coop through membership-motion:scope:found.` What the motion holds, its roll, its stances and whether it carried, the founding's own guard judges ([founding](#founding)).
 - `motion.operated`, on `motion:motion:vote`, on every stance `motion.register_stance` lists and on every action in `motion.cites`, registered by `motion.register_cite_guard`: an agent's stance or cited action is bounded by its operator, as core bounds one with a power ([agents](../../../../_corpus/doc/architecture.md#every-agent-has-an-operator)), since neither is in `cella.power` and no mandate grants either; `motion.unoperated(actor, op, motion, day)` says why not. Its operator gives a stance's `vote` only where it votes on the motion itself: a person operating it on the motion's roll, with a seat that counts in its circle on the verdict date; a role of the motion's circle, or of every circle, whose seats the procedure calls to its roll; the motion's own circle. It gives a cited action's power, the collective mandate of the motion's circle, only where it answers in that circle: a person seated there on the verdict date, a role of it or of every circle, the circle itself. An agent with no operator uses neither. Its reasons name the role or circle that operates the agent, a person as "its operator, a person", and what would fix it, as `the actor is an agent operated by opw, and m-2031-001 is opc's: an agent holds no more than its operator gives it, and opw gives vote only in its own motions`. That the entry names its operator at all is core's agent check on every command, `circle_person.human` ([circle-person](../../core/grafts/circle-person/index.md#agents)).
 
 Each guard's conditions are motion's rules, declared once as data in
@@ -525,7 +579,8 @@ circle holds a mandate, which is authority, is SQL's alone: rules marked
 `sqlOnly` at their places, and `asks`, `empowers`, `requires`,
 `circle_asks`, `fixed`, `counted_roll`, `consulted`, `passes_down`,
 `leaves_default`, `keeps_default` and `operated`
-whole, as are core's four guards this feat attaches to a policy's
+whole, and `founds`, which reads no term at all, refusing motion's
+part of a founding settled alone, as are core's four guards this feat attaches to a policy's
 adoption and end. Each guard says its rule's words, its reason and its
 fix with the values it read, a `sqlOnly` rule's among them: the motion
 and the policy by their ids, its circle, its days, its ballot and its
@@ -643,7 +698,16 @@ with its option, then fixes its roll (`motion.fold_proposal`, by `motion.fix`, w
 application folds by too); a message inserts the message by the receipt
 its entry carries, on its day, its text as its commitment; a ballot
 inserts the ballot by the receipt its entry carries, on its day, its
-ranks as its commitment where the motion is secret.
+ranks as its commitment where the motion is secret. A founding
+motion (`motion.fold_founding`, `server/drivers/pg/020-found.sql`),
+which the founding's own fold calls, folds as the motion its entry
+carries is proposed by `motion.fold_proposal`, its proposer the one the
+entry names, then each stance it carries by its receipt, as its
+commitment where the ballot is secret, then closed on the entry's day at
+the cutoff it carries, its roll counted, and each policy it names copied
+into its procedure and its electorate, as an adoption's fold copies
+them; its entry carries the version of `proposed`, `voted`, `closed`
+and `adopted`, which evolve replays it as, in that order.
 
 Its evolve (`shared/models/evolve.ts`) makes its motions, their
 options, actions, stances, ballots and messages from its domain events as its folds do: a
@@ -735,10 +799,11 @@ which no evolve holds.
 - `post` (confluent): the acting member's message, with the write's receipt, perhaps answering another, which the load reads and evolve holds to an earlier message of the same motion. A message on no motion or a closed one, or as another member, is refused before it is written. It inserts the text, the row answers the handles it mentions and the documents it links, and it submits `{ motion, member, message, reply, body, mentions, links }`, those the row's, the text marked personal, so the log keeps its commitment. It signs the request's fields it reads, its motion, member, reply and text, so a request naming mentions or links of its own names nothing.
 - `close` (ordered), and `closing`, the same as a write a graft extends in its transaction: evolves the motion loaded closed on `cella.verdict_date()` at the close's own receipt, its cutoff; refuses a close of no motion, of a closed one, and before its deadline (`motion m-2026-012 is open until 2026-10-31. Close it on 2026-10-31 or after.`) before it is written; sets the closed date and the cutoff where the motion is still open, then submits `{ motion, closed, cutoff }`. Its write, `closing`, counts the motion's roll in the same transaction (`motion.count`, [the roll](#the-roll)); whether the closer sits in the motion's circle stays the guard's; `membership-motion` replaces it in the shell with a close that carries what the motion passed as its effects, in the same transaction.
 - `adopt` (ordered): adopts the policy a passed motion carries as its action `n`, read from the motion loaded, through the register's published write, `policy.adopt` (`adopting` in `@cella/org-policy/api`), in the motion's circle, from the day the action names or the verdict date, whichever is later, protected by the procedure the action names, if any, taking the default it names, if any; evolves the adoption on the motion loaded, which makes the procedure a procedure policy marks, and copies that policy's values into the procedure they make (`motion.procedure_from`); and keeps who counted on the motion, its electorate (`motion.electorate`), with core's circles as the policy's, `circle.elect` by `motion.elect`, which its fold keeps again, so open books' disclosure rule binds those people's figures alone ([open books](../../core/feats/circle/index.md#open-books)). It first asks `motion.replacement_flaw`, the SQL `motion.adopts` judges by, whether the policy the action replaces is still its to replace; where another motion replaced it while this one was open, or the motion carries no policy as action `n`, it writes nothing to the register, and the guard refuses the action with its reason. Submits `{ policy, motion, n, applies, hash }`, the hash of its wordings in hex. `membership-motion` runs it for each policy a passing motion carries, as it carries out the motion's other actions. `adopting`, the same as a write a graft extends in its transaction, is what this feat's circles' `adopt` extends with core's copy of a mandate.
+- `found` (ordered, `first`): its write, `founding` in `./api`, whose state and payload the founding's write runs inside its own, reads the log empty, a log holding an entry refused; takes the lock on the numbering and loads the year's next number and the procedure the request names, with its method and ballot, one the coop has none of refused; evolves the motion from none, proposed as its circle by the proposer named on the verdict date, its deadline that day, with its actions, then each stance by its receipt, `cella.receipt()` less the stances after it, then its close at `cella.receipt()`, its cutoff, judging nothing `proposes` judges, since a founding motion is proposed and closed in one day; inserts the motion and its actions and fixes its roll; refuses a stance by someone off the roll it fixed, one given twice, one its method does not count, and a founding motion with none, before any stance is written; appends each stance and the close and counts the roll; and copies the procedure and the electorate of each policy the register holds as adopted by the motion, by `policy`'s action number. Submits `{ motion, circle, author, procedure, ballot, deadline, title, body, actions, proposer, votes: [{ member, stance, receipt }], cutoff, policies: [{ policy, n }] }`, the title and the text marked personal, the proposer's words, and a stance on a secret ballot; each stance given is its `votes`, apart from the request's `stances`, since a payload restates the request wherever it names the same field.
 - `end` (ordered), and `ending`, the same as a write a graft extends: ends the policy a passed motion's action `n` names, read from the motion loaded, on the verdict date, through the register's published write, `policy.end` (`ending` in `@cella/org-policy/api`). Submits `{ policy, motion, n, ends }`. `membership-motion` runs the circles' `end`, which extends it, for each policy a passing motion ends.
 
-`propose`, `vote`, `close`, `castBallot`, `postMessage`, `adoptPolicy`
-and `endPolicy` in its api, each named by its op (`<verb>` for a
+`propose`, `vote`, `close`, `castBallot`, `postMessage`, `adoptPolicy`,
+`endPolicy` and `found` in its api, each named by its op (`<verb>` for a
 motion, `<verb><Entity>` for a ballot, a message and a policy), and the
 circles' `adopt` and `end`, each take a list, and the specs
 `proposing`, `voting`, `closing`, `casting`, `posting`, `adopting` and
@@ -803,6 +868,20 @@ their load are refused, the other write rolled back with them; a call of
 two proposals is one entry, taking two numbers; and a call of two
 stances, one on a closed motion, applies the other and refuses it by
 its place.
+
+`_tests/found.test.ts` (`cella test slice motion`): `found` settled
+alone on an empty log refused by `motion.founds`, leaving it empty; the
+founding motion founded through a wrapping write, as the founding's
+write runs it, numbered the year's first, its
+roll the founders seated in the root, each stance before its cutoff, and
+closed on the founding day, carried by consent, the procedure policy
+policy's part adopted by it naming the procedure it makes and keeping
+who counted as its electorate; a stance off the roll,
+one given twice, one consent does not count and a founding motion with
+none refused, leaving the log empty; on a log that holds an entry,
+refused by `motion.founds` and, run inside another write, by its state,
+each leaving no row; and the founding's entry folded into a scope with
+no motion by `motion.fold_founding` and replayed by evolve, row for row.
 
 ## Circles
 
@@ -1246,7 +1325,7 @@ its folders are its layers. Its package sits at its own folder, its
 |---|---|---|
 | `shared/models/` | models | the motion, its actions, stances, procedures and tones, its domain events and their evolve, its thread, its circles' proposals, open books' disclosure and its rules; `./models` |
 | `server/ports/` | interfaces | `Motions`, what its handlers need of storage |
-| `server/handlers/` | handlers | `propose`, `vote`, `close`, `cast`, `post`, `adopt` and `end`, the writes a graft extends, the circles' `adopt` and `end`, and `putting`, each handed its port, and what they share to load, decide, evolve and append (`evolved.ts`) |
+| `server/handlers/` | handlers | `propose`, `vote`, `close`, `cast`, `post`, `adopt`, `end` and `found`, the writes a graft extends, `founding`, the founding's part, the circles' `adopt` and `end`, and `putting`, each handed its port, and what they share to load, decide, evolve and append (`evolved.ts`) |
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations and its analytical contract; the `Motions` port over `motion.*`, its reads of motions, its circles' reads, its rules compiled to its guards' SQL, and its folded motions compared for replay equality |
 | `server/api/` | api | its slice, its writes bound to the pg driver, its forms, its circles' slice and its analytical contract; `./api` |
 | `client/hooks/` | hooks | the state classes of the New form, a ranked ballot, a motion's thread, the circles' form and open books, and their hooks |

@@ -22,6 +22,7 @@ export const slice: Slice = {
     'motion:ballot:cast',
     'motion:message:post',
     'motion:motion:close',
+    'motion:motion:found',
     'motion:motion:propose',
     'motion:motion:vote',
     'motion:policy:adopt',

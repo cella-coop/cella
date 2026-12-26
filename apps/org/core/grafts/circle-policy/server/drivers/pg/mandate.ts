@@ -82,10 +82,16 @@ export const postgres = (tx: Db): Mandates => ({
       }
     }
     if (!grants) {
-      return { mandate: null, revoked }
+      return { mandate: null, right: null, revoked }
     }
     const { rows } = await tx.query<{ mandate: string | null }>('SELECT circle_policy.grant_from($1) AS mandate', [policy])
-    return { mandate: rows[0]?.mandate === null || rows[0]?.mandate === undefined ? null : Number(rows[0].mandate), revoked }
+    // The right it gave, read once given, as the entry carries its id.
+    const given = await tx.query<{ id: string }>('SELECT id FROM circle.right WHERE policy = $1', [policy])
+    return {
+      mandate: rows[0]?.mandate === null || rows[0]?.mandate === undefined ? null : Number(rows[0].mandate),
+      right: given.rows[0] ? Number(given.rows[0].id) : null,
+      revoked,
+    }
   },
 
   async revoke(policy, ends) {

@@ -1,6 +1,6 @@
 +++
 title = "Person"
-updated = 2026-12-24
+updated = 2026-12-25
 +++
 
 Everyone the coop knows, by the address they sign with, and their
@@ -146,6 +146,45 @@ is by its sign-in page's, and revoked from another device, as any is
 their guardians' shares, which enrols a new key under the same address;
 recovery is not built.
 
+## Founding
+
+A coop's founders come in with its founding, the log's first entry
+([founding](../../../grafts/membership-motion/index.md#founding)), and
+person publishes its part of it: `found` (`person:person:found`)
+writes the founders as persons, each by their address and name, with
+the one device each signs with, enrolled on the founding day by no
+device, under the key, algorithm and label the founding gives. It is
+person's own code and SQL, folded by its own fold, `person.fold_founders`;
+the founding's write runs its state and logs its payload inside its
+own, as an application runs the motion feat's proposal, and the
+founding's fold calls person's, so the notary spans person's schema as
+it settles. `found` is a part of the founding's write
+(`membership-motion:scope:found`) and never a write of its own: settled
+alone, its guard, `person.founds`, refuses it, whatever the log holds,
+saying it is a part of the founding and to found the coop through
+`membership-motion:scope:found`, so no founder enrols a device but with
+the founding's other parts and under its guard, and no scope opens that
+can never be founded. Inside the founding's write, a founding being the
+log's first entry, its state reads the log empty before it writes, and
+refuses a log that holds one. The founders are the only people a write
+brings in with no one there to invite them; everyone after is invited,
+hired or added as a contact.
+
+Its request, `{ founders: [{ address, name, key, alg, label }] }`, is
+public ([V. Evolution](../../../../../_corpus/doc/architecture.md#v-evolution)):
+the founding composes it, so it only expands, fingerprinted member by
+member in `apps/org/public.json`.
+
+`_tests/found.test.ts` (`cella test slice person`) refuses `found`
+settled alone on an empty log, leaving it empty and enrolling no
+device; founds an empty scope's people and devices through a wrapping
+write, as the founding's write runs it, signed by the device it enrols
+for the first founder, which the keyring finds; refuses it on a log
+that holds an entry, by its guard and, run inside another write, by its
+state, each leaving no row; refuses a founder named twice; and folds
+the founding's entry into a fresh scope, and replays it by evolve, row
+for row.
+
 ## Commands
 
 | Action | Label | Why |
@@ -155,6 +194,7 @@ recovery is not built.
 | `POST /api/person/forget` | ordered | erasure wins over every update |
 | `POST /api/person/enrol` | ordered | a stolen key must not enrol a device that survives its own revocation |
 | `POST /api/person/revoke` | ordered | ordered against that device's writes |
+| `found`, from the founding | ordered, `first` | the founders, once, in the log's first entry |
 
 - **profile** sets a person's own name, email or phone.
 - **disclose** sets whether the person's own figures follow [open
@@ -177,6 +217,8 @@ recovery is not built.
   received after is refused. A person revokes a device from another of
   their devices: the keyring reads the write's own state, so a device
   revoking itself is no longer current when the notary checks it.
+- **found** writes the founders as persons with their first devices,
+  inside the founding ([founding](#founding)).
 - **recover** enrols a key from a threshold of guardian shares, with the
   secret split by cella's secret app. It is ordered because two recoveries,
   or a recovery and a revocation, must not both stand. Not built, so
@@ -186,12 +228,14 @@ recovery is not built.
 Each command takes a list of items and answers one shape, `Called`:
 the values of the items that applied, each refused item by its place
 with its reason and fix, and the entry that logged the call, none where
-nothing applied ([plural calls](../../../../../_corpus/doc/architecture.md#plural-calls)). Each declares on its label that
+nothing applied ([plural calls](../../../../../_corpus/doc/architecture.md#plural-calls)). Each but `found` declares on its label that
 a call of several stands item by item, `atomic: false`: a person's
 fields, a disclosure, an erasure, an enrolment and a revocation are each their own,
 so one refused keeps none of the others from standing, and a device
 whose revocation is refused never holds back the others the person
-revokes with it. A call of one is the entry it always was. Person is
+revokes with it. `found` declares `atomic: true`: its founders stand
+or fall together, as the founding does. A call of one is the entry it
+always was. Person is
 held by `tools/calls.mjs`, so `feat-check` refuses a command of it
 whose api function takes one item or answers one write's outcome.
 
@@ -223,10 +267,12 @@ it. A worker who was never a member is not erased yet.
 | forget | `keep-profile`, every person's right: their own contact details | everyone |
 | enrol | `keep-devices`, every person's right: their own current key | everyone, for their own devices |
 | revoke | `keep-devices`, every person's right: their own key; `revoke-key` for anyone else's, not built | Julien, for a lost device reported by phone |
+| found | none: its check is `first`, the log's first entry, before any policy grants a power | the founders, before the log |
 | recover | not built, and not declared until it is: the guardians' threshold, with the power it needs and the mandate that grants it | a threshold the assembly sets |
 
 `003-powers.sql` registers each action's power, so none is allowed by
-omission: the five a person takes on what is their own need a power
+omission, but `found`'s, whose label declares the check `first` in its
+place, as the founding's does: the five a person takes on what is their own need a power
 every person's right grants ([rights](../circle/index.md#rights)),
 checked by core's guard on every power (`circle_person.empowered`), and this core's guards check
 what they keep is theirs.
@@ -330,11 +376,19 @@ person gains is registered personal by its address, as their name is.
   (`cella.device()`) as `enrolled_by`.
 - `person.revokes`, on `person:device:revoke`: the device is the actor's,
   and was revoked by this write.
+- `person.founds`, on `person:person:found`: person's part of a founding
+  is never settled alone, whatever the log holds: `person's part of a
+  founding, the founders and their devices, is never a write of its own:
+  it is written inside the founding's write, the log's first entry.
+  Found the coop through membership-motion:scope:found.`
 
 Each guard's conditions are person's rules, declared once as data in
 `shared/models/rules.ts` ([guards from
 rules](../../../../../_corpus/doc/architecture.md#guards-from-rules)), the
-list above in that order; the keyring is no guard, and has none. That
+list above in that order but `person.founds`, which reads no term at
+all, refusing person's part of a founding settled alone, so it is
+`sqlOnly`; the
+keyring is no guard, and has none. That
 the forget erases the class contact and restricts nothing compares JSON
 as `jsonb`, which the builder has no term for, one JSON having many
 texts: that rule is `sqlOnly`, its `WHEN` SQL's. Each guard says its
@@ -343,7 +397,8 @@ by the first 16 characters of its key and never a person by their
 address, so a refusal reads the same in the preview and from the
 notary: `no device 3f9a0c1e2b4d5f60 is enrolled. Name a device the coop
 holds.` The driver, `server/drivers/pg/rules.ts`, lists each guard
-person registers, all five with the columns their rules read, and
+person registers, five with the columns their rules read and
+`person.founds` `sqlOnly` with why, and
 `_tests/conformance.test.ts` (`cella test conformance person`) holds
 each guard's `WHEN`s equal to its rules compiled and its `THEN`s to
 their words, and refusing and allowing as `decide` does, in the same
@@ -355,6 +410,11 @@ words, over generated states
 Each action that writes the feat's schema says how its entry applies to
 the state before it (`server/drivers/pg/007-folds.sql`, [folds](../../../../../_corpus/doc/architecture.md#folds)), at version 1:
 
+- `person:person:found` (`person.fold_founders`, `server/drivers/pg/008-found.sql`)
+  inserts each founder its entry carries under `founders`, by their
+  address and their name's commitment, then their device by its key,
+  algorithm and label's commitment, on the entry's day, enrolled by no
+  device. The founding's own fold calls it.
 - `person:device:enrol` (`person.fold_enrol`) inserts the device by the
   key, address and label's commitment its entry carries, enrolled on the
   entry's day by the device it names as `by`; an entry that enrolled
@@ -416,8 +476,9 @@ already, change nothing, as their folds match no row. It replays a log
 from the people and devices its founding carried, each event upcast
 from the version its entry was written at, as the notary stamped it
 (`$v`), to the latest before evolve sees it: `entered`, `profiled`,
-`disclosed`, `enrolled`, `revoked` and `erased` are each at v1, fingerprinted in
-`apps/org/events.json`; person's own ops register theirs by
+`disclosed`, `revoked` and `erased` are each at v1 and `enrolled` at
+v2, fingerprinted in `apps/org/events.json`; a founding's founders are
+each `entered`, then their device `enrolled` by no device; person's own ops register theirs by
 `cella.lets_version` in `007-folds.sql`, an invitation, an acceptance,
 a hire and a person contact register `entered` and `enrolled` in their
 own feat's SQL, since their folds make them, and `erased`, which a
@@ -514,6 +575,15 @@ load inside the write's transaction.
   the verdict date, and the append sets its `revoked` only where it is
   still current, so one another write revoked since its load is
   refused.
+- `found` (ordered, `first`): its write, `founding` in `./api`, whose
+  state and payload the founding's write runs inside its own, reads the
+  log empty, a log holding an entry refused, and loads each founder's person and device on the write's
+  transaction, an address or a key named twice or held already refused.
+  Evolve enters each founder from none, by their name's commitment, and
+  enrols their device on the verdict date by no device, a key not of its
+  algorithm refused, and the append inserts each; it submits `{
+  founders: [{ address, name, key, alg, label }] }`, each name and label
+  marked personal, so the log keeps their commitments.
 - `entering`, no write of its own: what an invitation, a hire or a
   person contact runs in its transaction to bring a person in, with the
   email and phone a contact gives, telling the feat whether the person
@@ -541,7 +611,7 @@ Each command's function takes a list of items and maps its builder
 over them, one write an item, which core's db runs as one call
 (`call`, [db](../../libs/db/index.md)), and answers `Called`. Each is
 named for its op as `tools/calls.mjs` names it: `profile`, `disclose`,
-`forget`, `enrolDevice` and `revokeDevice`.
+`forget`, `enrolDevice`, `revokeDevice` and `found`.
 
 They reach the database only through the `People` port
 (`server/ports/`, [ports and
@@ -549,7 +619,7 @@ drivers](../../../../../_corpus/doc/architecture.md#ports-and-drivers)),
 opened on the actor's connection for a load and on the write's
 transaction for the rest: `load` the person and the devices a command
 names, as evolve holds them, as the connection reads them, `today` the
-verdict date, then
+verdict date, `logged` how many entries the log holds, then
 `profile` a person's given fields, `disclose` their flag, `enter` a
 person new to the scope,
 `enrol` a device and `revoke` one, each as evolve left it, and each
@@ -571,7 +641,7 @@ each file in its layer, and no `src/`.
 |---|---|---|
 | `shared/models/` | models | the person, their devices, the inbox's asks, its actions, its rules and its evolve; `./models` |
 | `server/ports/` | interfaces | `People`, what its handlers need of storage |
-| `server/handlers/` | handlers | `profile`, `disclose`, `forget`, `enrolDevice`, `revokeDevice`, `entering` and `enrolling`, each a command a call of items, each handed the port |
+| `server/handlers/` | handlers | `profile`, `disclose`, `forget`, `enrolDevice`, `revokeDevice` and `found`, each a command a call of items, `founding`, the founding's part, and `entering` and `enrolling`, each handed the port |
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `People` port over `person.*`, its reads of `person.*`, its rules' guards and its replay equality |
 | `server/api/` | api | its slice and analytical contract, each handler bound to the pg driver; `./api` |
 | `client/components/` | components | `Account`, `Devices` and `Profile`, and the devices' columns |

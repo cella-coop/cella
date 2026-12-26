@@ -19,6 +19,9 @@ export interface Members {
   // Who writes, and the verdict date, as the write's transaction reads
   // them.
   by(): Promise<By>
+  // How many entries the log holds, as the write's transaction reads
+  // it: none before the founding.
+  logged(): Promise<number>
   // Whether a membership is active on the verdict date
   // (`membership.active`), as the write's transaction reads it.
   active(address: string): Promise<boolean>

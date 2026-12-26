@@ -1,61 +1,64 @@
 // seed, founding: a coop as it is founded from nothing but its legal
-// form, as a fixture in memory for `found.mjs` to found: the founders,
-// each a person with one device, an active member since the founding day
-// and seated in the root circle, the form's assembly; and the root's
-// founding motion, proposed by the first founder, which the scope names
-// as its `founding`, which the founders decide by consent on that
-// day, each with a stance, and which adopts the form's defaults in its order, each worded and
+// form, by the founding's terms (`membership-motion:scope:found`), whose
+// parts each slice writes itself: the founders, each a person with one
+// device and an active member holding one share from the founding day,
+// seated in the root circle, the form's assembly; and the root's founding
+// motion, proposed by the first founder, who signs the founding, which
+// the founders decide by consent on that day, each with a stance, and
+// which adopts the form's defaults in its order, each worded and
 // protected as it reads and taking it, the procedures among them. `keep`
 // chooses which defaults it adopts, every one by default. Each device's
-// key is the TEST-ONLY key derived from its address and label.
+// key is the TEST-ONLY key derived from its address and label. The seed
+// writes no row of it: `found` calls the founding, and the slices' own
+// writes write it.
 
-// The fixture's files, as `read` answers them, for a founding of `scope`
-// ({ address, name, legal_form }) by `founders` ([{ address, name, label }]),
-// whose assembly is `root`, on `day`.
-export async function founding(db, { scope, founders, day, root = 'ag', keep = () => true }) {
+import { fixture, signer } from '../../apps/org/core/libs/sign/ts/src/index.ts'
+import { single } from '../../apps/org/core/libs/db/ts/src/index.ts'
+import { foundScope } from '../../apps/org/grafts/membership-motion/server/api/writes.ts'
+import { scoped } from './found.mjs'
+
+// The founding's terms for a founding of `scope` ({ address, name,
+// legal_form }) by `founders` ([{ address, name, label }]), whose
+// assembly is `root`, on `day`, named `from`.
+export async function founding(db, { scope, founders, day, root = 'ag', keep = () => true, from = scope.address }) {
   const { rows } = await db.query(
     'SELECT id, key, kind, legal, friendly, protected FROM policy.default WHERE form = $1 ORDER BY n',
     [scope.legal_form],
   )
-  const year = day.slice(0, 4)
-  const motion = `m-${year}-001`
-  const files = {
-    scope: { ...scope, founding: motion },
-    person: {
-      person: founders.map((f) => ({ address: f.address, name: f.name })),
-      device: founders.map((f) => ({ address: f.address, label: f.label, enrolled: day })),
-    },
-    membership: { member: founders.map((f) => ({ address: f.address, status: 'active', since: day, shares: 1, invited: day })) },
-    circle: {
-      circle: [{ id: root, name: 'Assembly', assembly: true, purpose: 'every member, one vote' }],
-      member: founders.map((f) => ({ circle: root, person: f.address, since: day })),
-    },
-    motion: {
-      motion: [
-        {
-          id: motion,
-          circle: root,
-          proposer: founders[0].address,
-          title: `Found ${scope.name} and adopt its statutes`,
-          procedure: 'consent',
-          proposed: day,
-          deadline: day,
-          closed: day,
-          body: `The founders adopt the statutes of ${scope.name}, as its legal form's defaults read.`,
-          action: rows.filter(keep).map((d) => ({
-            kind: 'policy',
-            args: {
-              kind: d.kind,
-              wording: d.legal,
-              ...(d.friendly ? { friendly: d.friendly } : {}),
-              ...(d.protected ? { protected: d.protected } : {}),
-              takes: d.id,
-            },
-          })),
-          vote: founders.map((f) => ({ member: f.address, stance: 'consent', at: day })),
+  return {
+    form: scope.legal_form,
+    motion: `m-${day.slice(0, 4)}-001`,
+    from,
+    founders: await Promise.all(
+      founders.map(async (f) => ({ address: f.address, name: f.name, key: (await fixture(f.address, f.label)).key, alg: 'ed25519', label: f.label, shares: 1 })),
+    ),
+    root: { circle: root, name: 'Assembly', purpose: 'every member, one vote', procedure: 'consent' },
+    decides: {
+      title: `Found ${scope.name} and adopt its statutes`,
+      body: `The founders adopt the statutes of ${scope.name}, as its legal form's defaults read.`,
+      actions: rows.filter(keep).map((d) => ({
+        kind: 'policy',
+        args: {
+          kind: d.kind,
+          wording: d.legal,
+          ...(d.friendly ? { friendly: d.friendly } : {}),
+          ...(d.protected ? { protected: d.protected } : {}),
+          takes: d.id,
         },
-      ],
+      })),
+      stances: founders.map((f) => ({ member: f.address, stance: 'consent' })),
     },
   }
-  return (file) => files[file] ?? {}
+}
+
+// Founds `scope` on `db`, an empty log, by `terms`, on `day`: the scope
+// named on its database, the verdicts dated that day, and the founding
+// signed by its first founder's device. Answers the founding's outcome.
+export async function found(db, terms, { scope, founders, day }) {
+  await scoped(db, scope)
+  await db.query('SELECT set_config($1, $2, false)', ['cella.clock', day])
+  const [first] = founders
+  const deps = { db, actor: first.address, sign: signer(scope.address, first.address, fixture(first.address, first.label)) }
+  const outcome = await single(foundScope)(terms, deps)
+  return { outcome }
 }

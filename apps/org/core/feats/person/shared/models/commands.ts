@@ -3,7 +3,8 @@ import { confluent, ordered, type Commands } from '@cella/org-commands'
 // Each command's label, and whether a call of several items stands or
 // falls together (architecture.md, "Plural calls"): a person's fields,
 // a disclosure, an erasure, an enrolment and a revocation are each their
-// own, so one refused keeps none of the others from standing.
+// own, so one refused keeps none of the others from standing; the
+// founders stand or fall together.
 export const actions = {
   // a person's own fields
   'person:person:profile': confluent({ power: 'keep-profile', atomic: false }),
@@ -17,4 +18,8 @@ export const actions = {
   'person:device:enrol': ordered({ power: 'keep-devices', atomic: false }),
   // ordered against that device's writes; the person's own
   'person:device:revoke': ordered({ power: 'keep-devices', atomic: false }),
+  // the founders as persons with their first devices, the founding's
+  // part of person's: the log's first entry, before any policy grants a
+  // power, all or nothing as the founding is
+  'person:person:found': ordered({ check: 'first', atomic: true }),
 } satisfies Commands

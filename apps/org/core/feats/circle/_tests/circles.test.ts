@@ -55,13 +55,15 @@ test('circles never nest, and one circle only is the assembly', async () => {
   // A circle changes by motion, unguarded, save its icon: a holder of
   // `arrange-features` sets it at once, judged by its power alone.
   // The layout and a circle's rows, by motion, are judged as sound and as
-  // the entry says, as a holder's own are.
+  // the entry says, as a holder's own are; the root, founded once, on an
+  // empty log.
   // circle-person's human-only guard is on every command alike, which its
   // own test holds.
   const guards = await db.query<{ op: string; fn: string }>(`SELECT op, fn::text FROM cella.guard WHERE op LIKE 'circle:circle:%' AND fn <> 'circle_person.human(jsonb)'::regprocedure ORDER BY op, fn`)
   assert.deepEqual(guards.rows, [
     { op: 'circle:circle:arrange', fn: 'circle.arranged(jsonb)' },
     { op: 'circle:circle:enable', fn: 'circle.enabled_as(jsonb)' },
+    { op: 'circle:circle:found', fn: 'circle.roots(jsonb)' },
     { op: 'circle:circle:hide-item', fn: 'circle.hid(jsonb)' },
     { op: 'circle:circle:icon', fn: 'circle_person.empowered(jsonb)' },
     { op: 'circle:circle:install', fn: 'circle.installs(jsonb)' },

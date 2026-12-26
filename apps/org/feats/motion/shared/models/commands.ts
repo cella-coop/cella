@@ -28,4 +28,8 @@ export const actions = {
   // a policy its circle ends, which binds no longer from its verdict; the
   // cited motion ends it. Policies ended together end together
   'motion:policy:end': ordered({ power: 'end-policy', atomic: true }),
+  // the founding motion, the founding's part of motion's: the log's
+  // first entry, before any policy grants a power, all or nothing as the
+  // founding is
+  'motion:motion:found': ordered({ check: 'first', atomic: true }),
 } satisfies Commands

@@ -1,16 +1,19 @@
-// Policy's conformance: it registers no guard and declares no rule, since
-// its writes are a passed motion's, so its guards' words are its rules',
-// over none (core db's `unsaid`); a fixture log holding each of its
-// domain events at every version replays through its upcaster chain into
-// its evolve (core models' `replays`). Run by `cella test conformance
-// policy`.
+// Policy's conformance: it registers one guard, its founding's,
+// `policy.founds`, listed `sqlOnly` in its pg driver, since it reads no
+// term, refusing the part settled alone, and declares no rule, since
+// its other writes are a passed motion's, so its guards' words are its
+// rules', over none (core db's `unsaid`); a fixture log holding each of its domain events at
+// every version replays through its upcaster chain into its evolve (core
+// models' `replays`). Run by `cella test conformance policy`.
 
-import { test } from 'node:test'
+import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
-import { unsaid } from '@cella/org-db'
+import pg from 'pg'
+import { unheld, unlisted, unsaid } from '@cella/org-db'
 import { replays, type Written } from '@cella/org-models'
 import { evolve, upcasters, versions, type Event, type Evolved, type PolicyRow } from '../shared/models/index.ts'
+import { guards } from '../server/drivers/pg/rules.ts'
 
 const dir = new URL('../server/drivers/pg/', import.meta.url)
 const sql = readdirSync(dir)
@@ -19,9 +22,25 @@ const sql = readdirSync(dir)
   .map((f) => readFileSync(new URL(f, dir), 'utf8'))
   .join('\n')
 
-test('it registers no guard, so no THEN says words of its own', () => {
-  assert.doesNotMatch(sql, /INSERT INTO cella\.guard\b|\bregister_ask_guard\(/)
-  assert.deepEqual(unsaid(sql, [], []), [])
+const db = new pg.Client()
+
+before(async () => {
+  await db.connect()
+})
+
+after(async () => {
+  await db.end()
+})
+
+test('every guard policy registers is listed, sqlOnly', async () => {
+  const { rows } = await db.query<{ op: string; fn: string }>(`SELECT op, fn::text AS fn FROM cella.guard WHERE owner = 'policy'`)
+  assert.deepEqual(rows, [{ op: 'policy:policy:found', fn: 'policy.founds(jsonb)' }])
+  assert.deepEqual(unlisted(rows, guards), [])
+})
+
+test('it declares no rule, so no guard\'s WHENs or THENs are a rule\'s', () => {
+  assert.deepEqual(unheld(sql, [], guards), [])
+  assert.deepEqual(unsaid(sql, [], guards), [])
 })
 
 const minimum: PolicyRow = {

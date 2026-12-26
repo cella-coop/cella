@@ -1,6 +1,6 @@
 +++
 title = "circle-policy"
-updated = 2026-12-24
+updated = 2026-12-25
 +++
 
 Core's graft joining the circles to the policy register, two of org's
@@ -69,6 +69,22 @@ another kind, and every mandate it revoked.
 `circle_policy.mandate_ended(policy)`, in the write that ends a
 policy: what it granted is revoked the day it ends (`circle.withdraw`),
 and returns the same.
+
+## Founding
+
+The founding's first policies, which the register's own part of the
+founding adopts ([policy](../../feats/policy/index.md#founding)), are
+the root circle's, and this graft joins them to it as it joins any
+policy adopted: the register's row-level policies here let read them
+whoever reads the root's structure, and what each grants, a mandate, a
+right or a copy, is made by `granting`, which the founding calls for
+each policy in its motion's order, as the motion feat's adoption
+calls it, so the root holds the form's mandates from the founding day.
+The procedure the root decides by is one of them, a procedure policy
+the register keeps by its kind and the motion feat makes its procedure
+from; the graft grants nothing for it, as for any procedure, and the
+founding's guard, membership-motion's `founds`, reads it in force in
+the root by `policy.in_force`.
 
 ## Human-only commands
 
@@ -187,8 +203,15 @@ is refused, naming the three.
 the motion feat's own folds, run `circle_policy.mandate_from` or
 `circle_policy.mandate_ended` on the register as it then stands, the
 mandate's id pinned to the entry's (`circle.pin_mandate`), and refuse a
-mandate or a revocation other than the entry's. A right's, a
-disclosure's, a publication's and the particulars' ids are not in the entry, so they come
+mandate or a revocation other than the entry's. `granting` answers the
+right a right policy gives by its id too, which the founding's
+granting part carries for each first policy
+([founding](../../../grafts/membership-motion/index.md#folds)): where
+an entry says a right, the fold pins its id to the entry's
+(`circle.pin_right`) and refuses a right other than it, so a founding
+after one refused, whose grant moved the rights' sequence, folds row
+for row. An adoption's entry says no right, and a disclosure's, a
+publication's and the particulars' ids are in no entry, so they come
 from their sequences. Each event the folds make is registered at its
 version on the motion feat's op whose fold is the graft's
 (`cella.lets_version`): `granted` on `motion:policy:adopt`, `revoked`

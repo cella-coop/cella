@@ -88,6 +88,13 @@
     "feature": "404a1b2b9b147605",
     "motion": "0cb1177dfb6b630e"
   },
+  "circle:circle:found": {
+    "circle": "51c1583386809e63",
+    "founders": "a7bde91912574e00",
+    "name": "268027adc231a696",
+    "procedure": "3a1484caec526bcb",
+    "purpose": "cfa44dd735536d31"
+  },
   "circle:circle:hide-item": {
     "circle": "51c1583386809e63",
     "hidden": "7b0fe73412e5aac5",
@@ -264,6 +271,9 @@
     "member": "81a103b917f9b671",
     "motion": "1e38aaa933af042b"
   },
+  "membership:member:found": {
+    "founders": "6807e67e8784b4a6"
+  },
   "membership:member:reinstate": {
     "member": "81a103b917f9b671",
     "motion": "1e38aaa933af042b"
@@ -288,6 +298,15 @@
   },
   "motion:motion:close": {
     "motion": "1e38aaa933af042b"
+  },
+  "motion:motion:found": {
+    "actions": "c74c43cde6044999",
+    "body": "5607b5df9def3c5f",
+    "circle": "51c1583386809e63",
+    "procedure": "3a1484caec526bcb",
+    "proposer": "c0b3c7c467446ac2",
+    "stances": "a4ac51593604d9e8",
+    "title": "d9f276f5e64998e3"
   },
   "motion:motion:propose": {
     "actions": "c74c43cde6044999",
@@ -321,6 +340,16 @@
   },
   "payslip:run:pay": {
     "month": "03101c26de041cce"
+  },
+  "person:person:found": {
+    "founders": "b3a94300b6076f89"
+  },
+  "policy:policy:found": {
+    "circle": "51c1583386809e63",
+    "defaults": "7780eef6edd7a4e7",
+    "form": "dc894d08ac29fc3b",
+    "motion": "1e38aaa933af042b",
+    "procedure": "3a1484caec526bcb"
   },
   "project:project:budget": {
     "amount": "4da8f772f028c983",

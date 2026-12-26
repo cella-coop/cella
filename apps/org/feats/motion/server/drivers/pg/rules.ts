@@ -244,5 +244,6 @@ export const guards = [
   { fn: 'motion.leaves_default', sqlOnly: 'several records: every circle whose procedure, followed down the register\'s replacements, the ended policy makes, by motion.defaults_to' },
   { fn: 'motion.keeps_default', sqlOnly: 'several records: every circle whose procedure, followed down the register\'s replacements, the procedure policy adopted with an until replaces, by motion.defaults_to' },
   { fn: 'motion.operated', sqlOnly: 'authority: an agent\'s stance or cited action against what its operator gives it, the roll, the seats, the roles and the operator core keeps' },
+  { fn: 'motion.founds', sqlOnly: 'no term at all: motion\'s part of a founding is never a write of its own, so it is refused settled alone, whatever it carries' },
   ...cores,
 ]

@@ -21,11 +21,14 @@ import type { Page } from 'playwright-core'
 
 const entry = new URL('../build/index.js', import.meta.url).pathname
 
-// Firefox makes its profile root under the home and sandboxes its content
+// Firefox makes its profile root under the home and sandboxes its child
 // processes with chroot, and a turn on the box has a read-only home and a
-// syscall filter that refuses chroot. So it gets a home of its own under
-// the temporary directory, dropped when it closes, and no content sandbox,
-// as Playwright runs Chromium without its own. Its contexts share one
+// syscall filter that refuses chroot, under which each such process dies of
+// a segfault as it starts. So it gets a home of its own under the temporary
+// directory, dropped when it closes, and no sandbox for any process that
+// chroots: its content processes', its media decoder's (RDD), its plugins'
+// (GMP), its network process's (socket) and its utility processes', as
+// Playwright runs Chromium without its own. Its contexts share one
 // profile's form history, so what one scenario's person typed would be
 // offered under another's fields, and the open list takes the next click
 // to close itself; it keeps none, so each context starts as a fresh
@@ -33,7 +36,15 @@ const entry = new URL('../build/index.js', import.meta.url).pathname
 async function firefoxLaunch(): Promise<Browser> {
   const home = mkdtempSync(join(tmpdir(), 'cella-firefox-'))
   const browser = await firefox.launch({
-    env: { ...process.env, HOME: home, MOZ_DISABLE_CONTENT_SANDBOX: '1' },
+    env: {
+      ...process.env,
+      HOME: home,
+      MOZ_DISABLE_CONTENT_SANDBOX: '1',
+      MOZ_DISABLE_RDD_SANDBOX: '1',
+      MOZ_DISABLE_GMP_SANDBOX: '1',
+      MOZ_DISABLE_SOCKET_PROCESS_SANDBOX: '1',
+      MOZ_DISABLE_UTILITY_SANDBOX: '1',
+    },
     firefoxUserPrefs: { 'browser.formfill.enable': false },
   })
   browser.once('disconnected', () => rmSync(home, { recursive: true, force: true }))

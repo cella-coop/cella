@@ -5,15 +5,18 @@ CREATE SCHEMA circle;
 -- in one circle, one row for each pair, its `circle` and `role` beside
 -- its id; or the members of a circle, one row for each circle, its
 -- `circle` beside its id (`circle.members_of`), and one for the members
--- of every circle, with no `circle`. So circles, roles, circles' roles
--- and members share one key and a mandate's recipient is one foreign
--- key. Never a person: a person holds a role by a tenure, and what is
--- granted to a circle's members by being one. Its rows are made by the
--- triggers below as each circle and role is, and the members of every
--- circle's at the end of this file.
+-- of every circle, with no `circle`; or `person`, one row, the one
+-- grantee no circle holds, held by every person core's person knows and
+-- never an agent, for what the law gives a person over their own. So
+-- circles, roles, circles' roles, members and `person` share one key and
+-- a mandate's recipient is one foreign key. Never a person by name: a
+-- person holds a role by a tenure, and what is granted to a circle's
+-- members by being one. Its rows are made by the triggers below as each
+-- circle and role is, and the members of every circle's and `person`'s at
+-- the end of this file, so no circle or role may take the id `person`.
 CREATE TABLE circle.grantee (
   id text PRIMARY KEY,
-  kind text NOT NULL CHECK (kind IN ('circle', 'role', 'circle_role', 'members')),
+  kind text NOT NULL CHECK (kind IN ('circle', 'role', 'circle_role', 'members', 'person')),
   circle text,
   role text,
   CHECK (CASE kind WHEN 'circle_role' THEN circle IS NOT NULL AND role IS NOT NULL
@@ -128,8 +131,10 @@ CREATE TRIGGER held_in AFTER INSERT ON circle.role
 -- `procedure` names the procedure the motions acting under it are
 -- decided by, which passes down its chain; the motion feat holds
 -- procedures, so this feat keeps its name alone. `scope` is the
--- condition on what it covers: a circle's id, or `own`, the circle its
--- holder is a member of or holds the role in; none, the whole coop. A circle's own copy of
+-- condition on what it covers: a circle's id; `own`, the circle its
+-- holder is a member of or holds the role in; `held`, the record their
+-- tenure is held for; `holder`, a record whose person is its holder;
+-- none, the whole coop. A circle's own copy of
 -- the default bundle has no policy: `template` is the mandate of the
 -- bundle it was copied from as the circle was created (`circle.copy`),
 -- whose policy says it, and every other mandate is its policy's alone.
@@ -341,3 +346,10 @@ END;
 -- proposing and discussing its motions, `propose` and `discuss`, are
 -- granted in Lanterne; a member of one circle holds it in no other.
 INSERT INTO circle.grantee (id, kind) VALUES (circle.members_of('*'), 'members');
+
+-- `person`, built in: the one grantee no circle holds. A mandate granted
+-- to it is held by every person core's person knows on a day, never an
+-- agent, with no seat and in no circle (`circle_person.holds`); no
+-- mandate an org grants names it (`circle_policy.mandate_flaw`), its
+-- mandates being the law's.
+INSERT INTO circle.grantee (id, kind) VALUES ('person', 'person');

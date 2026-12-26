@@ -21,10 +21,12 @@ RETURN ARRAY(SELECT btrim(x) FROM unnest(string_to_array(literal, ',')) WITH ORD
 -- marks one grantee, a role this feat has, a circle it has, a role every
 -- circle has (`*`) marked with a circle, that role as it is held in that
 -- circle, or the members of a circle it has or of every circle
--- (`{members: web}`, `{members: every}`), never a person nor a right, a power in lower case, at
+-- (`{members: web}`, `{members: every}`), never a person nor a right,
+-- nor `person`, the grantee no circle holds, whose mandates are the
+-- law's, a power in lower case, at
 -- most a limit or a budget, each an amount, a budget with its period,
--- perhaps a procedure by name, perhaps a scope, a circle it has, `own` or
--- `held`, for `import` perhaps a batch, its key in 64 hex digits, its
+-- perhaps a procedure by name, perhaps a scope, a circle it has, `own`,
+-- `held` or `holder`, `holder` never on a circle as a whole, for `import` perhaps a batch, its key in 64 hex digits, its
 -- source and the slices it writes, each a schema the scope has, all three
 -- or none, and nothing else.
 CREATE FUNCTION circle_policy.mandate_flaw(marked jsonb) RETURNS text
@@ -37,6 +39,8 @@ BEGIN ATOMIC
     WHEN x.other IS NOT NULL THEN 'a mandate marks its role, members or circle, power, limit, budget, per, procedure, scope, key, source and slices, not ' || x.other
     WHEN num_nonnulls(v.role, v.circle, v.members_of) = 0
       THEN 'a mandate policy names its grantee, a role, as {role: finance}, the members of a circle, as {members: web}, or of every circle, as {members: every}, or a circle, as {circle: ag}, or a role every circle has in one circle, as {role: lead} and {circle: web}'
+    WHEN 'person' IN (btrim(v.role), btrim(v.circle))
+      THEN 'person, the grantee no circle holds, holds only what the law gives a person over their own, which the jurisdiction pack grants: a mandate the coop grants names a role, as {role: finance}, the members of a circle, as {members: web}, or a circle, as {circle: ag}'
     WHEN v.members_of IS NOT NULL AND num_nonnulls(v.role, v.circle) > 0
       THEN 'a mandate has one grantee: the members of a circle, as {members: web}, name no role and no circle beside them'
     WHEN v.members_of IS NOT NULL AND NOT EXISTS (SELECT FROM circle.grantee g WHERE g.id = circle.members_of(CASE btrim(v.members_of) WHEN 'every' THEN '*' ELSE btrim(v.members_of) END) AND g.kind = 'members')
@@ -59,9 +63,11 @@ BEGIN ATOMIC
     WHEN (v.budget IS NULL) <> (v.per IS NULL) OR v.per NOT IN ('month', 'year') THEN 'a budget runs per month or per year'
     WHEN v.procedure IS NOT NULL AND btrim(v.procedure) !~ '^[a-z][a-z-]*$'
       THEN 'a mandate names its procedure in lower case, as {procedure: ordinary}, not ' || v.procedure
-    WHEN v.scope IS NOT NULL AND btrim(v.scope) NOT IN ('own', 'held')
+    WHEN v.scope IS NOT NULL AND btrim(v.scope) NOT IN ('own', 'held', 'holder')
       AND NOT EXISTS (SELECT FROM circle.circle c WHERE c.id = btrim(v.scope))
-      THEN 'a mandate''s scope is a circle, as {scope: web}, or its holder''s own, as {scope: own}, or the record they hold the role for, as {scope: held}, not ' || v.scope
+      THEN 'a mandate''s scope is a circle, as {scope: web}, or its holder''s own circle, as {scope: own}, or the record they hold the role for, as {scope: held}, or its holder''s own records, as {scope: holder}, not ' || v.scope
+    WHEN btrim(v.scope) = 'holder' AND v.circle IS NOT NULL AND v.role IS NULL
+      THEN 'a mandate on a circle as a whole is used by its motions and has no holder of its own: {scope: holder} is for a role''s or a circle''s members'' mandate, each holder''s alone'
     WHEN num_nonnulls(v.key, v.source, v.slices) BETWEEN 1 AND 2
       THEN 'a batch mandate marks its key, its source and its slices together, as {key: 3b6a…}, {source: members.csv} and {slices: membership}'
     WHEN v.key IS NOT NULL AND v.power <> 'import' THEN 'only a mandate for import is scoped to a batch, not one for ' || v.power

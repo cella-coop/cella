@@ -1,6 +1,6 @@
 +++
 title = "Motion"
-updated = 2026-12-26
+updated = 2026-12-27
 +++
 
 How a circle acts as a whole: motions, proposed, voted on and closed, each carrying the actions it decides beyond its text, or none. A passed motion is a decision in plain speech, a passed motion of two or more options the option it carried ([the count](#the-count)); the code keeps no row and no name called decision. An outcome is computed from the signed votes, never claimed; each member's latest vote counts once. Each action a passed motion carries is an effect in the close's transaction, citing it, its actor whoever closed it, judged by its own guards, and what follows it, such as the capital a departure moves, is the reaction of the graft that knows it ([trust](../../../../_corpus/doc/trust.md#three-kinds-of-action)). A motion may adopt a policy, a sentence its circle binds itself by, which the register in org's core keeps ([policies](../../../../_corpus/doc/architecture.md#policies)). A motion of a circle holding `install-feats` may install feats, or a whole category, in the coop, an `install-feat` action carried out by core's `circle:circle:install`, and retire one, a `retire-feat` action carried out by core's `circle:circle:retire`; a coop installs or retires a feat no other way ([installing](../../core/feats/circle/index.md#installing)).
@@ -1161,7 +1161,7 @@ out. So `motion.defaults_to` never stops at a lapsed policy.
   names, its legal wording made from the role or the circle, the power,
   what it grants in words, its cap and its scope, each value marked
   (`The {role: finance} role holds {power: pay-supplier}, to pay suppliers, up to {limit: 3 000 €} a write`;
-  `…, in its {scope: own} circle`; `The {circle: coordination} circle holds {power: send-quote}, to …, by motion, up to …`);
+  `…, in its {scope: own} circle`; `…, over the records of its {scope: holder} alone`; `The {circle: coordination} circle holds {power: send-quote}, to …, by motion, up to …`);
   changing one is proposing a policy of those values replacing its own,
   and revoking one is proposing to end its policy, each put to the
   circle that adopted it, since a policy is replaced and ended by its

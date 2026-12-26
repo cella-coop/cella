@@ -72,7 +72,10 @@ test('a mandate marks one grantee, a role or a circle, a power in lower case and
     assert.equal(await flaw({ role: 'lead', power: 'manage-project', scope: 'own' }), null)
     assert.equal(await flaw({ role: 'lead', power: 'manage-project', scope: 'held' }), null, 'a scope may be the record its holder holds the role for')
     assert.equal(await flaw({ role: 'finance', power: 'pay-supplier', scope: 'operations' }), null)
-    assert.match((await flaw({ role: 'lead', power: 'manage-project', scope: 'print' })) ?? '', /scope is a circle, as \{scope: web\}, or its holder's own, as \{scope: own\}, or the record they hold the role for, as \{scope: held\}/)
+    assert.match((await flaw({ role: 'lead', power: 'manage-project', scope: 'print' })) ?? '', /scope is a circle, as \{scope: web\}, or its holder's own circle, as \{scope: own\}, or the record they hold the role for, as \{scope: held\}, or its holder's own records, as \{scope: holder\}/)
+    assert.equal(await flaw({ members: 'operations', power: 'claim-expense', scope: 'holder' }), null, 'a scope may be its holder\'s own records')
+    assert.equal(await flaw({ role: 'finance', power: 'draw-account', scope: 'holder' }), null)
+    assert.match((await flaw({ circle: 'operations', power: 'admit-member', scope: 'holder' })) ?? '', /a mandate on a circle as a whole is used by its motions and has no holder of its own/)
     // A collective mandate marks a circle instead: one grantee, whose kind
     // is the one it is marked as.
     assert.equal(await flaw({ circle: 'operations', power: 'admit-member' }), null)
@@ -94,6 +97,8 @@ test('a mandate marks one grantee, a role or a circle, a power in lower case and
     assert.match((await flaw({ circle: 'finance', power: 'admit-member' })) ?? '', /no circle finance/)
     // A person never holds a mandate, and a right is none.
     assert.match((await flaw({ person: 'julien@lanterne.coop', power: 'pay-supplier' })) ?? '', /a person holds no mandate/)
+    assert.match((await flaw({ role: 'person', power: 'keep-profile', scope: 'holder' })) ?? '', /person, the grantee no circle holds, holds only what the law gives a person over their own/, 'person is the law\'s grantee, never the coop\'s')
+    assert.match((await flaw({ circle: 'person', power: 'keep-profile' })) ?? '', /person, the grantee no circle holds/)
     assert.match((await flaw({ right: 'employee', power: 'claim-expense' })) ?? '', /a right is no mandate/)
   } finally {
     await db.query('ROLLBACK')

@@ -1,6 +1,6 @@
 +++
 title = "circle-person"
-updated = 2026-12-26
+updated = 2026-12-27
 +++
 
 Core's graft joining the circles to the people, two of org's core feats
@@ -484,7 +484,10 @@ and removing one changes no other slice's authorization.
   alone; one on `own` those of the circle of the seat it is held by, so
   a lead's covers their own circle and no other; one on `held` no
   circle's records, only the one record the tenure it is held by is held
-  for, as an end a write binds (`held_for`). Circles never nest, so
+  for, as an end a write binds (`held_for`); and one on `holder` no
+  circle's records, only a record whose person, `whose`, as its op
+  registers it, is the actor, so `may(actor, power, cents, about, day,
+  whose)` with no `whose`, as every read asks it, finds none. Circles never nest, so
   a power held in one circle reaches no other by where it sits; the
   record's circle grants nothing by itself, and a seat in it nothing
   without a mandate. `about` null asks of no record and any mandate for
@@ -517,9 +520,18 @@ and removing one changes no other slice's authorization.
   circle membership ([support
   mandates](#support-mandates)), each clamped to that circle, `within`,
   null for a seat's; and `record`, the record the seat's tenure is held
-  for, a Ref, null for any other seat or a support mandate;
-  `circle_person.reaches(scope, held, within, about)` says whether a
-  mandate so held reaches a record of `about`. Whether a seat counts
+  for, a Ref, null for any other seat or a support mandate. Beside the
+  seats and the support mandates, each mandate in force granted to
+  `person` ([person](../../feats/circle/index.md#person)) is held by
+  every person core's person knows on the day (`person.known`) who is
+  no agent (`circle_person.agent`), with no seat, `circle` null, so its
+  scope alone says what it reaches; it never votes, a roll counting
+  seats. `circle_person.reaches(scope, held, within, about[, holder,
+  whose])` says whether a mandate so held reaches a record of `about`:
+  one scoped `holder` where its holder is the record's person, `whose`,
+  in any circle, clamped to `within` as any, and no record where either
+  is null; any other as `circle.covers` says from the circle it is held
+  in, clamped to `within`. Whether a seat counts
   is judged once for each circle among the seats that hold a mandate,
   never for a seat holding none, as a tenure held for a record of a
   role no mandate names, so the project tenures a person holds, however
@@ -547,7 +559,8 @@ and removing one changes no other slice's authorization.
   (`cella.authority`, which this graft registers): on the verdict date
   it says in which circles the reader holds `read`, or a power a feat
   names as reading its rows in `cella.reading`
-  ([reading](../../feats/circle/index.md#reading)), and it finds no right.
+  ([reading](../../feats/circle/index.md#reading)), and it finds no right and no
+  mandate scoped `holder`, which covers no circle's records.
 - `circle_person.rights(person, day)`: the rights in force in
   `circle.right` the person holds on the day, where core's person says
   they are one of the people each names (`person.holds`). It is the one
@@ -706,7 +719,11 @@ and removing one changes no other slice's authorization.
   not cover the record's circle, that mandate, what it covers and the
   record's circle, one scoped `held` the record its tenure is held for
   alone, and that a tenure of its role held for the record the write
-  binds would allow it; where they held one that is revoked or expired by
+  binds would allow it; where by a mandate scoped `holder` on a record
+  that is not the actor's own, that mandate, that it covers its
+  holder's own records alone and that the write concerns another
+  person's, or no one's, naming neither, and that a mandate covering
+  the record's circle would allow it; where they held one that is revoked or expired by
   the day, that one and since when; where they hold none, the power,
   and the roles that hold it in the record's circle, with the circle
   whose motion grants it, or, where no role holds it, the circles whose
@@ -720,8 +737,14 @@ and removing one changes no other slice's authorization.
   again: a project's, a month's and a meeting's circle are read here,
   from the payload their writes name. What it answers once the payload
   names its amount is `circle_person.refused(actor, power, cents, about,
-  day)`: null where `may` or `entitled` grants it, else `why_not`'s
-  reason, and then, for an agent, `unoperated`'s (`acting`).
+  day[, whose])`: null where `may` or `entitled` grants it, else `why_not`'s
+  reason, and then, for an agent, `unoperated`'s (`acting`). Each of
+  them takes `whose`, the person the write's record is of as its op
+  registers it (`circle.whose`, [whose a record
+  is](../../feats/circle/index.md#whose-a-record-is)), which `empowered`
+  reads from the payload and passes on, so a mandate scoped `holder`
+  covers the write where it is the actor's own; an end a write binds is
+  judged with none yet, so a holder-scoped mandate binds no end.
 - `circle_person.judged(op, about[, payload])`: the same judgement asked before the
   write, as a guard refuses as early as its terms are known ([early and
   actionable](../../../../../_corpus/doc/architecture.md#early-and-actionable)):
@@ -732,7 +755,10 @@ and removing one changes no other slice's authorization.
   attaches to the op. `about` null asks of no record, so a record naming
   no circle is judged by whether the reader holds the power at all.
   Given the payload the write would carry, it judges each end the op
-  binds too, as `empowered` does, and answers the first refusal. It
+  binds too, as `empowered` does, and answers the first refusal, and
+  reads whose its record is from it (`circle.whose`), so a
+  holder-scoped mandate covers it as it would the write; with none, a
+  holder-scoped mandate covers nothing. It
   runs as its owner, reading the seats, the mandates and what bars a
   seat whole as the guard does as the guards role, and judges the reader
   alone: a scalar, it says only what making the write would say to

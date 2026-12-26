@@ -160,7 +160,7 @@ GRANT EXECUTE ON FUNCTION circle.inside(), circle.held(), circle.own(), circle.p
 ALTER TABLE circle.grantee ENABLE ROW LEVEL SECURITY, FORCE ROW LEVEL SECURITY;
 CREATE POLICY structure ON circle.grantee TO cella_app
   USING ((SELECT circle.whole()) OR (SELECT circle.inside())
-    OR (kind IN ('circle', 'members') AND (SELECT circle.published('circles'))) OR (kind IN ('role', 'circle_role') AND (SELECT circle.published('roles')))) WITH CHECK (true);
+    OR (kind IN ('circle', 'members', 'person') AND (SELECT circle.published('circles'))) OR (kind IN ('role', 'circle_role') AND (SELECT circle.published('roles')))) WITH CHECK (true);
 CREATE POLICY structure_guards ON circle.grantee FOR SELECT TO cella_guards USING (true);
 
 ALTER TABLE circle.circle ENABLE ROW LEVEL SECURITY, FORCE ROW LEVEL SECURITY;

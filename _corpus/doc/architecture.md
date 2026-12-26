@@ -7653,9 +7653,10 @@ that ([motion](../../apps/org/feats/motion/index.md#circles)).
 **A mandate's scope is a condition on its permission**: the resources it
 covers, never a place in a tree. A mandate policy may mark it, a circle
 (`{scope: web}`, Web's projects, meetings and time) or the circle its
-holder holds the role in (`{scope: own}`), and one that marks none
-covers the whole coop; it is copied into `circle.mandate.scope` with
-the rest. One guard reads it on every command, core's
+holder holds the role in (`{scope: own}`), or its holder's own
+(`{scope: holder}`), a record whose person is the one using it, and
+one that marks none covers the whole coop; it is copied into
+`circle.mandate.scope` with the rest. One guard reads it on every command, core's
 `circle_person.empowered`, by `circle_person.may(actor, power, cents, about,
 day)` against the record's owning circle, `about`, which the write's
 payload names, and core's `circle.covers`: Web's lead, whose mandates
@@ -7980,6 +7981,10 @@ own. An agent still uses only the mandate its operator grants it
   source beside the circle memberships and the support mandates, with no circle
   (`circle` null), so `reaches` judges them by their scope alone; they
   are held by people only, never an agent or a service, and never vote.
+  So it is built: `person` is a built-in row of `circle.grantee`, of its
+  own kind, whose id no circle or role may take, and
+  `circle_person.holds` gives each mandate in force granted to it to
+  every person core's person knows on the day who is no agent.
   Nothing an org chooses is granted to `person`: only the jurisdiction
   pack's legal rows name it.
 
@@ -8133,7 +8138,18 @@ the role in; and `held`, the one record a role is held for. A mandate
 scoped `{scope: holder}` covers only a record whose person is its
 holder: a member's own account, an employee's own time, a person's own
 profile and devices. Its circle, its limit and its days bound it as any
-mandate's do.
+mandate's do. So it is built: `circle.covers` lets `holder` cover no
+circle's records by itself, as `held` covers none, and
+`circle_person.reaches` judges it alone, covering a record of any
+circle whose person, as its op registers it, is the actor using it, a
+support mandate's clamped to its circle as any is; a write whose op
+registers no person it reaches none, nor any read, which asks of no
+person, so `covered` finds none and no holder-scoped mandate opens a
+row. It is no wider than a parent on the whole coop or another
+`holder`, and under `holder` only `holder` is no wider
+(`circle.wider`). Refused, `why_not` says it in its terms and names no
+one: "mandate 41 grants draw-account to the members in ag over its
+holder's own records alone, and the write concerns another person's".
 
 **Whose a record is, chosen (a) on 23 Dec: core judges it by each op's
 registered person.** Each slice registers, for an op a holder-scoped
@@ -8148,7 +8164,14 @@ member's draw under the mandate their org grants, each holder-scoped, over their
 account alone, and no approver gains anything by it. `decide` reads the
 same registration, and conformance generates the actor as owner and
 not. It costs a registration for each of about thirty ops, the hand
-guards of "their own" retiring into it.
+guards of "their own" retiring into it. So core builds it: the registry
+`circle.own` and `circle.lets_own(op, fn, owner)`, which refuses a
+function that is no IMMUTABLE `LANGUAGE sql` function of the payload
+answering text, bound as it is created, and an op registered twice;
+`circle.whose(op, payload)` reads it, null for an op registering none;
+and core's guard on every op with a power (`empowered`), and the
+preview of a write before it is made (`judged`, given its payload),
+pass what it reads to `may`, `why_not` and the rest as `whose`.
 
 **What no law prescribes is a mandate an org grants, which a template may carry.**
 The powers an org gives its people and the law does not ask, keeping
@@ -8318,7 +8341,9 @@ names the built-in circle.
 4. Core holds `person`'s mandates and judges the holder scope:
    `person`'s grantee and source in `circle_person.holds`,
    `circle.lets_own`, `reaches` and `why_not` on `holder`, `mandate_flaw`
-   on both, the preview's mirror and core's conformance.
+   on both, the preview's mirror and core's conformance. Built, no slice
+   registering whose its records are and no pack granting `person`
+   anything until the next two.
 5. Every slice registers whose record each of its own ops concerns, and
    its hand guard of "their own" retires; the books grafts register
    whose account an approved entry posts to.

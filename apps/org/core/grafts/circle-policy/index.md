@@ -1,6 +1,6 @@
 +++
 title = "circle-policy"
-updated = 2026-12-26
+updated = 2026-12-27
 +++
 
 Core's graft joining the circles to the policy register, two of org's
@@ -200,14 +200,18 @@ a role every circle has with a circle, `{role: lead}` and `{circle:
 web}`, that role as held there; or the members of a circle it has,
 `{members: web}`, or of every circle, `{members: every}`, which names no
 role and no circle beside it, a circle there is not refused by name;
-never a person ([the members of a
+never a person, nor `person`, the grantee no circle holds, marked as a
+role or a circle (`{role: person}`), whose mandates are the law's alone
+([person](../../feats/circle/index.md#person), [the members of a
 circle](../../feats/circle/index.md#the-members-of-a-circle)).
 `circle_policy.mandated` reads it as the grantee's id, `members:web` or
 `members:*` for the members, and the TypeScript mirror in
 `shared/models/evolve.ts` the same. A mandate's scope is a circle it has, `own`, the
-circle its holder holds the role in or is a member of, or `held`, the record their tenure
-is held for ([mandates](../../feats/circle/index.md#mandates)); any other
-is refused, naming the three.
+circle its holder holds the role in or is a member of, `held`, the record their tenure
+is held for, or `holder`, its holder's own
+([mandates](../../feats/circle/index.md#mandates)); any other
+is refused, naming the four, and `holder` on a circle as a whole too,
+since a collective mandate has no holder of its own.
 
 ## Folds
 

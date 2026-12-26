@@ -36,13 +36,14 @@ BEGIN ATOMIC
 END;
 
 -- A mandate's scope in words as it resolves on its grantee
--- (`circle.resolves`): the whole coop, a circle, or `own` or `held` with
--- the circle it resolves to.
+-- (`circle.resolves`): the whole coop, a circle, `own` or `held` with
+-- the circle it resolves to, or its holder's own records for `holder`.
 CREATE FUNCTION circle.scope_words(scope text, grantee text) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
     WHEN scope_words.scope IS NULL THEN 'the whole coop'
+    WHEN scope_words.scope = 'holder' THEN 'its holder''s own records'
     WHEN scope_words.scope IN ('own', 'held') THEN scope_words.scope || ' ('
       || CASE r.circle WHEN '*' THEN 'each circle it is held in' ELSE r.circle || '''s' END || ')'
     ELSE scope_words.scope
@@ -60,7 +61,9 @@ END;
 -- as it is written, `own` to the grantee's circle; under `held`, only
 -- `held`, and `held` under `own` or a circle where it is held in that
 -- circle, since the record a tenure is held for is one of the circle it
--- is held in; a term from before the parent's, or until after it.
+-- is held in; `holder`, whose records may be of any circle, under the
+-- whole coop or `holder` alone, and under `holder` only `holder`, which
+-- resolves to no circle; a term from before the parent's, or until after it.
 CREATE FUNCTION circle.wider(
   power text, grantee text, "limit" cella.amount, budget cella.amount, per text, scope text, "from" date, until date, parent bigint
 ) RETURNS text

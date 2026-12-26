@@ -165,8 +165,8 @@ const given = (v: string | number | undefined) => v !== undefined && v !== ''
 // each value marked once: its grantee, a role, the members of a circle or
 // of every circle, or the circle itself, by motion, the power, what it grants in words, its cap, a limit per write
 // or a budget over a month or a year, and its scope, the circle it covers,
-// the holder's own or the record they hold the role for, none for the
-// whole coop. The form shows it as it
+// the holder's own circle, the record they hold the role for or the
+// holder's own records, none for the whole coop. The form shows it as it
 // will read before anything is proposed.
 export function worded(args: Put['args']): string {
   const cap = given(args.limit)
@@ -181,7 +181,9 @@ export function worded(args: Put['args']): string {
       ? ', in its {scope: own} circle'
       : args.scope === 'held'
         ? ', for the {scope: held} record its holder holds the role for'
-        : `, in {scope: ${args.scope}}`
+        : args.scope === 'holder'
+          ? ', over the records of its {scope: holder} alone'
+          : `, in {scope: ${args.scope}}`
   const grantee = given(args.circle)
     ? `The {circle: ${args.circle}} circle holds`
     : !given(args.members)

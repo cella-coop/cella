@@ -3,6 +3,7 @@ import type { Route } from '@cella/org-ui'
 import { collection, index, send, write } from '#lib/remote/collection.remote.ts'
 import { item } from '#lib/remote/item.remote.ts'
 import { accept, prove, shell } from '#lib/remote/session.remote.ts'
+import { found } from '#lib/remote/founding.remote.ts'
 import { page as read, send as save, write as setting } from '#lib/remote/settings.remote.ts'
 
 // How a page's writes reach the server, which its route names to the UI
@@ -88,6 +89,23 @@ export const onJoin = (secret: () => string): Route =>
       return accept({ secret: secret(), key: f.get('key') ?? '', label: f.get('label') ?? '', run: '', proof: '' })
     },
     prove: (run: string, proof: string) => accept({ secret: secret(), key: '', label: '', run, proof }),
+    touched: [],
+    ...reading,
+    after: async () => {},
+  }) as unknown as Route
+
+// The founding page, whose one write is the founding, sent and proved by
+// the `found` command for the page, as no session is open yet. Once it
+// settles it reads nothing again: the first founder's Inbox loads afresh
+// under the new session.
+export const onFound = (): Route =>
+  ({
+    pin: () => onFound(),
+    form: () => {
+      throw new Error('the founding page has no form')
+    },
+    send: (_: string, fields: [string, string][]) => found({ chosen: new Map(fields).get('chosen') ?? '', run: '', proof: '' }),
+    prove: (run: string, proof: string) => found({ chosen: '', run, proof }),
     touched: [],
     ...reading,
     after: async () => {},

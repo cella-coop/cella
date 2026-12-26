@@ -81,8 +81,18 @@ export const postgres = (tx: Db): Mandates => ({
         await tx.query(`SELECT ${fn}($1)`, [policy])
       }
     }
+    // The first human-only command and the disclosure its copies made,
+    // read once made, as the entry carries their ids where it made any.
+    const made = await tx.query<{ human_only: string | null; disclosure: string | null }>(
+      `SELECT (SELECT min(h.id) FROM circle.human_only h WHERE h.policy = $1) AS human_only, (SELECT d.id FROM circle.disclosure d WHERE d.policy = $1) AS disclosure`,
+      [policy],
+    )
+    const kept = {
+      ...(made.rows[0]?.human_only ? { human_only: Number(made.rows[0].human_only) } : {}),
+      ...(made.rows[0]?.disclosure ? { disclosure: Number(made.rows[0].disclosure) } : {}),
+    }
     if (!grants) {
-      return { mandate: null, right: null, revoked }
+      return { mandate: null, right: null, revoked, ...kept }
     }
     const { rows } = await tx.query<{ mandate: string | null }>('SELECT circle_policy.grant_from($1) AS mandate', [policy])
     // The right it gave, read once given, as the entry carries its id.
@@ -91,6 +101,7 @@ export const postgres = (tx: Db): Mandates => ({
       mandate: rows[0]?.mandate === null || rows[0]?.mandate === undefined ? null : Number(rows[0].mandate),
       right: given.rows[0] ? Number(given.rows[0].id) : null,
       revoked,
+      ...kept,
     }
   },
 

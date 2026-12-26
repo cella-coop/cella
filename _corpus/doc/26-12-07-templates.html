@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How a coop starts from a template it adopts in one motion</title>
+<meta name="claude:search" content="A design memo on how a new cooperative starts from a ready-made template of policies, installs and circles that it adopts in one motion, and how it diverges later. Three candidate shapes compared in tables with diagrams, the approved shape, a generator that builds each template from the legal form, kind, size and books, where a visitor tries it, and a proposed docs diff.">
+<style>
+  :root { color-scheme: light dark; --ink:light-dark(#14161a,#e8e6e1); --mute:light-dark(#5d6168,#a3a7ad); --line:light-dark(#d9dcdf,#33393c); --bg:light-dark(#ffffff,#0d1416); --card:light-dark(#ffffff,#121c1f); --hi:light-dark(#eef4f4,#16252a); --a:#0b5d63; --b:light-dark(#2f5a8f,#8fb5e8); --c:light-dark(#a0412d,#e58c76); }
+  :root[data-theme=light] { color-scheme: light } :root[data-theme=dark] { color-scheme: dark }
+  * { box-sizing:border-box; min-width:0 }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.55 Inter, ui-sans-serif, system-ui, sans-serif; overflow-x:clip }
+  main { max-width:960px; margin:0 auto; padding:28px 18px 80px }
+  h1 { font:400 clamp(30px,5vw,44px)/1.08 "Libre Caslon Text", Georgia, serif; margin:0 0 8px }
+  h2 { font-size:20px; margin:44px 0 10px; padding-top:14px; border-top:1px solid var(--line) }
+  h3 { font-size:16px; margin:22px 0 6px }
+  .sub { color:var(--mute); margin:0 0 18px; font-size:14px }
+  .lead { background:var(--hi); border-left:4px solid var(--a); padding:12px 16px; border-radius:4px }
+  nav.scroll { display:flex; gap:14px; white-space:nowrap; font-size:14px; padding:8px 0; border-bottom:1px solid var(--line); margin-bottom:12px }
+  @media (min-width:900px) { nav.scroll { position:sticky; top:0; background:var(--bg); z-index:2 } }
+  nav a { flex:none }
+  table { border-collapse:collapse; width:100%; margin:10px 0; font-size:14px; background:var(--card) }
+  th, td { border:1px solid var(--line); padding:6px 8px; text-align:left; vertical-align:top }
+  th { background:var(--hi); font-weight:600 }
+  code { font:13px ui-monospace, monospace; background:var(--hi); padding:0 3px; border-radius:3px; overflow-wrap:anywhere }
+  pre { font:12.5px/1.45 ui-monospace, monospace; background:var(--card); border:1px solid var(--line); padding:10px 12px; overflow-x:auto; border-radius:4px }
+  .add { color:var(--a) } .del { color:var(--c) }
+  svg { display:block; width:100%; height:auto; margin:12px 0; color:var(--ink) }
+  svg text { font:13px Inter, ui-sans-serif, system-ui, sans-serif; fill:var(--ink) }
+  svg .m { fill:var(--mute); font-size:12px }
+  svg .box { fill:var(--card); stroke:var(--ink); stroke-width:1.3 }
+  svg .pick { fill:var(--hi); stroke:var(--a); stroke-width:2 }
+  svg .ln { stroke:var(--ink); stroke-width:1.3; fill:none }
+  svg .dash { stroke-dasharray:5 4 }
+  svg .bad { stroke:var(--c) } svg .badt { fill:var(--c) }
+  svg .good { stroke:var(--a) } svg .goodt { fill:var(--a) }
+  svg .zone { fill:var(--hi); stroke:var(--line) }
+  .opt { border:1px solid var(--line); background:var(--card); border-radius:6px; padding:10px 14px; margin:8px 0 }
+  .opt b { display:block }
+  .opt.pick { border-color:var(--a); border-width:2px }
+  a { color:var(--b) }
+  .scroll { overflow-x:auto }
+  @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<main>
+
+<h1>How a coop starts from a template it adopts in one motion</h1>
+<p class="sub">Design for review before any build · 22 December 2026, revised 23 December · folds in the dash decisions on install authority and upgrade policy · its doc: <code>cella/_corpus/doc/26-12-07-templates.md</code></p>
+
+<nav class="scroll">
+  <a href="#holds">What it holds</a><a href="#founding">At the founding</a><a href="#later">Later, and the log</a><a href="#diverge">Diverging</a><a href="#shapes">Three shapes</a><a href="#costs">Costs</a><a href="#generator">The generator</a><a href="#tried">Where it is tried</a><a href="#diff">Docs diff</a>
+</nav>
+
+<p class="lead"><b>Most of a template already exists.</b> A motion carries an ordered list of actions (26 kinds); a policy action may <i>take</i> a legal form's default; the register says whether a coop took, left or holds an old wording of each default. Lanterne's founding motion is a template written by hand: 95 actions, 40 taking <code>scop-sarl-fr</code>'s defaults. What is missing is a <b>name for the list</b>. <b>Shape A, a template is a motion's actions, named</b>, approved 23 Dec: no new command, guard or entry kind. No template is fixed per form: <b>a generator builds each coop's</b> from its form, kind, size and books, and a visitor tries it by founding a coop in a demo room of its own.</p>
+
+<svg viewBox="0 0 760 250" role="img" aria-label="Stack: jurisdiction, legal form, template, one motion, one entry per action; language beside">
+  <rect class="box" x="200" y="200" width="300" height="38" rx="5"/><text x="350" y="224" text-anchor="middle">jurisdiction · <tspan class="m">cella.jurisdiction</tspan></text>
+  <rect class="box" x="200" y="148" width="300" height="38" rx="5"/><text x="350" y="172" text-anchor="middle">legal form · <tspan class="m">the law's defaults</tspan></text>
+  <rect class="pick" x="200" y="96" width="300" height="38" rx="5"/><text x="350" y="120" text-anchor="middle">template · <tspan class="m">generated: form, kind, size, books</tspan></text>
+  <rect class="box" x="200" y="44" width="300" height="38" rx="5"/><text x="350" y="68" text-anchor="middle">one motion · <tspan class="m">actions prefilled</tspan></text>
+  <rect class="box" x="200" y="4" width="300" height="28" rx="5"/><text x="350" y="23" text-anchor="middle" class="m">one log entry per action, as today</text>
+  <path class="ln" d="M350 200 V186 M350 148 V134 M350 96 V82 M350 44 V32"/>
+  <rect class="zone" x="560" y="44" width="170" height="38" rx="5"/><text x="645" y="68" text-anchor="middle">language · <tspan class="m">a person's</tspan></text>
+  <path class="ln dash" d="M560 63 C 530 63, 530 63, 500 63"/>
+  <text x="40" y="120" class="m">picks one form</text><text x="40" y="136" class="m">8 templates on main</text>
+</svg>
+
+<h2 id="holds">What a template holds</h2>
+<p>Everything a new coop would otherwise vote on for days, as motion actions of kinds that exist. Never people, seats of named people, support mandates or amounts the coop must choose (capital terms).</p>
+<svg viewBox="0 0 760 120" role="img" aria-label="A template's parts as action kinds">
+  <rect class="box" x="10" y="10" width="140" height="44" rx="5"/><text x="80" y="30" text-anchor="middle">procedures</text><text x="80" y="46" text-anchor="middle" class="m">policy</text>
+  <rect class="box" x="160" y="10" width="140" height="44" rx="5"/><text x="230" y="30" text-anchor="middle">mandates</text><text x="230" y="46" text-anchor="middle" class="m">policy</text>
+  <rect class="box" x="310" y="10" width="140" height="44" rx="5"/><text x="380" y="30" text-anchor="middle">rules</text><text x="380" y="46" text-anchor="middle" class="m">human-only, open books</text>
+  <rect class="zone" x="460" y="10" width="140" height="44" rx="5"/><text x="530" y="30" text-anchor="middle">installs</text><text x="530" y="46" text-anchor="middle" class="m">install-feat</text>
+  <rect class="zone" x="610" y="10" width="140" height="44" rx="5"/><text x="680" y="30" text-anchor="middle">circles, roles, layout</text><text x="680" y="46" text-anchor="middle" class="m">circle, role, enable…</text>
+  <path class="ln good" d="M10 70 H450"/><text x="230" y="90" text-anchor="middle" class="goodt">policies: each takes a default, so each has a standing</text>
+  <path class="ln" d="M460 70 H750"/><text x="605" y="90" text-anchor="middle" class="m">structure: the coop's state once carried out</text>
+</svg>
+<table class="stack">
+<thead><tr><th>Part</th><th>Action kind</th><th>Lanterne today</th></tr></thead>
+<tbody>
+<tr><td>procedures</td><td><code>policy</code> taking the form's</td><td>6 actions taking <code>scop-sarl-fr:*</code></td></tr>
+<tr><td>mandates, each to a circle or a role</td><td><code>policy</code> (mandate)</td><td>most of its 95 actions, 40 taking a default</td></tr>
+<tr><td>human-only commands, open books</td><td><code>policy</code> (rule)</td><td>5 human-only rules, Lanterne's own</td></tr>
+<tr><td>installs</td><td><code>install-feat</code></td><td><code>[install]</code>, carried state</td></tr>
+<tr><td>circles, roles, layout</td><td><code>circle</code>, <code>role</code>, <code>enable-feature</code>…</td><td><code>circle.toml</code>, carried state</td></tr>
+<tr><td>install authority</td><td><code>policy</code> (mandate)</td><td><code>install-feats</code>, the form's, held by the root circle</td></tr>
+<tr><td>upgrade policy</td><td><code>policy</code> (rule)</td><td>not yet: no slice reads one on main</td></tr>
+</tbody></table>
+<table class="stack">
+<thead><tr><th>Axis</th><th>Whose</th><th>A template's relation</th></tr></thead>
+<tbody>
+<tr><td>Jurisdiction</td><td>the incorporation</td><td>picks the forms; a template names one form, so one country</td></tr>
+<tr><td>Legal form</td><td>cella offers, coop chooses</td><td>a parameter; admits the kinds its law allows</td></tr>
+<tr><td>Kind, size, books</td><td>the coop</td><td>parameters: <code>scop-sarl-fr/worker/small/later@1</code></td></tr>
+<tr><td>Language</td><td>a person, then the org</td><td>none: friendly wordings and titles are messages; legal wordings are the form's</td></tr>
+<tr><td>Formats</td><td>a person</td><td>none</td></tr>
+</tbody></table>
+<p><b>No classes.</b> A template grants no power to every person, member or employee as such, and carries no right: each grant is a mandate on a circle or a role, as the mandates design (version 4, ruled 23 Dec) has every power come from one. On main, until those grants are built, the generator's version 1 takes the form's rights as every founding does, and its next version emits the grants below instead.</p>
+<table class="stack">
+<thead><tr><th>Who holds it</th><th>By</th><th>Judged by</th></tr></thead>
+<tbody>
+<tr><td>a member</td><td>a mandate on the member role in the root circle</td><td>membership's standing on the day</td></tr>
+<tr><td>an employee, over their own records</td><td>a holder-scoped mandate (<code>{scope: holder}</code>) on a working circle's participant role</td><td>the seat the employment gives; the record their own</td></tr>
+<tr><td>a person, beyond leaving</td><td>no template: <code>person</code>, the one seatless grantee, holds only the law's powers over one's own data, issued by the jurisdiction pack</td><td>the law</td></tr>
+</tbody></table>
+<p><b>The root circle</b> is cella's privileged, built-in circle, every coop's one, made by its founding; "assembly" or "general meeting" is the display name a coop sets at its founding. A template names the root circle, never a display name.</p>
+<p><b>Generated, versioned and hashed</b>: never a list kept by hand. Named by the generator's version and its parameters, hashed by BLAKE3 of the list as canonical JSON; the same parameters give the same hash every run. A new version changes no coop.</p>
+
+<h2 id="founding">Adopting at the founding</h2>
+<svg viewBox="0 0 760 190" role="img" aria-label="Founding sequence">
+  <text x="70" y="20" text-anchor="middle">founders</text><text x="380" y="20" text-anchor="middle">scope:found · check first</text><text x="690" y="20" text-anchor="middle">log</text>
+  <path class="ln dash" d="M70 28 V180 M380 28 V180 M690 28 V180"/>
+  <path class="ln" d="M70 50 C 110 50, 110 70, 70 70"/><text x="120" y="64" class="m">pick form, kind, size, books; the generator builds it</text>
+  <path class="ln" d="M70 90 C 110 90, 110 110, 70 110"/><text x="120" y="104" class="m">strike or edit actions; all decide by consent</text>
+  <path class="ln" d="M70 135 H372"/><path class="ln" d="M366 131 L374 135 L366 139"/><text x="220" y="128" text-anchor="middle">founding names version, parameters, hash</text>
+  <path class="ln good" d="M380 160 H682"/><path class="ln good" d="M676 156 L684 160 L676 164"/><text x="530" y="153" text-anchor="middle" class="goodt">entry 1: the founding, rows carried</text>
+</svg>
+<table class="stack">
+<thead><tr><th></th><th>Today</th><th>With a template</th></tr></thead>
+<tbody>
+<tr><td>Who adopts</td><td>the founders, a stance each</td><td>the same; no one else exists yet</td></tr>
+<tr><td>Motion's actions</td><td>written by hand</td><td>the template's, struck or edited before the vote</td></tr>
+<tr><td>Entry names</td><td>the form</td><td>the form, the generator's version, the parameters, the hash</td></tr>
+<tr><td>Guard adds</td><td>—</td><td>the parameters' form is the founding's own</td></tr>
+<tr><td>Installs, circles</td><td>carried state</td><td>the same rows, from the template's actions</td></tr>
+</tbody></table>
+<p>The bootstrap edge, a motion checked against mandates nobody holds yet, is the founding's already: it writes everything in one write under <code>first</code>. Later, a coop that took its form's defaults holds <code>adopt-policy</code>, <code>install-feats</code>, <code>create-circle</code> and <code>amend-circle</code>, so every template action is proposable.</p>
+
+<h2 id="later">Adopting later, and what the log records</h2>
+<svg viewBox="0 0 760 150" role="img" aria-label="Expansion flow">
+  <rect class="pick" x="10" y="50" width="150" height="50" rx="5"/><text x="85" y="72" text-anchor="middle">propose from</text><text x="85" y="88" text-anchor="middle">template</text>
+  <rect class="box" x="200" y="50" width="160" height="50" rx="5"/><text x="280" y="72" text-anchor="middle">expand vs state</text><text x="280" y="88" text-anchor="middle" class="m">drop done, fill replaces</text>
+  <rect class="box" x="400" y="50" width="130" height="50" rx="5"/><text x="465" y="72" text-anchor="middle">vote</text><text x="465" y="88" text-anchor="middle" class="m">chain's procedure</text>
+  <path class="ln" d="M160 75 H200 M360 75 H400"/>
+  <rect class="box" x="590" y="6" width="160" height="34" rx="5"/><text x="670" y="28" text-anchor="middle" class="m">motion:policy:adopt</text>
+  <rect class="box" x="590" y="58" width="160" height="34" rx="5"/><text x="670" y="80" text-anchor="middle" class="m">circle:circle:install</text>
+  <rect class="box" x="590" y="110" width="160" height="34" rx="5"/><text x="670" y="132" text-anchor="middle" class="m">circle:circle:create</text>
+  <path class="ln" d="M530 75 C 560 75, 560 23, 590 23 M530 75 H590 M530 75 C 560 75, 560 127, 590 127"/>
+</svg>
+<p>Later, a coop gives the generator its kind, size and books, its form its founding's. The expansion <i>is</i> the motion: members amend it as any motion; it records the version, the parameters and the offered hash. A template replacing a protected policy is decided by the extraordinary assembly, as the mandate chain asks.</p>
+<p><b>An adoption reads as one grouped change.</b> Every carried action cites its motion: each is listed in <code>motion.cites</code> by <code>motion.register_cite</code>, its payload naming the motion, settling only once it has passed. The motion's entry names the version, parameters and hash. So the motion's entry and every entry citing it <i>are</i> the adoption, and the coop's pages show them as one grouped change, the motion's page listing each action beneath it as carried out: no new entry kind, only the cite the code has.</p>
+<svg viewBox="0 0 760 150" role="img" aria-label="The motion's entry and the entries citing it, grouped as one change">
+  <rect class="zone" x="6" y="6" width="748" height="138" rx="8"/><text x="20" y="26" class="m">one grouped change, as the motion's page shows it</text>
+  <rect class="pick" x="250" y="36" width="260" height="40" rx="5"/><text x="380" y="54" text-anchor="middle">the motion, closed and passed</text><text x="380" y="70" text-anchor="middle" class="m">names version, parameters, hash</text>
+  <rect class="box" x="30" y="100" width="210" height="34" rx="5"/><text x="135" y="122" text-anchor="middle" class="m">motion:policy:adopt</text>
+  <rect class="box" x="275" y="100" width="210" height="34" rx="5"/><text x="380" y="122" text-anchor="middle" class="m">circle:circle:install</text>
+  <rect class="box" x="520" y="100" width="210" height="34" rx="5"/><text x="625" y="122" text-anchor="middle" class="m">circle:circle:create</text>
+  <path class="ln good" d="M135 100 C 135 88, 300 88, 300 76 M380 100 V76 M625 100 C 625 88, 460 88, 460 76"/>
+  <text x="560" y="92" class="goodt" font-size="12">each cites the motion</text>
+</svg>
+<table class="stack">
+<thead><tr><th>Shape</th><th>Entries per adoption</th><th>A log reader sees</th></tr></thead>
+<tbody>
+<tr><td>A: actions, named</td><td>one per action; the motion names what it was offered</td><td>one grouped change: the motion and every entry citing it, each under its own power and guard</td></tr>
+<tr><td>B: the form grows</td><td>as A</td><td>as A, law and practice alike "from the form"</td></tr>
+<tr><td>C: one command</td><td>one, its fold expanding it</td><td>one line; what it did only by folding</td></tr>
+</tbody></table>
+
+<h2 id="diverge">Diverging</h2>
+<svg viewBox="0 0 760 150" role="img" aria-label="Standing of a default: taken, updated, left, not taken">
+  <rect class="pick" x="250" y="50" width="120" height="40" rx="20"/><text x="310" y="75" text-anchor="middle">taken</text>
+  <rect class="box" x="520" y="10" width="140" height="40" rx="20"/><text x="590" y="35" text-anchor="middle">updated</text>
+  <rect class="box" x="520" y="96" width="140" height="40" rx="20"/><text x="590" y="121" text-anchor="middle">left</text>
+  <rect class="zone" x="20" y="96" width="140" height="40" rx="20"/><text x="90" y="121" text-anchor="middle">not taken</text>
+  <path class="ln" d="M370 62 C 440 62, 450 30, 520 30"/><text x="440" y="30" class="m">new version</text>
+  <path class="ln" d="M370 78 C 440 78, 450 116, 520 116"/><text x="430" y="112" class="m">motion ends</text>
+  <path class="ln dash" d="M20 70 H250"/><text x="40" y="62" class="m">motion adopts</text>
+  <text x="90" y="88" text-anchor="middle" class="m">struck before the vote</text>
+</svg>
+<p><code>policy.standing</code> already says each <b>default's</b> standing. Under A every policy a template carries takes a default: the law's are the form's, and the practice it adds (human-only rules, open books, the upgrade rule once read) becomes defaults of the form, marked "cella" as <code>propose</code> is. The circle's page, motion's page and the statutes' departures then show every departure, with no new machinery. Installs, circles and roles have no standing: once carried out they are the coop's.</p>
+
+<h2 id="shapes">The three shapes</h2>
+<svg viewBox="0 0 760 170" role="img" aria-label="Three shapes compared">
+  <rect class="pick" x="10" y="10" width="236" height="150" rx="6"/><text x="128" y="34" text-anchor="middle"><tspan font-weight="600">A · actions, named</tspan></text>
+  <text x="128" y="62" text-anchor="middle" class="m">a generator</text><text x="128" y="80" text-anchor="middle" class="m">in motion's shared models</text>
+  <text x="128" y="110" text-anchor="middle" class="goodt">no new command or guard</text><text x="128" y="130" text-anchor="middle" class="m">kept by the builtin motion feat</text>
+  <rect class="box" x="262" y="10" width="236" height="150" rx="6"/><text x="380" y="34" text-anchor="middle"><tspan font-weight="600">B · the form grows</tspan></text>
+  <text x="380" y="62" text-anchor="middle" class="m">policy.default widened</text><text x="380" y="80" text-anchor="middle" class="m">to installs, circles</text>
+  <text x="380" y="110" text-anchor="middle" class="badt">core feat names another</text><text x="380" y="130" text-anchor="middle" class="m">one shape per form</text>
+  <rect class="box" x="514" y="10" width="236" height="150" rx="6"/><text x="632" y="34" text-anchor="middle"><tspan font-weight="600">C · a module, one command</tspan></text>
+  <text x="632" y="62" text-anchor="middle" class="m">circle:template:adopt</text><text x="632" y="80" text-anchor="middle" class="m">one entry, fold expands</text>
+  <text x="632" y="110" text-anchor="middle" class="badt">writes stay home strained</text><text x="632" y="130" text-anchor="middle" class="m">versions kept for replay</text>
+</svg>
+<h3>A. A template is a motion's actions, named (approved)</h3>
+<p>The motion feat, builtin and owner of <code>motion.carries</code>, builds templates by its generator; no table keeps one. Actions name kinds, feats and powers by string, as fixtures do: data, never an import.</p>
+<h3>B. The legal form grows into the template</h3>
+<p>One concept, but the register would name core circle's installs and circles (a core feat using another, refused by <code>feat-check</code>), and law fuses with practice: one shape per form.</p>
+<h3>C. A template is a module, adopted by one command</h3>
+<p>Publishable by federations, one line in the log; but one command writing many slices' rows, thirty guards inside one write, every version kept for replay, and module vetting still open.</p>
+
+<h2 id="costs">Costs, leaks and refusals</h2>
+<div class="scroll"><table>
+<thead><tr><th></th><th>A: actions, named</th><th>B: the form grows</th><th>C: one command</th></tr></thead>
+<tbody>
+<tr><th>New concepts</th><td>a name for a list</td><td>none; the form widens</td><td>module kind, command, fold</td></tr>
+<tr><th>Cost now</th><td>the generator, expansion, founding names it; human-only and open-books defaults</td><td>widen defaults; structural half via circle-policy</td><td>command, fold, guard over every item, signing</td></tr>
+<tr><th>Cost later</th><td>a generator version per table change</td><td>every form carries every coop shape</td><td>every version kept; listing, vetting</td></tr>
+<tr><th>Log</th><td>one entry per action</td><td>the same</td><td>one opaque entry</td></tr>
+<tr><th>Divergence</th><td><code>policy.standing</code> as built</td><td>standing widened</td><td>a new standing</td></tr>
+<tr><th>Leaks</th><td class="add">none</td><td class="del">core feat uses another</td><td class="del">writes stay home</td></tr>
+<tr><th>Refuses</th><td>each action's guard; founding's <code>first</code></td><td>the same + feat-check</td><td>one guard re-judging all</td></tr>
+<tr><th>Shapes per form</th><td>many</td><td>one</td><td>many</td></tr>
+<tr><th>Third parties</th><td>later, with modules</td><td>never</td><td>built in, vetting open</td></tr>
+</tbody></table></div>
+<p class="sub">Prior art, as inspiration only: an installer's named profiles that preselect packages; a template repository that makes a project as ordinary commits and shares nothing with it after.</p>
+
+<h2 id="generator">The generator</h2>
+<p>No template is fixed per form: from four parameters the generator builds each coop's, and cella chooses what each changes. The operator, 23 Dec: "Build something and I will try it."</p>
+<svg viewBox="0 0 760 200" role="img" aria-label="Four parameters into the generator, out a hashed list of actions or a refusal">
+  <rect class="box" x="10" y="10" width="200" height="38" rx="5"/><text x="110" y="34" text-anchor="middle">form · <tspan class="m">scop-sarl-fr, cta-es</tspan></text>
+  <rect class="box" x="10" y="58" width="200" height="38" rx="5"/><text x="110" y="82" text-anchor="middle">kind · <tspan class="m">worker</tspan></text>
+  <rect class="box" x="10" y="106" width="200" height="38" rx="5"/><text x="110" y="130" text-anchor="middle">size · <tspan class="m">small, medium</tspan></text>
+  <rect class="box" x="10" y="154" width="200" height="38" rx="5"/><text x="110" y="178" text-anchor="middle">books · <tspan class="m">later, now</tspan></text>
+  <path class="ln" d="M210 29 C 250 29, 250 100, 280 100 M210 77 C 245 77, 245 100, 280 100 M210 125 C 245 125, 245 100, 280 100 M210 173 C 250 173, 250 100, 280 100"/>
+  <rect class="pick" x="280" y="76" width="150" height="48" rx="5"/><text x="355" y="98" text-anchor="middle">generator v1</text><text x="355" y="114" text-anchor="middle" class="m">motion's shared models</text>
+  <path class="ln good" d="M430 90 C 470 90, 470 50, 500 50"/>
+  <rect class="box" x="500" y="22" width="250" height="56" rx="5"/><text x="625" y="44" text-anchor="middle" class="goodt">the list of actions</text><text x="625" y="62" text-anchor="middle" class="m">scop-sarl-fr/worker/small/later@1 · BLAKE3</text>
+  <path class="ln bad dash" d="M430 110 C 470 110, 470 150, 500 150"/>
+  <rect class="box" x="500" y="124" width="250" height="56" rx="5"/><text x="625" y="146" text-anchor="middle" class="badt">refused</text><text x="625" y="164" text-anchor="middle" class="m">naming the parameter and what the form offers</text>
+</svg>
+<table class="stack">
+<thead><tr><th>Parameter</th><th>Values on main</th><th>What it picks</th></tr></thead>
+<tbody>
+<tr><td><code>form</code></td><td><code>scop-sarl-fr</code>, <code>cta-es</code></td><td>the jurisdiction; the law's procedures, mandates, rights and rules; the kinds it admits</td></tr>
+<tr><td><code>kind</code></td><td><code>worker</code></td><td>what the members are to the coop; association, club and collective come with a form whose law admits them, none on main</td></tr>
+<tr><td><code>size</code></td><td><code>small</code>, <code>medium</code></td><td>one circle, or the root circle and a coordination circle</td></tr>
+<tr><td><code>books</code></td><td><code>later</code>, <code>now</code></td><td>books in cella from the founding: half the installs and every jurisdiction check turn on it</td></tr>
+</tbody></table>
+
+<h3>What every template holds</h3>
+<table class="stack">
+<thead><tr><th>Part</th><th>Value</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td>procedures</td><td>all the form's: consent, majority, two-thirds, election, ordinary, extraordinary</td><td>the law's floors; never loosened</td></tr>
+<tr><td>root circle's powers</td><td>every mandate default of the form, held by the root circle</td><td>what the law gives the general meeting</td></tr>
+<tr><td>who runs an install</td><td>the root circle, by motion only (<code>install-feats</code>); no technical admin</td><td>under install model A an install is a motion alone</td></tr>
+<tr><td>a seat's powers</td><td>propose, discuss, read its own circle, on the participant role</td><td>work starts on day one</td></tr>
+<tr><td>human-only commands</td><td>Lanterne's five: votes; approvals; payments; hiring; who is a member</td><td>AI Act employment area, GDPR art. 22; an uninstalled command is no flaw</td></tr>
+<tr><td>the law's rules</td><td>FR: work-share, reserves · ES: reserves, education fund</td><td>the law's</td></tr>
+<tr><td>rights</td><td>every right of the form, as both foundings on main take them</td><td>the mandates stream's grants replace them later</td></tr>
+<tr><td>support mandates</td><td>none</td><td>each names an outside person, by motion</td></tr>
+<tr><td>upgrades</td><td>not in v1: no slice reads one on main</td><td>then: security, patch at once; minor after 7 days unless held; major by motion</td></tr>
+<tr><td>installs</td><td>meeting, document, report, project, task</td><td>no jurisdiction data: any country</td></tr>
+</tbody></table>
+
+<h3>What each parameter changes</h3>
+<svg viewBox="0 0 760 120" role="img" aria-label="Small: one circle; medium: root circle and a coordination circle">
+  <text x="20" y="20" class="m">size = small</text>
+  <circle class="pick" cx="120" cy="70" r="36"/><text x="120" y="74" text-anchor="middle">root</text><text x="120" y="112" text-anchor="middle" class="m">consent where free</text>
+  <text x="400" y="20" class="m">size = medium</text>
+  <circle class="pick" cx="500" cy="70" r="36"/><text x="500" y="74" text-anchor="middle">root</text><text x="500" y="112" text-anchor="middle" class="m">ordinary</text>
+  <circle class="box" cx="650" cy="70" r="30"/><text x="650" y="74" text-anchor="middle" font-size="12">coordination</text><text x="650" y="112" text-anchor="middle" class="m">consent, bundle</text>
+  <path class="ln" d="M536 70 H620"/>
+</svg>
+<table class="stack">
+<thead><tr><th>Parameter = value</th><th>Adds</th><th>Leaves out</th></tr></thead>
+<tbody>
+<tr><td><code>kind = worker</code></td><td>open books: the member role reads every circle, with the disclosure rule's defaults; <code>timesheet</code></td><td></td></tr>
+<tr><td><code>size = small</code></td><td>the root circle decides by consent where its chains leave it free</td><td>a coordination circle</td></tr>
+<tr><td><code>size = medium</code></td><td>a coordination circle by consent, the bundle and <code>arrange-features</code> over itself; the root by <code>ordinary</code></td><td></td></tr>
+<tr><td><code>books = later</code></td><td>nothing more</td><td>finance, business, people</td></tr>
+<tr><td><code>books = now</code></td><td>account, transaction, bill, returns, invoice, contact; with <code>worker</code>, employment, payslip, expense</td><td></td></tr>
+</tbody></table>
+<p>2 forms × 1 kind × 2 sizes × 2 books = <b>8 templates on main</b>. Seats are never the template's: the founding page asks who sits where.</p>
+
+<h3>What it refuses</h3>
+<table class="stack">
+<thead><tr><th>Asked</th><th>Refused with</th></tr></thead>
+<tbody>
+<tr><td>a form not offered</td><td>"<code>it-coop</code> is no form cella offers: it offers <code>cta-es</code>, <code>scop-sarl-fr</code>"</td></tr>
+<tr><td>a kind the form does not admit</td><td>"<code>association</code> is no kind <code>scop-sarl-fr</code> admits: it admits <code>worker</code>"</td></tr>
+<tr><td>a size or books value it lacks</td><td>the values it takes</td></tr>
+<tr><td><code>books = now</code> lacking a feat's country data</td><td>the feat and the country, as <code>circle.install_flaw</code></td></tr>
+</tbody></table>
+<p>Version 1 emits only the action kinds <code>motion.carries</code> registers on main and the grantees main reads (root circle, the circle it makes, participant and member roles), never a grant a design awaiting its build proposes. Every policy takes a form default at its wording; human-only, open books and disclosure join both forms as cella's defaults. A slice test holds all eight to <code>motion.carries</code>, the catalogue and the form, and the hash stable.</p>
+
+<h3 id="runs">Where it runs</h3>
+<table class="stack">
+<thead><tr><th>What</th><th>Where</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td>the generator</td><td>the motion feat's shared models, <code>apps/org/feats/motion/shared/models/templates/</code>: a pure function, its tables as data</td><td>lowest node holding what it reads: core policy's defaults, motion's <code>motion.carries</code>; motion is builtin</td></tr>
+<tr><td>its readers</td><td>the web shell's founding page; proposing from a template</td><td>a shell composes; membership-motion joins motion</td></tr>
+<tr><td>the founding's record</td><td><code>scope:found</code> names <code>{version, parameters, hash}</code>; its guard adds only that the form matches</td><td>each action is judged as its rows are written</td></tr>
+</tbody></table>
+
+<h3 id="tried">Where it is tried</h3>
+<svg viewBox="0 0 760 90" role="img" aria-label="A visitor opens /found, gets a room copied from the unfounded template, founds a coop, lands in its Inbox">
+  <rect class="box" x="10" y="25" width="150" height="40" rx="5"/><text x="85" y="50" text-anchor="middle">a visitor</text>
+  <rect class="box" x="195" y="25" width="170" height="40" rx="5"/><text x="280" y="44" text-anchor="middle">demo.cella.coop</text><text x="280" y="59" text-anchor="middle" class="m">/found</text>
+  <rect class="pick" x="400" y="25" width="170" height="40" rx="5"/><text x="485" y="44" text-anchor="middle">a room</text><text x="485" y="59" text-anchor="middle" class="m">unfounded template's copy</text>
+  <rect class="box" x="605" y="25" width="145" height="40" rx="5"/><text x="677" y="44" text-anchor="middle">founding page</text><text x="677" y="59" text-anchor="middle" class="m">then its Inbox</text>
+  <path class="ln" d="M160 45 H195 M365 45 H400 M570 45 H605"/>
+</svg>
+<table class="stack">
+<thead><tr><th>Place</th><th>Fresh unfounded database?</th><th>Host change?</th></tr></thead>
+<tbody>
+<tr><td>the stream's dev server</td><td>none for cella: per-branch servers serve corpus's branches</td><td>a new box service</td></tr>
+<tr><td>the preview, cella.dev.corpus.pub</td><td>no: one database, a fresh Lanterne</td><td>a second database and route</td></tr>
+<tr><td><b>the demo's rooms</b>, demo.cella.coop</td><td class="add"><b>yes</b>: each room copies a template; a second, migrated and never founded, gives every visitor an empty log</td><td class="add"><b>none</b>: <code>cella demo template --unfounded</code>, the front's second door and the module's setup are cella's code</td></tr>
+</tbody></table>
+<p>The room's server shows the founding page because its log is empty; the founders it names sign in by demo keys, TEST-ONLY. It reaches the operator with the demo's next deploy; locally and in e2e, <code>cella db reset</code> with no seed gives the same empty log.</p>
+
+<h3>The three questions, answered</h3>
+<p>The decide item is dropped: every template carries the answers.</p>
+<table class="stack">
+<thead><tr><th>Question</th><th>Every template says</th></tr></thead>
+<tbody>
+<tr><td>Human-only commands</td><td>the five rules, defaults of every form; ended by motion</td></tr>
+<tr><td>Who runs an install</td><td>the root circle, by motion only; no technical admin</td></tr>
+<tr><td>Upgrades apply alone?</td><td>security, patch at once; minor after 7 days unless held; major by motion; emitted once a slice reads it</td></tr>
+</tbody></table>
+
+<h2 id="diff">The docs diff, proposed</h2>
+<p>Not applied; each hunk lands with the change that builds it.</p>
+<pre>--- architecture.md, Human-only commands
+<span class="del">- until templates are built, Lanterne's founding motion adopts five …</span>
+<span class="add">+ every generated template carries five, each a default of the form,
++ which a coop leaves by motion as it leaves any default.</span>
+
+--- architecture.md, Policies
+<span class="add">+ A template is a motion's actions, generated: the motion feat's generator
++ builds it from the form, kind, size and books, named by its version and
++ those parameters, hashed, refused where the code lacks the combination.
++ A motion proposed from one is its expansion against the coop's state;
++ every policy it carries takes a default; a new version changes no coop.
++ Its grants are mandates on a circle or a role (the form's rights until
++ the mandates stream), and its actions cite its motion, so an adoption
++ reads as one grouped change.</span>
+
+--- architecture.md, Who may run it   (with the slice that reads it)
+<span class="del">- | A technical admin | Holding a scoped mandate granted once by motion … |</span>
+<span class="add">+ | An upgrade policy | a default of every form: security and patches at once,
++   a minor release {notice: 7} days after it is offered unless held, a major by motion |</span>
+
+--- trust.md, The first entry
+<span class="add">+ … and the template its founding motion started from, if any:
++ the generator's version, its parameters, its hash</span>
+
+--- forms.md, both forms
+<span class="add">+ | human-only-* | rule    | five rules                       | cella |
++ | open-books   | mandate | the member role reads every circle | cella |
++ | disclosure   | rule    | the disclosure study's thresholds  | cella |</span>
+
+--- circle/index.md, The default bundle
+<span class="del">- so the bundle is a template each coop changes by motion</span>
+<span class="add">+ so the bundle is one each coop changes by motion   (circle.templated → circle.bundled)</span></pre>
+
+<p class="sub">The eight example coops are a held stream: only France's and Spain's forms exist, both worker coops, so each new country brings its form and the kinds its law admits together.</p>
+
+</main>
+</body>
+</html>

@@ -17,6 +17,13 @@ export async function scope(db: Db): Promise<string | null> {
   return rows[0].scope
 }
 
+// How many entries the log holds: none before the founding, which the
+// shell reads to offer the founding page on an empty log alone.
+export async function entered(db: Db): Promise<number> {
+  const { rows } = await db.query<{ n: number }>(`SELECT coalesce((SELECT n FROM cella.head), 0)::int AS n`)
+  return rows[0].n
+}
+
 // The scope as a person reads it: its address, and the coop's name and
 // legal name and its logo, an SVG, from its particulars in force
 // (`circle.particulars()`); the address stands in for a name none marks.

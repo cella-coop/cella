@@ -110,20 +110,29 @@ export interface Create {
 
 // A coop's root as its founding makes it: the one assembly, by the id and
 // display name its founders set, its purpose and the procedure it decides
-// by, and its founders, by address, each seated in it as a member.
+// by, and its founders, by address, each seated in it as a member; and,
+// where the template its founding motion started from makes them, the
+// circles made beside it, each by its id, name and purpose with the
+// founders seated in it, and the feats the coop installs from its
+// founding day.
 export interface Found {
   circle: string
   name: string
   purpose: string
   procedure: string
   founders: string[]
+  circles?: { circle: string; name: string; purpose: string; seated: string[] }[]
+  installs?: string[]
 }
 
 // The root as the founding made it, and each founder's seat in it by its
-// id, from the founding day.
+// id, from the founding day; and each circle made beside it with its
+// seats, and the feats installed, none where it made none.
 export interface Founded {
   circle: string
   seats: { seat: number; member: string }[]
+  circles: { circle: string; name: string; purpose: string; seats: { seat: number; member: string }[] }[]
+  installs: string[]
   since: string
 }
 

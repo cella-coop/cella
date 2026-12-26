@@ -12,7 +12,9 @@ const columns = `id, circle, coalesce((SELECT c.name FROM circle.circle c WHERE 
            (SELECT c.name FROM circle.circle c WHERE c.id = motion.author), motion.author) AS "authorName",
   coalesce((SELECT coalesce(nullif(r.circle, '*'), motion.circle) FROM circle.role r WHERE r.id = motion.author), motion.author) AS "authorCircle",
   title, method, procedure, ballot, to_char(proposed, 'YYYY-MM-DD') AS proposed,
-  to_char(deadline, 'YYYY-MM-DD') AS deadline, to_char(closed, 'YYYY-MM-DD') AS closed`
+  to_char(deadline, 'YYYY-MM-DD') AS deadline, to_char(closed, 'YYYY-MM-DD') AS closed,
+  concat_ws('/', template #>> '{parameters,form}', template #>> '{parameters,kind}', template #>> '{parameters,size}', template #>> '{parameters,books}')
+    || '@' || (template ->> 'version') AS template`
 
 // The motions as the collection lists them, open first, then the
 // latest proposed.

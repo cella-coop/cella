@@ -22,10 +22,10 @@ END
 $$;
 
 -- An adoption's grant, its mandate's id pinned to the entry's, and the
--- right's where the entry says the right it gave, as the founding's
--- granting part does: a right other than the entry's refuses, so a
--- founding after one refused, whose grant moved the rights' sequence,
--- folds row for row.
+-- right's, the disclosure's and the first human-only command's where the
+-- entry says it made them, as the founding's granting part does: one
+-- other than the entry's refuses, so a founding after one refused, whose
+-- grant moved their sequences, folds row for row.
 CREATE FUNCTION circle_policy.fold_granting(entry jsonb) RETURNS void
 LANGUAGE plpgsql AS $$
 DECLARE
@@ -42,6 +42,12 @@ BEGIN
   IF p ->> 'right' IS NOT NULL THEN
     PERFORM circle.pin_right((p ->> 'right')::bigint);
   END IF;
+  IF p ->> 'disclosure' IS NOT NULL THEN
+    PERFORM circle.pin_disclosure((p ->> 'disclosure')::bigint);
+  END IF;
+  IF p ->> 'human_only' IS NOT NULL THEN
+    PERFORM circle.pin_human_only((p ->> 'human_only')::bigint);
+  END IF;
   SELECT * INTO r FROM circle_policy.mandate_from(p ->> 'policy');
   PERFORM circle_policy.folded_grant(entry, r.mandate, r.revoked);
   IF p ? 'right' THEN
@@ -49,6 +55,20 @@ BEGIN
     IF given IS DISTINCT FROM (p ->> 'right')::bigint THEN
       RAISE EXCEPTION 'circle-policy: entry % says right %, where the fold gives right %',
         entry ->> 'n', coalesce(p ->> 'right', 'none'), coalesce(given::text, 'none');
+    END IF;
+  END IF;
+  IF p ? 'disclosure' THEN
+    SELECT d.id INTO given FROM circle.disclosure d WHERE d.policy = p ->> 'policy';
+    IF given IS DISTINCT FROM (p ->> 'disclosure')::bigint THEN
+      RAISE EXCEPTION 'circle-policy: entry % says disclosure %, where the fold gives disclosure %',
+        entry ->> 'n', p ->> 'disclosure', coalesce(given::text, 'none');
+    END IF;
+  END IF;
+  IF p ? 'human_only' THEN
+    SELECT min(h.id) INTO given FROM circle.human_only h WHERE h.policy = p ->> 'policy';
+    IF given IS DISTINCT FROM (p ->> 'human_only')::bigint THEN
+      RAISE EXCEPTION 'circle-policy: entry % says human-only command %, where the fold gives %',
+        entry ->> 'n', p ->> 'human_only', coalesce(given::text, 'none');
     END IF;
   END IF;
 END

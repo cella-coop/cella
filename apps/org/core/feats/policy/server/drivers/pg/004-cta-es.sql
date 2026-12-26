@@ -131,3 +131,31 @@ SELECT policy.offer('cta-es', 'reserves', 'rule',
 SELECT policy.offer('cta-es', 'education-fund', 'rule',
   'At least {education_share: 5 % | more is stricter} of each year''s cooperative surplus goes to the education and promotion fund',
   'At least 5 % of the surplus goes to education and promotion.', NULL, 'Ley 27/1999 art. 56 and 58.1');
+
+-- Cella's practice beside the law, which the templates the motion feat
+-- generates take as their parameters call for: the five rules of what
+-- only a person decides, whose commands core copies into
+-- circle.human_only; open books, the assembly's member role reading every
+-- circle's records, and its disclosure rule at the disclosure study's
+-- defaults.
+SELECT policy.offer('cta-es', 'human-only-votes', 'rule',
+  'Only a person, never an agent, votes: {human_only: motion:motion:vote, motion:ballot:cast}',
+  NULL, NULL, NULL);
+SELECT policy.offer('cta-es', 'human-only-approvals', 'rule',
+  'Only a person, never an agent, approves or refuses: {human_only: bill:bill:approve, expense:expense:approve, expense:expense:refuse, payslip:run:approve, timesheet:period:approve}',
+  NULL, NULL, NULL);
+SELECT policy.offer('cta-es', 'human-only-payments', 'rule',
+  'Only a person, never an agent, makes a payment: {human_only: account:capital:repay, bill:bill:pay, expense:expense:reimburse, payslip:run:pay, transaction:transaction:pay}',
+  NULL, NULL, NULL);
+SELECT policy.offer('cta-es', 'human-only-employment', 'rule',
+  'Only a person, never an agent, hires or opens a candidacy: {human_only: employment:worker:hire, employment-membership:candidacy:open}',
+  NULL, NULL, NULL);
+SELECT policy.offer('cta-es', 'human-only-membership', 'rule',
+  'Only a person, never an agent, decides who is a member: {human_only: account:own:withdraw, membership:member:admit, membership:member:exclude, membership:member:invite, membership:member:reinstate, membership:member:suspend, membership:member:withdraw}',
+  NULL, NULL, NULL);
+SELECT policy.offer('cta-es', 'open-books', 'mandate',
+  'The {role: member} role holds {power: read}, to read every circle''s records',
+  NULL, NULL, NULL);
+SELECT policy.offer('cta-es', 'disclosure', 'rule',
+  'Open books shares a total of members'' own figures with every member where at least {disclosure_contributors: 5 | more is stricter} people put into it, none of them more than {disclosure_largest: 50 % | less is stricter} of it and no two more than {disclosure_two: 80 % | less is stricter}; and a month''s payroll where at least {disclosure_payslip__months_contributors: 8 | more is stricter} people put into it, none of them more than {disclosure_payslip__months_largest: 50 % | less is stricter} of it and no two more than {disclosure_payslip__months_two: 80 % | less is stricter}; and what a project''s members spent for it where at least {disclosure_expense_project__spent_contributors: 3 | more is stricter} people put into it, none of them more than {disclosure_expense_project__spent_largest: 80 % | less is stricter} of it and no two more than {disclosure_expense_project__spent_two: 100 % | less is stricter}',
+  NULL, NULL, NULL);

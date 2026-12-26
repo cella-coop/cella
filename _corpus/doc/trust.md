@@ -276,7 +276,10 @@ sequenceDiagram
 - **The first entry founds the coop.** One write, the founding
   (`membership-motion:scope:found`), settles on an empty log alone, so a scope is
   founded once and a second founding is refused. It names the legal
-  form the coop chose, one cella offers, and brings in its founders, as
+  form the coop chose, one cella offers, and the template its founding
+  motion started from, if any, by the generator's version, its
+  parameters and its hash, the parameters naming that same form
+  ([templates](architecture.md#templates)), and brings in its founders, as
   persons with their devices and their memberships; the assembly,
   with each founder seated in it; and the root's founding motion, which
   its founders decided and which adopts the first policies, each taking

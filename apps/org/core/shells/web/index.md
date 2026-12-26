@@ -1,6 +1,6 @@
 +++
 title = "Web shell"
-updated = 2026-12-24
+updated = 2026-12-26
 +++
 
 The web shell (`apps/org/core/shells/web`, `@cella/org`) is the org
@@ -19,6 +19,45 @@ again from the back-forward cache. A record page's presence reads it as it start
 ([presence](../../libs/ui/index.md#presence)), so a page left before
 its script has hydrated it opens no stream the browser would cut off
 as the document goes.
+
+## The founding page
+
+A scope whose log is empty has no one to sign in, so every page asked
+for without a session goes to its founding page, `/found`, and its
+sign-in page does too; once the log holds an entry, `/found` goes to
+the sign-in (`hooks.server.ts`). The page, the kit's `Found`
+([the kit](../../libs/ui/index.md)), asks the coop's legal form, its
+kind, its size and whether it keeps its books in cella from the start,
+each a choice the motion feat's template generator takes
+([templates](../../../feats/motion/index.md#templates)), and shows the
+template it makes of them as its founding motion carries it, grouped by
+what each action does: the circles it makes beside the assembly, how
+the assembly decides, its procedures, mandates, rights and rules, and
+the features it installs. The founders strike any action, edit a
+policy's wording, which then takes no default, and name themselves,
+each by their name, the address they sign with and their device's
+label; each choice generates the template again. Found posts the
+template's parameters, what was struck and edited and the founders to
+the `found` command (`#lib/remote/founding.remote.ts`), which hands
+them to the one slice the registry finds serving the founding page
+(`founds`, membership-motion's, which builds the founding's terms by its
+`chosen`, [founding](../../../grafts/membership-motion/index.md#founding)),
+as it hands an invitation to the slice serving it, so the shell names
+no feat and a scope of core alone founds nothing from its page; it
+runs the founding, the log's first entry, signed through the relay by
+the first founder's device, as an invitation's acceptance is; settled,
+that founder is signed in and lands in the new coop's Inbox. Its
+founders' devices are the TEST-ONLY keys derived from their addresses
+and labels, the first derived and kept by the browser itself, as the
+dev sign-in derives one, so the page founds only on the dev server and
+in a demo's room: a demo's visitor reaches it at `demo.cella.coop/found`,
+a room copied from the unfounded template
+([operations](../../../../../_corpus/doc/operations.md)); any other
+server says its host founds it. `_e2e/found.test.ts` founds a small
+worker coop as a SCOP SARL, one rule struck and one edited, and a medium
+one as a cooperativa de trabajo asociado keeping its books, through the
+page in each browser, and reads their circles, policies and installs
+after.
 
 ## Over HTTP
 

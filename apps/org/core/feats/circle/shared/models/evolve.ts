@@ -219,11 +219,17 @@ function tenured(entry: Entry, holds: Holds): Event[] {
 const text = (v: unknown): string | null => (v === null || v === undefined ? null : String(v))
 const list = (v: unknown): string[] => (Array.isArray(v) ? v.map(String) : [])
 
+// The root's member role, which a founding makes and each founder holds
+// from its day, as an admitted member comes to hold it
+// (`circle.fold_admitting`): a mandate granted to every member names it.
+const member = { id: 'member', name: 'Member', duty: 'every member, seated in the assembly; what every member may do is granted to it', holders: null }
+
 // The root a founding made, under `root` by circle's own keys, as
 // `circle.fold_root` inserts it: the assembly by its id, name, purpose
-// and procedure, and each founder's seat in it from the entry's day. The
-// founding's own entry carries it as circle's part of it, so its shell
-// reads it by this.
+// and procedure, and each founder's seat in it from the entry's day; its
+// `member` role and each founder's tenure of it, keyed by their seat,
+// follow from those. The founding's own entry carries it as circle's
+// part of it, so its shell reads it by this.
 export function rooted(entry: Entry): Event {
   const r = (entry.payload.root ?? {}) as Record<string, unknown>
   const seats = (Array.isArray(r.seats) ? r.seats : []) as Record<string, unknown>[]
@@ -231,6 +237,31 @@ export function rooted(entry: Entry): Event {
     type: 'rooted', n: entry.n, circle: String(r.circle), name: String(r.name), purpose: String(r.purpose ?? ''), procedure: String(r.procedure),
     seats: seats.map((s) => ({ seat: Number(s.seat), member: String(s.member) })), day: entry.date,
   }
+}
+
+// What else a founding made of circle's, after its root, in the order
+// `circle.fold_root` writes it: each circle made beside the root, under
+// `circles`, as a creation makes one, with its founders seated in it from
+// the entry's day; and the feats it installed, under `installs`, as an
+// install makes them on a coop that has none. Each event is made at its
+// latest version, as an admission's is, since the founding's entry is
+// stamped with `rooted`'s alone. None for any other entry.
+export function beside(entry: Entry): Event[] {
+  if (entry.op !== 'circle:circle:found') {
+    return []
+  }
+  const at = { n: entry.n }
+  const circles = (Array.isArray(entry.payload.circles) ? entry.payload.circles : []) as Record<string, unknown>[]
+  const installs = list(entry.payload.installs)
+  return [
+    ...circles.flatMap((c): Event[] => [
+      { type: 'created', ...at, circle: String(c.circle), name: String(c.name), purpose: String(c.purpose ?? '') },
+      ...((Array.isArray(c.seats) ? c.seats : []) as Record<string, unknown>[]).map((s): Event => ({
+        type: 'seated', ...at, seat: Number(s.seat), circle: String(c.circle), member: String(s.member), role: null, day: entry.date,
+      })),
+    ]),
+    ...(installs.length > 0 ? [{ type: 'installed' as const, ...at, feats: installs, was: [] }] : []),
+  ]
 }
 
 // The domain event an entry of the log is, or null for one that changes
@@ -373,10 +404,13 @@ export function evolve(s: Evolved, e: Event): Evolved {
       }
       const circles = new Map(s.circles).set(e.circle, { id: e.circle, name: e.name, assembly: true, purpose: e.purpose, procedure: e.procedure, icon: null })
       const members = new Map(s.members)
+      const tenures = new Map(s.tenures)
       for (const seat of e.seats) {
         members.set(seat.seat, { id: seat.seat, circle: e.circle, person: seat.member, role: null, since: e.day, until: null })
+        tenures.set(seat.seat, { id: seat.seat, holder: seat.member, role: member.id, circle: e.circle, held: null, since: e.day, until: null })
       }
-      return { ...s, circles, members }
+      const roles = new Map(s.roles).set(member.id, { ...member, circle: e.circle })
+      return { ...s, circles, members, roles, tenures }
     }
     case 'created': {
       const circles = new Map(s.circles)
@@ -583,8 +617,9 @@ export const none = (): Evolved => ({
 // The state a log's settled entries make, in order: from the state its
 // founding carried, each event upcast from the version its entry was
 // written at to the latest and evolved on the state before it, the
-// members an admission seats among them (`admits`), and the tenures
-// another slice's write seated and ended for a record (`holds`). An admission's entry
+// members an admission seats among them (`admits`), what a founding made
+// beside its root (`beside`), and the tenures another slice's write
+// seated and ended for a record (`holds`). An admission's entry
 // is another slice's, stamped with that slice's versions alone, since a
 // feat registers versions for its own ops only: the seat circle reads
 // from it by its own keys is made at its latest, as an `erased` a
@@ -597,6 +632,9 @@ export function replay(entries: Iterable<Entry>, admits: Admits = () => null, ho
     if (was) {
       const from = entry.op.startsWith('circle:') ? written(entry, was.type) : versions[was.type]
       state = evolve(state, upcast<Event>(versions, upcasters, was, from))
+    }
+    for (const e of beside(entry)) {
+      state = evolve(state, e)
     }
     if (!entry.op.startsWith('circle:')) {
       for (const e of tenured(entry, holds)) {

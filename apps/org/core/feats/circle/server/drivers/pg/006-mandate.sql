@@ -444,6 +444,21 @@ BEGIN ATOMIC
   SELECT setval(pg_get_serial_sequence('circle.right', 'id'), pin_right.id, false);
 END;
 
+-- Pins the id the next disclosure made takes, and the first of the next
+-- human-only commands made, as a fold replaying an entry that made them
+-- takes their ids from the entry.
+CREATE FUNCTION circle.pin_disclosure(id bigint) RETURNS void
+LANGUAGE sql
+BEGIN ATOMIC
+  SELECT setval(pg_get_serial_sequence('circle.disclosure', 'id'), pin_disclosure.id, false);
+END;
+
+CREATE FUNCTION circle.pin_human_only(id bigint) RETURNS void
+LANGUAGE sql
+BEGIN ATOMIC
+  SELECT setval(pg_get_serial_sequence('circle.human_only', 'id'), pin_human_only.id, false);
+END;
+
 -- Registers a setting a slice offers, from its migration: its name, its
 -- default, `on` or `off`, and the slice. The first slice to register a
 -- name owns it: registered again by that slice, it takes the default

@@ -8,7 +8,7 @@
   import { nav, plugs } from '#lib/slices.ts'
 
   let { children } = $props()
-  const sign = $derived(page.route.id === '/sign-in')
+  const sign = $derived(page.route.id === '/sign-in' || page.route.id === '/found')
 
   // The one mark that the browser has run the page's script: every
   // component below mounts, and so attaches its listeners, before this

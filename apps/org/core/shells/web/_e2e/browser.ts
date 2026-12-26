@@ -159,12 +159,17 @@ export async function serve(): Promise<Served> {
   }
 }
 
-async function start(): Promise<Served> {
+// The built shell in dev mode on the database `database`, a server of its
+// own, as a scenario serving a scope beside the one the others share
+// runs one, stopped by the scenario.
+export const serveOn = (database: string): Promise<Served> => start({ PGDATABASE: database })
+
+async function start(over: NodeJS.ProcessEnv = {}): Promise<Served> {
   const port = await free()
   const base = `http://127.0.0.1:${port}`
   // adapter-node takes the origin to be https unless a proxy's header says
   // otherwise; the browsers send it, as a proxy in front would.
-  const env: NodeJS.ProcessEnv = { ...process.env, PORT: String(port), HOST: '127.0.0.1', PROTOCOL_HEADER: 'x-forwarded-proto', CELLA_DEV: '1' }
+  const env: NodeJS.ProcessEnv = { ...process.env, ...over, PORT: String(port), HOST: '127.0.0.1', PROTOCOL_HEADER: 'x-forwarded-proto', CELLA_DEV: '1' }
   delete env.DATABASE_URL
   const server: ChildProcess = spawn(process.execPath, [entry], { env, stdio: ['ignore', 'ignore', 'inherit'] })
   for (let i = 0; i < 100; i++) {

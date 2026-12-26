@@ -1,6 +1,6 @@
 +++
 title = "Circle"
-updated = 2026-12-25
+updated = 2026-12-26
 +++
 
 Core's circles: the coop's structure and the authority that flows
@@ -698,7 +698,9 @@ jurisdiction data for, a file each in its models' `jurisdictions/`,
 none where it keeps none ([jurisdictions in the
 feats](../../../../../_corpus/doc/architecture.md#jurisdictions-in-the-feats)). What the coop installed is
 `circle.installed_feat`, a row a feat, which keeps a retired feat with
-the day it retired, `retired`. `circle.installed()` reads both: core's
+the day it retired, `retired`. Circle's `catalogue(db)` reads the
+catalogue's feats and their countries, as the motion feat's template
+generator installs from them. `circle.installed()` reads both: core's
 three, and every feat of the catalogue `builtin`, installed or retired,
 since a retired feat stays a feature, its rows and its place in the
 layout kept; `circle.live()` reads the feats the coop installed and has
@@ -1460,7 +1462,20 @@ A coop's root circle comes in with its founding, the log's first entry
 circle publishes its part of it: `found` (`circle:circle:found`)
 writes the root, the one assembly, by the id and display name the
 founders set, with its purpose and the procedure it decides by, and
-seats each founder in it as a member from the founding day. It is
+seats each founder in it as a member from the founding day; and makes
+the root's `member` role, which each founder holds from that day, by a
+tenure keyed by their seat, as an admitted member comes to hold it
+(`circle.fold_admitting`), so a mandate the founding's policies grant to
+every member, as open books does, has its role. Where the template
+the founders started from makes them
+([templates](../../../feats/motion/index.md#templates)), it makes
+each circle beside the root, deciding by consent as every circle is
+made, with the founders the founding seats in it, and installs the
+feats it names, an install refused where an install by motion on a
+coop that has none would be (`circle.install_flaw`); its entry carries
+them under `circles` and `installs`, which its fold writes after the
+root and evolve reads as a creation, its seats and an install
+(`beside`). It is
 circle's own code and SQL, folded by its own fold, `circle.fold_root`;
 the founding's write runs its state and logs its payload inside its
 own, as an application runs the motion feat's proposal, and the

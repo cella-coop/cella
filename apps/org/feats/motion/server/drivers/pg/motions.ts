@@ -105,12 +105,12 @@ export const postgres: Open = (tx: Db): Motions => ({
     return rows
   },
 
-  async propose(next, words) {
+  async propose(next, words, template) {
     const { rowCount } = await tx.query(
-      `INSERT INTO motion.motion (id, circle, author, proposer, title, method, procedure, ballot, proposed, deadline, body)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+      `INSERT INTO motion.motion (id, circle, author, proposer, title, method, procedure, ballot, proposed, deadline, body, template)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
        ON CONFLICT (id) DO NOTHING`,
-      [next.id, next.circle, next.author, next.proposer, words.title, next.method, next.procedure, next.ballot, next.proposed, next.deadline, words.body],
+      [next.id, next.circle, next.author, next.proposer, words.title, next.method, next.procedure, next.ballot, next.proposed, next.deadline, words.body, template ?? null],
     )
     return rowCount === 1
   },

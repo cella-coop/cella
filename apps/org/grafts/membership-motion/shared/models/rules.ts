@@ -188,9 +188,11 @@ export interface Scoping {
   // The entries the log holds, and the assemblies the founding makes.
   entries: number
   roots: number
-  // The form the payload names, and the form by it.
+  // The form the payload names, the form by it, and the form its
+  // template's parameters name, or none where it started from none.
   chosen: string | null
   form: string | null
+  started: string | null
   // The founding motion the payload names, and the motion by it: its
   // circle, when it closed and its procedure; and the assembly, and the
   // procedure it decides by.
@@ -526,6 +528,11 @@ export const rules = [
     on: found,
     when: (s) => s.form.exists(),
     refuse: { reason: 'the founding names {chosen}, no legal form cella offers', fix: 'Found it as a form cella offers.' },
+  }),
+  rule<Scoping>({
+    on: found,
+    when: (s) => s.started.exists().not().or(s.started.eq(s.form)),
+    refuse: { reason: 'the founding is of {form}, but the template it started from is of {started}', fix: 'Found it from a template of the form founded.' },
   }),
   rule({
     on: found,

@@ -78,6 +78,24 @@ export async function inOrder(db: Db, circle: string, day: string): Promise<Orde
   return rows
 }
 
+// Each legal form the register offers, by its id, label and region, in
+// its ids' order, as the founding page offers them to choose from.
+export async function forms(db: Db): Promise<{ id: string; label: string; region: string }[]> {
+  const { rows } = await db.query<{ id: string; label: string; region: string }>(`SELECT id, label, region FROM policy.form ORDER BY id`)
+  return rows
+}
+
+// The defaults of the form `form`, in its order, by their keys, kinds,
+// wordings and protection, as the motion feat's template generator takes
+// them.
+export async function offered(db: Db, form: string): Promise<{ key: string; kind: string; legal: string; friendly: string | null; protected: string | null }[]> {
+  const { rows } = await db.query<{ key: string; kind: string; legal: string; friendly: string | null; protected: string | null }>(
+    `SELECT key, kind, legal, friendly, protected FROM policy.default WHERE form = $1 ORDER BY n`,
+    [form],
+  )
+  return rows
+}
+
 // Every default the register offers, form by form in its order, as the
 // New motion form offers them to take.
 export async function defaults(db: Db): Promise<Default[]> {

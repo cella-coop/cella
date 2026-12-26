@@ -1,6 +1,6 @@
 +++
 title = "membership-motion"
-updated = 2026-12-25
+updated = 2026-12-26
 +++
 
 What a motion decides of a membership: admitting someone invited,
@@ -81,7 +81,8 @@ cited motion is there, and the seat, circle or role the write left is
 there and as it should be on the day; a motion that has not carried is
 each such rule's other way to hold, so no guard has a `WHEN` that lets
 the write stand; and a founding is the log's first entry, of a form
-cella offers, with one assembly, by a closed motion of it. Those over
+cella offers, started from no template or one of that form, with one
+assembly, by a closed motion of it. Those over
 several records or authority are `sqlOnly`: that the cited motion's
 actions ask what the write carries out, whose seat counts and who may
 decide, the terms `role_terms`, `amend_terms`, `make_terms` and
@@ -200,9 +201,13 @@ policy's has adopted the first policies, core's circle-policy's
 as the motion feat's adoption has it grant, logged under
 `circle-policy`; a founding
 naming no founding motion is refused before any runs, as is one whose
-motion carries an action of any kind but a policy; each policy action
+motion carries an action of any kind but a policy, a circle, an
+amendment of the root's procedure or an install; each policy action
 goes to policy's part on its own terms, its kind, wordings, protection
-and the default it names, if any. A mock coop's founding
+and the default it names, if any, and each of the others to circle's
+part, which makes the circle beside the root with the founders the
+terms seat in it (`seated`, every founder where they name none), sets
+the procedure the root decides by, or installs the feats named. A mock coop's founding
 loads its founders, root and motion by its `load` and the rows it
 carries by `cella.carry`, reads them as evolve reads a founding
 (`carried`), the state every later entry evolves on, refusing one that
@@ -315,7 +320,11 @@ founding motion by which they decide.
 
 It takes the founding's terms: the legal form the coop chose
 ([legal forms](../../../../_corpus/doc/forms.md)), by its id; the
-founding motion's id, the year's first; where the founding came from;
+template its founding motion started from, if any, as the motion
+feat's generator names it (`template`: its version, parameters and
+hash, [templates](../../feats/motion/index.md#templates)), whose
+parameters name that same form, which `founds` holds; the founding
+motion's id, the year's first; where the founding came from;
 the founders, each by their address and name with the one device they
 sign with, its key, algorithm and label, and the shares they hold; the
 root, the one assembly, by the id, display name and purpose its
@@ -350,9 +359,11 @@ the coop through `membership-motion:scope:found`, so nothing a part
 writes comes in past the refusals of `founds`. The proposer of the founding motion is the founder
 who signs the founding. A founding naming no founding motion is refused
 before any part runs, its policies being adopted by it, and so is one
-whose motion carries an action of any kind but a policy, which a
-motion after the founding carries instead; the coop's particulars come in that
-way too ([the coop's particulars](../../core/feats/circle/index.md#the-coops-particulars)).
+whose motion carries an action of any kind but a policy, a circle
+made beside the root, an amendment of the root's procedure alone or an
+install, as the template the founders started from makes them, which a
+motion after the founding carries instead; the coop's particulars come
+in that way too ([the coop's particulars](../../core/feats/circle/index.md#the-coops-particulars)).
 A state table refuses rows written outside a write
 ([the notary](../../core/notary/index.md#bound)), so a founding is a
 write like any other, judged by its guard, `founds`, and every later
@@ -371,7 +382,27 @@ lane's reading of that ruling, not a ruling, as the legal sources of
 A fresh scope is founded from its terms alone (`tools/seed/founding.mjs`):
 its founders, the assembly `ag`, and a founding motion they consent
 to, taking every default of the form, signed by the first founder's
-device; the seed writes no row of it. `cella seed` founds a mock coop
+device; the seed writes no row of it. A coop is founded from a template
+the same way, its founding motion carrying the template's actions as
+generated (`templated`, `_e2e/templates.test.ts` founding each of the
+eight); and the founding page builds its terms by this graft's
+`chosen`, from the template's parameters, the actions its founders
+struck and the wordings they edited, a policy edited taking no default,
+and the founders with their devices, the assembly deciding by consent
+until the template amends it and its founding motion the year's first,
+which every founder consents to; `template` answers the template the
+generator makes of the parameters, on the form's defaults and the
+build's catalogue; and its slice serves the founding page by `founds`,
+the choices the generator takes, the template, the founder who signs
+and the founding ([the founding
+page](../../core/shells/web/index.md#the-founding-page)). A coop adopts
+a template later by one motion of its root circle, the motion feat's
+expansion of it against the coop's state ([adopting
+later](../../feats/motion/index.md#templates)), which this graft's
+`propose` takes as any proposal, its requirements fixing the procedure
+and its `template` kept as given; its close carries each action as an
+effect citing the motion, so the motion's page reads the adoption as
+one grouped change (`_e2e/adopted.test.ts`, on Lanterne). `cella seed` founds a mock coop
 from its fixture instead, signed by the first device in force it
 enrols, and that founding carries the state the mock coop held before
 its log, which the fixture's loader writes inside the write

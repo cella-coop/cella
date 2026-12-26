@@ -41,6 +41,9 @@ export interface Circles {
   // Loads the coop's installs, with the feats the names name and the
   // grafts joining those of them installed and not retired.
   installs(names: string): Promise<{ held: Evolved; named: string[]; grafts: string[]; by: By }>
+  // Why a coop that has installed nothing may not install the names, as
+  // `circle.install_flaw` says it, or null.
+  uninstalled(names: string): Promise<string | null>
   // Holds the circles named, in their ids' order, for a write about to
   // touch them.
   hold(circles: string[]): Promise<void>

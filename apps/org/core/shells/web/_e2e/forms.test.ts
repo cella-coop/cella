@@ -97,14 +97,14 @@ test('Lanterne\'s policies show which are the SCOP SARL\'s defaults, and its sta
   const page = await circles.proposing(reader(app, camille), 'ag')
   assert.ok(page)
   const taking = page.policies.filter((p) => p.takes)
-  assert.equal(taking.length, 40)
+  assert.equal(taking.length, 47)
   assert.ok(taking.every((p) => p.takes?.startsWith('scop-sarl-fr:') && !p.outdated))
   assert.equal(page.policies.find((p) => p.id === 'm-2021-001/5')?.takes, 'scop-sarl-fr:ordinary')
   // Its role mandates and its terms are its own.
   assert.equal(page.policies.find((p) => p.id === 'm-2021-001/12')?.takes, null)
   assert.equal(page.policies.find((p) => p.id === 'm-2021-001/43')?.takes, null)
   assert.deepEqual(page.departures, [])
-  assert.deepEqual(await all(`SELECT standing, count(*)::int AS n FROM policy.standing('ag', '2026-11-07') GROUP BY 1`), [{ standing: 'taken', n: 40 }])
+  assert.deepEqual(await all(`SELECT standing, count(*)::int AS n FROM policy.standing('ag', '2026-11-07') GROUP BY 1`), [{ standing: 'taken', n: 47 }])
   assert.deepEqual(await all(`SELECT * FROM policy.standing('coordination', '2026-11-07')`), [])
   assert.ok((await statutes()).plain.split('\n').includes('These statutes leave none of their legal form\'s defaults.'))
   // Each default that states the law names it, form by form, and none is
@@ -112,8 +112,8 @@ test('Lanterne\'s policies show which are the SCOP SARL\'s defaults, and its sta
   assert.deepEqual(
     await all(`SELECT form, count(*)::int AS n, count(*) FILTER (WHERE source IS NOT NULL)::int AS sourced, count(*) FILTER (WHERE reviewed IS NOT NULL)::int AS reviewed FROM policy.default GROUP BY form ORDER BY form`),
     [
-      { form: 'cta-es', n: 40, sourced: 10, reviewed: 0 },
-      { form: 'scop-sarl-fr', n: 40, sourced: 13, reviewed: 0 },
+      { form: 'cta-es', n: 47, sourced: 10, reviewed: 0 },
+      { form: 'scop-sarl-fr', n: 47, sourced: 13, reviewed: 0 },
       { form: 'worker-coop-ca', n: 38, sourced: 4, reviewed: 0 },
     ],
   )
@@ -137,7 +137,7 @@ test('Spain\'s cooperativa de trabajo asociado is offered beside it, its assembl
   // The practice both forms share is worded alike, so it hashes alike.
   assert.deepEqual(
     await one(`SELECT count(*)::int AS n FROM policy.default e JOIN policy.default f ON f.form = 'scop-sarl-fr' AND f.key = e.key AND f.hash = e.hash WHERE e.form = 'cta-es' AND e.source IS NULL`),
-    { n: 30 },
+    { n: 37 },
   )
 })
 
@@ -214,7 +214,7 @@ test('an ordinary assembly\'s motion leaving two defaults marks each left, by it
   const s = await standing()
   assert.deepEqual(s.get('scop-sarl-fr:suspend-member'), { id: 'scop-sarl-fr:suspend-member', standing: 'left', left_by: `${motion}/1`, left_on: '2026-11-21' })
   assert.deepEqual(s.get('scop-sarl-fr:work-share'), { id: 'scop-sarl-fr:work-share', standing: 'left', left_by: `${motion}/2`, left_on: '2026-11-21' })
-  assert.equal([...s.values()].filter((d) => d.standing === 'taken').length, 38)
+  assert.equal([...s.values()].filter((d) => d.standing === 'taken').length, 45)
 
   const [page] = await detail(reader(app, camille), [motion])
   assert.deepEqual(

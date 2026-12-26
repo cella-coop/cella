@@ -4,6 +4,10 @@
 //   renew                       drops the template if it is there and creates it
 //                               empty, for `cella demo template` to migrate and seed
 //   label                       prints what built the template, nothing where it is none
+//   scope ADDRESS TIMEZONE      sets the template's database's `cella.scope` and
+//                               `cella.timezone`, as the seed sets a founded scope's,
+//                               for the unfounded template, which no seed names, so
+//                               every copy carries them and the notary takes its founding
 //   close --made-by TEXT        marks it a template, closes it to every connection
 //                               and labels it with what made it
 //   copy NAME [--replace]       makes NAME from it by CREATE DATABASE … TEMPLATE,
@@ -62,6 +66,15 @@ try {
   } else if (verb === 'label') {
     const row = (await db.query("SELECT coalesce(shobj_description(oid, 'pg_database'), '') AS made, datistemplate FROM pg_database WHERE datname = $1", [template])).rows[0]
     console.log(row?.datistemplate ? row.made : '')
+  } else if (verb === 'scope') {
+    const [address, timezone] = rest.filter((a) => !a.startsWith('--'))
+    if (!address || !timezone) {
+      throw new Error('demo scope: name the address and the timezone, as new.example Europe/Paris')
+    }
+    await refuse(template, TEMPLATE, 'a template cella demo template built')
+    await db.query(`ALTER DATABASE ${id(template)} SET cella.scope = ${db.escapeLiteral(address)}`)
+    await db.query(`ALTER DATABASE ${id(template)} SET cella.timezone = ${db.escapeLiteral(timezone)}`)
+    console.log(`demo: ${template} scoped ${address}, ${timezone}`)
   } else if (verb === 'close') {
     const made = flag('--made-by')
     if (!made) {
@@ -114,7 +127,7 @@ try {
     }
     console.log(`demo: ${name} copied from ${template}`)
   } else {
-    throw new Error('demo: renew, close --made-by TEXT, or copy NAME [--replace]')
+    throw new Error('demo: renew, label, scope ADDRESS TIMEZONE, close --made-by TEXT, or copy NAME [--replace]')
   }
 } finally {
   await db.end()

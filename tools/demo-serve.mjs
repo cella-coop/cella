@@ -39,6 +39,21 @@
 // Nothing about a visitor is written down: no address, no name, no log
 // line naming their cookie or a join code.
 //
+// The front has two doors. `/` gives a room copied from `--template`,
+// Lanterne's, its story played; `/found`, a room copied from
+// `--unfounded`, the template `cella demo template --unfounded` built,
+// migrated and never founded, whose server shows the founding page
+// because its log is empty. A room is one or the other, by the template
+// it was copied from (`copy.template`), which its database's comment
+// names too (`a copy of <template>: `), so a room of one is never taken
+// for the other's; the rooms of both share one cap, one set of limits
+// and the same server. A browser already in a room of the unfounded
+// template opening `/found` goes on to it; one in Lanterne's is given a
+// fresh room, its Lanterne room ending where it was alone in it, as
+// Reset now ends one, and kept for the others where it was not. Reset
+// now gives a fresh room of the same template. `--unfounded` unset,
+// `/found` says the demo founds no coop.
+//
 // A visitor arriving without a room is shown a loading page, the brand's
 // mark lit cell by cell, whose script asks the front to make one (POST
 // /_demo/start), so a crawler that runs no script makes none; once made,
@@ -78,7 +93,7 @@
 // database only where it owns it, a room it made, and it checks each
 // name and comment before it does.
 //
-//   node tools/demo-serve.mjs --template NAME --server DIR [--port 3000]
+//   node tools/demo-serve.mjs --template NAME --server DIR [--unfounded NAME] [--port 3000]
 //     [--host 127.0.0.1] [--prefix NAME_v] [--sockets DIR] [--cap N]
 //     [--reserve 1536] [--footprint 160] [--idle 7200] [--lifetime 7200]
 //     [--evict-after 300] [--min-age 600] [--browser-idle 900]
@@ -93,7 +108,7 @@ import { mkdirSync, readFileSync, rmSync, statfsSync } from 'node:fs'
 import http from 'node:http'
 import { join } from 'node:path'
 import pg from 'pg'
-import { admits, alone, demoEndsAt, forgotten, joinCode, joining, register, registered, roomFull, sameCode, tooOld, unregister } from './demo-rooms.mjs'
+import { admits, alone, copiedFrom, demoEndsAt, door, forgotten, joinCode, joining, markOf, register, registered, roomFull, sameCode, tooOld, unregister } from './demo-rooms.mjs'
 
 const args = process.argv.slice(2)
 const flag = (name, fallback) => {
@@ -114,6 +129,13 @@ const server = flag('--server')
 if (!template || !IDENT.test(template) || !server) {
   throw new Error('demo serve: --template NAME (the template database) and --server DIR (the built shell, apps/org/core/shells/web/build)')
 }
+// The unfounded template, which `/found` copies, or none.
+const unfounded = flag('--unfounded')
+if (unfounded !== undefined && (!IDENT.test(unfounded) || unfounded === template)) {
+  throw new Error(`demo serve: --unfounded ${unfounded} is no plain lower-case name of a database other than --template's`)
+}
+// Every template the front copies, Lanterne's first.
+const templates = [template, ...(unfounded ? [unfounded] : [])]
 const prefix = flag('--prefix', `${template.replace(/_template$/, '')}_v`)
 if (!IDENT.test(prefix)) {
   throw new Error(`demo serve: --prefix ${prefix} is no plain lower-case name`)
@@ -160,9 +182,9 @@ const config = {
   trustProxy: args.includes('--trust-proxy'),
 }
 // A copy's database and its role share one name: the prefix and 16 hex
-// digits, random, never the visitor's cookie.
+// digits, random, never the visitor's cookie, whichever template it was
+// copied from, which its comment names (`markOf`).
 const COPY = new RegExp(`^${prefix}_[0-9a-f]{16}$`)
-const MARK = `a copy of ${template}: `
 // `__Host-`: set by this host alone, on every path, always over TLS.
 const COOKIE = '__Host-cella-visitor'
 const log = (line) => console.log(`demo serve: ${line}`)
@@ -192,53 +214,59 @@ async function admin(work) {
 const id = (name) => `"${name}"`
 const literal = (s) => `'${String(s).replaceAll("'", "''")}'`
 
-// What the template's database and its app role carry there, which a copy
+// What a template's database and its app role carry there, which a copy
 // does not take by itself (as `cella demo copy` sets them): the scope's
-// address and timezone, and the story's clock, read once.
-let settings = null
-async function templateSettings(db) {
-  const source = (
-    await db.query("SELECT oid, datistemplate, coalesce(shobj_description(oid, 'pg_database'), '') AS made FROM pg_database WHERE datname = $1", [template])
+// address and timezone, and the story's clock, read once for each
+// template; the unfounded template, never seeded, carries what migrating
+// it set alone.
+const settings = new Map()
+async function templateSettings(db, source) {
+  const row = (
+    await db.query("SELECT oid, datistemplate, coalesce(shobj_description(oid, 'pg_database'), '') AS made FROM pg_database WHERE datname = $1", [source])
   ).rows[0]
-  if (!source?.datistemplate) {
-    throw new Error(`${template} is no template; build it with cella demo template`)
+  if (!row?.datistemplate) {
+    throw new Error(`${source} is no template; build it with cella demo template${source === unfounded ? ' --unfounded' : ''}`)
   }
   const { rows } = await db.query(
     `SELECT r.rolname AS role, s.setconfig AS config
        FROM pg_db_role_setting s LEFT JOIN pg_roles r ON r.oid = s.setrole
       WHERE s.setdatabase = $1 AND (s.setrole = 0 OR r.rolname = 'cella_app')`,
-    [source.oid],
+    [row.oid],
   )
   const split = (setting) => [setting.slice(0, setting.indexOf('=')), setting.slice(setting.indexOf('=') + 1)]
   return {
-    made: source.made,
+    made: row.made,
     database: rows.filter((r) => !r.role).flatMap((r) => r.config.map(split)),
     app: rows.filter((r) => r.role).flatMap((r) => r.config.map(split)),
   }
 }
 const setting = (key) => key.split('.').map((k) => id(k)).join('.')
 
-// A copy made: its role, which logs in by a password only its server is
-// handed and may act as `cella_app` and nothing more; its database, from
-// the template, which no one but that role may connect to; the settings
-// the template carries; and the comment that marks it a copy.
-async function make() {
+// A copy made of `source`, one of the front's templates: its role, which
+// logs in by a password only its server is handed and may act as
+// `cella_app` and nothing more; its database, from the template, which no
+// one but that role may connect to; the settings the template carries;
+// and the comment that marks it a copy of that template.
+async function make(source) {
   const name = `${prefix}_${randomBytes(8).toString('hex')}`
   const password = randomBytes(24).toString('base64url')
   await admin(async (db) => {
-    settings ??= await templateSettings(db)
+    if (!settings.has(source)) {
+      settings.set(source, await templateSettings(db, source))
+    }
+    const carried = settings.get(source)
     await db.query(`CREATE ROLE ${id(name)} LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS NOREPLICATION CONNECTION LIMIT ${config.connections} PASSWORD ${literal(password)}`)
     try {
       await db.query(`GRANT cella_app TO ${id(name)}`)
-      await db.query(`CREATE DATABASE ${id(name)} TEMPLATE ${id(template)} CONNECTION LIMIT ${config.connections + 2}`)
-      await db.query(`COMMENT ON DATABASE ${id(name)} IS ${literal(MARK + settings.made)}`)
+      await db.query(`CREATE DATABASE ${id(name)} TEMPLATE ${id(source)} CONNECTION LIMIT ${config.connections + 2}`)
+      await db.query(`COMMENT ON DATABASE ${id(name)} IS ${literal(markOf(source) + carried.made)}`)
       await db.query(`REVOKE ALL ON DATABASE ${id(name)} FROM PUBLIC`)
       await db.query(`GRANT CONNECT, TEMPORARY ON DATABASE ${id(name)} TO ${id(name)}`)
-      for (const [key, value] of settings.database) {
+      for (const [key, value] of carried.database) {
         await db.query(`ALTER DATABASE ${id(name)} SET ${setting(key)} = ${literal(value)}`)
       }
       // The app role's settings there are the visitor role's, which logs in.
-      for (const [key, value] of settings.app) {
+      for (const [key, value] of carried.app) {
         await db.query(`ALTER ROLE ${id(name)} IN DATABASE ${id(name)} SET ${setting(key)} = ${literal(value)}`)
       }
       await db.query(`ALTER ROLE ${id(name)} IN DATABASE ${id(name)} SET temp_file_limit = '128MB'`)
@@ -251,8 +279,9 @@ async function make() {
 }
 
 // A copy's database and role dropped, where the name is a copy's, the
-// database is marked one and the front owns it; Postgres refuses the
-// front any other. It ends whatever still connects to the copy, as a
+// database is marked a copy of one of the front's templates and the front
+// owns it; Postgres refuses the front any other. It ends whatever still
+// connects to the copy, as a
 // killed run's server may for a moment after it: `WITH (FORCE)` ends a
 // backend only of a role whose privileges the front holds, so the front
 // first takes the copy role's, never to set it, once that role may no
@@ -269,7 +298,7 @@ async function drop(db, name) {
   ).rows[0]
   const role = (await db.query('SELECT 1 FROM pg_roles WHERE rolname = $1', [name])).rowCount > 0
   if (row) {
-    if (!row.comment.startsWith(MARK) || !row.ours) {
+    if (!copiedFrom(row.comment, templates) || !row.ours) {
       throw new Error(`refused to drop ${name}: not a copy this front made`)
     }
     if (role) {
@@ -288,10 +317,10 @@ async function sweep() {
   await admin(async (db) => {
     const { rows } = await db.query(
       `SELECT datname AS name FROM pg_database
-        WHERE pg_get_userbyid(datdba) = current_user AND shobj_description(oid, 'pg_database') LIKE $1
+        WHERE pg_get_userbyid(datdba) = current_user AND shobj_description(oid, 'pg_database') LIKE ANY($1)
        UNION SELECT r.rolname FROM pg_roles r
         JOIN pg_auth_members m ON m.roleid = r.oid AND m.member = (SELECT oid FROM pg_roles WHERE rolname = current_user) AND m.admin_option`,
-      [`${MARK.replaceAll('_', '\\_')}%`],
+      [templates.map((t) => `${markOf(t).replaceAll('_', '\\_')}%`)],
     )
     for (const { name } of rows.filter((r) => COPY.test(r.name))) {
       await drop(db, name)
@@ -354,8 +383,10 @@ function socketOf(name) {
   return join(config.sockets, `${name}.sock`)
 }
 
-async function start(cookie, address) {
+async function start(cookie, address, source = template) {
   const begun = Date.now()
+  // `template`: the template it is copied from, `source`, Lanterne's
+  // unless `/found` asked for the unfounded one.
   // `size`: the bytes its visitor stored, past the template's; `full` once
   // past `--storage`, when it takes no more writes; `join`, this room's
   // link's code, made afresh here so a reset or a recycled room never
@@ -367,14 +398,14 @@ async function start(cookie, address) {
   // proxied), so the tick below never ends it on a lifetime that has not
   // started; its age cap (`tooOld`, from `made` here) ends it anyway,
   // twice `--lifetime` on, if it never does.
-  const copy = { id: nextRoom++, name: null, child: null, seen: begun, made: begun, ends: Infinity, ready: null, readied: false, ended: false, cookie, address, size: 0, full: false, measured: 0, measuring: null, landed: [], flying: 0, uploads: 0, queue: [], join: joinCode() }
+  const copy = { id: nextRoom++, template: source, name: null, child: null, seen: begun, made: begun, ends: Infinity, ready: null, readied: false, ended: false, cookie, address, size: 0, full: false, measured: 0, measuring: null, landed: [], flying: 0, uploads: 0, queue: [], join: joinCode() }
   copies.set(cookie, copy)
   seenAt.set(cookie, begun)
   register(registry, copy.id, copy)
   preparing++
   copy.ready = (async () => {
     try {
-      const { name, password } = await make()
+      const { name, password } = await make(source)
       copy.name = name
       if (copy.ended) {
         throw new Error('ended while it was made')
@@ -500,12 +531,13 @@ function end(copy, why) {
 }
 
 // What each copy stores past the template, by `pg_database_size`: past
-// `--storage` MiB it takes no more writes, past twice that it ends. Read
+// `--storage` MiB it takes no more writes, past twice that it ends, each
+// measured past its own template's size. Read
 // every tick, and before a write when the last reading is two seconds old,
 // one reading a copy at a time, which every write waiting on it shares.
 // A write is let through only where what the copy stored, what it was
 // let write since that reading began, and its own body fit the quota.
-let base = null
+const base = new Map()
 async function measure(list) {
   const named = list.filter((c) => c.name && !c.ended)
   if (!named.length) {
@@ -513,11 +545,16 @@ async function measure(list) {
   }
   const begun = Date.now()
   await admin(async (db) => {
-    base ??= Number((await db.query('SELECT pg_database_size($1::name) AS n', [template])).rows[0].n)
+    for (const t of new Set(named.map((c) => c.template))) {
+      if (!base.has(t)) {
+        base.set(t, Number((await db.query('SELECT pg_database_size($1::name) AS n', [t])).rows[0].n))
+      }
+    }
     const { rows } = await db.query('SELECT datname, pg_database_size(oid) AS n FROM pg_database WHERE datname = ANY($1)', [named.map((c) => c.name)])
     const sizes = new Map(rows.map((r) => [r.datname, Number(r.n)]))
     for (const copy of named) {
-      copy.size = Math.max(0, (sizes.get(copy.name) ?? base) - base)
+      const from = base.get(copy.template)
+      copy.size = Math.max(0, (sizes.get(copy.name) ?? from) - from)
       // What landed before this reading began is in it now; what lands
       // after counts until the next.
       copy.landed = copy.landed.filter((l) => l.at >= begun)
@@ -819,14 +856,16 @@ ${lines.map((l) => `<p>${l}</p>`).join('\n')}
 // the demo holds is in use; try again in a few minutes.", which the same
 // script shows in place of this page's own line and retries: a newcomer
 // is queued, plainly, without this page itself guessing whether the cap
-// holds (an idle or oldest room may still be evicted for it).
-function prepare(res, { again = false } = {}) {
+// holds (an idle or oldest room may still be evicted for it). Opened at
+// `/found` (`found`), it asks `/_demo/found` for a room copied from the
+// unfounded template instead, and goes on to its first page once made.
+function prepare(res, { again = false, found = false } = {}) {
   page(res, 200, {
     title: 'Loading demo environment',
     notice: false,
     lines: [
       ...(again ? ['Your earlier copy was reset.'] : []),
-      '<span role="status">Loading demo environment…</span>',
+      found ? '<span role="status">Loading a coop to found…</span>' : '<span role="status">Loading demo environment…</span>',
       '<noscript>Loading it needs JavaScript.</noscript><span id="state"></span>',
     ],
     script: `<script>
@@ -835,8 +874,8 @@ function prepare(res, { again = false } = {}) {
   // An hour of tries outlasts the idle window that frees a seat; past it
   // the page offers to try again, never stopping silently.
   for (let i = 0; i < 900; i++) {
-    const res = await fetch('/_demo/start', { method: 'POST', credentials: 'same-origin' }).catch(() => null)
-    if (res && res.ok) { location.reload(); return }
+    const res = await fetch('${found ? '/_demo/found' : '/_demo/start'}', { method: 'POST', credentials: 'same-origin' }).catch(() => null)
+    if (res && res.ok) { ${found ? "location.assign('/')" : 'location.reload()'}; return }
     const text = res ? await res.text() : 'The demo cannot be reached.'
     state.textContent = text
     await new Promise((r) => setTimeout(r, res && res.status === 503 ? 4000 : 15000))
@@ -899,6 +938,9 @@ function unreset(res, status, why, { back = 'Back to your copy', headers = {} } 
   page(res, status, { title: 'Your copy was not reset', lines: [why, `<a href="/">${back}</a>`], headers })
 }
 
+// What `/found` says where the front was given no unfounded template.
+const NO_FOUNDING = 'This demo founds no coop: it holds no unfounded template.'
+
 // What a browser back in a full room is told, by the loading page's
 // poll of `/_demo/start`, which shows it and asks again.
 const FULL = 'This room holds as many browsers as one may just now; yours is next in a moment.'
@@ -949,6 +991,23 @@ async function handle(req, res) {
   }
   if (path === '/_demo/health') {
     return plain(res, 200, `${rooms().size} of ${config.cap}\n`)
+  }
+  // The second door: a room copied from the unfounded template, whose
+  // server shows the founding page because its log is empty. A browser
+  // already in one goes on to it; any other is shown the loading page,
+  // whose script asks `/_demo/found` for one, so a crawler makes none.
+  if (path === '/found') {
+    req.resume()
+    if (!unfounded) {
+      return page(res, 404, { title: 'No coop to found', lines: [NO_FOUNDING, '<a href="/">Back to the demo</a>'] })
+    }
+    if (req.method !== 'GET' && req.method !== 'HEAD') {
+      return plain(res, 405, 'The founding door is opened, never posted to.')
+    }
+    if (door(copy, unfounded) === 'enter') {
+      return plain(res, 303, 'Your coop to found.', { location: '/' })
+    }
+    return prepare(res, { found: true })
   }
   if (path === '/_demo/join') {
     if (req.method === 'GET' || req.method === 'HEAD') {
@@ -1019,12 +1078,21 @@ async function handle(req, res) {
     forget(target, Date.now())
     return plain(res, 303, 'Joined.', { 'set-cookie': setCookie(fresh), location: '/' })
   }
-  if (path === '/_demo/start' || path === '/_demo/reset') {
+  if (path === '/_demo/start' || path === '/_demo/found' || path === '/_demo/reset') {
     req.resume()
     if (req.method !== 'POST' || !sameOrigin(req)) {
       return plain(res, 403, 'Only this demo’s own pages ask for a copy.')
     }
+    if (path === '/_demo/found' && !unfounded) {
+      return plain(res, 404, NO_FOUNDING)
+    }
+    // The room this request ends, Reset now's, or the Lanterne room a
+    // browser alone in it leaves for `/found`; and whether it leaves one
+    // it shares, kept for the browsers still in it.
+    let closing = null
+    let leaving = false
     if (path === '/_demo/reset') {
+      closing = copy
       if (!copy) {
         return plain(res, 303, 'No copy to reset.', { location: '/' })
       }
@@ -1038,33 +1106,48 @@ async function handle(req, res) {
           `Another browser is in this copy with you, let in by its Share this copy link, and a reset would end it for them too. Ask them to leave it, or wait until they have been away for ${span(config.browserIdle)}; then Reset now works.`,
         )
       }
-    } else if (copy) {
+    } else if (copy && (path === '/_demo/start' || door(copy, unfounded) === 'enter')) {
       if (!admitted) {
         return plain(res, 503, FULL, { 'retry-after': '5' })
       }
       await copy.ready.catch(() => {})
       return plain(res, copy.ended ? 503 : 200, copy.ended ? 'Your copy could not be made; try again.' : 'ready')
+    } else if (copy) {
+      if (alone(browsersOf(copy), cookie, Date.now(), config.browserIdle * 1000)) {
+        closing = copy
+      } else {
+        leaving = true
+      }
     }
+    // The template a fresh room is copied from: the unfounded one at
+    // `/found`, the room's own at Reset now, else Lanterne's.
+    const source = path === '/_demo/found' ? unfounded : path === '/_demo/reset' ? copy.template : template
     // Checked before a reset ends the copy, so a visitor refused keeps it.
     const address = addressOf(req)
-    const refused = refusal(address, path === '/_demo/reset' ? copy : null)
+    const refused = refusal(address, closing)
     if (refused) {
       const headers = { 'retry-after': refused[0] === 503 ? '5' : '60' }
       return path === '/_demo/reset' ? unreset(res, refused[0], refused[1], { headers }) : plain(res, refused[0], refused[1], headers)
     }
-    if (copy) {
-      await end(copy, 'Reset now')
+    if (closing) {
+      await end(closing, path === '/_demo/reset' ? 'Reset now' : 'its browser opened /found, alone in it')
     }
     // `x-cella-spare: 1` asks a start to end no copy for its own.
-    if (!(await room(path === '/_demo/start' && req.headers['x-cella-spare'] === '1'))) {
+    if (!(await room(path !== '/_demo/reset' && req.headers['x-cella-spare'] === '1'))) {
       if (path === '/_demo/reset') {
         return unreset(res, 503, 'Your copy ended, and every copy the demo holds is in use; a fresh one is made for you as soon as one is free.', { back: 'Wait for a fresh copy', headers: { 'retry-after': '60' } })
       }
       return plain(res, 503, 'Every copy the demo holds is in use; try again in a few minutes.', { 'retry-after': '60' })
     }
+    // Leaving a room shared for `/found`, its cookie forgotten there once
+    // a fresh room has room, as a join that switches rooms forgets it.
+    if (leaving) {
+      copies.delete(cookie)
+      seenAt.delete(cookie)
+    }
     // A fresh cookie for every copy: an earlier one names nothing.
     const fresh = randomBytes(32).toString('base64url')
-    const next = await start(fresh, address)
+    const next = await start(fresh, address, source)
     const ok = await next.ready.then(
       () => true,
       () => false,
@@ -1288,7 +1371,7 @@ const front = http.createServer((req, res) => {
 front.headersTimeout = 20_000
 front.requestTimeout = 120_000
 front.listen(config.port, config.host, () => {
-  log(`on http://${config.host}:${config.port}, ${count(config.cap, 'copy', 'copies')} of ${template} at most, each ending after ${config.idle} s idle or ${config.lifetime} s old`)
+  log(`on http://${config.host}:${config.port}, ${count(config.cap, 'copy', 'copies')} of ${templates.join(' or ')} at most, each ending after ${config.idle} s idle or ${config.lifetime} s old`)
 })
 
 async function stop() {

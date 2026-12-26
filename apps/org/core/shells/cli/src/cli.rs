@@ -497,7 +497,7 @@ pub enum SitePhoto {
 
 #[derive(Subcommand)]
 pub enum Demo {
-    /// Build the demo's template from nothing: its database made afresh and migrated, Lanterne seeded, a scenario's story played on it through the notary, then closed to every connection
+    /// Build the demo's template from nothing: its database made afresh and migrated, Lanterne seeded, a scenario's story played on it through the notary, then closed to every connection; or, --unfounded, a template migrated and never founded, its log empty
     Template {
         /// The template's database, on a cluster whose keys are the demo's own, logging in as a superuser
         #[arg(long, value_name = "URL")]
@@ -507,7 +507,11 @@ pub enum Demo {
         #[arg(long, value_name = "NAME", default_value = "authority-walk")]
         scenario: String,
 
-        /// Build it again where this build already built it with this story
+        /// Build the unfounded template instead: migrated, never seeded or founded, so a copy of it serves the founding page; the front's `/found` copies it
+        #[arg(long, conflicts_with = "scenario")]
+        unfounded: bool,
+
+        /// Build it again where this build already built it with this story, or unfounded
         #[arg(long)]
         again: bool,
     },
@@ -529,6 +533,10 @@ pub enum Demo {
         /// The template's database, on the cluster the PG* variables reach as the front's own role
         #[arg(long, value_name = "NAME")]
         template: String,
+
+        /// The unfounded template's database, as `cella demo template --unfounded` built it, which the front's `/found` copies for a visitor; unset, `/found` serves none
+        #[arg(long, value_name = "NAME")]
+        unfounded: Option<String>,
 
         /// The built shell each copy runs, as `cella-server` runs it; apps/org/core/shells/web/build unset
         #[arg(long, value_name = "DIR")]
@@ -1000,5 +1008,82 @@ mod tests {
                 "`cella {user}` is a user command, in every build"
             );
         }
+    }
+
+    /// `cella demo template` builds Lanterne's template as it always has,
+    /// its story the default one; `--unfounded`, the unfounded template,
+    /// which plays no story, so naming one beside it is refused.
+    #[test]
+    fn a_demo_template_is_founded_unless_unfounded() {
+        use clap::Parser;
+
+        use super::{Command, Demo};
+
+        let template = |args: &[&str]| {
+            let all = [
+                &["cella", "demo", "template", "--url", "postgresql:///t"],
+                args,
+            ]
+            .concat();
+            match Cli::try_parse_from(all).map(|c| c.command) {
+                Ok(Command::Demo {
+                    command:
+                        Demo::Template {
+                            scenario,
+                            unfounded,
+                            ..
+                        },
+                }) => Ok((scenario, unfounded)),
+                Ok(_) => panic!("`cella demo template` parsed as another command"),
+                Err(e) => Err(e.kind()),
+            }
+        };
+        assert_eq!(template(&[]), Ok(("authority-walk".to_owned(), false)));
+        assert_eq!(
+            template(&["--scenario", "amend"]),
+            Ok(("amend".to_owned(), false))
+        );
+        assert_eq!(
+            template(&["--unfounded"]),
+            Ok(("authority-walk".to_owned(), true))
+        );
+        assert_eq!(
+            template(&["--unfounded", "--scenario", "amend"]),
+            Err(clap::error::ErrorKind::ArgumentConflict)
+        );
+    }
+
+    /// The front is given the unfounded template by name, beside Lanterne's,
+    /// and serves none at `/found` where it is not.
+    #[test]
+    fn the_front_names_the_unfounded_template_or_none() {
+        use clap::Parser;
+
+        use super::{Command, Demo};
+
+        let unfounded = |args: &[&str]| {
+            let all = [
+                &["cella", "demo", "serve", "--template", "demo_template"],
+                args,
+            ]
+            .concat();
+            match Cli::try_parse_from(all).map(|c| c.command) {
+                Ok(Command::Demo {
+                    command:
+                        Demo::Serve {
+                            unfounded, options, ..
+                        },
+                }) => (unfounded, options),
+                _ => panic!("`cella demo serve` did not parse"),
+            }
+        };
+        assert_eq!(unfounded(&[]), (None, vec![]));
+        assert_eq!(
+            unfounded(&["--unfounded", "demo_unfounded", "--", "--cap", "2"]),
+            (
+                Some("demo_unfounded".to_owned()),
+                vec!["--cap".to_owned(), "2".to_owned()]
+            )
+        );
     }
 }

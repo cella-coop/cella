@@ -129,6 +129,22 @@ and by which motion ([generated documents](../../apps/org/feats/document/index.m
 | `apply-membership` | right, protected | every employee employed a year applies to join, and the assembly must rule on it | loi n° 78-763, as the CG Scop's model statutes put it |
 | `work-share` | rule | at least 25 % of each year's surplus goes to all the employees as the work share | loi n° 78-763 art. 33 |
 | `reserves` | rule | at least 15 % of each year's surplus goes to the reserves | loi n° 78-763 art. 33 |
+| `human-only-votes` | rule | only a person, never an agent, votes | cella |
+| `human-only-approvals` | rule | only a person approves or refuses | cella |
+| `human-only-payments` | rule | only a person makes a payment | cella |
+| `human-only-employment` | rule | only a person hires or opens a candidacy | cella |
+| `human-only-membership` | rule | only a person decides who is a member | cella |
+| `open-books` | mandate | the assembly's member role reads every circle's records | cella |
+| `disclosure` | rule | open books shares a total of members' own figures only past the disclosure study's thresholds | cella |
+
+The last seven are cella's practice beside the law, and a coop takes
+them as it takes any default: the five human-only rules keep agents out
+of what only a person decides
+([human-only commands](architecture.md#human-only-commands)), and open
+books and its disclosure rule open the coop's records to every member.
+The templates cella generates take those their parameters call for
+([templates](architecture.md#templates)); a coop founded without one
+takes them or not, as Lanterne's founding takes all seven.
 
 Every protected default is protected by `extraordinary`. The right to
 withdraw is worded on every person, `{right: person}`, since the

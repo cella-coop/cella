@@ -9,7 +9,10 @@
 // `--lifetime` past when it was made, signed in or not. A browser back
 // from idle is counted present only where its room has room for it, and
 // what a room keeps of its browsers is bounded by its idle span and a cap,
-// never forgetting one present.
+// never forgetting one present. A room is a copy of one template, read
+// from its comment, never taken for another's, and a browser at the
+// unfounded template's door, `/found`, enters a room of it, or is given
+// a fresh one.
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -17,13 +20,16 @@ import {
   EJECT_IDLE_MS,
   admits,
   alone,
+  copiedFrom,
   demoEndsAt,
+  door,
   eject,
   forgotten,
   joinCode,
   joining,
   lease,
   leased,
+  markOf,
   present,
   register,
   registered,
@@ -236,4 +242,26 @@ test('a room forgets browsers unseen past its idle span, and past its cap the lo
   assert.deepEqual(forgotten(browsers, now, keep, 10), ['old'], 'under the cap, only the one past the idle span')
   assert.deepEqual(forgotten(browsers, now, keep, 3), ['old', 'idle1'], 'past the cap, the longest idle goes next')
   assert.deepEqual(forgotten(browsers, now, keep, 1), ['old', 'idle1', 'idle2'], 'and never one present, however far past the cap')
+})
+
+test("a copy's comment names its template, and a copy of one is never taken for the other's", () => {
+  const templates = ['demo_template', 'demo_unfounded']
+  assert.equal(markOf('demo_unfounded'), 'a copy of demo_unfounded: ')
+  assert.equal(copiedFrom('a copy of demo_template: cella demo template: /tree lanterne authority-walk', templates), 'demo_template')
+  assert.equal(copiedFrom('a copy of demo_unfounded: cella demo template: /tree unfounded', templates), 'demo_unfounded')
+  assert.equal(copiedFrom('a copy of demo_unfounded: cella demo template: /tree unfounded', ['demo_template']), null, 'a front given no unfounded template took its copy for its own')
+  assert.equal(copiedFrom('a copy of demo_template_x: …', templates), null, 'a longer name passed for a template')
+  assert.equal(copiedFrom('a coop', templates), null)
+  assert.equal(copiedFrom('', templates), null)
+  assert.equal(copiedFrom(null, templates), null)
+})
+
+test('at the founding door a browser in a room of the unfounded template enters it, one in a room of another switches, one in none is given one', () => {
+  const lanterne = { template: 'demo_template' }
+  const founding = { template: 'demo_unfounded' }
+  assert.equal(door(founding, 'demo_unfounded'), 'enter')
+  assert.equal(door(lanterne, 'demo_unfounded'), 'switch')
+  assert.equal(door(null, 'demo_unfounded'), 'fresh')
+  assert.equal(door(undefined, 'demo_unfounded'), 'fresh')
+  assert.equal(door(lanterne, 'demo_template'), 'enter')
 })

@@ -7723,7 +7723,7 @@ same. A right lets each act on what is their own, and so is never the
 authority a read asks (`circle_person.may`): holding `keep-profile`
 opens no one else's profile, nor `log-time` another's time. A right is
 adopted with the statutes and reaches the whole coop: no mandate is
-issued under it. *Proposed*: rights retire, every power coming from a
+issued under it. *Accepted*: rights retire, every power coming from a
 mandate and the law's issued by the jurisdiction pack ([every power
 from a mandate](#every-power-from-a-mandate)).
 What was once the actor's own is a right's power, and the guard that it
@@ -7847,9 +7847,9 @@ them ([writes stay home](#writes-stay-home)).
 
 ### Every power from a mandate
 
-*proposed*, until the operator rules it; this is its version 12.
-Everything above this section on rights is what is built; this section
-is the design that would replace it, in the operator's words of 21 Dec:
+*accepted*: the operator approved it on 26 Dec ("approved"), as its version 12.
+Everything above this section on rights is what is built until its
+increments land; this section is the design that replaces it, in the operator's words of 21 Dec:
 "should there be any rights? In my opinion everything should be mandate
 based. When the law prescribes something, the jurisdiction pack enforces
 a special legal mandate", and "defaults will be handled via our upcoming
@@ -7904,8 +7904,7 @@ general meeting, an asamblea general, is its display name, set at its
 founding, and what its members see. Today the code says `assembly` for
 it (`circle.assembly()`, the column `circle.circle.assembly`, and about
 sixty literals in `apps/org`'s SQL and TypeScript); a stream of its own
-renames them once the operator approves this design, the last
-increment below.
+renames them, the last increment below.
 
 **Every power comes from a mandate.** No kind of policy `right` remains,
 no table `circle.right` and no second path in the guard:
@@ -8262,7 +8261,7 @@ erasure "by the person's right" reads by the person's legal mandate;
 and, with the rename, "the assembly" reads "the root circle" wherever it
 names the built-in circle.
 
-**The increments that would build it**, each a lane's day, in order:
+**The increments that build it**, each a lane's day, in order:
 
 1. An admission makes the admitted a member of the root circle, by
    core's published circle membership write, motion or none and whatever the
@@ -8314,10 +8313,9 @@ names the built-in circle.
    superseded by an appended row, a replay reading the old row before
    the new one's day. The move of the non-legal defaults out of the
    packs into the base template is the template work's, once it lands.
-8. The root circle's rename, its own stream once the operator approves
-   this design: `circle.assembly()`, the column and the literals become
-   the root circle's in code, docs and settings pages, the org's own
-   name for it staying its display name.
+8. The root circle's rename, its own stream: `circle.assembly()`, the
+   column and the literals become the root circle's in code, docs and
+   settings pages, the org's own name for it staying its display name.
 
 ### Folds
 

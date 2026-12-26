@@ -294,7 +294,7 @@ record is theirs stays, and a right is never the authority a read asks
 whole coop, is issued under no mandate, and no mandate is issued under
 it.
 
-*Proposed*: rights retire into mandates. Each row of the table below
+*Accepted*: rights retire into mandates. Each row of the table below
 becomes a mandate scoped to the holder's own (`{scope: holder}`), but
 two. `upload-file` becomes a mandate the org grants with no scope,
 since an upload writes a new file of the org's and no one's record, as

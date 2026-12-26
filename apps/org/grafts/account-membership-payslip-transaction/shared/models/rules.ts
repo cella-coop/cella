@@ -13,7 +13,9 @@ import { rule, type Day } from '@cella/org-models'
 // associate the payload names, what they still owe on their
 // subscription, the capital's terms in force, the plan as the write
 // leaves it and the instalments their pay withheld before, each null
-// where there is none, and who wrote it when.
+// where there is none, and the day it is written. That the subscription
+// is the actor's own is core's guard on the power's, by whose record
+// the op registers (`circle.lets_own`).
 export interface Planning {
   member: string | null
   // The instalments the payload asks.
@@ -36,7 +38,6 @@ export interface Planning {
   // withheld.
   prior: number | null
   withheld: number
-  actor: string | null
   today: Day
   // What its words name, which SQL alone reads, null in the preview: what
   // the terms in force allow, in the words of the rule they copy, quoted,
@@ -74,10 +75,5 @@ export const rules = [
         .and(s.instalments.exists().not().or(s.planned.eq(s.instalments).and(s.each.eq(s.share))))
         .and(s.prior.eq(s.withheld)),
     refuse: { reason: 'the member\'s plan of {instalments} instalments was not set by this write', fix: 'Set the plan: the instalments asked, each what is owed divided by them, rounded up to the cent.' },
-  }),
-  rule<Planning>({
-    on: spread,
-    when: (s) => s.member.eq(s.actor),
-    refuse: { reason: 'an associate spreads only their own subscription', fix: 'Spread your own.' },
   }),
 ]

@@ -98,7 +98,7 @@ A capital account, and its payments, draws and repayments, shows only to its mem
 | "*month* closes after the periods before it, and *n* of them are open" | Close the earliest open period first. |
 | "*month* leaves a gap: the books would hold *n* periods over *m* months, and they follow one another with no gap" | Open the month after the latest, or before the first. |
 | "*month* is closed: *entry* cannot post into it" | Date the entry in an open month. |
-| "a member draws only on their own account" | Sign in as the member who draws. |
+| "the actor holds draw-account as a right, over a record of their own, and this record is not theirs" | Sign in as the member who draws. |
 | "the member's capital account *account* is frozen" | Draw nothing until it is repaid. |
 | "a draw of *amount* cents brings what the member drew to *total* cents, past their draw limit of *limit* cents" | Draw no more than is left of it. |
 | "a payment of *amount* cents exceeds what the member owes on their subscription, *owed* cents" | Pay in no more than they owe. |

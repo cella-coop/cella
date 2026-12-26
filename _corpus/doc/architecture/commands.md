@@ -1,6 +1,6 @@
 +++
 title = "Commands"
-updated = 2026-12-28
+updated = 2027-01-01
 +++
 
 # Commands
@@ -642,7 +642,37 @@ answering text, bound as it is created, and an op registered twice;
 `circle.whose(op, payload)` reads it, null for an op registering none;
 and core's guard on every op with a power (`empowered`), and the
 preview of a write before it is made (`judged`, given its payload),
-pass what it reads to `may`, `why_not` and the rest as `whose`.
+pass what it reads to `may`, `why_not` and the rest as `whose`. Each
+slice registers its own ops whose payload names their person: the
+member's withdrawal, application and erasure, a person's profile,
+disclosure, forgetting and device enrolment, the capital's freeze and
+withdrawal, a draw and a spread, a text marked read, an attendance
+marked, a candidacy opened, and time logged and submitted. Until the
+rights retire, a right covers a write of a registered op only where its
+person is the actor, refused in words naming no one ("the actor holds
+draw-account as a right, over a record of their own, and this record is
+not theirs"), so each of those ops' hand guards of "their own" retires,
+but those of an act that is the person's own whatever mandate grants
+its power: disclosure, which is the person's consent no mandate gives,
+and enrolling a device, withdrawing a membership with the freeze and
+withdrawal of capital that follow it, and erasing one's own data, since
+whose key or membership it is is identity, not a power. Their guards
+keep that the actor is that person (`person.enrols`,
+`membership.withdraws`, `membership.erases`, `account.owns`), so a
+mandate for `keep-devices`, `withdraw-membership` or `erase-own-data`
+over a circle or the whole org never enrolls, withdraws or erases for
+another. A profile and a forgetting are another's only by a mandate
+that covers them. An op
+whose payload names only its record's id, an expense's edit and
+submission, a receipt attached or an expense rebilled, a time entry
+corrected, a report saved and a device revoked, registers none, since
+the registration reads the payload alone, and keeps its hand guard until
+its payload names its person; so do the writes whose record is made by
+the write itself as its actor's, an expense captured, a file uploaded
+and an import recorded. The books grafts' entries name each account by
+its code alone, so whose account an approved entry posts to is read from
+the account and registered by none yet: a draw and an associate's
+withdrawal are registered by their member instead.
 
 **What no law prescribes is a mandate an org grants, which a template may carry.**
 The powers an org gives its people and the law does not ask, keeping
@@ -750,9 +780,13 @@ retires, and `mandate_flaw` takes `{scope: holder}` and the `members`
 grantee, and refuses the law as issuer and `person` as an org's
 grantee. The motion feat's refusal to end a right (`motion/010-circle.sql`)
 retires with the kind. The hand guards that a record is the actor's own,
-as account's "a member freezes and withdraws their own capital alone",
-retire into each op's registered person, their words kept as the holder
-scope's refusal.
+as timesheet's "the actor may not log time for another member", retire
+into each op's registered person, their words kept as the holder
+scope's refusal; those of an act that is the person's own whatever
+mandate grants it, a disclosure, a device's enrolment, a withdrawal
+with the freeze and withdrawal of capital that follow it, and an
+erasure of one's own data, stay, since whose consent, key or
+membership it is is identity, not a power.
 
 **What changes in the tests and checks.** The TypeScript preview's
 `holds` reads the `members` grantee, `person` and the holder scope from
@@ -817,7 +851,11 @@ names the built-in circle.
    anything until the next two.
 5. Every slice registers whose record each of its own ops concerns, and
    its hand guard of "their own" retires; the books grafts register
-   whose account an approved entry posts to.
+   whose account an approved entry posts to. Built for every op whose
+   payload names its person, a right reaching only the actor's own on
+   each; the ops naming only a record's id, and the books grafts'
+   entries, register none and keep their hand guards, as [whose a record
+   is](#every-power-from-a-mandate) says.
 6. The packs hold their legal mandates as `policy.legal` rows, and offer
    the rest as mandate policies with no grantee of their own;
    Lanterne's and Telar's founding motions take them, each naming the

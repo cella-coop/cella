@@ -10,7 +10,6 @@ import type { Drawer, Leaver, Payer, Repayee, Subscriber } from '../../../shared
 
 const drawer: Columns<Drawer> = {
   member: { sql: 'x.member' },
-  actor: { sql: 'cella.actor()' },
   status: { sql: 'm.status' },
   account: { sql: 'w.account' },
   frozen: { sql: 'w.frozen', notNull: true },

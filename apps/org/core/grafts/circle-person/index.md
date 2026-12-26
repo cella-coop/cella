@@ -1,6 +1,6 @@
 +++
 title = "circle-person"
-updated = 2026-12-31
+updated = 2027-01-01
 +++
 
 Core's graft joining the circles to the people, two of org's core feats
@@ -570,12 +570,23 @@ and removing one changes no other slice's authorization.
   anyone where they are a member (`circle.inside()`), and otherwise
   nothing: a person who is not a member reads the rights they hold,
   each with its power and limit, and no other row of `circle.right`.
-- `circle_person.entitled(actor, power, cents, day)`: the actor holds
-  the power by a right, with no seat: a right `rights` gives them on the
-  day, within its `limit`. A right lets each act on what is their own,
-  which the feat's guard checks, so it opens no one else's rows to read
-  ([rights](../../feats/circle/index.md#rights)). A right reaches the whole
-  org.
+- `circle_person.entitled(actor, power, cents, day[, whose])`: the
+  actor holds the power by a right, with no seat: a right `rights` gives
+  them on the day, within its `limit`. A right lets each act on what is
+  their own, so it opens no one else's rows to read
+  ([rights](../../feats/circle/index.md#rights)): where the write's op
+  registers whose record it is (`circle.whose`), `whose`, the right
+  covers it only where that person is the actor, so no slice checks
+  "their own" again for an op it registers; with none, as a read and a
+  page offering a write before its payload is known ask it, it reaches
+  the whole org, the feat's guard judging whose the record is.
+- Whose record each of core person's ops concerns, which person may not
+  register itself, since it names no other core feat's schema
+  (`server/drivers/pg/008-own.sql`, by `circle.lets_own`): a profile's
+  edit and a disclosure concern the person the payload names, a
+  forgetting the subject its erasure names, and an enrolment the address
+  the device is for; a revocation names only its device's key and
+  registers none ([person](../../feats/person/index.md)).
 - `circle_person.register_owning(op, fn, owner)`: a slice registers in
   `circle_person.owning` how an action of its reads the owning circle of
   the record it concerns from the record itself: `fn`, `(payload) →
@@ -743,8 +754,11 @@ and removing one changes no other slice's authorization.
   again: a project's, a month's and a meeting's circle are read here,
   from the payload their writes name. What it answers once the payload
   names its amount is `circle_person.refused(actor, power, cents, about,
-  day[, whose])`: null where `may` or `entitled` grants it, else `why_not`'s
-  reason, and then, for an agent, `unoperated`'s (`acting`). Each of
+  day[, whose])`: null where `may` or `entitled` grants it; where a
+  right would but the record is another person's or no one's, "the
+  actor holds <power> as a right, over a record of their own, and this
+  record is not theirs", and that a mandate over the record's circle
+  would allow it, naming no one; else `why_not`'s reason, and then, for an agent, `unoperated`'s (`acting`). Each of
   them takes `whose`, the person the write's record is of as its op
   registers it (`circle.whose`, [whose a record
   is](../../feats/circle/index.md#whose-a-record-is)), which `empowered`

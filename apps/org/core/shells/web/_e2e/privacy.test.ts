@@ -120,7 +120,7 @@ test('Léa gives her email and phone, which the log commits to and the vault ope
   const given = settled(await profile({ person: lea, email: 'lea@bernard.example', phone: '+33 7 00 00 00 01' }, as(lea)))
   const opened1 = await opened(given.entry)
   assert.deepEqual([opened1.values.email, opened1.values.phone], ['lea@bernard.example', '+33 7 00 00 00 01'])
-  assert.match(reason(await forget({ person: lea }, as(camille))), /^a person erases their own contact details alone/)
+  assert.match(reason(await forget({ person: lea }, as(camille))), /the actor holds keep-profile as a right, over a record of their own, and this record is not theirs/)
   settled(await forget({ person: lea }, as(lea)))
   assert.deepEqual(await one('SELECT name, email, phone FROM person.person WHERE address = $1', [lea]), { name: 'Léa Bernard', email: 'redacted', phone: 'redacted' })
   const opened2 = await opened(given.entry)
@@ -150,7 +150,7 @@ test('Chloé logs her time and claims a receipt, which the log commits to, and l
 test('no one erases another: Julien, and Camille as manager, may not erase Chloé, who has left', async () => {
   await on('2026-11-08')
   for (const actor of [julien, camille]) {
-    assert.match(reason(await erase({ member: chloe }, as(actor))), /a member withdraws, applies and erases for themselves alone\. Sign in as the member it is of\./)
+    assert.match(reason(await erase({ member: chloe }, as(actor))), /the actor holds erase-own-data as a right, over a record of their own, and this record is not theirs/)
   }
   assert.equal((await one<{ name: string }>('SELECT name FROM person.person WHERE address = $1', [chloe])).name, 'Chloé Moreau')
 })

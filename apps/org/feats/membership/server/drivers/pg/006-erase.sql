@@ -9,14 +9,16 @@ COMMENT ON COLUMN membership.member.address IS 'not personal: the pseudonymous a
 
 -- membership:member:erase — one who has left erases their own personal
 -- data, by their right, every class: the member is the actor, they have
--- left, and the write erased it all, at once or restricted. No one erases
--- another, and no motion decides it.
+-- left, and the write erased it all, at once or restricted. No one
+-- erases another, whatever mandate grants erase-own-data, and no motion
+-- decides it. The op registers whose record it concerns too
+-- (023-own.sql), which core's guard on the power judges first.
 CREATE FUNCTION membership.erases(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
     WHEN p.member IS DISTINCT FROM cella.actor()
-      THEN 'a member withdraws, applies and erases for themselves alone. Sign in as the member it is of.'
+      THEN 'a member withdraws and erases for themselves alone. Sign in as the member it is of.'
     WHEN m.address IS NULL THEN 'no such member. Name a member the org holds.'
     WHEN m.status <> 'exited' THEN 'the member is ' || coalesce(m.status::text, 'none') || ', and only a member who has left is erased. Withdraw first.'
     WHEN p.subject IS DISTINCT FROM m.address

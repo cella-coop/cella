@@ -15,13 +15,13 @@ INSERT INTO cella.personal (schema, tab, col, class, subject, owner) VALUES
   ('account_membership_transaction', 'draw', 'amount', 'books', 'member', 'account-membership-transaction');
 
 -- account:account:draw — as before, the amount read from the draw its
--- write recorded, since the payload commits to it.
+-- write recorded, since the payload commits to it; that the account is
+-- the actor's own is core's guard on the power, by whose record the op
+-- registers (008-own.sql).
 CREATE OR REPLACE FUNCTION account_membership_transaction.draws(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN x.member IS DISTINCT FROM cella.actor()
-      THEN 'a member draws only on their own account. Sign in as the member who draws.'
     WHEN m.status IS DISTINCT FROM 'active'
       THEN 'the member is ' || coalesce(m.status::text, 'none') || ', and only an active member draws. Draw as an active member.'
     WHEN w.account IS NULL THEN 'the member holds no capital account. Subscribe their shares first.'

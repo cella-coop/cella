@@ -204,7 +204,7 @@ export async function accept(items: readonly Accept[], deps: Deps, open: Open, o
 // (`moving`). `membership.ends` checks the write moved it, the
 // membership-motion graft's guard that the cited motion asks it,
 // membership-motion's that it carried; and `membership.withdraws` that a
-// withdrawal is the actor's own.
+// withdrawal is the actor's own, whatever mandate grants its power.
 // An exit is the hook the books hang on: once it settles, a graft joining
 // the books reacts to `membership:member:exclude` with a write of its own,
 // citing the same motion, and to `membership:member:withdraw` with the

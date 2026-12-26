@@ -4,8 +4,10 @@
 // seat and in no circle; a mandate scoped `holder` covers a record whose
 // person, as its op registers it (`circle.lets_own`), is the actor using
 // it, in any circle, and nothing else: no read, no one else's record, no
-// write of an op registering none. Generated actors are and are not the
-// record's person. Run by `cella test slice circle-person`.
+// write of an op registering none; and a right, until rights retire,
+// reaches only the actor's own record where the op registers whose it is.
+// Generated actors are and are not the record's person. Run by `cella
+// test slice circle-person`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -144,6 +146,38 @@ test('the preview reads whose the record is from the payload, as the guard does'
       null,
       'an op registering none concerns no one\'s record',
     )
+  } finally {
+    await db.query('ROLLBACK')
+  }
+})
+
+test('a right reaches only the actor\'s own record where the op registers whose it is, refused naming no one', async () => {
+  await staged()
+  try {
+    await db.query(`INSERT INTO circle.right ("right", power, policy, "from") VALUES ('person', 'claim-expense', 'r-claim', '2026-01-01')`)
+    const entitled = async (who: string, whose: string | null) =>
+      (await db.query<{ e: boolean }>('SELECT circle_person.entitled($1, $2, NULL, $3, $4) AS e', [who, 'claim-expense', day, whose])).rows[0].e
+    const refused = async (who: string, whose: string | null) =>
+      (await db.query<{ r: string | null }>('SELECT circle_person.refused($1, $2, NULL, $3, $4, $5) AS r', [who, 'claim-expense', 'web', day, whose])).rows[0].r
+    assert.equal(await entitled(bo, bo), true, 'Bo\'s right covers his own record')
+    assert.equal(await entitled(bo, ana), false, 'and not Ana\'s')
+    assert.equal(await entitled(bo, null), true, 'an op registering none, or a read, it reaches as before')
+    assert.equal(await refused(bo, bo), null)
+    const why = (await refused(bo, ana)) ?? ''
+    assert.equal(why, 'the actor holds claim-expense as a right, over a record of their own, and this record is not theirs: a mandate for claim-expense over web\'s records would allow it')
+    assert.doesNotMatch(why, /bo@|ana@/, 'it names neither person')
+    assert.equal(
+      (await db.query<{ u: boolean }>('SELECT circle_person.uncapped($1, $2, $3, $4, $5) AS u', [bo, 'claim-expense', 'web', day, ana])).rows[0].u,
+      false,
+      'nor does it lift a limit over another\'s record',
+    )
+    await db.query(`INSERT INTO cella.power (op, power, amount, owner) VALUES ($1, 'claim-expense', NULL, 'holder-test')`, [op])
+    await db.query(`SELECT set_config('cella.actor', $1, true)`, [bo])
+    const judged = async (payload: object | null) =>
+      (await db.query<{ j: string | null }>('SELECT circle_person.judged($1, $2, $3) AS j', [op, 'web', payload])).rows[0].j
+    assert.equal(await judged({ member: bo, circle: 'web' }), null, 'his own claim, the preview allows')
+    assert.match((await judged({ member: ana, circle: 'web' })) ?? '', /as a right, over a record of their own, and this record is not theirs/)
+    assert.equal(await judged(null), null, 'with no payload, it offers the write')
   } finally {
     await db.query('ROLLBACK')
   }

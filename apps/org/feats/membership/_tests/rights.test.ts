@@ -5,7 +5,9 @@
 // registered, every employee's here, where employment is not migrated,
 // is held by no one; and `circle_person.rights` lists a right exactly
 // where `entitled` grants it, and, read as the app's reader, answers a
-// person for themselves and a member for anyone. Run by `cella test slice
+// person for themselves and a member for anyone; a right covers only the
+// actor's own record where an op registers whose it is, as withdraw,
+// apply and erase do. Run by `cella test slice
 // membership`.
 
 import { after, before, test } from 'node:test'
@@ -138,4 +140,15 @@ test('read as the app\'s reader, rights answers a person for themselves, a membe
     await db.query('DELETE FROM circle.tenure WHERE id = $1', [tenure])
     if (role) await db.query(`DELETE FROM circle.role WHERE id = 'member'`)
   }
+})
+
+test('withdraw, apply and erase register whose record each concerns, the member the payload names, so a right covers only the actor\'s own', async () => {
+  for (const op of ['membership:member:withdraw', 'membership:member:apply', 'membership:member:erase']) {
+    const { rows } = await db.query<{ whose: string | null }>('SELECT circle.whose($1, $2) AS whose', [op, { member: ines }])
+    assert.equal(rows[0].whose, ines, op)
+  }
+  const entitled = async (actor: string, whose: string) =>
+    (await db.query<{ m: boolean }>(`SELECT circle_person.entitled($1, 'keep-profile', NULL, '2026-10-24', $2) AS m`, [actor, whose])).rows[0].m
+  assert.equal(await entitled(ines, ines), true, 'Inès\'s right covers her own record')
+  assert.equal(await entitled(amina, ines), false, 'and Amina\'s not Inès\'s')
 })

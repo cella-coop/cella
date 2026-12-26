@@ -155,3 +155,29 @@ test('a disclosure stands from the person it concerns alone, in its rule\'s word
     await db.query('ROLLBACK')
   }
 })
+
+// Each op but a revocation registers whose record it concerns, read from
+// its payload alone (`circle.whose`), so core's guard on its power judges
+// it, a right or a mandate scoped holder covering only the actor's own;
+// person's guards refuse no one on that ground but a disclosure's, the
+// person's own consent, and an enrolment's, whose key it is being
+// identity, not a power. A revocation names only its device.
+test('each op registers whose record it concerns, and its guard leaves another person\'s to core\'s but a key\'s', async () => {
+  const whose = async (op: string, payload: object) =>
+    (await db.query<{ whose: string | null }>('SELECT circle.whose($1, $2) AS whose', [op, payload])).rows[0].whose
+  const erasure = { erasure: { $erasure: { subject: camille, erased: ['contact'], restricted: [] } } }
+  assert.equal(await whose('person:person:profile', { person: camille, fields: ['name'] }), camille)
+  assert.equal(await whose('person:person:disclose', { person: camille, discloses: true }), camille)
+  assert.equal(await whose('person:person:forget', { person: camille, ...erasure }), camille)
+  assert.equal(await whose('person:device:enrol', { address: camille, key: phone }), camille)
+  assert.equal(await whose('person:device:revoke', { key: phone, revoked: today }), null)
+  await db.query('BEGIN')
+  try {
+    await db.query(`INSERT INTO person.person (address, name) VALUES ($1, 'Camille') ON CONFLICT DO NOTHING`, [camille])
+    assert.equal(await judging(db, 'person.own_profile', hugo, { person: camille, fields: ['name'] }), null)
+    assert.equal(await judging(db, 'person.forgets', hugo, erasure), null)
+    assert.equal(await judging(db, 'person.enrols', hugo, { address: camille, key: phone }), 'a person enrols a device for their own address alone. Sign in as the person the device is for.')
+  } finally {
+    await db.query('ROLLBACK')
+  }
+})

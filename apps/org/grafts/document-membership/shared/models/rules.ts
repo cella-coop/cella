@@ -36,11 +36,6 @@ export const known = rule<Reading>({
 
 // In the order its guard tries them: the first that refuses says why.
 export const rules = [
-  rule<Reading>({
-    on: read,
-    when: (s) => s.member.eq(s.actor),
-    refuse: { reason: 'a member may mark only their own reading', fix: 'Mark a text read as yourself.' },
-  }),
   known,
   rule<Reading>({
     on: read,

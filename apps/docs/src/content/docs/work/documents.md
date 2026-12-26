@@ -94,7 +94,7 @@ The statutes are written by no one: the app generates them from the assembly's p
 | "*version* is not later than the version adopted" | Adopt a later version. |
 | "*version* does not hash as *motion* names it" | Adopt a version holding the content the members voted on. |
 | "*motion* moves to adopt *document* twice" | Adopt one version of each document per motion. |
-| "a member may mark only their own reading" | Mark a text read as yourself. |
+| "the actor holds mark-read as a right, over a record of their own, and this record is not theirs" | Mark a text read as yourself. |
 
 ## Where it connects
 

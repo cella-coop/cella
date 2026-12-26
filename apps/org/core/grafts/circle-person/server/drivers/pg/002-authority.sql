@@ -323,10 +323,17 @@ COMMENT ON FUNCTION circle_person.rights(text, date) IS 'audience: shared: the r
 REVOKE EXECUTE ON FUNCTION circle_person.rights(text, date) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION circle_person.rights(text, date) TO cella_app, cella_guards;
 
-CREATE FUNCTION circle_person.entitled(actor text, power text, cents bigint, day date) RETURNS boolean
+-- Whether the actor holds a power on a day by a right, within its limit,
+-- over the record a write concerns: a right reaches only a record of the
+-- actor's own, so where its op registers whose record it is
+-- (`circle.whose`), `whose`, the right covers it only where that person
+-- is the actor; with none, as every read and a page offering a write
+-- before its payload is known ask it, it reaches the whole org, the
+-- feat's guard judging the rest.
+CREATE FUNCTION circle_person.entitled(actor text, power text, cents bigint, day date, whose text DEFAULT NULL) RETURNS boolean
 LANGUAGE sql STABLE
 BEGIN ATOMIC
-  SELECT EXISTS (
+  SELECT (entitled.whose IS NULL OR entitled.whose = entitled.actor) AND EXISTS (
     SELECT FROM circle_person.rights(entitled.actor, entitled.day) r
     WHERE r.power = entitled.power
       AND (r."limit" IS NULL OR entitled.cents IS NULL OR entitled.cents <= cella.minor(r."limit"))
@@ -346,7 +353,7 @@ BEGIN ATOMIC
     JOIN circle.mandate m ON m.id = h.mandate
     WHERE m.power = uncapped.power AND m."limit" IS NULL AND m.budget IS NULL
       AND circle_person.reaches(m.scope, h.circle, h.within, uncapped.about, uncapped.actor, uncapped.whose)
-  ) OR EXISTS (
+  ) OR (uncapped.whose IS NULL OR uncapped.whose = uncapped.actor) AND EXISTS (
     SELECT FROM circle_person.rights(uncapped.actor, uncapped.day) r
     WHERE r.power = uncapped.power AND r."limit" IS NULL
   );
@@ -502,7 +509,9 @@ END;
 
 -- Why a person may not use a power over a record of the circle `about`
 -- on a day, for an amount: NULL where a seat's mandate (`may`) or a right
--- (`entitled`) grants it, else the reason `why_not` gives. The guard asks
+-- (`entitled`) grants it; where a right would but the record is another
+-- person's or no one's (`whose`), that a right reaches only their own, in
+-- words naming no one; else the reason `why_not` gives. The guard asks
 -- it of a write as it is made (`empowered`), and a page of the writes it
 -- offers before they are made (`judged`), so both judge by this one
 -- function.
@@ -510,7 +519,10 @@ CREATE FUNCTION circle_person.refused(actor text, power text, cents bigint, abou
 LANGUAGE sql STABLE
 RETURN CASE
   WHEN circle_person.may(refused.actor, refused.power, refused.cents, refused.about, refused.day, refused.whose)
-    OR circle_person.entitled(refused.actor, refused.power, refused.cents, refused.day) THEN NULL
+    OR circle_person.entitled(refused.actor, refused.power, refused.cents, refused.day, refused.whose) THEN NULL
+  WHEN circle_person.entitled(refused.actor, refused.power, refused.cents, refused.day)
+    THEN 'the actor holds ' || refused.power || ' as a right, over a record of their own, and this record is not theirs: '
+      || 'a mandate for ' || refused.power || ' over ' || coalesce(refused.about, 'the whole org') || '''s records would allow it'
   ELSE circle_person.why_not(refused.actor, refused.power, refused.cents, refused.about, refused.day, refused.whose)
 END;
 
@@ -941,7 +953,7 @@ LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
     WHEN NOT circle_person.agent(unoperated.actor)
-      OR circle_person.entitled(unoperated.actor, unoperated.power, unoperated.cents, unoperated.day) THEN NULL
+      OR circle_person.entitled(unoperated.actor, unoperated.power, unoperated.cents, unoperated.day, unoperated.whose) THEN NULL
     WHEN circle_person.unscoped(unoperated.actor, unoperated.about) IS NOT NULL
       THEN circle_person.unscoped(unoperated.actor, unoperated.about)
     WHEN o.agent IS NULL
@@ -1029,9 +1041,11 @@ RETURN coalesce(
 -- that end's circle, with no amount (`unbound`). Whose the record is, as
 -- its op registers it (`circle.whose`), is passed on as `whose`, so a
 -- mandate scoped `holder` covers the write where the record is the
--- actor's own. This is the one guard
--- that reads a permission's scope: no slice checks it again. A right
--- reaches the whole org. Refused, `why_not` says by what mandate,
+-- actor's own, and a right covers it only there, so no slice checks
+-- "their own" again for an op it registers. This is the one guard that
+-- reads a permission's scope: no slice checks it again. A right reaches
+-- the whole org only on an op registering no person, its feat's guard
+-- judging whose the record is. Refused, `why_not` says by what mandate,
 -- missing or exceeded, and what would fix it. An agent's power is judged
 -- with its operator's (`acting`); that its entry names its operator is
 -- `human`'s, core's agent check on every command.

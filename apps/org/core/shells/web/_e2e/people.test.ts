@@ -132,7 +132,7 @@ test('Inès, seated in Web, Care and Tools and no member, logs her own time and 
   const early = await log({ member: ines, day: '2025-08-29', minutes: 420, billable: false }, as(ines))
   assert.match(reason(early), /the worker is not employed on 2025-08-29/)
   const forHer = await log({ member: ines, day: '2026-10-24', minutes: 60, billable: false }, as(thomas))
-  assert.match(reason(forHer), /the actor may not log time for another member\. Sign in as the worker who worked it\./)
+  assert.match(reason(forHer), /the actor holds log-time as a right, over a record of their own, and this record is not theirs/)
   const assembly = await put({ kind: 'seat', args: { circle: 'ag', member: ines }, deadline: '2026-11-07', body: '' }, as(camille))
   assert.match(reason(assembly), /the member may not sit in ag: its seats are its active members'/)
   // Her Work tab draws her months, timesheet's, by the timesheet-employment
@@ -321,7 +321,8 @@ test('Inès, no member, reads none of the structure, not even her own seats in W
 
 test('Inès marks the internal rules and the statutes read, her own reading and no one else\'s', async () => {
   const forLea = await shell.act(`/people/lea@lanterne.example`, 'read', { version: 'internal-rules@3' }, ines)
-  assert.match(forLea.reason ?? '', /a member may mark only their own reading/)
+  assert.match(forLea.reason ?? '', /the write did not mark the reading of internal-rules@3 on its day/)
+  assert.match((await one<{ r: string }>(`SELECT circle_person.refused($1, 'mark-read', NULL, NULL, '2026-10-24', $2) AS r`, [ines, 'lea@lanterne.example'])).r, /the actor holds mark-read as a right, over a record of their own, and this record is not theirs/)
   const read = await shell.act(`/people/${ines}`, 'read', { version: 'internal-rules@3' }, ines)
   assert.deepEqual([read.op, read.state], ['document-membership:version:read', 'settled'])
   assert.ok((await tab(ines, 'membership', ines)).includes('internal-rules@3, read 24 Oct 2026'))
@@ -366,9 +367,10 @@ test('Bastien, employed eight months, is refused applying and opening his own ca
   const alone = await open({ worker: bastien, shares: 20 }, as(bastien))
   assert.match(reason(alone), /a candidacy opens on an application, the day it is made/)
   // The employer opens no candidacy: Camille, who hires, holds the right
-  // to apply as an employee, for her own alone.
+  // to apply as an employee, for her own alone, as core's guard judges it.
   const byCamille = await open({ worker: bastien, shares: 20 }, as(camille))
-  assert.match(reason(byCamille), /a worker opens their own candidacy alone, on their application/)
+  assert.match(reason(byCamille), /a candidacy opens on an application, the day it is made/)
+  assert.match((await one<{ r: string }>(`SELECT circle_person.refused($1, 'apply-membership', NULL, NULL, '2027-07-02', $2) AS r`, [camille, bastien])).r, /the actor holds apply-membership as a right, over a record of their own, and this record is not theirs/)
   await assert.rejects(apply({ member: thomas, shares: 20, deadline: '2027-07-16', body: '' }, as(thomas)), /thomas@lanterne\.example is or was a member, or has applied already/)
   const { text } = await shell.page(`/people/${bastien}?tab=membership`, camille)
   assert.ok(!text.includes('Apply to join'), 'the application is offered on his own page alone')
@@ -378,7 +380,7 @@ test('Bastien, employed eight months, is refused applying and opening his own ca
 test('a year on, Bastien applies by his right: his candidacy opens, and the motion to admit him is put to the assembly, which must rule on it', async () => {
   await on('2027-11-02')
   const forHim = await apply({ member: bastien, shares: 20, deadline: '2027-11-16', body: '' }, as(thomas))
-  assert.match(reason(forHim), /a member withdraws, applies and erases for themselves alone\. Sign in as the member it is of\./)
+  assert.match(reason(forHim), /the actor holds apply-membership as a right, over a record of their own, and this record is not theirs/)
   // Asking fewer shares than the statutes do, his application is refused
   // at once, saying what would fix it, and he applies again.
   const fewer = await apply({ member: bastien, shares: 10, deadline: '2027-11-16', body: '' }, as(bastien))

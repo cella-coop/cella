@@ -9,7 +9,12 @@ import { rule, type Day } from '@cella/org-models'
 // from which device. Each rule refuses in the words its guard says, its
 // reason and its fix, a `{field}` in them the value read, a device by
 // the first 16 characters of its key, never a person by their address
-// (architecture/record-changes.md, "Conformance").
+// (architecture/record-changes.md, "Conformance"). Whose record an op
+// concerns its pg driver registers (circle-person's `008-own.sql`), and core's guard on
+// its power judges it, so no rule checks a record is the actor's own but
+// a disclosure's, which is the person's consent, an enrolment's, since
+// whose key it is is identity and no power, and a revocation's, whose
+// payload names only its device.
 
 // What `person.own_profile` judges: the person the payload names, null
 // where there is none.
@@ -79,11 +84,6 @@ export const known = rule<Profiling>({
   when: (s) => s.person.exists(),
   refuse: { reason: 'no such person', fix: 'Name a person the org knows.' },
 })
-export const ownProfile = rule<Profiling>({
-  on: profile,
-  when: (s) => s.person.eq(s.actor),
-  refuse: { reason: 'a person edits their own profile alone', fix: 'Sign in as the person whose profile it is.' },
-})
 export const ownFigures = rule<Disclosing>({
   on: disclose,
   when: (s) => s.person.eq(s.actor),
@@ -97,11 +97,6 @@ export const erasing = rule<Forgetting>({
   when: (s) => s.subject.exists(),
   refuse: { reason: 'the write erases nothing', fix: 'Name whose contact details to erase.' },
 })
-export const ownDetails = rule<Forgetting>({
-  on: forget,
-  when: (s) => s.subject.eq(s.actor),
-  refuse: { reason: 'a person erases their own contact details alone', fix: 'Sign in as the person whose details they are.' },
-})
 export const forThemselves = rule<Enrolling>({
   on: enrol,
   when: (s) => s.address.eq(s.actor),
@@ -109,7 +104,7 @@ export const forThemselves = rule<Enrolling>({
 })
 export const enrolledHere = rule<Enrolling>({
   on: enrol,
-  when: (s) => s.holder.eq(s.actor).and(s.enrolledBy.eq(s.device)).and(s.enrolled.eq(s.today)),
+  when: (s) => s.holder.eq(s.address).and(s.enrolledBy.eq(s.device)).and(s.enrolled.eq(s.today)),
   refuse: { reason: 'device {named} was not enrolled by this write', fix: 'Enrol a new device from one of your own.' },
 })
 export const held = rule<Revoking>({
@@ -131,10 +126,8 @@ export const revokedHere = rule<Revoking>({
 // In the order each guard tries them: the first that refuses says why.
 export const rules = [
   known,
-  ownProfile,
   ownFigures,
   erasing,
-  ownDetails,
   // It erases `["contact"]` and restricts `[]`, as jsonb.
   rule({
     on: forget,

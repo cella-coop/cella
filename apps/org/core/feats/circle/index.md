@@ -1,6 +1,6 @@
 +++
 title = "Circle"
-updated = 2026-12-28
+updated = 2027-01-01
 +++
 
 Core's circles: the org's structure and the authority that flows
@@ -157,9 +157,15 @@ and core's guard on every op with a power passes it as `whose` to what
 judges the actor's mandates ([who may
 act](../../grafts/circle-person/index.md#who-may-act)), so a
 holder-scoped mandate covers a write of an op registering none for no
-one. No slice registers one yet: each registers its own with the hand
-guard of "their own" it retires
-([increments](../../../../../_corpus/doc/architecture/commands.md#every-power-from-a-mandate)).
+one, and a right, until rights retire, covers a write of an op
+registering one only where its person is the actor. Each slice registers
+its own ops whose payload names their person, their hand guards of
+"their own" retiring into it, but those of an act that is the person's
+own whatever mandate grants it, a disclosure, a device's enrolment, a
+withdrawal with what follows it and an erasure of one's own data, whose
+key or membership it is being identity, not a power; an op naming only
+its record's id registers none and keeps its hand guard
+([whose a record is](../../../../../_corpus/doc/architecture/commands.md#every-power-from-a-mandate)).
 
 ### Person
 

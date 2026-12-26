@@ -256,7 +256,7 @@ test('Thomas submits October; Yusuf cannot approve it before the month ends', as
   assert.equal(submitted.state, 'settled', submitted.reason)
   const forOther = await shell.act(`/people/${yusuf}`, 'submit', { month: '2026-10/web' }, thomas)
   assert.equal(forOther.state, 'refused')
-  assert.match(forOther.reason ?? '', /the actor may not submit another member's time\. Sign in as the member whose month it is\./)
+  assert.match(forOther.reason ?? '', /the actor holds log-time as a right, over a record of their own, and this record is not theirs/)
   const early = await shell.act(`/people/${thomas}`, 'approve', { month: '2026-10/web' }, yusuf)
   assert.equal(early.state, 'refused')
   assert.match(early.reason ?? '', /2026-10 is not over\. Approve it from 2026-11-01\./)

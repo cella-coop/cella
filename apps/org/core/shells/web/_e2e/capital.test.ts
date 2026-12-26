@@ -207,7 +207,7 @@ test('she spreads it over the statutes\' ten instalments from her pay; more is r
   const more = await spread({ member: ines, instalments: 12 }, as(ines))
   assert.match(reason(more), /spreads their subscription over 12 instalments, 0 already withheld from their pay, more than the capital's terms allow: "A share is worth 50 €\. .*may pay them in at most 10 monthly instalments\..*"\. Spread it over fewer instalments\.$/)
   const forHer = await spread({ member: ines, instalments: 10 }, as(camille))
-  assert.match(reason(forHer), /an associate spreads only their own subscription\. Spread your own\./)
+  assert.match(reason(forHer), /the actor holds spread-capital as a right, over a record of their own, and this record is not theirs/)
   const p = settled(await spread({ member: ines, instalments: 10 }, as(ines)))
   assert.equal(p.each, 100_00)
   const mine = (await plan(await reading(ines), [ines], ines))[0]
@@ -362,7 +362,7 @@ test('an excluded member neither freezes nor withdraws their capital as their ow
 
 test('Amina withdraws by her own right, followed by her own freeze and withdrawal of her capital, each an effect of it, hers; no one withdraws another, nor excludes without the assembly\'s motion', async () => {
   await on('2026-12-09')
-  assert.match(reason(await withdraw({ member: amina }, as(julien))), /a member withdraws, applies and erases for themselves alone\. Sign in as the member it is of\./)
+  assert.match(reason(await withdraw({ member: amina }, as(julien))), /the actor holds withdraw-membership as a right, over a record of their own, and this record is not theirs/)
   assert.match(reason(await exclude({ member: amina, motion: 'm-2026-999' }, as(camille))), /no motion m-2026-999/)
   assert.equal((await one<{ status: string }>('SELECT status FROM membership.member WHERE address = $1', [amina])).status, 'active')
   const before = await balance('101309')

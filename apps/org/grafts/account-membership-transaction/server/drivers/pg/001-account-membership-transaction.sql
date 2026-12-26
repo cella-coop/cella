@@ -33,15 +33,15 @@ FROM account_membership.capital c;
 -- shared/models/rules.ts, compiled by its driver, but those it marks
 -- sqlOnly; _tests/conformance.test.ts holds them equal.
 
--- account:account:draw — a member draws on their own account, while they
--- are active and it is not frozen, within what is left of their draw
--- limit; the entry is exactly the draw: 455 debited and the bank, 512,
--- credited by its amount.
+-- account:account:draw — a member draws on their account while they are
+-- active and it is not frozen, within what is left of their draw limit;
+-- that it is their own is core's guard on the power, by whose record the
+-- op registers (008-own.sql). The entry is exactly the draw: 455
+-- debited and the bank, 512, credited by its amount.
 CREATE FUNCTION account_membership_transaction.draws(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN x.member IS DISTINCT FROM cella.actor() THEN 'the actor may draw only on their own account, not another member''s'
     WHEN m.status IS DISTINCT FROM 'active' THEN 'the member is ' || coalesce(m.status, 'no member') || ': only an active member draws'
     WHEN w.account IS NULL THEN 'the member holds no capital account'
     WHEN w.frozen = TRUE THEN w.account || ' is frozen: the member left, and draws nothing until it is repaid'
@@ -62,9 +62,9 @@ END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES ('account:account:draw', 'account_membership_transaction.draws(jsonb)', 'account-membership-transaction');
 
--- draws reads the member the payload names, who is the actor: a member is
--- no end, as a person is (architecture/grafts.md, "Permission propagation"). It
--- reads the entry the draw posted too, which it does not register: a draw
+-- draws reads the member the payload names: a member is no end, as a
+-- person is (architecture/grafts.md, "Permission propagation"). It reads
+-- the entry the draw posted too, which it does not register: a draw
 -- is every member's right, and which power posting its entry asks is the
 -- operator's to rule, so tools/guarded.mjs lists it.
 SELECT circle_person.register_unbound('account:account:draw', 'member', 'account-membership-transaction');

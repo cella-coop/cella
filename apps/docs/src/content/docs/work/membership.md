@@ -101,7 +101,7 @@ A suspended member votes nowhere and uses no power until reinstated.
 | "the member has taken up their invitation" | They need no new link. |
 | "the member holds no device to sign with: they take up their invitation first" | Have them open their link before the admission closes. |
 | "the member is suspended already, since (day)" | Nothing to do: the change is made. |
-| "a member withdraws, applies and erases for themselves alone" | Sign in as the member it is of. |
+| "the actor holds *power* as a right, over a record of their own, and this record is not theirs" | Sign in as the member it is of. |
 | "the member is active, and only a member who has left is erased" | Withdraw first. |
 
 ## Where it connects

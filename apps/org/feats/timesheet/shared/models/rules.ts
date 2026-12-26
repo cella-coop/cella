@@ -84,18 +84,8 @@ export const entered = rule<Correcting>({
 export const rules = [
   rule<Logging>({
     on: log,
-    when: (s) => s.member.eq(s.actor),
-    refuse: { reason: 'the actor may not log time for another member', fix: 'Sign in as the worker who worked it.' },
-  }),
-  rule<Logging>({
-    on: log,
     when: (s) => s.day.le(s.today),
     refuse: { reason: 'an entry for {day} is in the future', fix: 'Log it {today} or earlier.' },
-  }),
-  rule<Submitting>({
-    on: submit,
-    when: (s) => s.member.eq(s.actor),
-    refuse: { reason: 'the actor may not submit another member\'s time', fix: 'Sign in as the member whose month it is.' },
   }),
   rule<Submitting>({
     on: submit,

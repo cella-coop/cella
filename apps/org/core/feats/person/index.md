@@ -1,6 +1,6 @@
 +++
 title = "Person"
-updated = 2026-12-28
+updated = 2027-01-01
 +++
 
 Everyone the org knows, by the address they sign with, and their
@@ -196,7 +196,8 @@ for row.
 | `POST /api/person/revoke` | ordered | ordered against that device's writes |
 | `found`, from the founding | ordered, `first` | the founders, once, in the log's first entry |
 
-- **profile** sets a person's own name, email or phone.
+- **profile** sets a person's name, email or phone: their own by right,
+  another's only by a mandate that covers it.
 - **disclose** sets whether the person's own figures follow [open
   books](../circle/index.md#open-books)' disclosure rule though they
   stand outside the electorate of the motion that adopted it: an
@@ -206,7 +207,8 @@ for row.
   rule loosens it, unless they opt in. Only the person makes it, never a
   mandate, a motion or a role for them. It is off by default, and its
   entry carries the flag and no figure.
-- **forget** erases a person's own contact details.
+- **forget** erases a person's contact details: their own by right,
+  another's only by a mandate that covers it.
 - **enrol** adds a device, signed by a current key of the same person. It
   is ordered against revoke: enrol-then-revoke and revoke-then-enrol must
   not end differently, and without an order a stolen key could plant a
@@ -274,8 +276,18 @@ it. A worker who was never a member is not erased yet.
 omission, but `found`'s, whose label declares the check `first` in its
 place, as the founding's does: the five a person takes on what is their own need a power
 every person's right grants ([rights](../circle/index.md#rights)),
-checked by core's guard on every power (`circle_person.empowered`), and this core's guards check
-what they keep is theirs.
+checked by core's guard on every power (`circle_person.empowered`).
+Each but revoke registers whose record it concerns (`circle.lets_own`,
+circle-person's `008-own.sql`): profile and disclose the person the payload names,
+forget the subject its erasure names, enrol the address the device is
+for. Core's guard on the power judges it, a right or a mandate scoped
+`holder` covering only the actor's own, so a mandate over a circle's
+records may keep another person's profile or contact details.
+Disclose is the person's consent, which no power gives, and whose key
+enrol adds is identity, not a power, so each one's own guard still
+refuses anyone else, whatever mandate grants `keep-profile` or
+`keep-devices`; revoke's payload names only a device key, so its guard
+checks the device is the actor's.
 
 ## Schema
 
@@ -356,24 +368,35 @@ person gains is registered personal by its address, as their name is.
 
 ## Guards
 
-- `person.own_profile`, on `person:person:profile`: the profile is the
-  actor's own (`cella.actor()`).
+- `person.own_profile`, on `person:person:profile`: the profile is a
+  person the org knows. Whose it is the op registers (`circle.lets_own`),
+  and core's guard on `keep-profile` judges it, a right or a mandate
+  scoped `holder` covering only the actor's own.
 - `person.own_disclosure`, on `person:person:disclose`: the person the
   payload names is the actor (`cella.actor()`), so another person, and
   an agent under its own address whatever mandate it holds, is refused:
   `a person opts their own figures in or out of open books' disclosure
   rule alone. Sign in as the person whose figures they are: no mandate,
-  motion or role opts in for them.`
-- `person.forgets`, on `person:person:forget`: the actor erased their own
-  contact details, and nothing more.
+  motion or role opts in for them.` The op registers whose figures they
+  are (`circle.lets_own`), yet this guard keeps refusing anyone else:
+  opting in is the person's own consent, which no mandate, motion or
+  role gives.
+- `person.forgets`, on `person:person:forget`: the write erased someone's
+  contact details, and nothing more. Whose they are the op registers
+  (`circle.lets_own`), and core's guard on `keep-profile` judges it, a
+  right or a mandate scoped `holder` covering only the actor's own.
 - `person.verifies(actor, device, alg)`, the scope's keyring, registered
   in `cella.keyring`: the device is enrolled, under the actor's address,
   in the algorithm the write is signed in, an algorithm the scope
   accepts on the write's verdict date (`cella.accepting`), and not revoked. `cella.submit` calls it for every write, after checking the
   signature and before any guard, under the log's head lock.
 - `person.enrols`, on `person:device:enrol`: the address is the actor's,
-  and the device was enrolled by this write, naming the signing device
-  (`cella.device()`) as `enrolled_by`.
+  whatever mandate grants `keep-devices`, since whose key it is is
+  identity, not a power, and the device was enrolled by this write,
+  naming the signing device (`cella.device()`) as `enrolled_by`. Whose
+  address it is for the op registers too (`circle.lets_own`), and core's
+  guard on `keep-devices` judges it first, a right or a mandate scoped
+  `holder` covering only the actor's own.
 - `person.revokes`, on `person:device:revoke`: the device is the actor's,
   and was revoked by this write.
 - `person.founds`, on `person:person:found`: person's part of a founding
@@ -537,9 +560,9 @@ device, and `entering` and `enrolling`, whose person is no reader yet,
 load inside the write's transaction.
 
 - `profile` (confluent): loads the person as the actor reads them, then
-  again on the write's transaction; another than the actor, or one the
-  org does not know or the actor cannot read, is refused as
-  `person.own_profile` refuses them. Evolve sets the given fields, name, email or phone, a name taken
+  again on the write's transaction; one the org does not know or the
+  actor cannot read is refused as `person.own_profile` refuses them,
+  and whose profile it is core's guard on `keep-profile` judges. Evolve sets the given fields, name, email or phone, a name taken
   away refused, and the append sets them; it submits `{ person, fields,
   values }`, each value marked personal, so the log keeps a commitment
   to it.
@@ -550,12 +573,12 @@ load inside the write's transaction.
   transaction. Evolve sets their `discloses` to the flag given, and the
   append sets it; it submits `{ person, discloses }`, the flag and no
   figure.
-- `forget` (ordered): loads the person as the actor reads them;
-  another's details are refused as `person.forgets` refuses them.
+- `forget` (ordered): loads the person as the actor reads them; whose
+  details they are core's guard on `keep-profile` judges.
   Evolve erases their contact details, their email and phone, from what
   it loaded, and the append writes
   nothing of its own: it submits `{ person, erasure }`, the erasure of
-  the person's own contact details, which the notary carries out as it
+  the person's contact details, which the notary carries out as it
   settles.
 - `enrolDevice` (ordered): loads the device the key names and the one
   that signed; a device for another address is refused as

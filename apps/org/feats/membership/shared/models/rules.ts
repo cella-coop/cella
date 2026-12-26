@@ -132,12 +132,15 @@ export const known = rule<Membered>({
 // In the order each guard tries them: the first that refuses says why.
 // An invitation's link is `membership.carries`', a second guard on
 // invite, which names its own rules, `carries`; `membership.invites`
-// names every other.
+// names every other. A withdrawal and an erasure are the member's own
+// whatever mandate grants their power, since whose membership it is is
+// identity, not a power; an application is the actor's own by core's
+// guard on its power alone.
 export const rules = [
   rule<Named>({
-    on: [withdraw, apply, erase],
+    on: [withdraw, erase],
     when: (s) => s.named.eq(s.actor),
-    refuse: { reason: 'a member withdraws, applies and erases for themselves alone', fix: 'Sign in as the member it is of.' },
+    refuse: { reason: 'a member withdraws and erases for themselves alone', fix: 'Sign in as the member it is of.' },
   }),
   known,
   rule<Membered>({

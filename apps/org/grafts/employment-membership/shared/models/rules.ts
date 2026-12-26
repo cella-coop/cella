@@ -72,11 +72,6 @@ export const rules = [
   }),
   rule<Opening>({
     on: open,
-    when: (s) => s.worker.eq(s.actor),
-    refuse: { reason: 'a worker opens their own candidacy alone, on their application', fix: 'Open your own.' },
-  }),
-  rule<Opening>({
-    on: open,
     when: (s) => s.employee.exists(),
     refuse: { reason: 'a candidate is a worker', fix: 'Open a worker\'s candidacy.' },
   }),

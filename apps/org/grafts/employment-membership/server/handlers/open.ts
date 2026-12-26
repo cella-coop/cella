@@ -32,10 +32,11 @@ const loading = (worker: string, reach: OpenCandidacies) => async (db: Db): Prom
 // `opened`, by the actor on the verdict date, their probation from their
 // hire to the day before and the shares they will subscribe, and evolved
 // on the candidacy loaded; judged by employment-membership's rules over
-// the candidacy evolve leaves, in the rule's words, so one for someone
-// else, for a member, or for one who has not applied that day is
-// refused; and appended. `employment_membership.opens` judges it again
-// as the notary settles it, the authority. It names the worker's circle,
+// the candidacy evolve leaves, in the rule's words, so one for a member,
+// or for one who has not applied that day, is refused; and appended.
+// `employment_membership.opens` judges it again as the notary settles
+// it, the authority, and core's guard on the power holds it to the
+// actor's own, as the op registers whose record it concerns. It names the worker's circle,
 // which the guards read. It reaches the database only through the
 // Candidacies port, which `reach` opens on the reader's connection for
 // its load and on the write's transaction for the rest; the api hands it

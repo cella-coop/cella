@@ -1,6 +1,6 @@
 +++
 title = "account-membership-transaction"
-updated = 2026-12-28
+updated = 2027-01-01
 +++
 
 Members' capital in the books: what a member subscribes on joining and
@@ -136,6 +136,18 @@ the member's capital accounts, read by
 circle its payload names (`circle_person.register_owning`, [permission
 propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)).
 
+Whose record `account:account:draw` and `account:own:withdraw` concern,
+the member each payload names, the graft registers for the account
+feat, whose payloads name no member of their own:
+`account_membership_transaction.whose(jsonb)`, by `circle.lets_own`
+(`server/drivers/pg/008-own.sql`). Core's guard on the power judges it:
+a right, `draw-account` or `withdraw-membership`, or a mandate scoped
+`holder`, covers the actor's own capital alone, so no guard of the
+graft's asks that the member is the actor. An associate's own
+withdrawal follows their withdrawal of their membership, whose member
+is identity, not a power, so account's `account.owns` still asks it of
+`account:own:withdraw`, whatever mandate grants its power.
+
 ## Reactions
 
 What follows an admission or an exit is an effect in its transaction,
@@ -160,10 +172,11 @@ trigger on `membership.member` does it.
 
 ## Guards
 
-- `account_membership_transaction.draws`, on `account:account:draw`: the draw
-  is the actor's own, they are active, their capital account is not
-  frozen, their draws with this one stay within their limit, and the
-  entry is exactly the draw its row records.
+- `account_membership_transaction.draws`, on `account:account:draw`: the
+  member is active, their capital account is not frozen, their draws
+  with this one stay within their limit, and the entry is exactly the
+  draw its row records. That the draw is the actor's own is core's guard
+  on the power's, by whose record the op registers.
 - `account_membership_transaction.pays`, on `account:capital:pay`: the member
   has a subscription, the payment with every other leaves nothing
   overpaid, and the entry is exactly the payment in its row records.
@@ -347,8 +360,9 @@ capital in the books, the journal's.
 `_tests/capital.test.ts` (`cella test slice account-membership-transaction`):
 a subscription opens the account and posts the shares, and no trigger
 subscribes an admission or withdraws an exit, so neither alone posts;
-draws add up against the limit, and a draw not the actor's own is
-refused; a withdrawal moves what an associate held to `4567`, draws up
+draws add up against the limit, a draw past it is refused, and whose
+draw it is, the member its payload names (`circle.whose`), is left to
+core's guard on the power; a withdrawal moves what an associate held to `4567`, draws up
 its repayments and cancels what was not paid, once, and is refused for
 a member who has not left, and draws up repayments on the terms of the
 day they exited even where later terms were adopted since; a

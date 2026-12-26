@@ -49,7 +49,7 @@ test('each guard\'s THENs are its rules\' words, so a refusal reads the same in 
   assert.deepEqual(unsaid(sql, rules, guards), [])
 })
 
-const [ines, hugo] = ['ines@lanterne.example', 'hugo@lanterne.example']
+const ines = 'ines@lanterne.example'
 const today = day('2026-10-24')
 const days = [day('2026-10-23'), today, day('2026-10-25')]
 
@@ -58,8 +58,8 @@ type Near<S extends object> = Record<string, Parameters<typeof vary<S>>[0]>
 
 const drawing: Near<Drawer> = {
   'account:account:draw': {
-    fitting: { member: ines, actor: ines, status: 'active', account: '1013001', frozen: false, allowance: 50000, drawn: 20000, amount: 5000, entry: 'en-0001', currentAccount: '455', bankAccount: '512' },
-    others: { actor: [null, hugo], status: [null, 'suspended', 'exited'], account: [null], frozen: [true], allowance: [null, 20000, 10000], drawn: [50000, 60000], amount: [null] },
+    fitting: { member: ines, status: 'active', account: '1013001', frozen: false, allowance: 50000, drawn: 20000, amount: 5000, entry: 'en-0001', currentAccount: '455', bankAccount: '512' },
+    others: { status: [null, 'suspended', 'exited'], account: [null], frozen: [true], allowance: [null, 20000, 10000], drawn: [50000, 60000], amount: [null] },
     absent: { status: null, account: null, frozen: null, allowance: null, drawn: null },
   },
 }

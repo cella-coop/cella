@@ -60,15 +60,15 @@ BEGIN ATOMIC
   LEFT JOIN employment.contracts w ON w.address = p.member;
 END;
 
--- employment-membership:candidacy:open — the worker opened their own
--- candidacy on the day they applied, as the payload names it: from their
--- hire to the day before, pledging shares.
+-- employment-membership:candidacy:open — the worker's candidacy opened on
+-- the day they applied, as the payload names it: from their hire to the
+-- day before, pledging shares. That it is the actor's own is core's
+-- guard on the power's: the op registers whose record it concerns
+-- (006-own.sql).
 CREATE FUNCTION employment_membership.opens(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN p.worker IS DISTINCT FROM cella.actor()
-      THEN 'a worker opens their own candidacy alone, on their application. Open your own.'
     WHEN w.address IS NULL THEN 'a candidate is a worker. Open a worker''s candidacy.'
     WHEN m.status IN ('active', 'suspended', 'exited') THEN 'the candidate is ' || coalesce(m.status::text, 'none') || ' as a member: a candidate is not yet one. Open the candidacy of one who has applied and is not yet admitted.'
     WHEN m.applied IS DISTINCT FROM cella.verdict_date()
@@ -94,7 +94,8 @@ INSERT INTO cella.guard (op, fn, owner) VALUES
   ('employment-membership:candidacy:open', 'employment_membership.opens(jsonb)', 'employment-membership');
 
 -- The power opening a candidacy needs, the right to apply, every
--- employee's: `opens` holds it to one's own, on one's application.
+-- employee's, reaching only one's own candidacy (006-own.sql); `opens`
+-- holds it to one's application.
 INSERT INTO cella.power (op, power, amount, owner) VALUES
   ('employment-membership:candidacy:open', 'apply-membership', NULL, 'employment-membership');
 

@@ -229,7 +229,7 @@ test('Thomas draws 300 € within his 500 € limit; another 300 € is refused,
   const beyond = await draw({ member: thomas, cents: 300_00 }, as(thomas))
   assert.match(reason(beyond), /a draw of 30000 cents brings what the member drew to 60000 cents, past their draw limit of 50000 cents\. Draw no more than is left of it\./)
   const other = await draw({ member: thomas, cents: 10_00 }, as(julien))
-  assert.match(reason(other), /a member draws only on their own account\. Sign in as the member who draws\./)
+  assert.match(reason(other), /the actor holds draw-account as a right, over a record of their own, and this record is not theirs/)
   await balanced()
 })
 

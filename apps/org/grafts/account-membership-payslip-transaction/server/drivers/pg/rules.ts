@@ -5,7 +5,7 @@ import type { Planning } from '../../../shared/models/rules.ts'
 // (`server/drivers/pg/001-account-membership-payslip-transaction.sql`): the payload as
 // `x`, what the member was called and owes as `c`, the terms in force as
 // `t`, the plan as `p`, the instalments withheld before as `k`, and the
-// notary's actor and verdict date. A plan's columns are never null once
+// verdict date. A plan's columns are never null once
 // it is there, which the rule's first clause holds, and compare with `=`;
 // so do the instalments asked, which the rule reads with `=` only where
 // they are there. Its day compares with `IS DISTINCT FROM`, as written.
@@ -23,7 +23,6 @@ const spread: Columns<Planning> = {
   share: { sql: '(c.unpaid + x.instalments - 1) / x.instalments', notNull: true },
   prior: { sql: 'p.prior', notNull: true },
   withheld: { sql: 'k.n', notNull: true },
-  actor: { sql: 'cella.actor()' },
   today: { sql: 'cella.verdict_date()', notNull: true, type: 'date' },
   allows: { sql: `coalesce('"' || circle_policy.says(t.policy) || '"', t.id || ' allow at most ' || t.instalments)` },
 }

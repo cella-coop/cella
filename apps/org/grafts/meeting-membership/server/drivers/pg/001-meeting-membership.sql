@@ -45,23 +45,10 @@ $$;
 CREATE TRIGGER resolves BEFORE INSERT OR UPDATE ON meeting_membership.attendance
   FOR EACH ROW EXECUTE FUNCTION meeting_membership.resolves();
 
--- Each guard's WHENs are meeting-membership's rules,
--- shared/models/rules.ts, compiled by its driver, but those it marks
--- sqlOnly; _tests/conformance.test.ts holds them equal.
-
--- meeting-membership:attendance:mark — a member marks their own attendance,
--- and no one else's.
-CREATE FUNCTION meeting_membership.marks(payload jsonb) RETURNS text
-LANGUAGE sql STABLE
-BEGIN ATOMIC
-  SELECT CASE
-    WHEN w.member IS DISTINCT FROM cella.actor()
-      THEN 'a member marks their own attendance alone. Mark yourself, or ask the minutes'' keeper to record another.'
-  END
-  FROM (SELECT payload ->> 'member' AS member) w;
-END;
-
-INSERT INTO cella.guard (op, fn, owner) VALUES ('meeting-membership:attendance:mark', 'meeting_membership.marks(jsonb)', 'meeting-membership');
+-- meeting-membership:attendance:mark — a member marks their own
+-- attendance, and no one else's: the op registers whose record it
+-- concerns (007-own.sql), so core's guard on mark-attendance judges it,
+-- and meeting-membership holds no guard of its own on it.
 
 -- Recording another member's attendance is the minutes' keeper's; that
 -- it reaches the meeting's circle, and that the member was expected

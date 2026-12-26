@@ -1,6 +1,6 @@
 +++
 title = "employment-membership"
-updated = 2026-12-25
+updated = 2027-01-01
 +++
 
 The way from employee to member: a worker's candidacy, the probation
@@ -80,8 +80,11 @@ writes. Its read of a person's path takes the addresses it reads and
 answers one value for each, in their order, none for one on no path.
 
 `001-employment-membership.sql` registers the power in `cella.power`, and the
-membership feat checks it: every employee's right, held to
-their own candidacy by `opens`.
+membership feat checks it: every employee's right. The op registers
+whose record it concerns, the worker its payload names, read by
+`employment_membership.whose(jsonb)` (`circle.lets_own`, `006-own.sql`),
+so core's guard on the power judges whose it is: a right, or a mandate
+scoped to its holder, covers only the actor's own candidacy.
 
 ## Guards
 
@@ -91,9 +94,10 @@ their own candidacy by `opens`.
   value of the policy that grants the right
   ([legal forms](../../../../_corpus/doc/forms.md)).
 - `employment_membership.opens`, on `employment-membership:candidacy:open`:
-  the candidacy is the actor's own, who applied on the verdict date; it
-  was opened on that day as the payload names it, from their hire to the
-  day before, pledging shares.
+  the worker applied on the verdict date, and the candidacy was opened
+  on that day as the payload names it, from their hire to the day
+  before, pledging shares. That it is the actor's own is core's guard on
+  the power's, as the op registers whose record it concerns.
 
 Each guard's conditions are employment-membership's rules, declared
 once as data in `shared/models/rules.ts` ([guards from
@@ -145,10 +149,10 @@ equality](../../../../_corpus/doc/architecture/getting-there.md#replay-equality)
   the actor on the verdict date, from the hire to the day before,
   pledging the shares named, and evolves the candidacy by it; judges the
   candidacy evolve leaves by employment-membership's rules, refusing in
-  the rule's own words, as one for someone else does with "a worker
-  opens their own candidacy alone, on their application"; and appends
-  it, submitting `{ worker, from, to, shares, opened }`. The guard judges
-  the write again as the notary settles it, the authority.
+  the rule's own words; and appends it, submitting
+  `{ worker, from, to, shares, opened }`. The guard judges the write
+  again as the notary settles it, the authority, and core's guard on the
+  power refuses one for someone else.
 - `opened`, the reaction to `membership:member:apply`: the applicant's
   candidacy, opened by `open`, signed by the applicant as their own
   write by the same right, pledging the shares their application did.
@@ -156,15 +160,17 @@ equality](../../../../_corpus/doc/architecture/getting-there.md#replay-equality)
 ## Tests
 
 `_tests/candidacy.test.ts` (`cella test slice employment-membership`): each
-person's stage, one candidacy to a worker, and an application refused
-before a year's employment or once the contract has ended.
+person's stage, one candidacy to a worker, an application refused
+before a year's employment or once the contract has ended, and an
+opening whose record is the worker its payload names, which `opens`
+judges on its other rules alone.
 `_tests/evolve.test.ts`: a fixture log folded by its fold and replayed
 by its evolve gives the same candidacies, row for row, from the
 candidacies the founding carried. `_tests/conformance.test.ts` replays a
 fixture log holding `opened` at every version through its upcaster
-chain into its evolve. `open` reads the actor, which only a write has,
-so the people scenario proves it (`cella test e2e people`): a candidacy
-refused for someone else, and for one who has not applied.
+chain into its evolve. The people scenario (`cella test e2e people`)
+proves a candidacy refused for someone else, by core's guard on the
+power, and for one who has not applied.
 
 ## Reads
 

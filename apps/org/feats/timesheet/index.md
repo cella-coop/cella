@@ -1,6 +1,6 @@
 +++
 title = "Timesheet"
-updated = 2026-12-28
+updated = 2027-01-01
 +++
 
 Time worked, by worker and day, member or not, and each worker's
@@ -119,9 +119,8 @@ time in.`, or not submitted, `the member's <month> in <circle> is not
 submitted`. Timesheet's rules then judge what evolve leaves, before
 anything is written, in the rule's words, its reason and its fix with
 the values it read, the day, the month and its circle, or the entry:
-an entry its worker's own and on a day that has come, a month
-submitted by its member with time in it, approved by someone other than
-its member once it is over, and an entry corrected by its worker. The
+an entry on a day that has come, a month submitted with time in it,
+approved by someone other than its member once it is over, and an entry corrected by its worker. The
 guards and the triggers still judge every write as the notary settles
 it. A month's version is its approval day as loaded, none for a month
 open, submitted or not there, since approval is the one ordered write:
@@ -179,9 +178,13 @@ so it only expands (`cella check public`): `timesheet:entry:log`, `timesheet:per
 | `log-time` | every employee, by their right, member or not |
 | `approve-time` | the circle leads, finance and the manager |
 
-Logging, correcting and submitting are also the member's own
-(`timesheet.logs`, `timesheet.corrects`, `timesheet.submits`), and
-approving never is (`timesheet.approves`).
+Logging and submitting register whose time they concern, the member
+the payload names (`circle.lets_own`, `011-own.sql`), and core's guard
+on `log-time` judges it, a right or a mandate scoped `holder` covering
+only the actor's own, so a mandate over a circle's records may log or
+submit another member's time there. A correction names only its entry,
+so it is the member's own by `timesheet.corrects`, and approving never
+is (`timesheet.approves`).
 `002-powers.sql` registers the powers in `cella.power`, and the
 membership feat checks them; that a lead approves only the time
 of those seated in their circle is `membership-timesheet`'s.
@@ -194,8 +197,9 @@ member's, is `employment-timesheet`'s and `membership-timesheet`'s.
 
 ## Invariants
 
-- an entry is the actor's own time, on a day that has come
-  (`timesheet.logs`);
+- an entry is on a day that has come (`timesheet.logs`), its member
+  the actor where a right covers it (core's guard on `log-time`, by
+  `circle.lets_own`);
 - an entry is logged as more than no time (`timesheet.some_time`) and
   is at most a day;
 - an entry changes only by lowering its time, to none at the least, and
@@ -204,8 +208,9 @@ member's, is `employment-timesheet`'s and `membership-timesheet`'s.
   day (`timesheet.open_period`);
 - no entry goes into an approved month, nor is corrected in one
   (`timesheet.open_period`, `timesheet.lowers`, SQLSTATE `09000`);
-- a month is submitted by its member and holds time of its circle
-  (`timesheet.submits`);
+- a month is submitted by the write and holds time of its circle
+  (`timesheet.submits`), its member the actor where a right covers it
+  (core's guard on `log-time`, by `circle.lets_own`);
 - a month is approved once it is over, only once submitted, by someone
   other than its member, and stays approved (`timesheet.approves`,
   `timesheet.stays_approved`).
@@ -221,8 +226,8 @@ approved its entries stand, and correcting one then is not built.
 Each guard's conditions are timesheet's rules, declared once as data in
 `shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture/record-changes.md#guards-from-rules)): an
-entry is its worker's own, on a day that has come; a month is
-submitted by its member, the write submitting it, with time in it; it
+entry is on a day that has come; a month is submitted by the write,
+with time in it; it
 is approved, by the write's actor on the verdict date, by someone other
 than its member, once it is over; and an entry is corrected by its
 worker. The guards stay hand-written SQL, the authority, and each says

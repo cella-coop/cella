@@ -21,14 +21,15 @@ CREATE TABLE person.person (
 -- Each guard's WHENs are person's rules, shared/models/rules.ts,
 -- compiled by its driver; _tests/conformance.test.ts holds them equal.
 
--- person:person:profile — a person edits their own profile, and no one
--- else's.
+-- person:person:profile — the profile is of a person the org knows.
+-- Whose it is the op registers (circle-person's `008-own.sql`), and core's guard on its
+-- power judges it: a right, or a mandate scoped holder, covers the
+-- actor's own profile alone.
 CREATE FUNCTION person.own_profile(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
     WHEN x.address IS NULL THEN 'no such person. Name a person the org knows.'
-    WHEN x.address <> cella.actor() THEN 'a person edits their own profile alone. Sign in as the person whose profile it is.'
   END
   FROM (SELECT payload ->> 'person' AS address) p
   LEFT JOIN person.person x ON x.address = p.address;
@@ -38,7 +39,9 @@ INSERT INTO cella.guard (op, fn, owner) VALUES ('person:person:profile', 'person
 
 -- person:person:disclose — a person opts their own figures in or out of
 -- open books' disclosure rule, and no one else's: no mandate, motion or
--- role opts in for them.
+-- role opts in for them. The op registers whose figures they are
+-- (circle-person's `008-own.sql`), and this guard still refuses anyone but that person:
+-- opting in is their own consent, which no power gives.
 CREATE FUNCTION person.own_disclosure(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC

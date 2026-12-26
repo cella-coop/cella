@@ -1,6 +1,6 @@
 +++
 title = "Membership"
-updated = 2026-12-28
+updated = 2027-01-01
 +++
 
 A person's membership, from invited to exited, with the shares they hold.
@@ -72,12 +72,12 @@ check.
 |---|---|---|
 | invite, link | `invite-member` | every member, through the assembly's `member` role |
 | accept | `accept-invitation`, every person's right: the invitee, signed by the device it enrols | whoever holds the link |
-| apply | `apply-membership`, every employee's right: the application is the actor's own, and they have worked a year | each employee of a year, of their own application |
+| apply | `apply-membership`, every employee's right, over the actor's own application alone, and they have worked a year | each employee of a year, of their own application |
 | admit | `admit-member`, a collective mandate: the cited motion admits the member and carried | the assembly, by consent |
-| withdraw | `withdraw-membership`, every person's right: the membership is the actor's own, active or suspended until the write | each member, of their own membership |
+| withdraw | `withdraw-membership`, every person's right: the membership is the actor's own, whatever mandate grants the power, active or suspended until the write | each member, of their own membership |
 | suspend, exclude | `suspend-member`, `exclude-member`, collective mandates: the cited motion suspends or excludes the member, and carried | the assembly, by motion |
 | reinstate | `suspend-member`, the collective mandate that suspends: the cited motion reinstates the suspended member, and carried | the assembly, by motion |
-| erase | `erase-own-data`, every person's right: the membership is the actor's own, and they have left | each former member, of their own data |
+| erase | `erase-own-data`, every person's right: the membership is the actor's own, whatever mandate grants the power, and they have left | each former member, of their own data |
 | found | none: its check is `first`, the log's first entry, before any policy grants a power | the founders, before the log |
 
 `004-powers.sql` registers invite's, apply's, withdraw's and erase's powers in `cella.power`, and `008-link.sql` link's and accept's; the writes a motion carries
@@ -212,6 +212,17 @@ judge their power over the member's own circle, read by
 (`circle_person.register_owning`, [permission
 propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)).
 
+`withdraw`, `apply` and `erase` each register whose record they
+concern, the member their payload names, read by `membership.whose(jsonb)`
+(`circle.lets_own`, `023-own.sql`), so core's guard on the power judges
+whose it is: a right, or a mandate scoped to its holder, covers only the
+actor's own. An application's guard checks it no further. A withdrawal
+and an erasure are the member's own act whatever mandate grants their
+power, since whose membership it is is identity, not a power, so
+`membership.withdraws` and `membership.erases` still refuse anyone but
+the member, and a mandate for `withdraw-membership` or `erase-own-data`
+over a circle or the whole org withdraws or erases no one else.
+
 ## Records on file
 
 A member's records on file, such as their signed subscription form or
@@ -252,13 +263,13 @@ acceptance commits to it, as the invitation's and as the device's.
 
 - `membership.invites`, on `membership:member:invite`: the write invited the member, on the verdict date.
 - `membership.carries`, on `membership:member:invite`: the link its payload names, if any, is the member's, made by this write.
-- `membership.applies`, on `membership:member:apply`: the applicant is the actor, and the write left them invited, having applied on the verdict date; one who is a member, or was, does not apply. That they have worked a year is the `employment-membership` graft's guard on the same action, and that the write put the motion to admit them, `membership-motion`'s.
+- `membership.applies`, on `membership:member:apply`: the write left the applicant invited, having applied on the verdict date; one who is a member, or was, does not apply. That they have worked a year is the `employment-membership` graft's guard on the same action, and that the write put the motion to admit them, `membership-motion`'s.
 - `membership.links`, on `membership:member:link`: the member is invited and has not taken up their invitation, and the link was made by this write.
 - `membership.accepts`, on `membership:member:accept`: the actor is whom the link invites, still invited; the invitation was taken up by this write, by the device it enrolled, which signed it (`cella.device()`): enrolled under their address, by no device, on the verdict date.
 - `membership.admitted`, on `membership:member:admit`: the write left the member active, since the verdict date, holding shares. The `membership-motion` graft runs it again for each member a motion's close admits.
-- `membership.withdraws`, on `membership:member:withdraw`: the member is the actor, and the write left them exited on the verdict date, `exit` `withdrew`; the lifecycle lets only an active or a suspended member exit.
+- `membership.withdraws`, on `membership:member:withdraw`: the member is the actor, whatever mandate grants `withdraw-membership`, and the write left them exited on the verdict date, `exit` `withdrew`; the lifecycle lets only an active or a suspended member exit.
 - `membership.ends`, on `membership:member:suspend`, `:reinstate` and `:exclude`: the write left the member suspended on the verdict date with `reinstated` cleared, so the two bound the latest suspension, active again from a suspension on the verdict date, `reinstated`, or exited with `exit` `excluded` on the verdict date. A carried one refused is forgone in the log with its reason, so the reason names no one: its rule's words, which name the member by no address.
-- `membership.erases`, on `membership:member:erase`: the member is the actor and has left, and the write erased every class of their personal data, at once or restricted.
+- `membership.erases`, on `membership:member:erase`: the member is the actor, whatever mandate grants `erase-own-data`, and has left, and the write erased every class of their personal data, at once or restricted.
 - `membership.founds`, on `membership:member:found`: membership's part of a founding is never settled alone, whatever the log holds: `membership's part of a founding, the founders' memberships, is never a write of its own: it is written inside the founding's write, the log's first entry. Found the org through membership-motion:scope:found.`
 
 Each guard's conditions are membership's rules, declared once as data in
@@ -374,7 +385,7 @@ the notary settles it, the authority.
 - `reinstate` (ordered): evolve makes a suspended member active again, keeping the day of their suspension, so a day inside it reads as not active (`membership.active`); submits `{ member, motion }`. A member invited, active or exited is refused before evolve. `membership-motion` carries it out when the motion that asks it passes.
 - `crediting`, inside another write's transaction: loads the member, adds shares to what they hold and appends it, refusing a member not active on the verdict date (`membership.active`). It is no action of its own: the write that runs it and its guards decide how many, as `account-membership-returns-transaction`'s `employ` adds the shares an associate's part of the work share buys, that graft's fold credits them (`membership.fold_credit`), and membership's evolve applies them as `credited`, handed by that graft.
 - `found` (ordered, `first`): its write, `founding` in `./api`, whose state and payload the founding's write runs inside its own, reads the log empty, a log holding an entry refused, then loads each founder's membership on the write's transaction, one held already refused. Evolve invites each founder from none and admits them on the verdict date with their shares, and the append inserts each; it submits `{ founders: [{ member, shares }] }`. A founding naming no founder, a founder named twice and one holding no share are refused before anything is loaded.
-- `erase` (ordered): a person who has left erases their own personal data by their right, signing it themselves: submits `{ member, erasure }`, citing no motion, the erasure of every class of their personal data, which the notary carries out as it settles: their name and contact details deleted from the vault and redacted, payroll, receipts and the books restricted until their clocks run out. Someone erasing another, or a member who has not left, is refused by the guards. It changes no membership, so it loads none.
+- `erase` (ordered): a person who has left erases their own personal data by their right, signing it themselves: submits `{ member, erasure }`, citing no motion, the erasure of every class of their personal data, which the notary carries out as it settles: their name and contact details deleted from the vault and redacted, payroll, receipts and the books restricted until their clocks run out. Someone erasing another, whatever mandate they hold, or a member who has not left, is refused by the guards. It changes no membership, so it loads none.
 
 A command maps each item to the write its handler makes of one and runs
 them as one call (core db's `call`), the atomic its label declares:

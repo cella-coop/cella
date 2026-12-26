@@ -1,6 +1,6 @@
 +++
 title = "Account"
-updated = 2026-12-28
+updated = 2027-01-01
 +++
 
 The org's accounts and what its members own: the chart of accounts,
@@ -197,8 +197,13 @@ day their rule applies.
   member's own, once they withdrew by their right: no motion decides a
   withdrawal, so what follows it is signed by the member who withdrew
   and needs the same right, `withdraw-membership`, the guard that the
-  accounts are theirs this feat's (`account.owns`). A power is a seat's
-  or a motion's, never both, so each is an action of its own.
+  accounts are theirs this feat's (`account.owns`), whatever mandate
+  grants that power, since whose withdrawal it follows is identity, not
+  a power. Each registers whose record it concerns too
+  (`circle.lets_own`), and core's guard on the power judges it first: a
+  right, or a mandate scoped `holder`, covers the actor's own capital
+  alone. A power is a seat's or a motion's, never both, so each is an
+  action of its own.
 
 Every command this feat's handlers write, a period's opening and close,
 an adoption, a freeze and a body's save, takes a list of items and
@@ -379,8 +384,9 @@ A period, capital terms and an account each keep a body, its free-form discussio
   the holder. That the holder left is `account-membership`'s guard. It
   runs on `account:own:freeze` too.
 - `account.owns`, on `account:own:freeze` and `account:own:withdraw`:
-  the holder, or the member, the payload names is the actor. That they
-  left by their own withdrawal is the grafts' guards'.
+  the holder, or the member, the payload names is the actor, whatever
+  mandate grants `withdraw-membership`. That they left by their own
+  withdrawal is the grafts' guards'.
 
 `account:period:close` and `account:own:freeze` judge their power over
 the record's own circle, the period's or the accounts', read by
@@ -388,6 +394,16 @@ the record's own circle, the period's or the accounts', read by
 never over a circle their payload names (`circle_person.register_owning`,
 [permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)).
 The capital's ops are registered by the account-membership grafts.
+
+Whose record an op concerns is registered by `circle.lets_own`, read
+from its payload alone, and core's guard on the op's power judges it: a
+right, or a mandate scoped `holder`, covers the actor's own record alone.
+`account:own:freeze` concerns the holder its payload names,
+`account.whose_holder(jsonb)`; the capital's ops, whose payloads name
+their member only in the account-membership grafts, are registered
+there. `account.owns` asks again that the actor is the holder, or the
+member, of the member's own freeze and withdrawal, whatever mandate
+grants their power.
 
 A close or an open of a month the books do not hold is refused by its
 handler before its payload is built, in its guards' words: `no period
@@ -598,7 +614,9 @@ already, by the guard; an append over an account another write froze,
 handed to another holder or moved to another circle since its load is
 refused, nothing frozen, as the freeze's write and as the `freezing` a
 graft composes; a call freezing two holders, one who holds no account, is
-refused whole, each by its place, and freezes neither.
+refused whole, each by its place, and freezes neither; and the member's
+own freeze concerns the holder its payload names (`circle.whose`), and
+`account.owns` stays one of its guards.
 `_tests/tmo.test.ts`: each half of each year of France's TMO carries
 its rate and its notice, the years follow one another, and the build
 holds them as the file writes them; the ceiling at an assembly in 2026

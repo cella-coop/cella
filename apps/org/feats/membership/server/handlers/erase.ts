@@ -9,8 +9,10 @@ const op = 'membership:member:erase' satisfies keyof typeof actions
 // it out as the write settles: their name and contact details, the
 // person's, are deleted from the vault and redacted; what the law keeps,
 // payroll and books, is restricted until its clock runs out.
-// `membership.erases` checks the member is the actor, has left, and the
-// erasure is whole. A call of erasures stands or falls whole.
+// `membership.erases` checks the member is the actor, whatever mandate
+// grants the power, has left, and the erasure is whole; core's guard on
+// the power judges whose record it is first, as the op registers it. A call of erasures stands or
+// falls whole.
 export async function erase(items: readonly Erase[], deps: Deps, o: { atomic?: boolean } = {}): Promise<Called<{ member: string }>> {
   return call(
     deps,

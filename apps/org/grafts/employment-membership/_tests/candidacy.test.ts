@@ -2,9 +2,9 @@
 // member and worker feats and this graft: each person's stage, from an
 // employee to a candidate, invited, a member and gone; a candidacy, one
 // to a worker; and `employment_membership.serves`, that an employee
-// applies after a year's employment, while still employed. That the
-// candidacy is the worker's own, on their application, reads the actor,
-// which only a write has: the people scenario proves it. Run by `cella
+// applies after a year's employment, while still employed; and that a
+// candidacy registers whose record it concerns, the worker it names, so
+// core's guard on the power holds it to the actor's own. Run by `cella
 // test slice employment-membership`.
 
 import { after, before, test } from 'node:test'
@@ -80,4 +80,14 @@ test('a worker has one candidacy', async () => {
     db.query(`INSERT INTO employment_membership.candidacy (worker, "from", "to", shares, opened) VALUES ($1, '2025-09-01', '2026-02-28', 20, '2026-10-24')`, [ines]),
     /candidacy_pkey/,
   )
+})
+
+test('the guard judges no candidacy anyone\'s own: the op registers whose record it concerns, the worker the payload names, and core\'s guard on apply-membership judges it', async () => {
+  const payload = { worker: thomas, from: '2021-10-04', to: '2026-10-23', shares: 20 }
+  const { rows } = await db.query<{ r: string | null; whose: string | null }>(
+    `SELECT employment_membership.opens($1) AS r, circle.whose('employment-membership:candidacy:open', $1) AS whose`,
+    [payload],
+  )
+  assert.match(rows[0].r ?? '', /^the candidate is active as a member: a candidate is not yet one/)
+  assert.equal(rows[0].whose, thomas)
 })

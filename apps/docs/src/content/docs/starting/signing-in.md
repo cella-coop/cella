@@ -107,7 +107,7 @@ person's profile or revokes another person's device.
 
 | Refused when | What fixes it |
 |---|---|
-| "a person edits their own profile alone" | Sign in as the person whose profile it is. |
+| "the actor holds keep-profile as a right, over a record of their own, and this record is not theirs" | Sign in as the person whose profile it is. |
 | "a person opts their own figures in or out of open books' disclosure rule alone" | Sign in as the person whose figures they are: no mandate, motion or role opts in for them. |
 | "device (its key) is another person's, and a person revokes only their own" | Sign in as the person whose device it is. |
 | "no device (its key) is enrolled" | Name a device the org holds. |

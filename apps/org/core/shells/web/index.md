@@ -1,6 +1,6 @@
 +++
 title = "Web shell"
-updated = 2026-12-26
+updated = 2026-12-27
 +++
 
 The web shell (`apps/org/core/shells/web`, `@cella/org`) is the org
@@ -376,13 +376,34 @@ is counted against it. A budget names three measures:
   post, which says where the page is and reads nothing, is no read and
   is not counted, so the presence stream's own address leaves the
   record's budget as it was;
-- `ready`, in milliseconds, set to about four times the measured median:
-  the box runs other builders' gates beside it, so a time is only as
-  steady as the load it shares, and the median of five, after a load
-  that warms the server, takes the worst of that out, but not all of it.
-  `ready` catches a page that becomes much slower, a read that waits on
-  something new or a waterfall the server did not have; a smaller
-  slowing is what the other two measures and this baseline are for.
+- `ready`, in milliseconds, set to about four times the measured median,
+  and judged against that budget scaled by the reference's load beside
+  it (below). `ready` catches a page that becomes much slower, a read
+  that waits on something new or a waterfall the server did not have; a
+  smaller slowing is what the other two measures and this baseline are
+  for.
+
+The box runs other builders' gates beside the scenario, at a load
+average of 60 to 80 on 16 cores at its worst, and that load moves
+`ready` alone: `js` and `reads` count bytes and fetches, which no load
+changes, so they are judged exactly. Each route's `ready` is judged
+against a reference measured beside it: the ink specimen
+(`/specimens/ink`), a page of the shell that reads nothing, drawn
+signed in by the same server and browser in the same shell, which the
+scenario's built shell serves as the dev server does. Each of a route's
+five loads comes straight after a load of the reference, so the two
+share whatever the box carries at that moment, and the route's budget
+is scaled by how much slower the reference's median loads than its
+`ready` when the budgets were set, which `perf.json` keeps beside them
+(`reference`), never by less than 1: a box at a load of 60 slows both
+and fails neither, and a route that alone grew slower still fails. A
+refusal names the route, its `ready`, its budget, the factor, the
+scaled budget and the reference's two times, as `record: ready 3001
+over its budget of 1000 × 3.00 = 3000, the reference ready at 600
+against its 200`. The reference's `ready` is 220 ms: on 27 Dec 2026, in
+two whole perf runs on the box at a load average of 25 to 34, it loaded
+at 337 to 719 ms, and the median of its ratio to each route beside it,
+times that route's `ready` when the budgets were set, is 222.
 
 A load that lands anywhere but its route, answers other than 200,
 draws a read's error or misses a script that failed to come, by the
@@ -467,6 +488,11 @@ straight after at a load of 45 to 52, measured 2,555 and 3,153, home's
 
 The budget's negative test is in the same scenario, which runs itself
 again, as `cella test perf` runs it, on the record's page alone: its
-document held back 500 ms past its `ready` budget, as a slower read on
-the server would hold it, the run fails, naming the route and the
-budget; with nothing holding it back, the same run passes.
+document held back 500 ms past its `ready` budget, each load's hold
+scaled by the factor of the reference's load just before it, as a
+slower read on the server would hold it, the run fails, naming the
+route and the budget; with nothing holding it back, the same run
+passes. A test of the judgement alone holds `ready` to its budget at a
+factor of 1, a reference as fast as when the budgets were set or
+faster, and to three times it at a factor of 3, with `js` and `reads`
+exact at either.

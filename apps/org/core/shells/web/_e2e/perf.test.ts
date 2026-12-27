@@ -1,19 +1,25 @@
 // The page-load scenario, in Chromium alone, on a seeded Lanterne through
 // the built shell: each of Lanterne's main routes, the sign-in signed
 // out and the others as Camille, loads within its budget in perf.json,
-// the median of five loads each in a fresh context, after one load of
-// every route that warms the server; a route over its budget fails it,
-// naming the route, the measure and the budget. The budget's
-// negative test runs this scenario again, as `cella test perf` runs it,
-// on the record's page alone: held back past its budget, as a slower
-// read on the server would hold it, the run fails, naming the route and
-// its budget; with nothing holding it back, the same run passes. A load
+// the median of five loads each in a fresh context, each straight after
+// a load of the reference, after one load of every route and of the
+// reference that warms the server; a route over its budget fails it,
+// naming the route, the measure and the budget. Its `ready` is judged
+// against its budget scaled by how much slower the reference loads
+// beside it than the reference's `ready` perf.json keeps, never below 1,
+// so the box's load slows both and fails neither; `js` and `reads`
+// exactly. The budget's negative test runs this scenario again, as
+// `cella test perf` runs it, on the record's page alone: held back past
+// its budget, scaled as its budget is, as a slower read on the server
+// would hold it, the run fails, naming the route and its budget; with
+// nothing holding it back, the same run passes. A load
 // whose script fails to come, by the network or by its answer, fails,
 // naming the script, never measured as a fast one. Its resource-timing
 // buffer is made large enough for a heavy route's scripts, and a load that
 // filled it all the same fails rather than counting less.
 // `PERF_ONLY` names the one route such a run measures, and `PERF_HOLD`,
-// as `<route>:<ms>`, the route it holds back and by how long. `PERF_REPORT` names a file
+// as `<route>:<ms>`, the route it holds back and by how long, scaled by
+// the factor of the reference's load just before. `PERF_REPORT` names a file
 // the measures are written to, as JSON. Run by `cella test perf`, which
 // is `cella test e2e perf`. Under `cella test e2e --since` it measures only
 // the routes of the collections of the slices the diff reaches, and the
@@ -29,10 +35,12 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { chromium, type Browser } from 'playwright-core'
 import { serve, signIn } from './browser.ts'
-import { load, measure, over, routes, type Budget, type Cookie, type Load } from './perf.ts'
+import { beside, factor, load, measure, over, reference, routes, type Budget, type Cookie, type Load } from './perf.ts'
 import * as walk from './walk.ts'
 
-const budgets = JSON.parse(readFileSync(new URL('./perf.json', import.meta.url), 'utf8')) as Record<string, Budget>
+// Each route's budget, and the reference's `ready` when they were set.
+const perf = JSON.parse(readFileSync(new URL('./perf.json', import.meta.url), 'utf8')) as { reference: number; routes: Record<string, Budget> }
+const budgets = perf.routes
 const camille = 'camille@lanterne.example'
 
 let browser: Browser
@@ -54,6 +62,7 @@ before(async () => {
   // One load of each route first, so the server's connections and caches
   // are warm, as a server serving its coop keeps them.
   for (const [route, path] of measured) await load(browser, served.base, path, cookiesOf(route))
+  await load(browser, served.base, reference, cookies)
 })
 
 after(async () => {
@@ -65,12 +74,40 @@ test('every main route has a budget, and every budget a route', () => {
   assert.deepEqual(Object.keys(budgets).sort(), Object.keys(routes).sort())
 })
 
+test("ready is judged against its budget scaled by the reference's factor, never below 1, and js and reads exactly", () => {
+  const budget = { ready: 1000, js: 900_000, reads: 1 }
+  const fast = { ttfb: 100, paint: 200, lcp: 200, ready: 2500, js: 900_000, reads: 1 }
+  // At a factor of 1, the reference as fast as when the budgets were set
+  // or faster, the budget holds as it stands.
+  assert.equal(factor(150, 200), 1)
+  assert.deepEqual(over('record', { ...fast, ready: 1000 }, budget, { now: 150, then: 200 }), [])
+  assert.deepEqual(over('record', { ...fast, ready: 1001 }, budget, { now: 200, then: 200 }), [
+    'record: ready 1001 over its budget of 1000 × 1.00 = 1000, the reference ready at 200 against its 200',
+  ])
+  // At a factor of 3, the box's load slowing the reference threefold, it
+  // allows three times the time, and no more.
+  assert.equal(factor(600, 200), 3)
+  assert.deepEqual(over('record', fast, budget, { now: 600, then: 200 }), [])
+  assert.deepEqual(over('record', { ...fast, ready: 3001 }, budget, { now: 600, then: 200 }), [
+    'record: ready 3001 over its budget of 1000 × 3.00 = 3000, the reference ready at 600 against its 200',
+  ])
+  // However slow the reference, js and reads are judged exactly.
+  assert.deepEqual(over('record', { ...fast, js: 900_001, reads: 2 }, budget, { now: 600, then: 200 }), [
+    'record: js 900001 over its budget of 900000',
+    'record: reads 2 over its budget of 1',
+  ])
+})
+
 test("each main route loads within its budget", async () => {
-  const loads: Record<string, Load> = {}
+  const loads: Record<string, Load & { reference: number }> = {}
   const breaches: string[] = []
   for (const [route, path] of measured) {
-    loads[route] = await measure(browser, served.base, path, cookiesOf(route), 5, { document: route === held ? Number(holding) : 0 })
-    breaches.push(...over(route, loads[route], budgets[route]))
+    // A route held back is held as long as the box's load scales its
+    // budget, by the reference's load just before each of its own.
+    const hold = (ready: number) => ({ document: route === held ? Math.round(Number(holding) * factor(ready, perf.reference)) : 0 })
+    const m = await beside(browser, served.base, path, cookiesOf(route), cookies, 5, hold)
+    loads[route] = { ...m.load, reference: m.reference }
+    breaches.push(...over(route, m.load, budgets[route], { now: m.reference, then: perf.reference }))
   }
   for (const [route, m] of Object.entries(loads)) console.log(`# ${route}: ${JSON.stringify(m)}`)
   if (process.env.PERF_REPORT) writeFileSync(process.env.PERF_REPORT, JSON.stringify(loads, null, 2))

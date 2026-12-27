@@ -2,7 +2,8 @@
 // within their budgets in perf.json: `cella test perf` runs perf.test.ts,
 // which measures with this and judges with `over`. A load is measured in
 // a fresh context, so every script is fetched as a first visit fetches
-// it; what it reports per route is the median of its runs.
+// it; what it reports per route is the median of its runs, each beside a
+// load of the reference (`beside`).
 
 import type { Browser, Page, Request } from 'playwright-core'
 
@@ -15,6 +16,13 @@ export const routes: Record<string, string> = {
   record: '/projects/halles-shop',
   settings: '/settings/features/web',
 }
+
+// The page each route's `ready` is judged against: the ink specimen, a
+// page of the shell that reads nothing, drawn signed in by the same
+// server and browser in the same shell as the routes, and served by the
+// dev server (`CELLA_DEV`), as the scenario's built shell is. What the
+// box's load costs it, it costs every route.
+export const reference = '/specimens/ink'
 
 // One load of a route: when its first byte came, when it first painted,
 // its largest paint, when it was ready, in milliseconds from when it was
@@ -176,18 +184,62 @@ const median = (xs: number[]) => {
   return s[Math.floor(s.length / 2)]
 }
 
-// The median of `runs` loads of `path`, each field apart.
-export async function measure(browser: Browser, base: string, path: string, cookies: Cookie[], runs = 5, hold: Hold = {}): Promise<Load> {
-  const all: Load[] = []
-  for (let i = 0; i < runs; i++) all.push(await load(browser, base, path, cookies, hold))
+// Each field's median over `all`, apart.
+const medians = (all: Load[]): Load => {
   const field = (k: keyof Load) => Math.round(median(all.map((l) => l[k])))
   return { ttfb: field('ttfb'), paint: field('paint'), lcp: field('lcp'), ready: field('ready'), js: field('js'), reads: field('reads') }
 }
 
+// The median of `runs` loads of `path`, each field apart.
+export async function measure(browser: Browser, base: string, path: string, cookies: Cookie[], runs = 5, hold: Hold = {}): Promise<Load> {
+  const all: Load[] = []
+  for (let i = 0; i < runs; i++) all.push(await load(browser, base, path, cookies, hold))
+  return medians(all)
+}
+
+// The median of `runs` loads of `path`, each straight after a load of the
+// reference signed in with `signed`, and the reference's median `ready`
+// beside them: each pair shares whatever load the box carries at that
+// moment. `hold` says what a load of `path` holds back, given the
+// reference's `ready` just before it.
+export async function beside(
+  browser: Browser,
+  base: string,
+  path: string,
+  cookies: Cookie[],
+  signed: Cookie[],
+  runs = 5,
+  hold: (ready: number) => Hold = () => ({}),
+): Promise<{ load: Load; reference: number }> {
+  const all: Load[] = []
+  const readies: number[] = []
+  for (let i = 0; i < runs; i++) {
+    const { ready } = await load(browser, base, reference, signed)
+    readies.push(ready)
+    all.push(await load(browser, base, path, cookies, hold(ready)))
+  }
+  return { load: medians(all), reference: Math.round(median(readies)) }
+}
+
+// How much slower the reference loads now, its `ready` `now`, than when
+// the budgets were set, `then`; never below 1, so a quiet box holds a
+// route to its budget as it stands.
+export const factor = (now: number, then: number) => Math.max(1, now / then)
+
 // Each way `load` goes past `budget`, named by its route, measure and
-// budget; none when it keeps within it.
-export function over(route: string, load: Load, budget: Budget): string[] {
-  return (['ready', 'js', 'reads'] as const)
-    .filter((k) => load[k] > budget[k])
-    .map((k) => `${route}: ${k} ${load[k]} over its budget of ${budget[k]}`)
+// budget; none when it keeps within it. `ready` is judged against its
+// budget scaled by the reference's `factor`, the reference's `ready`
+// beside the route, `now`, against its `ready` when the budgets were set,
+// `then`, so a load that slows the reference as much as the route fails
+// neither, and its refusal names the reference and the factor too; `js`
+// and `reads`, which the box's load moves neither, exactly.
+export function over(route: string, load: Load, budget: Budget, reference: { now: number; then: number }): string[] {
+  const by = factor(reference.now, reference.then)
+  const ready = Math.round(budget.ready * by)
+  return [
+    ...(load.ready > ready
+      ? [`${route}: ready ${load.ready} over its budget of ${budget.ready} × ${by.toFixed(2)} = ${ready}, the reference ready at ${reference.now} against its ${reference.then}`]
+      : []),
+    ...(['js', 'reads'] as const).filter((k) => load[k] > budget[k]).map((k) => `${route}: ${k} ${load[k]} over its budget of ${budget[k]}`),
+  ]
 }

@@ -10,6 +10,7 @@ pub mod digest;
 pub mod document;
 pub mod head;
 pub mod hex;
+pub mod import;
 pub mod log;
 pub mod multiset;
 pub mod sign;
@@ -66,6 +67,12 @@ pub enum Error {
     Sealed,
     #[error("the payload's {0} is not what the member signed")]
     Restated(String),
+    #[error("an imported entry's provenance {0}")]
+    Provenance(String),
+    #[error("{0}")]
+    Appended(String),
+    #[error("an imported entry's rows {0}")]
+    Writes(String),
 }
 
 pub type Result<T> = std::result::Result<T, Error>;

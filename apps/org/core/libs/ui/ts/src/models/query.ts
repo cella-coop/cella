@@ -47,8 +47,24 @@ export const logging = (columns: Column[]): Column[] => [...columns, ...logged.f
 
 // A record page's last properties: the logged fields as the log has them
 // for the record, `made`, but those its slices' properties already name.
-export const stamps = (made: Record<string, unknown> | null | undefined, props: Prop[]): Prop[] =>
-  logged.filter((l) => !props.some((p) => p.label === l.label)).map((l) => ({ label: l.label, value: l.value(made ?? {}) ?? null, kind: l.kind }))
+// An imported record says who made it and who brought it in apart: its
+// Created by is its original author, led "inferred" where the import
+// inferred it, and Imported by its importer; where the import claims no
+// author, Created by says so and Imported, the day it was imported,
+// stands beside Imported by, so the importer never reads as its author.
+export const stamps = (made: Record<string, unknown> | null | undefined, props: Prop[]): Prop[] => {
+  const m = made ?? {}
+  const authored = typeof m.imported_by === 'string' ? m.authored : null
+  const own = logged.map((l): Prop => {
+    if (!authored || l.key !== 'created_by') return { label: l.label, value: l.value(m) ?? null, kind: l.kind }
+    if (authored === 'unknown') return { label: l.label, value: 'original author unknown' }
+    return { label: l.label, value: m.created_by ?? null, kind: l.kind, ...(authored === 'inferred' ? { lead: 'inferred' } : {}) }
+  })
+  const brought: Prop[] = authored
+    ? [{ label: 'Imported by', value: m.imported_by, kind: 'person' }, ...(authored === 'unknown' ? [{ label: 'Imported', value: m.imported ?? null, kind: 'date' as const }] : [])]
+    : []
+  return [...own, ...brought].filter((s) => !props.some((p) => p.label === s.label))
+}
 
 // A condition on a row: a field among some of its values, whatever its
 // type, or a date within the month or the year of the scope's day; the

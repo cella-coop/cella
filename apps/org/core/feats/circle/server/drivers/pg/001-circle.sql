@@ -145,6 +145,19 @@ CREATE INDEX ON circle.mandate (template);
 CREATE INDEX ON circle.mandate (power);
 CREATE INDEX ON circle.mandate (parent);
 
+-- A batch mandate's terms, a mandate for `import` scoped to one batch:
+-- the import key it names, the public half of an Ed25519 key in its 32
+-- bytes, the source the batch comes from and the slices it writes, by
+-- their schemas, copied from its policy's values as it is adopted
+-- (`circle.batch_terms`). A key names one mandate. Whether its batch has
+-- opened is the notary's, which retires the key (`cella.import`).
+CREATE TABLE circle.batch (
+  mandate bigint PRIMARY KEY REFERENCES circle.mandate,
+  key bytea NOT NULL UNIQUE CHECK (length(key) = 32),
+  source text NOT NULL CHECK (btrim(source) <> ''),
+  slices text[] NOT NULL CHECK (cardinality(slices) > 0)
+);
+
 -- A power the legal form gives every person, member or employee as such,
 -- no mandate: it has no grantee, no issuer and no chain. The values of
 -- the right policy that gives it, copied as it is adopted, on its

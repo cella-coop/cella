@@ -96,7 +96,9 @@ adoption and ending of a policy. What a mandate's values may be is
 circle-policy's too, `circle_policy.mandate_flaw(marked)`: one grantee, a role it has
 or a circle it has, a power named in lower case, at most a limit or a
 budget, an amount, a budget with its `per`, perhaps a procedure by name,
-perhaps a scope, a circle it has, `own` or `held`, and no other value.
+perhaps a scope, a circle it has, `own` or `held`, for `import` perhaps a
+batch, a key, a source and slices together ([below](#batch-mandates)),
+and no other value.
 
 A mandate's scope is a condition on its permission, the resources it
 covers, never a place in a tree: one marking `{scope: web}` covers
@@ -132,6 +134,25 @@ its policy, and its parent a mandate the issuer holds as a whole for the
 same power, found as the policy is adopted, so a motion of coordination
 granting Web's lead `approve-expense` grants it under coordination's own
 `approve-expense`. A mandate the assembly issues has no parent.
+
+### Batch mandates
+
+A mandate for `import` that marks a key, a source and the slices it
+writes is a batch mandate, one-off and scoped to one batch: its grantee,
+the circle or the role the import is run for, holds it for the one
+batch the key signs, from that source into those slices
+([imports](../notary/index.md#imports)). Its adoption copies the three
+into `circle.batch`, by `circle.batch_terms`, beside its mandate, which
+keeps them as it keeps its grant; `circle.batch_for(key)`, which the
+circles register as the notary's importer, gives the batch mandate
+standing on the verdict date that names the key, its grantee as the
+import's actor. Whether the batch has opened is the notary's,
+`cella.import`, which keeps one per key: the circles keep the grant,
+and the notary retires the key. A mandate for `import` marking none of
+the three covers no batch, the power a circle grants batch mandates
+under; one marking some of them, or marking them for another power, is
+refused. An admin who runs an import holds it by a role, since a mandate
+names no person.
 
 ## The default bundle
 
@@ -1152,7 +1173,9 @@ that changes it
 
 `circle` (`core/feats/circle/server/drivers/pg/`): `circle.circle`, `circle.role`,
 `circle.grantee`, `circle.mandate` and `circle.right`, as in the
-entities above, `circle.disclosure`, open books' values by the rule
+entities above, `circle.batch`, a batch mandate's key, source and
+slices by its mandate, the key unique ([mandates](#mandates)),
+`circle.disclosure`, open books' values by the rule
 that marks them, `circle.electorate`, who counted on the motion that
 adopted each policy, by the policy ([open books](#open-books)), and
 `circle.publication`, the parts of the structure
@@ -1214,6 +1237,7 @@ setting's value are written
 by the circles' own writes alone, which circle-policy calls as a policy
 is adopted and ends: `circle.issue`, `circle.give`, `circle.disclose`,
 `circle.publish`, `circle.particularise` and `circle.set_setting` each make one by the policy's id and the values it
+marks, `circle.batch_terms` a batch mandate's terms by its mandate and what it
 marks, and `circle.withdraw(policy, day)` revokes what a policy granted
 on a day, its right by `circle.revoke_right` and its mandate with every
 mandate issued under it by `circle.revoke`.

@@ -406,11 +406,14 @@ one grouped change (`_e2e/adopted.test.ts`, on Lanterne). `cella seed` founds a 
 from its fixture instead, signed by the first device in force it
 enrols, and that founding carries the state the mock coop held before
 its log, which the fixture's loader writes inside the write
-(`tools/seed/found.mjs`): Lanterne's founding motion, the assembly of
-1 March 2021, and everything since. Its entry keeps the form, where the
-founding came from, how many rows of each kind and the rows themselves.
-Books come in after the founding, by the import feat's imports under
-the importer's mandates
+(`tools/seed/found.mjs`), as an import whose author and date are
+unknown, so each record it carries has the founding as its origin
+entry, the founder who signed it as who brought it in
+([imports](../../core/notary/index.md#imports)): Lanterne's founding
+motion, the assembly of 1 March 2021, and everything since. Its entry
+keeps the form, where the founding came from, how many rows of each
+kind and the rows themselves. Books come in after the founding, by the
+import feat's imports under the importer's mandates
 ([import](../../feats/import/index.md#after-the-founding)).
 
 The e2e scenario `founding` founds a fresh scope as a SCOP SARL in

@@ -143,6 +143,13 @@ CREATE POLICY structure ON circle.mandate TO cella_app
     OR (SELECT circle.published('mandates'))) WITH CHECK (true);
 CREATE POLICY structure_guards ON circle.mandate FOR SELECT TO cella_guards USING (true);
 
+ALTER TABLE circle.batch ENABLE ROW LEVEL SECURITY, FORCE ROW LEVEL SECURITY;
+CREATE POLICY structure ON circle.batch TO cella_app
+  USING ((SELECT circle.whole()) OR (SELECT circle.inside())
+    OR mandate IN (SELECT m.id FROM circle.mandate m WHERE m.grantee = ANY ((SELECT circle.held())::text[]))
+    OR (SELECT circle.published('mandates'))) WITH CHECK (true);
+CREATE POLICY structure_guards ON circle.batch FOR SELECT TO cella_guards USING (true);
+
 ALTER TABLE circle.right ENABLE ROW LEVEL SECURITY, FORCE ROW LEVEL SECURITY;
 CREATE POLICY structure ON circle.right TO cella_app
   USING ((SELECT circle.whole()) OR (SELECT circle.inside())) WITH CHECK (true);

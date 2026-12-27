@@ -1,6 +1,5 @@
 // calls: every slice's calls take and return arrays (architecture.md,
-// "Plural calls"), core's feats and grafts, feats and grafts, but those
-// listed in `pending` below. Each command its models/commands.ts declares
+// "Plural calls"), core's feats and grafts, feats and grafts. Each command its models/commands.ts declares
 // names `atomic` on its label, `true`, `false` or `'caller'`, and its
 // api's function of that verb, `<verb>` for its own entity and
 // `<verb><Entity>` for another, as `saveBody` saves a body, a hyphenated
@@ -12,10 +11,8 @@
 // write is that graft's call, held as the graft's, a reaction's write
 // among them; and a graft's api answers for each command of a feat it
 // joins that its slice serves in the feat's place, its handlers writing
-// it, as bill-transaction's `approve` replaces bill's. A slice on
-// `pending` whose calls are plural is refused there, and so is a name on
-// it that is no slice, so the list only shrinks; a new slice is held
-// from its first commit.
+// it, as bill-transaction's `approve` replaces bill's. A new slice is
+// held from its first commit.
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -23,9 +20,6 @@ import { basename, dirname, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { home } from './layers.mjs'
 import { slices } from './slices.mjs'
-
-// The slices whose calls are not yet plural.
-export const pending = new Set([])
 
 // Where a node keeps its slices: its core's feats and grafts, its feats
 // and grafts.
@@ -199,20 +193,9 @@ export async function plural(repo, held) {
   return out
 }
 
-// Every slice of the tree held plural but those on `left`, and each on
-// `left` held not yet so: one whose calls take and return arrays, or a
-// name that is no slice, is refused, so the list only shrinks. Answers
-// the refusals and how many slices are held.
-export async function check(repo, left = pending) {
-  const all = tree(repo)
-  const held = all.filter((d) => !left.has(d))
-  const errors = await plural(repo, held)
-  for (const dir of left) {
-    if (!all.includes(dir)) {
-      errors.push(`tools/calls.mjs: ${dir} is pending and is no slice of the tree; take it out of pending, a list that only shrinks`)
-    } else if (!(await plural(repo, [dir])).length) {
-      errors.push(`tools/calls.mjs: ${dir} takes and returns arrays and is still pending; take it out of pending, a list that only shrinks`)
-    }
-  }
-  return { errors, held: held.length, pending: left.size }
+// Every slice of the tree held plural. Answers the refusals and how many
+// slices are held.
+export async function check(repo) {
+  const held = tree(repo)
+  return { errors: await plural(repo, held), held: held.length }
 }

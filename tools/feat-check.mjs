@@ -80,12 +80,11 @@
 // Through states.mjs, that each status a slice's models/status.ts
 // declares lists the values its column's CHECK does.
 // Through guards.mjs, that a slice registering a guard holds a
-// conformance test, its guards from rules but those listed sqlOnly, or is
-// pending.
+// conformance test, its guards from rules but those listed sqlOnly.
 // Through reasons.mjs, that no reason the SQL or a refusal builds shows
 // a person: it names the role and the values that are not people's.
-// Through calls.mjs, that every slice's calls take and return arrays but
-// those it lists pending, each command declaring atomic.
+// Through calls.mjs, that every slice's calls take and return arrays,
+// each command declaring atomic.
 // Through forms.mjs, that every action a slice mounts declares its form's
 // fields, and every form read names one, every slice's.
 // Through events.mjs, that every domain event carries a version, and each
@@ -96,7 +95,6 @@
 import { execFileSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { basename, dirname, join, relative, resolve } from 'node:path'
-import { pathToFileURL } from 'node:url'
 import { amounted, checkSql, placed, schemaName, undeclared, unowned, unpriced, uncarried, unread, definers, executes, joined, links, bindings, unshared } from './sql-check.mjs'
 import { agree, covered, declared, embodied, granted, mandates, unfolded, unfollowed, whole } from './powers.mjs'
 import { checkUi, mutable } from './ui-check.mjs'
@@ -689,29 +687,12 @@ const sockets = new Map()
 const fieldSockets = new Map()
 // Every feat's and graft's package, core's and an app's, is laid out
 // whatever it holds: a `src/` in it is refused, and each of its files but
-// its `_tests/` sits in a layer; but a graft `pending` lists (layers.mjs)
-// and not yet laid out, read by the shape it holds. The list is the
-// checked tree's own, empty where it holds no tools/layers.mjs; a name in
-// it whose graft is laid out, holds no `src/` or has no package is
-// refused, so the list only shrinks.
-const layersFile = join(repo, 'tools/layers.mjs')
-const pending = existsSync(layersFile) ? (await import(pathToFileURL(resolve(layersFile)).href)).pending : new Set()
+// its `_tests/` sits in a layer.
 const sliced = (p) =>
   p?.kind === 'core' ? Boolean(p.feat || p.graft) || (!p.lib && basename(dirname(p.node)) === 'feats') : p?.kind === 'graft'
-const pended = new Map([...byName.values()].map((dir) => [place(dir), dir]).filter(([p]) => p?.kind === 'graft' && pending.has(p.name)).map(([p, dir]) => [p.name, dir]))
-for (const name of pending) {
-  const dir = pended.get(name)
-  if (!dir) {
-    fail(`tools/layers.mjs: ${name} is pending and names no graft's package; take it out of pending, a list that only shrinks`)
-  } else if (laidOut(join(repo, dir))) {
-    fail(`tools/layers.mjs: ${name} is laid out and still pending; take it out of pending, a list that only shrinks`)
-  } else if (!existsSync(join(repo, dir, 'src'))) {
-    fail(`tools/layers.mjs: ${name} is pending and holds no src/; take it out of pending, a list that only shrinks`)
-  }
-}
 for (const dir of byName.values()) {
   const p = place(dir)
-  const held = sliced(p) && !(p.kind === 'graft' && pending.has(p.name) && !laidOut(join(repo, dir)))
+  const held = sliced(p)
   const laid = held || laidOut(join(repo, dir))
   if (laid && existsSync(join(repo, dir, 'src'))) {
     fail(
@@ -815,12 +796,9 @@ for (const dir of byName.values()) {
 // The client layers' rules: CSS only in the UI core, state and effects
 // only in hooks, no module-level mutable state, no server layer imported
 // by a client one, no legacy Svelte or SvelteKit form, and no form on a
-// record's page whose write no page predicts, but a slice the checked
-// repository's tools/intends.mjs lists pending.
+// record's page whose write no page predicts.
 const onTree = [...byName.values()].filter((d) => !shared.includes(d) && !sites.includes(d))
-const intendsFile = join(repo, 'tools/intends.mjs')
-const unpredicted = existsSync(intendsFile) ? (await import(pathToFileURL(resolve(intendsFile)).href)).pending : new Set()
-errors.push(...checkUi(repo, onTree, unpredicted))
+errors.push(...checkUi(repo, onTree))
 
 // A record's page shows at most four tabs, which the slice owning its
 // collection chooses; an extension places its blocks in them and
@@ -1354,19 +1332,18 @@ if (sql) {
 }
 
 // Every guard comes from a rule, but those listed sqlOnly: a slice that
-// registers one holds a conformance test, or is pending, and that test
-// holds its guards' words, or is unsaid (guards.mjs).
+// registers one holds a conformance test, and that test holds its
+// guards' words (guards.mjs).
 const guarded = unruled(repo)
 errors.push(...guarded.errors)
 const gapCount = guarded.ruled.reduce((n, s) => n + marked(repo, s.dir).length, 0)
 
-// Every slice's calls take and return arrays but those pending
-// (calls.mjs), every slice's forms declare their fields
+// Every slice's calls take and return arrays (calls.mjs), every slice's forms declare their fields
 // (forms.mjs), and every domain event carries a version, frozen once
 // written (events.mjs); the compiler they read them by is the npm
 // install's, as the SQL's parser is.
 let eventCount = 0
-let called = { held: 0, pending: 0 }
+let called = { held: 0 }
 let formed = { held: 0 }
 if (sql) {
   called = await plural(repo)
@@ -1383,4 +1360,4 @@ if (errors.length) {
   process.exit(1)
 }
 const folded = sql ? `, all ${actionCount} actions fold, all ${statusCount} statuses match their CHECK` : ''
-console.log(`feat check: ${dirs.length} packages, ${edges.length} edges, ${nodes.length} nodes, all on the tree, ${shared.length + sites.length} outside it${folded}, ${guarded.ruled.length} slices' guards from rules with ${gapCount} gaps listed, ${guarded.pending.length} pending and ${guarded.unsaid.length} unsaid (node tools/guards.mjs)${sql ? `, ${called.held} slices' calls plural and ${called.pending} pending (tools/calls.mjs), ${formed.held} slices' forms declared (tools/forms.mjs), ${eventCount} domain events versioned` : ''}`)
+console.log(`feat check: ${dirs.length} packages, ${edges.length} edges, ${nodes.length} nodes, all on the tree, ${shared.length + sites.length} outside it${folded}, ${guarded.ruled.length} slices' guards from rules with ${gapCount} gaps listed (node tools/guards.mjs)${sql ? `, ${called.held} slices' calls plural (tools/calls.mjs), ${formed.held} slices' forms declared (tools/forms.mjs), ${eventCount} domain events versioned` : ''}`)

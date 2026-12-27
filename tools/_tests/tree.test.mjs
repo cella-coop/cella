@@ -26,13 +26,11 @@ const checker = new URL('../feat-check.mjs', import.meta.url).pathname
 // unless named, and requiring the feats `requires` names. `grafts` places each graft by the node it sits at and
 // names what it declares and depends on; `plugins` places each plugin by
 // its node and names what it depends on; `extra` adds feats; `files` writes
-// each file by its path; `pending` is the tree's own tools/layers.mjs list,
-// the grafts still holding src/; `ignore`, where given, makes the tree a git
+// each file by its path; `ignore`, where given, makes the tree a git
 // repository with it as its .gitignore.
-function tree({ grafts = {}, plugins = {}, deps = {}, extra = [], files = {}, requires = {}, categories = {}, pending = [], ignore }) {
+function tree({ grafts = {}, plugins = {}, deps = {}, extra = [], files = {}, requires = {}, categories = {}, ignore }) {
   const repo = mkdtempSync(join(tmpdir(), 'cella-tree-'))
   mkdirSync(join(repo, 'tools'), { recursive: true })
-  writeFileSync(join(repo, 'tools/layers.mjs'), `export const pending = new Set(${JSON.stringify(pending)})\n`)
   const pkg = (dir, name, needs = []) => {
     mkdirSync(join(repo, dir), { recursive: true })
     const dependencies = Object.fromEntries(needs.map((d) => [`@t/${d}`, 'workspace:*']))
@@ -303,7 +301,7 @@ test('a core feat and a core graft are laid out as every feat is, holding no src
   assert.doesNotMatch(errors, /policy\/src\/index\.ts: sits in no layer/)
 })
 
-test('every feat and graft is laid out, holding no src/, but a graft still pending its layout', () => {
+test('every feat and graft is laid out, holding no src/', () => {
   const laidFeat = {
     'apps/org/feats/party/shared/models/index.ts': "export type Party = 'party'\n",
     'apps/org/feats/party/_tests/party.test.ts': "import type { Party } from '../shared/models/index.ts'\n",
@@ -313,8 +311,7 @@ test('every feat and graft is laid out, holding no src/, but a graft still pendi
     'membership-motion': { at: org, by: 'membership', deps: ['motion', 'membership'] },
     'employment-membership': { at: org, by: 'employment', deps: ['employment', 'membership'] },
   }
-  const pending = ['employment-membership']
-  assert.equal(tree({ grafts, pending, files: { ...laidFeat, 'apps/org/grafts/employment-membership/src/api/index.ts': 'export const hire = 1\n' } }), '')
+  assert.equal(tree({ grafts, files: { ...laidFeat, 'apps/org/grafts/employment-membership/server/api/index.ts': 'export const hire = 1\n' } }), '')
   const errors = tree({
     grafts,
     files: {
@@ -328,13 +325,6 @@ test('every feat and graft is laid out, holding no src/, but a graft still pendi
   assert.match(errors, /apps\/org\/grafts\/membership-motion\/src: every graft is laid out/)
   assert.match(errors, /apps\/org\/feats\/party\/vite\.config\.ts: sits in no layer/)
   assert.doesNotMatch(errors, /employment-membership|party\/_tests/)
-  const stale = tree({ grafts, pending, files: { ...laidFeat, 'apps/org/grafts/employment-membership/server/api/index.ts': 'export const hire = 1\n' } })
-  assert.match(stale, /tools\/layers\.mjs: employment-membership is laid out and still pending; take it out of pending, a list that only shrinks/)
-  // Its src/ gone with no layer in its place, or its package gone, it is refused all the same.
-  const emptied = tree({ grafts, pending, files: laidFeat })
-  assert.match(emptied, /tools\/layers\.mjs: employment-membership is pending and holds no src\/; take it out of pending, a list that only shrinks/)
-  const gone = tree({ grafts: { 'membership-motion': grafts['membership-motion'] }, pending, files: laidFeat })
-  assert.match(gone, /tools\/layers\.mjs: employment-membership is pending and names no graft's package; take it out of pending, a list that only shrinks/)
 })
 
 test('a core graft builds on no core feat it does not join', () => {
@@ -408,35 +398,6 @@ test('a package\'s relative imports stay inside it', () => {
   assert.doesNotMatch(ok, /outside its package/)
   const errors = tree({ files: { [`${src}/handlers/propose.ts`]: "import { party } from '../../../party/src/index.ts'\n" } })
   assert.match(errors, /handlers\/propose\.ts: imports \.\.\/\.\.\/\.\.\/party\/src\/index\.ts, outside its package apps\/org\/feats\/motion; depend on the package instead/)
-})
-
-// A graft still pending its layout (layers.mjs), its code in src/<layer>/.
-const pended = 'apps/org/grafts/employment-membership/src'
-const pendedGraft = { 'employment-membership': { at: org, by: 'employment', deps: ['employment', 'membership'] } }
-
-test('a package\'s layers import only the layers inside them', () => {
-  const ok = tree({
-    grafts: pendedGraft,
-    pending: Object.keys(pendedGraft),
-    files: {
-      [`${pended}/drivers/motions.ts`]: "import { actions } from '../models/commands.ts'\nimport type { Motions } from '../interfaces/motions.ts'\n",
-      [`${pended}/components/Motion.svelte`]: "<script lang=\"ts\">\n  import { useMotion } from '../hooks/useMotion.ts'\n</script>\n",
-      [`${pended}/index.ts`]: "export * from './app/index.ts'\n",
-    },
-  })
-  assert.doesNotMatch(ok, /a layer outside its own|no src\//)
-  const errors = tree({
-    grafts: pendedGraft,
-    pending: Object.keys(pendedGraft),
-    files: {
-      [`${pended}/models/motion.ts`]: "import { propose } from '../handlers/propose.ts'\n",
-      [`${pended}/handlers/propose.ts`]: "import { motions } from '../drivers/motions.ts'\n",
-      [`${pended}/hooks/useMotion.ts`]: "const pane = await import('../components/Motion.svelte')\n",
-    },
-  })
-  assert.match(errors, /models\/motion\.ts: imports \.\.\/handlers\/propose\.ts, in handlers, a layer outside its own models; imports point inward/)
-  assert.match(errors, /handlers\/propose\.ts: imports \.\.\/drivers\/motions\.ts, in drivers, a layer outside its own handlers/)
-  assert.match(errors, /hooks\/useMotion\.ts: imports \.\.\/components\/Motion\.svelte, in components, a layer outside its own hooks/)
 })
 
 // A laid-out package, its code in client/, server/ and shared/.
@@ -735,13 +696,12 @@ test('only a shell imports a slice\'s app; a graft uses a feat\'s contract, and 
 })
 
 test('a graft imports only the contracts of its feats and of its smaller grafts', () => {
-  const g = 'apps/org/grafts/employment-membership-motion/src/api/index.ts'
+  const g = 'apps/org/grafts/employment-membership-motion/server/api/index.ts'
   const ok = tree({
     grafts: {
       'membership-motion': { at: org, by: 'membership' },
       'employment-membership-motion': { at: org, by: 'employment', deps: ['employment', 'membership', 'motion', 'membership-motion'] },
     },
-    pending: ['employment-membership-motion'],
     files: { [g]: "import { m } from '@t/motion/models'\nimport { a } from '@t/membership/api'\nimport { b } from '@t/employment/bindings'\nimport { j } from '@t/membership-motion/api'\n" },
   })
   assert.equal(ok, '')
@@ -750,7 +710,6 @@ test('a graft imports only the contracts of its feats and of its smaller grafts'
       'membership-motion': { at: org, by: 'membership' },
       'employment-membership-motion': { at: org, by: 'employment', deps: ['employment', 'membership', 'motion', 'membership-motion'] },
     },
-    pending: ['employment-membership-motion'],
     files: { [g]: "import { m } from '@t/motion'\nimport { h } from '@t/membership/src/handlers/admit.ts'\nimport { j } from '@t/membership-motion/src/drivers/seat.ts'\nimport { x } from '@t/motion/application/private'\n" },
   })
   assert.match(errors, /imports @t\/motion, past the contract of @t\/motion; a graft imports only the contracts of its feats and of its smaller grafts, here \.\/models, \.\/api, \.\/bindings/)
@@ -1149,7 +1108,7 @@ test('an e2e scenario covers slices the tree holds, and one driving the shell na
   ])
 })
 
-test('a slice that registers a guard holds a conformance test, or is pending, and a pending one holds none', () => {
+test('a slice that registers a guard holds a conformance test', () => {
   const guard = "INSERT INTO cella.guard (op, fn, owner) VALUES ('party:party:hold', 'party.holds(jsonb)', 'party');\n"
   const unheld = tree({ files: { 'apps/org/feats/party/server/drivers/pg/001-party.sql': guard } })
   assert.match(unheld, /party registers a guard and holds no _tests\/conformance\.test\.ts; every guard comes from a rule/)
@@ -1157,7 +1116,7 @@ test('a slice that registers a guard holds a conformance test, or is pending, an
   assert.doesNotMatch(held, /conformance/)
 })
 
-test('a ruled slice\'s conformance test holds its guards\' words, or it is unsaid, and an unsaid one holds them not', () => {
+test('a ruled slice\'s conformance test holds its guards\' words, calling unsaid', () => {
   const repo = mkdtempSync(join(tmpdir(), 'cella-unsaid-'))
   const sql = 'apps/org/feats/party/server/drivers/pg'
   const test = 'apps/org/feats/party/_tests/conformance.test.ts'
@@ -1166,13 +1125,11 @@ test('a ruled slice\'s conformance test holds its guards\' words, or it is unsai
   writeFileSync(join(repo, sql, '001-party.sql'), "INSERT INTO cella.guard (op, fn, owner) VALUES ('party:party:hold', 'party.holds(jsonb)', 'party');\n")
   writeFileSync(join(repo, test), 'assert.deepEqual(unheld(sql, rules, guards), [])\n')
   try {
-    assert.deepEqual(unruled(repo, [sql], new Set(), new Set()).errors, [
+    assert.deepEqual(unruled(repo, [sql]).errors, [
       `apps/org/feats/party/_tests/conformance.test.ts: party's test holds not its guards' words to its rules'; call unsaid, so a refusal reads the same in the preview and from the notary (architecture.md, "Conformance")`,
     ])
-    assert.deepEqual(unruled(repo, [sql], new Set(), new Set(['party'])).errors, [])
     writeFileSync(join(repo, test), 'assert.deepEqual(unsaid(sql, rules, guards), [])\n')
-    assert.deepEqual(unruled(repo, [sql], new Set(), new Set()).errors, [])
-    assert.deepEqual(unruled(repo, [sql], new Set(), new Set(['party'])).errors, ["tools/guards.mjs: party's conformance test calls unsaid and is still listed unsaid; take it out of unsaid"])
+    assert.deepEqual(unruled(repo, [sql]).errors, [])
   } finally {
     rmSync(repo, { recursive: true, force: true })
   }
@@ -1189,30 +1146,11 @@ test('a slice whose collection names its records\' readers holds them equal to r
   writeFileSync(join(repo, test), 'assert.deepEqual(unsaid(sql, rules, guards), [])\n')
   writeFileSync(join(repo, 'apps/org/feats/party/server/api/index.ts'), 'export const slice = {\n  collection: {\n    readers,\n  },\n}\n')
   try {
-    assert.deepEqual(unruled(repo, [sql], new Set(), new Set()).errors, [
+    assert.deepEqual(unruled(repo, [sql]).errors, [
       `apps/org/feats/party: party's collection names its records' readers, and its _tests/conformance.test.ts holds them not; call unread, so the preview names as readers those row-level security lets read (architecture.md, "Conformance")`,
     ])
     writeFileSync(join(repo, test), 'assert.deepEqual(unsaid(sql, rules, guards), [])\nassert.deepEqual(await unread(db, { table, make, readers }), [])\n')
-    assert.deepEqual(unruled(repo, [sql], new Set(), new Set()).errors, [])
-  } finally {
-    rmSync(repo, { recursive: true, force: true })
-  }
-})
-
-test('a pending slice registers its guards without a conformance test, and one that holds one leaves the list', () => {
-  // The repository's list is empty; this one names motion pending, as the list did while it shrank,
-  // and unsaid, so its empty conformance test is held to nothing but leaving pending.
-  const repo = mkdtempSync(join(tmpdir(), 'cella-guards-'))
-  const sql = 'apps/org/feats/motion/server/drivers/pg'
-  mkdirSync(join(repo, sql), { recursive: true })
-  writeFileSync(join(repo, sql, '001-motion.sql'), "INSERT INTO cella.guard (op, fn, owner) VALUES ('motion:motion:close', 'motion.closes(jsonb)', 'motion');\n")
-  const held = new Set(['motion'])
-  const quiet = new Set(['motion'])
-  try {
-    assert.deepEqual(unruled(repo, [sql], held, quiet).errors, [])
-    mkdirSync(join(repo, 'apps/org/feats/motion/_tests'), { recursive: true })
-    writeFileSync(join(repo, 'apps/org/feats/motion/_tests/conformance.test.ts'), '')
-    assert.deepEqual(unruled(repo, [sql], held, quiet).errors, ['tools/guards.mjs: motion holds a conformance test and is still pending; take it out of pending'])
+    assert.deepEqual(unruled(repo, [sql]).errors, [])
   } finally {
     rmSync(repo, { recursive: true, force: true })
   }

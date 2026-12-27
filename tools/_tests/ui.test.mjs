@@ -773,17 +773,6 @@ test("a verdict's form is marked `verdict` and needs no prediction; one unmarked
   assert.match(intents(sources('', '<Form action="void" submit="Void" />'))[0], /Books\.svelte:5: invoice-transaction's form void on the invoices page posts a verdict, invoice's void/, "the owner's verdict, posted by a graft")
 })
 
-test('a slice pending in tools/intends.mjs is not yet held, and one whose forms all predict, or that draws none, is refused there', () => {
-  assert.deepEqual(intents(intended({ owner: ', intends: intended' }), new Set(['invoice-transaction'])), [], 'its own write is held off while it is pending')
-  assert.deepEqual(intents(intended({ owner: ', intends: intended', graft: ', intends: posted' }), new Set(['invoice-transaction'])), [
-    'tools/intends.mjs: invoice-transaction is pending and every form it draws is predicted; take it out of pending, a list that only shrinks',
-  ])
-  assert.deepEqual(intents(intended({ owner: ', intends: intended', books: '' }), new Set(['invoice-transaction', 'motion-proposal'])), [
-    "tools/intends.mjs: invoice-transaction is pending and draws no form on a record's page; take it out of pending, a list that only shrinks",
-    "tools/intends.mjs: motion-proposal is pending and draws no form on a record's page; take it out of pending, a list that only shrinks",
-  ])
-})
-
 test("a slice's hooks module exporting anything but a use* hook, a class or a type is refused by file and line; those pass", () => {
   const hook = 'apps/org/feats/invoice/core/ts/client/hooks/useIssue.ts'
   const refused = [

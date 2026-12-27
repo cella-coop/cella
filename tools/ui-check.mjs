@@ -74,9 +74,7 @@
 //   drawing it, or, where it posts the owner's own command, of the
 //   owner's page; a create, marked `creates`, predicts nothing, and a
 //   verdict, marked `verdict` on its label and its form, nothing: a
-//   verdict's form unmarked, or one marked posting none, is refused. A
-//   slice tools/intends.mjs lists is not yet held, a list that only
-//   shrinks.
+//   verdict's form unmarked, or one marked posting none, is refused.
 // - No graft joins the editor to what it embeds (`plugs`): an `embed`
 //   plug is a feat's own, on its own collection's page, and one in an
 //   app's `extends`, a graft's or a root's extension of another's page,
@@ -897,12 +895,9 @@ function verdicts(texts, dir) {
 // before it stands, predicts nothing; a form behind New is a create, and
 // is no block of a page. A verdict, a command its slice marks `verdict`
 // on its label, predicts nothing either: its form is marked `verdict`,
-// and one unmarked, or marked and posting none, is refused. A slice
-// `pending` names (tools/intends.mjs) is not yet held, and one listed
-// whose forms all predict, or that draws none, is refused, so the list
-// only shrinks. `sources` are every file's
-// `{ path, text }`, paths relative to the repository.
-export function intents(sources, pending = new Set()) {
+// and one unmarked, or marked and posting none, is refused. `sources`
+// are every file's `{ path, text }`, paths relative to the repository.
+export function intents(sources) {
   const out = []
   const texts = new Map(sources.map((s) => [s.path, s.text]))
   const apps = resolved(sources.filter(({ path }) => /(^|\/)((src\/app|client\/api\/views)\/.*|client\/api\/collections)\.ts$/.test(path) && !/\.(svelte|d)\.ts$/.test(path)).map(({ path, text }) => pages(path, text)))
@@ -925,9 +920,8 @@ export function intents(sources, pending = new Set()) {
     }
     return [...seen]
   }
-  const drawing = new Set()
-  const held = new Map()
   const mismatched = new Set()
+  const unpredicted = []
   const check = (placer, own) => {
     const owner = owners.get(placer.collection)
     const dir = packageOf(placer.file)
@@ -959,15 +953,13 @@ export function intents(sources, pending = new Set()) {
         if (marked || flag(tag, 'creates')) {
           continue
         }
-        drawing.add(placer.slice)
         const predicted = placer.intends || (!own && owner?.intends && action !== undefined && ownersCommand(sources, dir, action, owner.slice))
         if (predicted) {
           continue
         }
         const evolve = texts.has(`${dir}/shared/models/evolve.ts`) ? `${dir}/shared/models/evolve.ts` : `${dir}/shared/models`
         const where = own ? 'its page' : `its extension of the ${placer.collection} page`
-        const refusal = `${path}:${lineAt(lined, m.index)}: ${placer.slice}'s form ${action ?? '(its action not a literal)'} on the ${placer.collection} page posts a write no page predicts, so its result waits for the server; declare ${where}'s \`intends\` by ${placer.slice}'s evolve (${evolve}), or mark the form \`creates\` where it makes a record no page shows before it stands`
-        held.set(placer.slice, [...(held.get(placer.slice) ?? []), refusal])
+        unpredicted.push(`${path}:${lineAt(lined, m.index)}: ${placer.slice}'s form ${action ?? '(its action not a literal)'} on the ${placer.collection} page posts a write no page predicts, so its result waits for the server; declare ${where}'s \`intends\` by ${placer.slice}'s evolve (${evolve}), or mark the form \`creates\` where it makes a record no page shows before it stands`)
       }
     }
   }
@@ -977,19 +969,7 @@ export function intents(sources, pending = new Set()) {
   for (const e of apps.flatMap((p) => p.extended)) {
     check(e, false)
   }
-  out.push(...mismatched)
-  for (const [slice, refusals] of held) {
-    if (!pending.has(slice)) {
-      out.push(...refusals)
-    }
-  }
-  for (const slice of pending) {
-    if (!drawing.has(slice)) {
-      out.push(`tools/intends.mjs: ${slice} is pending and draws no form on a record's page; take it out of pending, a list that only shrinks`)
-    } else if (!held.has(slice)) {
-      out.push(`tools/intends.mjs: ${slice} is pending and every form it draws is predicted; take it out of pending, a list that only shrinks`)
-    }
-  }
+  out.push(...mismatched, ...unpredicted)
   return out
 }
 
@@ -1392,9 +1372,8 @@ const walk = (repo, dir, out = []) => {
 
 // Every package's code, its `src/` or a laid-out package's `client/`,
 // `server/` and `shared/`; a package is in the UI core when it sits at
-// `<node>/core/libs/ui/ts`. `unpredicted` are the slices the checked
-// repository's tools/intends.mjs lists pending.
-export function checkUi(repo, dirs, unpredicted = new Set()) {
+// `<node>/core/libs/ui/ts`.
+export function checkUi(repo, dirs) {
   const out = []
   const sources = []
   const core = new Set()
@@ -1420,6 +1399,6 @@ export function checkUi(repo, dirs, unpredicted = new Set()) {
   out.push(...pageSaves(sources))
   out.push(...recordIconOverlap(sources))
   out.push(...layouts(sources))
-  out.push(...intents(sources, unpredicted))
+  out.push(...intents(sources))
   return out
 }

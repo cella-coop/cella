@@ -43,10 +43,3 @@ const deepest = Object.entries(homes).sort(([, a], [, b]) => b.length - a.length
 export const layerOf = (laid, path) =>
   laid ? deepest.find(([, h]) => path.startsWith(`${h}/`))?.[0] : path.match(/^src\/([^/]+)\//)?.[1]
 
-// The grafts still holding `src/<layer>/`, by name, until their streams
-// lay them out: none, every graft is laid out. Every other feat's and
-// graft's package is laid out whatever it holds, a `src/` in it refused
-// (feat-check). Each leaves as it is laid out: a name whose graft is laid
-// out, holds no `src/` or has no package is refused, so the list only
-// shrinks.
-export const pending = new Set([])

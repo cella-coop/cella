@@ -3,34 +3,19 @@
 // a guard in `cella.guard` holds a conformance test,
 // `_tests/conformance.test.ts`, which core db's suite drives: it refuses
 // a guard the slice registers and its pg driver does not list, and holds
-// each listed guard's WHENs equal to its rules compiled. A slice whose
-// guards are not yet rules is in `pending` below, which only shrinks: one
-// that holds a conformance test is refused there. A ruled slice's test
-// holds its guards' words to its rules' too, by core db's `unsaid`, so a
-// refusal reads the same in the preview and from the notary, but a slice
-// in `unsaid` below, which only shrinks: one whose test calls `unsaid`
-// is refused there. A slice whose collection names its records' readers,
-// whom a mention may name, holds them in its conformance test equal to
-// those row-level security lets read, by core db's `unread`. Read by
+// each listed guard's WHENs equal to its rules compiled. A ruled slice's
+// test holds its guards' words to its rules' too, by core db's `unsaid`,
+// so a refusal reads the same in the preview and from the notary. A
+// slice whose collection names its records' readers, whom a mention may
+// name, holds them in its conformance test equal to those row-level
+// security lets read, by core db's `unread`. Read by
 // `feat-check`, which counts the gaps; `node tools/guards.mjs` lists
-// them, each rule and guard marked sqlOnly or tsOnly with why, and the
-// slices pending and unsaid.
+// them, each rule and guard marked sqlOnly or tsOnly with why.
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { besideSql, PG, sqlOf } from './slices.mjs'
-
-// The slices whose guards are still hand-written SQL alone, by name, as
-// `cella test slice` names them. Each leaves as its guards become rules.
-export const pending = new Set([
-])
-
-// The ruled slices whose guards still say words of their own, not their
-// rules' reasons and fixes, by name. Each leaves as its guards' THENs
-// become its rules' words, its conformance test calling `unsaid`.
-export const unsaid = new Set([
-])
 
 // A slice by its SQL, its pg driver, `<slice>/server/drivers/pg`: its
 // name, whether it registers a guard, itself or through motion's register
@@ -83,12 +68,11 @@ export function sqlDirs(repo, root = 'apps/org') {
 }
 
 // What is wrong with the slices' guards: one that registers a guard and
-// holds no conformance test but is pending, and one pending that holds
-// one; a ruled one whose test holds not its guards' words but is unsaid,
-// and one unsaid whose test holds them; one whose collection names its
-// records' readers and whose test holds them not equal to row-level
-// security's; and what is listed, for feat-check's line.
-export function unruled(repo, dirs = sqlDirs(repo), held = pending, quiet = unsaid) {
+// holds no conformance test; a ruled one whose test holds not its guards'
+// words; one whose collection names its records' readers and whose test
+// holds them not equal to row-level security's; and the ruled slices, for
+// feat-check's line.
+export function unruled(repo, dirs = sqlDirs(repo)) {
   const errors = []
   const all = dirs.map((d) => slice(repo, d))
   for (const s of all.filter((s) => s.readers && !s.read)) {
@@ -96,20 +80,14 @@ export function unruled(repo, dirs = sqlDirs(repo), held = pending, quiet = unsa
   }
   const slices = all.filter((s) => s.guarded || s.conformance)
   for (const s of slices) {
-    if (s.guarded && !s.conformance && !held.has(s.name)) {
+    if (s.guarded && !s.conformance) {
       errors.push(`${s.dir}: ${s.name} registers a guard and holds no _tests/conformance.test.ts; every guard comes from a rule, but those its pg driver lists sqlOnly (architecture.md, "Rules, enforced twice")`)
     }
-    if (s.conformance && held.has(s.name)) {
-      errors.push(`tools/guards.mjs: ${s.name} holds a conformance test and is still pending; take it out of pending`)
-    }
-    if (s.conformance && !s.said && !quiet.has(s.name)) {
+    if (s.conformance && !s.said) {
       errors.push(`${s.dir}/_tests/conformance.test.ts: ${s.name}'s test holds not its guards' words to its rules'; call unsaid, so a refusal reads the same in the preview and from the notary (architecture.md, "Conformance")`)
     }
-    if (s.said && quiet.has(s.name)) {
-      errors.push(`tools/guards.mjs: ${s.name}'s conformance test calls unsaid and is still listed unsaid; take it out of unsaid`)
-    }
   }
-  return { errors, ruled: slices.filter((s) => s.conformance), pending: slices.filter((s) => held.has(s.name)), unsaid: slices.filter((s) => quiet.has(s.name)) }
+  return { errors, ruled: slices.filter((s) => s.conformance) }
 }
 
 // The gaps a ruled slice's rules and driver mark, as written: each
@@ -138,16 +116,14 @@ export function marked(repo, dir) {
   return out
 }
 
-// Lists every gap: each ruled slice's marks, and the slices pending.
+// Lists every gap: each ruled slice's marks.
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const repo = join(dirname(fileURLToPath(import.meta.url)), '..')
-  const { errors, ruled, pending: left, unsaid: quiet } = unruled(repo)
+  const { errors, ruled } = unruled(repo)
   for (const s of ruled) {
     console.log(`${s.name}: from rules`)
     marked(repo, s.dir).forEach((g) => console.log(`  ${g}`))
   }
-  console.log(`pending, its guards SQL's alone: ${left.map((s) => s.name).join(', ')}`)
-  console.log(`unsaid, its guards' words their own: ${quiet.map((s) => s.name).join(', ')}`)
   errors.forEach((e) => console.error(e))
   process.exitCode = errors.length ? 1 : 0
 }

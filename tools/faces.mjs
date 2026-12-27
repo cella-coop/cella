@@ -11,9 +11,10 @@
 // plugin's client barrel, naming the import, what it is and what to
 // import instead (_corpus/doc/architecture.md, "III. Layering").
 
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { basename, dirname, join, relative } from 'node:path'
 import ts from 'typescript'
+import { under } from './repo.mjs'
 
 // What core's constructors make, by the call that makes it.
 const made = {
@@ -119,20 +120,7 @@ export function reached(file, text, faces) {
   return out
 }
 
-const sources = (repo, dir, out = []) => {
-  for (const name of readdirSync(join(repo, dir))) {
-    const path = join(dir, name)
-    if (['node_modules', 'build', '.svelte-kit', 'dist', '_tests'].includes(name)) {
-      continue
-    }
-    if (statSync(join(repo, path)).isDirectory()) {
-      sources(repo, path, out)
-    } else if (/\.(ts|svelte)$/.test(name) && !name.endsWith('.d.ts')) {
-      out.push(path)
-    }
-  }
-  return out
-}
+const sources = (repo, dir) => under(repo, dir, ['_tests']).filter((f) => /\.(ts|svelte)$/.test(f) && !f.endsWith('.d.ts'))
 
 // Where a package sits: a feat of an app's `feats/` or of its core's, a
 // core feat's face kept as any feat's is; a graft of its `grafts/` or of

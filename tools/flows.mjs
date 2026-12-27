@@ -28,10 +28,11 @@
 //
 //   node tools/flows.mjs [--check] [<repo>]
 
-import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { checkSql } from './sql-check.mjs'
+import { entries } from './repo.mjs'
 
 export const FILE = 'apps/org/flows.json'
 
@@ -64,7 +65,7 @@ const MEMBERS = new Set(['membership', 'employment'])
 function feats(repo) {
   const out = new Set()
   for (const dir of ['apps/org/feats', 'apps/org/core/feats']) {
-    for (const e of existsSync(join(repo, dir)) ? readdirSync(join(repo, dir)) : []) {
+    for (const e of entries(repo, dir)) {
       out.add(e)
     }
   }
@@ -257,7 +258,7 @@ export function owned(found, named = new Map()) {
 export async function read(repo) {
   const known = new Set(['cella'])
   for (const dir of ['apps/org/feats', 'apps/org/grafts', 'apps/org/core/feats', 'apps/org/core/grafts', 'apps/org/core']) {
-    for (const e of existsSync(join(repo, dir)) ? readdirSync(join(repo, dir)) : []) {
+    for (const e of entries(repo, dir)) {
       known.add(e.replaceAll('-', '_'))
     }
   }

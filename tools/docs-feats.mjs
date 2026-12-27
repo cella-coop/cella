@@ -9,9 +9,10 @@
 //
 //   node tools/docs-feats.mjs <repo root>
 
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
-import { join, relative, sep } from 'node:path'
+import { existsSync, readFileSync } from 'node:fs'
+import { join, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { entries, folders, isFile, isFolder } from './repo.mjs'
 
 const CONTENT = 'apps/docs/src/content/docs'
 const TABLE = `${CONTENT}/features/index.md`
@@ -20,13 +21,7 @@ const TABLE = `${CONTENT}/features/index.md`
  * a feat.toml for the org's, its package.json for core's, which keep no
  * manifest of their own. */
 export function feats(root, dir = 'apps/org/feats', marker = 'feat.toml') {
-  const abs = join(root, dir)
-  if (!existsSync(abs)) {
-    return []
-  }
-  return readdirSync(abs)
-    .filter((name) => existsSync(join(abs, name, marker)))
-    .sort()
+  return folders(root, dir).filter((name) => isFile(root, join(dir, name, marker)))
 }
 
 /** The `feats` a page's YAML frontmatter names, inline (`feats: [a, b]`)
@@ -65,19 +60,16 @@ export function named(text) {
 export function pages(root) {
   const out = []
   const walk = (dir) => {
-    for (const name of readdirSync(dir).sort()) {
+    for (const name of entries(root, dir)) {
       const path = join(dir, name)
-      if (statSync(path).isDirectory()) {
+      if (isFolder(root, path)) {
         walk(path)
       } else if (/\.mdx?$/.test(name)) {
-        out.push(relative(root, path).split(sep).join('/'))
+        out.push(path.split(sep).join('/'))
       }
     }
   }
-  const content = join(root, CONTENT)
-  if (existsSync(content)) {
-    walk(content)
-  }
+  walk(CONTENT)
   return out
 }
 

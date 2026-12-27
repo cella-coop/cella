@@ -93,7 +93,7 @@
 // runs with it, on the install the built app holds.
 
 import { execFileSync } from 'node:child_process'
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { existsSync, readFileSync, statSync } from 'node:fs'
 import { basename, dirname, join, relative, resolve } from 'node:path'
 import { amounted, checkSql, placed, schemaName, undeclared, unowned, unpriced, uncarried, unread, definers, executes, joined, links, bindings, unshared } from './sql-check.mjs'
 import { agree, covered, declared, embodied, granted, mandates, unfolded, unfollowed, whole } from './powers.mjs'
@@ -113,7 +113,8 @@ import { linksOnly, opsOf } from './linking.mjs'
 import { naming } from './names.mjs'
 import { floats, moneyNames, shownMoney } from './floats.mjs'
 import { requests, uncurrenced } from './currency.mjs'
-import { PG, slices as slicesIn } from './slices.mjs'
+import { PG, slices } from './slices.mjs'
+import { ancestors as ancestorsIn, childrenOf as childrenIn, descendants as descendantsIn, files, flaws, folders, isFile, isNode as isNodeIn, list, named as namedIn, parentOf as parentIn, toml, tree, under, word } from './repo.mjs'
 import { check as plural } from './calls.mjs'
 import { check as formsDeclared } from './forms.mjs'
 import { check as versioned } from './events.mjs'
@@ -126,14 +127,10 @@ const fail = (msg) => errors.push(msg)
 
 // A node: an app, apps/<app> with its manifest, an app.toml, and nothing
 // else there, or a feat, a directory below it with a feat.toml
-// (architecture.md, "The tree").
-const isNode = (dir) => existsSync(join(repo, dir, dirname(dir) === 'apps' ? 'app.toml' : 'feat.toml'))
+// (architecture.md, "The tree"), each read through tools/repo.mjs.
+const isNode = (dir) => isNodeIn(repo, dir)
 // A list a feat.toml names, by its key: `grafts = ["a-b"]`.
-const listed = (dir, key) => {
-  const text = readFileSync(join(repo, dir, 'feat.toml'), 'utf8')
-  const m = text.match(new RegExp(`^${key}\\s*=\\s*\\[([^\\]]*)\\]`, 'm'))
-  return m ? [...m[1].matchAll(/"([^"]+)"/g)].map((x) => x[1]) : []
-}
+const listed = (dir, key) => list(repo, dir, key)
 const grafted = (dir) => listed(dir, 'grafts')
 // The feats a feat must be installed with, checked at install and never
 // an import: `requires = ["account"]`.
@@ -141,25 +138,17 @@ const required = (dir) => listed(dir, 'requires')
 // The categories a feat may name, by who in the coop uses it.
 const categories = ['governance', 'business', 'operations', 'people', 'finance', 'office']
 // The category a feat.toml names: `category = "finance"`.
-const category = (dir) => readFileSync(join(repo, dir, 'feat.toml'), 'utf8').match(/^category\s*=\s*"([^"]*)"/m)?.[1] ?? ''
+const category = (dir) => word(repo, dir, 'category')
 
 // The node above a node: nodes nest as <parent>/feats/<child>.
-const parentOf = (node) => {
-  const up = dirname(dirname(node))
-  return basename(dirname(node)) === 'feats' && isNode(up) ? up : null
-}
-const ancestors = (node) => {
-  const out = []
-  for (let n = parentOf(node); n; n = parentOf(n)) {
-    out.push(n)
-  }
-  return out
-}
-const childrenOf = (node) => {
-  const dir = join(repo, node, 'feats')
-  return existsSync(dir) ? readdirSync(dir).map((c) => join(node, 'feats', c)).filter(isNode) : []
-}
-const descendants = (node) => childrenOf(node).flatMap((c) => [c, ...descendants(c)])
+const parentOf = (node) => parentIn(repo, node)
+const ancestors = (node) => ancestorsIn(repo, node)
+const childrenOf = (node) => childrenIn(repo, node)
+const descendants = (node) => descendantsIn(repo, node)
+// The slices of a node's feats/, grafts/ or plugins/, by name.
+const slicesIn = (dir) => slices(dir, repo)
+// A slice's SQL, its pg driver's files read in order, one text.
+const sqlIn = (dir) => namedIn(repo, join(dir, PG), '.sql').map((f) => readFileSync(join(repo, dir, PG, f), 'utf8')).join('\n')
 // The feat below a node a graft's name part names, at any depth.
 const named = (node, part) => descendants(node).find((d) => basename(d) === part)
 const below = (node, under) => node === under || ancestors(node).includes(under)
@@ -252,7 +241,7 @@ const stray = (dir) => {
 const coreFeat = (p) => p.kind === 'core' && Boolean(p.feat)
 // A node's core feats, by name.
 const coreFeats = (node) => {
-  const dir = join(repo, node, 'core', 'feats')
+  const dir = join(node, 'core', 'feats')
   return slicesIn(dir)
 }
 
@@ -312,58 +301,35 @@ const allowed = (from, to) => {
     || ((to.kind === 'graft' || to.kind === 'plugin') && below(to.node, from.node))
 }
 
-// The directories under apps/ holding a file git does not ignore, tracked
-// or not: one holding only ignored files, as a move leaves its old path's
-// node_modules/ and build output behind, is no package. A tree outside git
-// is read from the disk whole.
-const seen = (() => {
-  try {
-    const files = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', '-z', '--', 'apps'], { cwd: repo, encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'ignore'] })
-    const out = new Set()
-    for (const file of files.split('\0').filter(Boolean)) {
-      for (let d = dirname(file); d !== '.' && !out.has(d); d = dirname(d)) {
-        out.add(d)
-      }
-    }
-    return out
-  } catch {
-    return null
-  }
-})()
 // Every package directory: rs/ or ts/ under apps/, a slice's own folder,
-// and each shell in a core's shells/.
+// and each shell in a core's shells/. The tree is read as tools/repo.mjs
+// reads it: a folder holding only what git ignores, as a move leaves its
+// old path's node_modules/ and build output behind, is no package.
 const walk = (dir, out = []) => {
-  for (const name of readdirSync(join(repo, dir))) {
+  for (const name of folders(repo, dir)) {
     const path = join(dir, name)
-    if (['node_modules', 'target', '.git', 'build', '.svelte-kit'].includes(name) || (seen && !seen.has(path)) || !statSync(join(repo, path)).isDirectory()) {
-      continue
-    }
-    if (name === 'rs' || name === 'ts' || (basename(dir) === 'shells' && basename(dirname(dir)) === 'core') || (existsSync(join(repo, path, 'package.json')) && atFolder(path))) {
+    if (name === 'rs' || name === 'ts' || (basename(dir) === 'shells' && basename(dirname(dir)) === 'core') || (isFile(repo, join(path, 'package.json')) && atFolder(path))) {
       out.push(path)
     }
     walk(path, out)
   }
   return out
 }
-const dirs = existsSync(join(repo, 'apps')) ? walk('apps') : []
+const dirs = walk('apps')
 // The packages outside the tree, one to a directory of packages/.
-const shared = existsSync(join(repo, 'packages'))
-  ? readdirSync(join(repo, 'packages')).map((n) => join('packages', n)).filter((d) => existsSync(join(repo, d, 'package.json')))
-  : []
+const shared = folders(repo, 'packages').map((n) => join('packages', n)).filter((d) => isFile(repo, join(d, 'package.json')))
 // The site and the docs shell: an app with its package.json at its root and
 // no app.toml, which depends on what it wears of the packages outside the
 // tree alone, the site on the brand and the diagrams, any other on the
 // brand, and on which none may.
-const sites = existsSync(join(repo, 'apps'))
-  ? readdirSync(join(repo, 'apps')).map((a) => join('apps', a)).filter((d) => !isNode(d) && existsSync(join(repo, d, 'package.json')))
-  : []
+const sites = folders(repo, 'apps').map((a) => join('apps', a)).filter((d) => !isNode(d) && isFile(repo, join(d, 'package.json')))
 const site = (dir) => (dir === 'apps/docs' ? 'the docs shell' : 'the site')
 const wears = (dir) => (dir === 'apps/site' ? ['packages/brand', 'packages/diagrams'] : ['packages/brand'])
 
 // Edges from each ecosystem's manifests.
 const edges = []
 const byName = new Map()
-for (const dir of [...dirs.filter((d) => existsSync(join(repo, d, 'package.json'))), ...shared, ...sites]) {
+for (const dir of [...dirs.filter((d) => isFile(repo, join(d, 'package.json'))), ...shared, ...sites]) {
   byName.set(JSON.parse(readFileSync(join(repo, dir, 'package.json'), 'utf8')).name, dir)
 }
 // The workspace package each package's dependencies name, by the name it
@@ -452,7 +418,7 @@ for (const [a, b] of edges) {
 const nodes = [...new Set(dirs.map(place).filter((p) => p && p.node).map((p) => p.node))]
 for (const node of nodes) {
   const kids = childrenOf(node)
-  const gdir = join(repo, node, 'grafts')
+  const gdir = join(node, 'grafts')
   const present = slicesIn(gdir)
   for (const g of present) {
     const parts = g.split('-')
@@ -468,12 +434,11 @@ for (const node of nodes) {
     // No graft only links a record to a file: a record's files are its
     // attachments, core blob's (tools/linking.mjs).
     const gpath = join(gdir, g)
-    const actionsFile = [join(gpath, 'shared', 'models', 'commands.ts')].find(existsSync)
-    const sqlDir = join(gpath, PG)
+    const actionsFile = join(gpath, 'shared', 'models', 'commands.ts')
     const linked = linksOnly({
       name: g,
-      ops: actionsFile ? opsOf(readFileSync(actionsFile, 'utf8')) : [],
-      sql: existsSync(sqlDir) ? readdirSync(sqlDir).filter((f) => f.endsWith('.sql')).map((f) => readFileSync(join(sqlDir, f), 'utf8')).join('\n') : '',
+      ops: isFile(repo, actionsFile) ? opsOf(readFileSync(join(repo, actionsFile), 'utf8')) : [],
+      sql: sqlIn(gpath),
     })
     if (linked) {
       fail(`${node}/grafts/${linked}`)
@@ -495,7 +460,7 @@ for (const node of nodes) {
   // Plugins: named by their owner and their host, two feats below the
   // node, at the lowest node that holds both, and never where a graft
   // holds the same tie. No feat declares one.
-  const pdir = join(repo, node, 'plugins')
+  const pdir = join(node, 'plugins')
   for (const t of slicesIn(pdir)) {
     const parts = t.split('-')
     if (parts.length !== 2 || parts[0] === parts[1]) {
@@ -528,9 +493,9 @@ for (const node of nodes) {
 // Each app: its manifest is its app.toml alone, a feat's name is unique
 // in it, at any depth, and has no hyphen, and every graft a feat declares
 // sits at some node of it.
-const apps = existsSync(join(repo, 'apps')) ? readdirSync(join(repo, 'apps')).map((a) => join('apps', a)).filter(isNode) : []
+const apps = tree(repo).apps
 for (const app of apps) {
-  if (existsSync(join(repo, app, 'feat.toml'))) {
+  if (isFile(repo, join(app, 'feat.toml'))) {
     fail(`${app}/feat.toml: an app's manifest is its app.toml alone; move its name and rung into ${app}/app.toml and remove it (architecture.md, "The tree")`)
   }
   const seen = new Map()
@@ -556,7 +521,7 @@ for (const app of apps) {
       : seen.set(basename(d), d)
   }
   const held = new Set([app, ...descendants(app)].flatMap((n) => {
-    const d = join(repo, n, 'grafts')
+    const d = join(n, 'grafts')
     return slicesIn(d)
   }))
   for (const d of descendants(app)) {
@@ -572,7 +537,7 @@ for (const app of apps) {
   // (architecture.md, "Tests").
   const e2e = join(app, 'core/shells/web/_e2e')
   const tied = [app, ...descendants(app)].flatMap((n) => {
-    const d = join(repo, n, 'plugins')
+    const d = join(n, 'plugins')
     return slicesIn(d)
   })
   const slices = new Set([...held, ...tied, ...descendants(app).map((d) => basename(d)), 'all', 'core'])
@@ -581,7 +546,7 @@ for (const app of apps) {
     seen.add(file)
     return helpers(file).some((h) => h === 'browser.ts' || h === 'serve.ts' || (!seen.has(h) && existsSync(join(repo, e2e, h)) && drives(h, seen)))
   }
-  for (const file of existsSync(join(repo, e2e)) ? readdirSync(join(repo, e2e)).filter((f) => f.endsWith('.test.ts')).sort() : []) {
+  for (const file of namedIn(repo, e2e, '.test.ts')) {
     const text = readFileSync(join(repo, e2e, file), 'utf8')
     const covers = text.match(/^\/\/ covers: (.*)$/m)
     for (const name of covers ? covers[1].split(/\s+/).filter(Boolean) : []) {
@@ -611,20 +576,7 @@ for (const app of apps) {
 // files under client/, server/ or shared/ sits in a layer, and it keeps
 // no src/, and its handlers call no query of their own: they reach the
 // database through its ports, their SQL in its drivers.
-const sources = (dir, out = []) => {
-  for (const name of readdirSync(join(repo, dir))) {
-    const path = join(dir, name)
-    if (['node_modules', 'build', '.svelte-kit', 'dist', '.astro'].includes(name)) {
-      continue
-    }
-    if (statSync(join(repo, path)).isDirectory()) {
-      sources(path, out)
-    } else if (/\.(ts|mts|js|mjs|svelte)$/.test(name)) {
-      out.push(path)
-    }
-  }
-  return out
-}
+const sources = (dir) => files(repo, dir).filter((f) => /\.(ts|mts|js|mjs|svelte)$/.test(f))
 // Change flags (architecture.md, "Flags"): a feat declares each in its
 // `feat.toml`, `flags = ["split"]`, a lowercase word or words joined by
 // hyphens; only the feat itself reads one, by `flagged(db, '<feat>',
@@ -633,20 +585,7 @@ const sources = (dir, out = []) => {
 // nothing reads is refused, so the commit that makes its change whole
 // removes the flag with the branch it chose between.
 const flagRead = /\b(?:flagged|useFlag)\(\s*(?:[A-Za-z_$][\w$.]*\s*,\s*)?['"]([^'"]*)['"]\s*,\s*['"]([^'"]*)['"]\s*\)/g
-const flagFiles = (dir, out = []) => {
-  for (const name of readdirSync(join(repo, dir))) {
-    const path = join(dir, name)
-    if (['node_modules', 'build', '.svelte-kit', 'dist', '.astro', '_tests'].includes(name)) {
-      continue
-    }
-    if (statSync(join(repo, path)).isDirectory()) {
-      flagFiles(path, out)
-    } else if (/\.(ts|mts|js|mjs|svelte|sql)$/.test(name)) {
-      out.push(path)
-    }
-  }
-  return out
-}
+const flagFiles = (dir) => under(repo, dir, ['_tests']).filter((f) => /\.(ts|mts|js|mjs|svelte|sql)$/.test(f))
 for (const app of apps) {
   const feats = new Map(descendants(app).map((d) => [basename(d), d]))
   const read = new Map([...feats.keys()].map((f) => [f, new Set()]))
@@ -769,10 +708,6 @@ for (const dir of byName.values()) {
 // slice and is not read (tools/floats.mjs). Its money is what its SQL, and
 // that of the feats it joins, types cella.amount or numeric, and what its
 // views and forms show as money.
-const sqlIn = (dir) => {
-  const pg = join(repo, dir, PG)
-  return existsSync(pg) ? readdirSync(pg).filter((f) => f.endsWith('.sql')).map((f) => readFileSync(join(pg, f), 'utf8')).join('\n') : ''
-}
 for (const dir of byName.values()) {
   const p = place(dir)
   const slice = p && (p.kind === 'graft' || p.kind === 'plugin' || (p.kind === 'core' && (p.feat || p.graft || feat(p))))
@@ -1190,13 +1125,13 @@ if (sql) {
   const known = new Set(['cella'])
   for (const node of nodes) {
     childrenOf(node).forEach((k) => known.add(basename(k)))
-    const gdir = join(repo, node, 'grafts')
+    const gdir = join(node, 'grafts')
     for (const g of slicesIn(gdir)) {
       known.add(schemaName(g))
     }
     // A core feat's schema, which its SQL names: org's circle; and a core
     // graft's: org's circle_policy.
-    const cdir = join(repo, node, 'core')
+    const cdir = join(node, 'core')
     coreFeats(node).forEach((f) => known.add(f))
     for (const g of slicesIn(join(cdir, 'grafts'))) {
       known.add(schemaName(g))
@@ -1275,13 +1210,11 @@ if (sql) {
     .map((d) => [d, place(d)])
     .filter(([, p]) => p?.kind === 'core' && parentOf(p.node) && !p.lib && !p.graft)
     .map(([d, p]) => {
-      const api = join(repo, d, home(join(repo, d), 'api'))
+      const api = join(d, home(join(repo, d), 'api'))
       // A feat mounts one body per kind it keeps one for; several where
       // more than one of its collections does, as account's and
       // returns' do.
-      const mounts = existsSync(api)
-        ? readdirSync(api).filter((f) => statSync(join(api, f)).isFile()).reduce((n, f) => n + (readFileSync(join(api, f), 'utf8').match(/^\s+body:\s*[{\w]/gm) ?? []).length, 0)
-        : 0
+      const mounts = namedIn(repo, api).reduce((n, f) => n + (readFileSync(join(repo, api, f), 'utf8').match(/^\s+body:\s*[{\w]/gm) ?? []).length, 0)
       // Its server's TypeScript outside its `_tests/`, whose SQL saves its
       // body through core body's `cella.body_logged`.
       const server = sources(d)
@@ -1293,14 +1226,12 @@ if (sql) {
   errors.push(...embodied(repo, feats))
   // The mandates each app's fixtures adopt, which every power must be
   // among.
-  const { parse } = await import('smol-toml')
   const grants = []
   for (const app of apps) {
-    const dir = join(repo, app, 'fixtures')
-    for (const name of existsSync(dir) ? readdirSync(dir) : []) {
-      const file = join(dir, name, 'motion.toml')
-      if (existsSync(file)) {
-        grants.push(...mandates(parse(readFileSync(file, 'utf8')).motion, name))
+    for (const name of folders(repo, join(app, 'fixtures'))) {
+      const file = join(app, 'fixtures', name, 'motion.toml')
+      if (isFile(repo, file)) {
+        grants.push(...mandates(toml(repo, file).motion, name))
       }
     }
   }
@@ -1354,6 +1285,9 @@ if (sql) {
   errors.push(...events.errors)
   eventCount = events.count
 }
+
+// A manifest smol-toml cannot read is refused by its path, whatever read it.
+errors.push(...flaws(repo))
 
 if (errors.length) {
   console.error(errors.map((e) => `feat check: ${e}`).join('\n'))

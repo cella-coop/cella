@@ -32,6 +32,30 @@ negative test stops refusing turns the gates red.
 
 A rule's row is changed in the commit that changes how it is enforced.
 
+## How the checks read the tree
+
+Every check reads the tree through one module, `tools/repo.mjs`, and
+none walks the disk or reads a manifest on its own. In a work tree it
+lists the files git keeps, tracked or not yet added but never ignored,
+once a run, so a folder holding only what an install or a build leaves,
+its `node_modules/`, `dist/` or `.svelte-kit/`, is no folder of the
+tree, and no check keeps a list of such names to pass over; a list a
+check passes is what it means to leave out, a slice's `_tests/` or
+`_e2e/`. Any other tree, as a tool's test builds or the pruned tree
+`cella check pruned` copies under the ignored `.data/`, is read from
+the disk whole but for those leftovers, and read again each time it is
+asked, since a test writes it between two checks. From that list it
+builds the tree of nodes: an app, `apps/<app>` holding its `app.toml`,
+and each feat below it holding its `feat.toml`, nesting as
+`<parent>/feats/<child>`. Each manifest is read by smol-toml, a list
+written over several lines as any other, and one smol-toml cannot read
+is refused by `cella check feats`, naming its path (`tree.test.mjs`).
+It holds the one helper that unwraps a TypeScript expression of `as`,
+`satisfies`, a type assertion, a non-null `!` and parentheses, which
+the registry, the public check, the specs and writes call.
+`tools/slices.mjs`, where every tool finds a slice's package and SQL,
+reads through it too.
+
 ## The rules
 
 Short names: fc `tools/feat-check.mjs`, sc `tools/sql-check.mjs`, pw

@@ -12,7 +12,7 @@
 // a slice's SQL registers how its entry applies to the state before it
 // (architecture.md, "Folds").
 
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { home } from './layers.mjs'

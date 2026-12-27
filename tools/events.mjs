@@ -36,10 +36,11 @@
 //
 //   node tools/events.mjs [--check] [<repo>]
 
-import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { compiler, hash, members, owner } from './public.mjs'
+import { entries, named } from './repo.mjs'
 
 export const FILE = 'apps/org/events.json'
 
@@ -50,12 +51,10 @@ const ROOTS = ['apps/org/feats', 'apps/org/grafts', 'apps/org/core/feats', 'apps
 function models(repo) {
   const out = []
   for (const root of ROOTS) {
-    for (const slice of existsSync(join(repo, root)) ? readdirSync(join(repo, root)) : []) {
-      const dir = join(repo, root, slice, 'shared/models')
-      for (const f of existsSync(dir) ? readdirSync(dir) : []) {
-        if (f.endsWith('.ts') && !f.endsWith('.test.ts')) {
-          out.push(join(dir, f))
-        }
+    for (const slice of entries(repo, root)) {
+      const dir = join(root, slice, 'shared/models')
+      for (const f of named(repo, dir, '.ts').filter((f) => !f.endsWith('.test.ts'))) {
+        out.push(join(repo, dir, f))
       }
     }
   }
@@ -233,13 +232,13 @@ export function registrations(repo, recorded, events) {
   const seen = new Map()
   const latest = (key) => (recorded[key] ? Math.max(...Object.keys(recorded[key]).map(Number)) : undefined)
   // The core feats, whose events a slice above core may register.
-  const core = existsSync(join(repo, 'apps/org/core/feats')) ? readdirSync(join(repo, 'apps/org/core/feats')).sort() : []
+  const core = entries(repo, 'apps/org/core/feats')
   const above = new Set(['apps/org/feats', 'apps/org/grafts'])
   for (const root of ROOTS) {
     const graft = root.endsWith('grafts')
-    for (const slice of existsSync(join(repo, root)) ? readdirSync(join(repo, root)).sort() : []) {
+    for (const slice of entries(repo, root)) {
       const dir = join(repo, root, slice, 'server/drivers/pg')
-      const sql = existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith('.sql')).sort() : []
+      const sql = named(repo, join(root, slice, 'server/drivers/pg'), '.sql')
       // The ops of another slice whose fold this one registers as its own,
       // as core's circle-policy folds the motion feat's adoption, which the
       // motion feat's write extends with it: their entries carry its events

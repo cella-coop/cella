@@ -57,12 +57,13 @@
 // would refuse its record or its data.
 
 import { createHash } from 'node:crypto'
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { existsSync, readFileSync, statSync } from 'node:fs'
 import { basename, dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import pg from 'pg'
 import { edited, idOf } from './migrations.mjs'
 import { PG } from './slices.mjs'
+import { entries, isNode as isNodeIn, list, manifest, word } from './repo.mjs'
 
 // A slice's analytical contract, beside its migrations, and the role that
 // reads the views it publishes.
@@ -78,10 +79,12 @@ const schemaOf = (file) => basename(dirname(dirname(dirname(dirname(file))))).re
 
 const repo = fileURLToPath(new URL('..', import.meta.url))
 const isDir = (p) => existsSync(p) && statSync(p).isDirectory()
-const sorted = (dir) => (isDir(dir) ? readdirSync(dir).sort() : [])
+// The names in a folder, as the one reading of the tree, tools/repo.mjs,
+// holds them.
+const sorted = (dir) => entries(repo, dir)
 // A node: an app, apps/<app> with its manifest, an app.toml, and nothing
 // else there, or a feat, a directory below it with a feat.toml.
-const isNode = (dir) => existsSync(join(dir, dirname(dir) === join(repo, 'apps') ? 'app.toml' : 'feat.toml'))
+const isNode = (dir) => isNodeIn(repo, dir)
 
 // A graft reads the grafts that join fewer of its feats, so grafts migrate
 // by order: those joining two feats first, then three, each order by name.
@@ -341,21 +344,16 @@ if ((await db.query(`SELECT to_regclass('cella.jurisdiction_data') AS t`)).rows[
 // holds leaves it and one unchanged is not written again.
 if ((await db.query(`SELECT to_regclass('circle.catalogue') AS t`)).rows[0].t) {
   const { countriesOf, modelsAt } = await import('./registry.mjs')
-  const field = (toml, key) => toml.match(new RegExp(`^${key}\\s*=\\s*"?([^"\\n]*)"?\\s*$`, 'm'))?.[1]
   const catalogue = dirs
     .map((dir) => dir.match(/^(.*\/feats\/([^/]+))\/server\/drivers\/pg$/))
-    .filter((m) => m && existsSync(join(m[1], 'feat.toml')))
-    .map((m) => {
-      const toml = readFileSync(join(m[1], 'feat.toml'), 'utf8')
-      const requires = toml.match(/^requires\s*=\s*\[([^\]]*)\]/m)?.[1] ?? ''
-      return {
-        feat: m[2],
-        category: field(toml, 'category'),
-        requires: [...requires.matchAll(/"([^"]*)"/g)].map((r) => r[1]).sort(),
-        builtin: field(toml, 'builtin') === 'true',
-        countries: countriesOf(modelsAt(m[1])),
-      }
-    })
+    .filter((m) => m && isNode(m[1]))
+    .map((m) => ({
+      feat: m[2],
+      category: word(repo, m[1], 'category') || undefined,
+      requires: list(repo, m[1], 'requires').sort(),
+      builtin: manifest(repo, m[1]).builtin === true,
+      countries: countriesOf(modelsAt(m[1])),
+    }))
   const lacking = catalogue.find((c) => !c.category)
   if (lacking) {
     await fail(`apps/…/feats/${lacking.feat}/feat.toml gives no category: give it one`)
@@ -385,11 +383,8 @@ if ((await db.query(`SELECT to_regclass('circle.catalogue') AS t`)).rows[0].t) {
 if ((await db.query(`SELECT to_regclass('cella.flag') AS t`)).rows[0].t) {
   const declared = dirs
     .map((dir) => dir.match(/^(.*\/feats\/([^/]+))\/server\/drivers\/pg$/))
-    .filter((m) => m && existsSync(join(m[1], 'feat.toml')))
-    .flatMap((m) => {
-      const list = readFileSync(join(m[1], 'feat.toml'), 'utf8').match(/^flags\s*=\s*\[([^\]]*)\]/m)?.[1] ?? ''
-      return [...list.matchAll(/"([^"]*)"/g)].map((f) => ({ feat: m[2], name: f[1] }))
-    })
+    .filter((m) => m && isNode(m[1]))
+    .flatMap((m) => list(repo, m[1], 'flags').map((name) => ({ feat: m[2], name })))
   try {
     await db.query(
       `DELETE FROM cella.flag f WHERE NOT EXISTS (SELECT FROM unnest($1::text[], $2::text[]) d(feat, name) WHERE d.feat = f.feat AND d.name = f.name)`,

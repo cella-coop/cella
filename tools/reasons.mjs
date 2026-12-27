@@ -16,8 +16,9 @@
 // is a person's, or a column whose name does not say whose it is, it does
 // not see: review holds those.
 
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { readFileSync } from 'node:fs'
+import { basename, join } from 'node:path'
+import { files, isFile, isFolder, under } from './repo.mjs'
 
 // The columns and payload fields that hold a person, by their last name.
 export const PERSON = new Set([
@@ -173,32 +174,12 @@ export function named(tree) {
 
 // Every `.sql` file of the tree's slices and cores, but tests and the
 // notary's extension scripts, whose versions are released.
-function sqlFiles(repo, dir, out = []) {
-  for (const e of readdirSync(join(repo, dir), { withFileTypes: true })) {
-    const p = join(dir, e.name)
-    if (e.isDirectory()) {
-      if (!['node_modules', '_tests', '_e2e', 'rs', 'build', 'ts', 'src'].includes(e.name)) {
-        sqlFiles(repo, p, out)
-      }
-    } else if (e.name.endsWith('.sql') && /\/(sql|server\/drivers\/pg)\//.test(`/${p}`)) {
-      out.push(p)
-    }
-  }
-  return out
+function sqlFiles(repo, dir) {
+  return under(repo, dir, ['_tests', '_e2e', 'rs', 'ts', 'src']).filter((p) => p.endsWith('.sql') && /\/(sql|server\/drivers\/pg)\//.test(`/${p}`))
 }
 
-function tsFiles(repo, dir, out = []) {
-  for (const e of readdirSync(join(repo, dir), { withFileTypes: true })) {
-    const p = join(dir, e.name)
-    if (e.isDirectory()) {
-      if (!['node_modules', '_tests', '_e2e', 'build', '.svelte-kit'].includes(e.name)) {
-        tsFiles(repo, p, out)
-      }
-    } else if (/\.(ts|mjs|js)$/.test(e.name) && !/\.test\.|\.d\.ts$/.test(e.name)) {
-      out.push(p)
-    }
-  }
-  return out
+function tsFiles(repo, dir) {
+  return under(repo, dir, ['_tests', '_e2e']).filter((p) => /\.(ts|mjs|js)$/.test(p) && !/\.test\.|\.d\.ts$/.test(basename(p)))
 }
 
 const lineOf = (text, at) => text.slice(0, at).split('\n').length
@@ -465,20 +446,14 @@ export function rustReasons(path, text) {
 // Every `.rs` file of a Rust crate's own source, the `src/` beside its
 // `Cargo.toml`, wherever the crate sits: the notary's and the libraries'
 // under their `rs/`, the cli's and the analytics shell's at their shell's
-// folder; but its inline tests, its `tests/` and its `target/`. `crate`
-// is whether `dir` is a crate's `src/` or inside one.
-export function rsFiles(repo, dir, out = [], crate = false) {
-  for (const e of readdirSync(join(repo, dir), { withFileTypes: true })) {
-    const p = join(dir, e.name)
-    if (e.isDirectory()) {
-      if (!['node_modules', 'target', 'build'].includes(e.name)) {
-        rsFiles(repo, p, out, crate || (e.name === 'src' && existsSync(join(repo, dir, 'Cargo.toml'))))
-      }
-    } else if (crate && e.name.endsWith('.rs') && e.name !== 'tests.rs') {
-      out.push(p)
-    }
-  }
-  return out
+// folder; but its inline tests, its `tests/` and its `target/`. A crate's
+// source is a `src/` below `dir` with a `Cargo.toml` beside it.
+export function rsFiles(repo, dir) {
+  const from = dir.split('/').filter(Boolean).length
+  return files(repo, dir).filter((p) => {
+    const parts = p.split('/')
+    return p.endsWith('.rs') && parts.at(-1) !== 'tests.rs' && parts.slice(0, -1).some((n, i) => i >= from && n === 'src' && isFile(repo, join(...parts.slice(0, i), 'Cargo.toml')))
+  })
 }
 
 // Every reason of the tree that names a person.
@@ -486,7 +461,7 @@ export async function personal(repo, apps = ['apps/org']) {
   const lib = await import('libpg-query')
   await lib.loadModule?.()
   const out = []
-  for (const app of apps.filter((a) => existsSync(join(repo, a)))) {
+  for (const app of apps.filter((a) => isFolder(repo, a))) {
     for (const p of sqlFiles(repo, app)) {
       out.push(...sqlReasons(lib.parseSync, p, readFileSync(join(repo, p), 'utf8')))
     }

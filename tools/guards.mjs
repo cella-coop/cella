@@ -12,10 +12,11 @@
 // `feat-check`, which counts the gaps; `node tools/guards.mjs` lists
 // them, each rule and guard marked sqlOnly or tsOnly with why.
 
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { besideSql, PG, sqlOf } from './slices.mjs'
+import { folders, named, under } from './repo.mjs'
 
 // A slice by its SQL, its pg driver, `<slice>/server/drivers/pg`: its
 // name, whether it registers a guard, itself or through motion's register
@@ -25,7 +26,7 @@ import { besideSql, PG, sqlOf } from './slices.mjs'
 // server api, and whether its test holds them, calling `unread`.
 export function slice(repo, sqlDir) {
   const dir = besideSql(sqlDir)
-  const files = readdirSync(join(repo, sqlDir)).filter((f) => f.endsWith('.sql')).sort()
+  const files = named(repo, sqlDir, '.sql')
   const text = files.map((f) => readFileSync(join(repo, sqlDir, f), 'utf8')).join('\n')
   const test = join(repo, dir, '_tests', 'conformance.test.ts')
   const conformance = existsSync(test)
@@ -47,23 +48,21 @@ export function slice(repo, sqlDir) {
 export function sqlDirs(repo, root = 'apps/org') {
   const out = []
   const find = (d) => {
-    for (const e of readdirSync(join(repo, d), { withFileTypes: true })) {
-      if (!e.isDirectory() || ['node_modules', '_tests', 'src', 'ts', 'rs', 'build', '_e2e'].includes(e.name)) {
+    for (const name of folders(repo, d)) {
+      if (['node_modules', '_tests', 'src', 'ts', 'rs', 'build', '_e2e'].includes(name)) {
         continue
       }
-      const at = join(d, e.name)
-      if (e.name === 'sql') {
+      const at = join(d, name)
+      if (name === 'sql') {
         out.push(at)
-      } else if (e.name === 'server' && sqlOf(d, repo)) {
+      } else if (name === 'server' && sqlOf(d, repo)) {
         out.push(join(d, PG))
       } else {
         find(at)
       }
     }
   }
-  if (existsSync(join(repo, root))) {
-    find(root)
-  }
+  find(root)
   return out.sort()
 }
 
@@ -95,24 +94,16 @@ export function unruled(repo, dirs = sqlDirs(repo)) {
 // `bodyGuards(…)`.
 export function marked(repo, dir) {
   const out = []
-  const walk = (d) => {
-    for (const name of existsSync(d) ? readdirSync(d, { withFileTypes: true }) : []) {
-      const path = join(d, name.name)
-      if (name.isDirectory() && !['node_modules', '_tests'].includes(name.name)) {
-        walk(path)
-      } else if (name.name === 'rules.ts') {
-        const text = readFileSync(path, 'utf8')
-        for (const m of text.matchAll(/(sqlOnly|tsOnly): (['`"])((?:\\.|(?!\2).)*)\2/g)) {
-          const fn = text.slice(Math.max(0, m.index - 200), m.index).match(/fn: '([^']+)'[^{}]*$/)
-          out.push(`${m[1]}${fn ? ` guard ${fn[1]}` : ' rule'}: ${m[3].replace(/\\'/g, "'")}`)
-        }
-        for (const m of text.matchAll(/bodyGuards\('(\w+)'\)/g)) {
-          out.push(`sqlOnly guard ${m[1]}.contributed: a body's, authority`, `sqlOnly guard ${m[1]}.based: a body's, concurrency`, `sqlOnly guard ${m[1]}.legible: a body's, authority`)
-        }
-      }
+  for (const path of under(repo, dir, ['_tests']).filter((f) => basename(f) === 'rules.ts')) {
+    const text = readFileSync(join(repo, path), 'utf8')
+    for (const m of text.matchAll(/(sqlOnly|tsOnly): (['`"])((?:\\.|(?!\2).)*)\2/g)) {
+      const fn = text.slice(Math.max(0, m.index - 200), m.index).match(/fn: '([^']+)'[^{}]*$/)
+      out.push(`${m[1]}${fn ? ` guard ${fn[1]}` : ' rule'}: ${m[3].replace(/\\'/g, "'")}`)
+    }
+    for (const m of text.matchAll(/bodyGuards\('(\w+)'\)/g)) {
+      out.push(`sqlOnly guard ${m[1]}.contributed: a body's, authority`, `sqlOnly guard ${m[1]}.based: a body's, concurrency`, `sqlOnly guard ${m[1]}.legible: a body's, authority`)
     }
   }
-  walk(join(repo, dir))
   return out
 }
 

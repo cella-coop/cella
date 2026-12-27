@@ -13,10 +13,11 @@
 // `tabs` and every block's `tab`, each a tab's handle, `<tabs>.<id>`,
 // which `tabs({ … })` in the owner's bindings makes, read as its id.
 
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import ts from 'typescript'
 import { home } from './layers.mjs'
+import { files, isFile } from './repo.mjs'
 
 // The most tabs a record's page shows.
 export const MOST = 4
@@ -290,29 +291,13 @@ export function problems(sources) {
 // The modules of a package's client app: every `.ts` under its app layer,
 // `src/app/` or a laid-out package's `client/api/views/`,
 // but a state class.
-export const modules = (repo, dir, out = []) => {
-  let names
-  try {
-    names = readdirSync(join(repo, dir))
-  } catch {
-    return out
-  }
-  for (const name of names) {
-    const path = join(dir, name)
-    if (statSync(join(repo, path)).isDirectory()) {
-      modules(repo, path, out)
-    } else if (name.endsWith('.ts') && !name.endsWith('.svelte.ts') && !name.endsWith('.d.ts')) {
-      out.push(path)
-    }
-  }
-  return out
-}
+export const modules = (repo, dir) => files(repo, dir).filter((f) => f.endsWith('.ts') && !f.endsWith('.svelte.ts') && !f.endsWith('.d.ts'))
 
 // The check over every package's client app, `dirs` the packages.
 // A package's client app, its app layer's modules, and the collections it
 // shares from its bindings layer, `client/api/collections.ts`, whose
 // handles its views and other slices import.
-export const clients = (repo, dir) => [...modules(repo, join(dir, home(join(repo, dir), 'app'))), ...[join(dir, 'client/api/collections.ts')].filter((p) => existsSync(join(repo, p)))]
+export const clients = (repo, dir) => [...modules(repo, join(dir, home(join(repo, dir), 'app'))), ...[join(dir, 'client/api/collections.ts')].filter((p) => isFile(repo, p))]
 
 export function checkTabs(repo, dirs) {
   const sources = dirs.flatMap((dir) => clients(repo, dir).map((path) => ({ file: relative(repo, join(repo, path)), text: readFileSync(join(repo, path), 'utf8') })))

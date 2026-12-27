@@ -14,9 +14,10 @@
 // check but the richness, which is the tree's coop's, the one the app is
 // shown on.
 
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parse } from 'smol-toml'
+import { entries, files } from './repo.mjs'
 import { work } from './fixture/work.mjs'
 import { finance } from './fixture/finance.mjs'
 import { governance } from './fixture/governance.mjs'
@@ -37,18 +38,11 @@ const errors = []
 // role of its own.
 const templates = (() => {
   const out = new Set()
-  const walk = (dir) => {
-    for (const e of readdirSync(dir, { withFileTypes: true })) {
-      if (e.isDirectory() && e.name !== 'node_modules' && !e.name.startsWith('.')) {
-        walk(join(dir, e.name))
-      } else if (e.isFile() && e.name.endsWith('.sql')) {
-        for (const m of readFileSync(join(dir, e.name), 'utf8').matchAll(/circle\.register_role\(\s*'([a-z][a-z0-9-]*)'/g)) {
-          out.add(m[1])
-        }
-      }
+  for (const file of files(repo, 'apps/org').filter((f) => f.endsWith('.sql'))) {
+    for (const m of readFileSync(join(repo, file), 'utf8').matchAll(/circle\.register_role\(\s*'([a-z][a-z0-9-]*)'/g)) {
+      out.add(m[1])
     }
   }
-  walk(join(repo, 'apps/org'))
   return out
 })()
 
@@ -368,7 +362,7 @@ const check = (name) => {
   enabled(read, fail)
 }
 
-const names = existsSync(root) ? readdirSync(root) : []
+const names = entries(repo, 'apps/org/fixtures')
 names.forEach(check)
 if (errors.length) {
   console.error(errors.map((e) => `fixture check: ${e}`).join('\n'))

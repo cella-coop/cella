@@ -133,6 +133,15 @@ test('each feat names its category, and requires only its app\'s other feats', (
   assert.match(errors, /apps\/org\/feats\/motion\/feat\.toml: requires ledger, which is no other feat of apps\/org/)
 })
 
+test('a feat.toml is read as TOML: a list over several lines names each of its feats, and a manifest smol-toml cannot read is refused by its path', () => {
+  const across = { 'apps/org/feats/motion/feat.toml': 'name = "motion"\ncategory = "office"\nrequires = [\n  "party",\n  "ledger", # gone\n]\ngrafts = []\n' }
+  const errors = tree({ files: across })
+  assert.match(errors, /apps\/org\/feats\/motion\/feat\.toml: requires ledger, which is no other feat of apps\/org/)
+  assert.doesNotMatch(errors, /requires party/)
+  const broken = { 'apps/org/feats/motion/feat.toml': 'name = "motion"\ncategory = "office\n' }
+  assert.match(tree({ files: broken }), /apps\/org\/feats\/motion\/feat\.toml: smol-toml cannot read it/)
+})
+
 test('a requirement is never an import', () => {
   const errors = tree({ requires: { motion: ['party'] }, deps: { motion: ['party'] } })
   assert.match(errors, /apps\/org\/feats\/motion: depends on apps\/org\/feats\/party, of the feat party it requires; a requirement is checked at install, never an import/)
@@ -243,9 +252,13 @@ test('the tree is read only where git does not ignore it: a core/<lib>/ts left h
   assert.equal(tree({ files: left, ignore: 'node_modules/\nbuild/\n' }), '')
   const stray = { ...left, 'apps/org/core/money/ts/package.json': JSON.stringify({ name: '@t/money' }) }
   assert.match(tree({ files: stray, ignore: 'node_modules/\nbuild/\n' }), /apps\/org\/core\/money\/ts: a core library sits in core\/libs\//)
+  // Git decides what a work tree holds: a dist/ it keeps is read, one it
+  // ignores is not; outside git, a dist/ is what a build leaves, as the
+  // registry reads it (tools/repo.mjs).
   const dist = { 'apps/org/core/money/ts/dist/index.js': '' }
-  assert.match(tree({ files: dist }), /apps\/org\/core\/money\/ts: a core library sits in core\/libs\//)
+  assert.match(tree({ files: dist, ignore: '' }), /apps\/org\/core\/money\/ts: a core library sits in core\/libs\//)
   assert.equal(tree({ files: dist, ignore: 'dist/\n' }), '')
+  assert.equal(tree({ files: dist }), '')
 })
 
 test('a core feat never builds on another core feat, its package depending on it', () => {

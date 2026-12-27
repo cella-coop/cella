@@ -21,10 +21,11 @@
 // constructor is read however the module binds it, off its package's
 // namespace too, and a use of either the check cannot follow is refused.
 
-import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { basename, dirname, join, relative } from 'node:path'
 import ts from 'typescript'
 import { clients } from './tabs.mjs'
+import { bare as bareOf, under } from './repo.mjs'
 
 const key = (name) => (ts.isIdentifier(name) || ts.isStringLiteral(name) ? name.text : null)
 
@@ -105,7 +106,7 @@ const scripted = (text) => text.replace(/<script[^>]*>([\s\S]*?)<\/script>|[^\n]
 // `plugsOf` in tools/registry.mjs lists a plug it cannot follow.
 export function minted(file, text) {
   const source = ts.createSourceFile(file, file.endsWith('.svelte') ? scripted(text) : text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS)
-  const bare = (n) => (n && (ts.isAsExpression(n) || ts.isSatisfiesExpression(n) || ts.isParenthesizedExpression(n) || ts.isNonNullExpression(n) || ts.isTypeAssertionExpression(n)) ? bare(n.expression) : n)
+  const bare = (n) => bareOf(ts, n)
   const named = (n) => (ts.isIdentifier(n) || ts.isStringLiteralLike(n) ? n.text : null)
   const packages = new Set(Object.values(minting))
   // The names the module binds to each constructor, and to each minting
@@ -266,20 +267,7 @@ export function mints(sources) {
   return out
 }
 
-const tree = (repo, dir, out = []) => {
-  for (const name of readdirSync(join(repo, dir))) {
-    const path = join(dir, name)
-    if (['node_modules', 'build', '.svelte-kit', 'dist', '_tests', '_e2e'].includes(name)) {
-      continue
-    }
-    if (statSync(join(repo, path)).isDirectory()) {
-      tree(repo, path, out)
-    } else if (/\.(ts|svelte)$/.test(name) && !name.endsWith('.d.ts')) {
-      out.push(path)
-    }
-  }
-  return out
-}
+const tree = (repo, dir) => under(repo, dir, ['_tests', '_e2e']).filter((f) => /\.(ts|svelte)$/.test(f) && !f.endsWith('.d.ts'))
 
 // What a package is, by where it sits: a feat of an app's `feats/` or of
 // its core's; a graft of its `grafts/` or of its core's; a plugin,

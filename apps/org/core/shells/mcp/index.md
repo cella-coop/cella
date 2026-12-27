@@ -1,6 +1,6 @@
 +++
 title = "MCP shell"
-updated = 2026-12-23
+updated = 2026-12-27
 +++
 
 The MCP shell (`apps/org/core/shells/mcp`, `@cella/org-mcp`) serves a
@@ -97,7 +97,12 @@ attributes `application cella` and `agent <agent>`, in the person's
 keyring on disk, so it outlives the shell's restarts, the keystore's and
 the machine's. As it starts, the shell reads the seed there; where the
 keystore keeps none, it draws one, stores it there, on `secret-tool`'s
-stdin and never in a file of its own, and reads it back. It holds the
+stdin and never in a file of its own, and reads it back. A `secret-tool`
+that exits before it reads its stdin, as one does when no Secret Service
+answers, closes the pipe the shell writes to; the shell ignores that
+write's error and judges the tool by its own exit and what it said, so a
+keystore that does not answer is always said as one, exit 2 naming the
+Secret Service, never a crash on the closed pipe. It holds the
 key as a WebCrypto key it imports unextractable, signing in its own
 process, and zeroes the seed's bytes. A key gone from the keystore is
 drawn again at the next start, another device its operator enrols. The

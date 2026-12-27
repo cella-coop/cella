@@ -705,6 +705,13 @@ entries.**
   spelling, as "Co-operatives UK" and a legal form's "co-operative" do;
   `cella check spelling` refuses the hyphenated word by file and line
   ([enforcement](_corpus/doc/enforcement.md)).
+- *enforced* (`cella check cites`): **Every heading a check cites
+  resolves.** A refusal a tool in `tools/` prints sends its reader to a
+  doc's heading, as `(architecture.md, "Reading")`: a bare name is
+  `_corpus/doc/`'s, or else the repository root's, and a path is read
+  from the root. The check refuses a cited doc no file holds and a
+  heading the doc lacks, by file and line
+  ([enforcement](_corpus/doc/enforcement.md)).
 - **A write's label is mechanical.** Whether a write is confluent,
   bounded or ordered follows from which writes conflict and what they
   threaten ([conflicts](_corpus/doc/conflicts.md)): decide it, apply
@@ -726,7 +733,7 @@ entries.**
   ([the CLI](apps/org/core/shells/cli/index.md)); add a task to it, never a script
   beside it. `cella check` runs the lockfile check, the feat check, the
   fixture check, the registry, public, flows and type checks, the
-  shell's svelte-check, the pruned build, the brand and spelling checks,
+  shell's svelte-check, the pruned build, the brand, spelling and cites checks,
   the site's and the docs' checks, `cargo check` and clippy. Keep it
   green before a commit; never `--no-verify`.
 - Small commits with honest messages, by path: `feat(<feat>):`,

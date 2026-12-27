@@ -732,7 +732,7 @@ for (const dir of byName.values()) {
       }
     }
     if (laid && own === 'handlers' && /\.query\s*[<(]/.test(text)) {
-      fail(`${file}: a handler calls a query of its own; a laid-out package's handlers reach the database only through its ports, ${homes.interfaces}/, their SQL in its drivers, ${homes.drivers}/ (architecture.md, "Ports and drivers")`)
+      fail(`${file}: a handler calls a query of its own; a laid-out package's handlers reach the database only through its ports, ${homes.interfaces}/, their SQL in its drivers, ${homes.drivers}/ (architecture.md, "Ports and drivers, laid out")`)
     }
     for (const [, spec] of text.matchAll(/(?:from|import)\s*\(?\s*['"](\.{1,2}\/[^'"]+)['"]/g)) {
       const target = relative(join(repo, dir), resolve(join(repo, dirname(file)), spec))

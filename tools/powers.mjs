@@ -438,10 +438,11 @@ function closes(expr) {
 
 // The kinds, each a feat's collection, whose record keeps no body of its
 // own, by architecture, not by oversight: a motion's text is its own,
-// adopted once and never a live document (architecture.md, "Threads"); a
-// document's content keeps its drafts and versions already, core body's
-// own blocks under a richer session than a single save (core/libs/body's
-// index.md, "The model"); returns' statements are a view grouping
+// adopted once and never a live document
+// (apps/org/core/libs/body/index.md, "Threads"); a document's content
+// keeps its drafts and versions already, core body's own blocks under a
+// richer session than a single save
+// (apps/org/core/libs/body/index.md, "The model"); returns' statements are a view grouping
 // `returns.part`'s rows, kept by the distribution's approval, with no
 // row of its own a column could be added to. Each is named exactly, so a
 // kind document or motion adds later mounts a body as any other does.

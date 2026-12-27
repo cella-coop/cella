@@ -26,6 +26,7 @@ pub fn run(repo: &Repo, steps: &Steps, part: Option<Part>, no_sql: bool) -> Resu
             Part::Pruned,
             Part::Brand,
             Part::Spelling,
+            Part::Cites,
         ];
         if apart {
             parts.extend([Part::Site, Part::Docs]);
@@ -109,6 +110,11 @@ pub fn run(repo: &Repo, steps: &Steps, part: Option<Part>, no_sql: bool) -> Resu
                 let mut cmd = repo.node("spelling.mjs");
                 cmd.arg(&repo.root);
                 steps.run("spelling", &mut [cmd], last_line)?;
+            }
+            Part::Cites => {
+                let mut cmd = repo.node("cites.mjs");
+                cmd.arg(&repo.root);
+                steps.run("cites", &mut [cmd], last_line)?;
             }
             Part::Lock => pnpm::check(repo)?,
             Part::Site => site::check(repo, steps)?,

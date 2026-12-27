@@ -58,6 +58,9 @@ const reading = (repo) => {
   return read
 }
 
+// Whether `repo` is a work tree's root, read once a run.
+export const kept = (repo) => reading(repo) === readings.get(resolve(repo))
+
 // The files git keeps at `repo`, tracked or not, never ignored nor deleted
 // from the disk, where `repo` is a work tree's root, `kept` for the run;
 // any other tree, as a tool's test builds or the pruned tree under the

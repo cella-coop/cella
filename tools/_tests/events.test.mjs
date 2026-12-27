@@ -215,6 +215,16 @@ test('a registration of another feat\'s op, of no versioned event, not of litera
   }
 })
 
+test('a registration is read from the parsed SQL: a commented one is none, one in a function body counts', () => {
+  for (const hidden of ["/* SELECT cella.lets_version('task:task:create', 'created', 1); */", "-- SELECT cella.lets_version('task:task:create', 'created', 1);"]) {
+    const { repo } = recorded({ sql: `${SQL}\n${hidden}` })
+    assert.deepEqual(check(repo).errors, [])
+  }
+  const body = "CREATE FUNCTION task.versions() RETURNS void LANGUAGE plpgsql AS $$ BEGIN PERFORM cella.lets_version('task:task:create', 'created', 1); END $$;"
+  const { repo } = recorded({ sql: `${SQL}\n${body}` })
+  assert.match(check(repo).errors.join('\n'), /task:task:create's created is registered twice/)
+})
+
 test('a versioned event no op registers is refused, but erased', () => {
   const { repo } = recorded({ sql: SQL.split('\n').slice(0, 2).join('\n') })
   assert.deepEqual(check(repo).errors, [

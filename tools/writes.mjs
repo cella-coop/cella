@@ -11,7 +11,7 @@
 import { readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import ts from 'typescript'
-import * as pg from 'libpg-query'
+import { lib, parse } from './sql.mjs'
 import { code } from './layers.mjs'
 import { bare, under } from './repo.mjs'
 
@@ -192,12 +192,12 @@ function scannedTargets(sql) {
   if (!sql.trim()) return []
   let tokens
   try {
-    tokens = pg.scanSync(sql).tokens
+    tokens = lib.scanSync(sql).tokens
   } catch {
     // `$${n}` in TypeScript constructs a parameter marker; its
     // standalone `$` is not itself valid SQL for Postgres's scanner.
     try {
-      tokens = pg.scanSync(sql.replace(/\$\$\d+/g, ' $1 ')).tokens
+      tokens = lib.scanSync(sql.replace(/\$\$\d+/g, ' $1 ')).tokens
     } catch {
       // An isolated prose fragment (including an unmatched apostrophe)
       // has no complete statement for the SQL lexer to scan.
@@ -286,7 +286,6 @@ const sources = (repo, dir) =>
 // whose `write` is the one path a handler writes by, calls `cella.begin`,
 // `cella.rehearse`, `cella.submit`, `cella.follow` or an import's (`writer`).
 export async function scanTs(repo, dir, owner, own, { notary = false, writer = false } = {}) {
-  await pg.loadModule?.()
   const out = []
   for (const file of code(join(repo, dir)).flatMap((c) => sources(repo, join(dir, c)))) {
     const at = relative(repo, file)
@@ -295,7 +294,7 @@ export async function scanTs(repo, dir, owner, own, { notary = false, writer = f
       let found
       let tree = null
       try {
-        tree = pg.parseSync(sql)
+        tree = parse(sql)
         found = targets(tree)
       } catch {
         // Do not pass a literal merely because its SET, VALUES or column
@@ -345,7 +344,7 @@ function calls(tree, sql) {
   }
   let tokens
   try {
-    tokens = pg.scanSync(sql.replace(/\$\$\d+/g, ' $1 ')).tokens
+    tokens = lib.scanSync(sql.replace(/\$\$\d+/g, ' $1 ')).tokens
   } catch {
     return []
   }

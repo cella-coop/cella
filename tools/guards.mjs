@@ -17,6 +17,7 @@ import { basename, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { besideSql, PG, sqlOf } from './slices.mjs'
 import { folders, named, under } from './repo.mjs'
+import { strings, trees, walk } from './sql.mjs'
 
 // A slice by its SQL, its pg driver, `<slice>/server/drivers/pg`: its
 // name, whether it registers a guard, itself or through motion's register
@@ -27,7 +28,6 @@ import { folders, named, under } from './repo.mjs'
 export function slice(repo, sqlDir) {
   const dir = besideSql(sqlDir)
   const files = named(repo, sqlDir, '.sql')
-  const text = files.map((f) => readFileSync(join(repo, sqlDir, f), 'utf8')).join('\n')
   const test = join(repo, dir, '_tests', 'conformance.test.ts')
   const conformance = existsSync(test)
   const tested = conformance ? readFileSync(test, 'utf8') : ''
@@ -36,12 +36,30 @@ export function slice(repo, sqlDir) {
   return {
     name: basename(dir),
     dir,
-    guarded: /INSERT INTO cella\.guard\b|\bregister_ask_guard\(/.test(text),
+    guarded: files.some((f) => registers(readFileSync(join(repo, sqlDir, f), 'utf8'))),
     conformance,
     said: /\bunsaid\(/.test(tested),
     readers,
     read: /\bunread\(/.test(tested),
   }
+}
+
+// Whether a file's SQL registers a guard, as its parsed tree says: a row
+// it inserts into cella.guard, or a call of motion's register of what a
+// motion asks, `register_ask_guard`, in a statement or a body.
+function registers(text) {
+  let yes = false
+  for (const t of trees(text)) {
+    walk(t, (key, n) => {
+      if (key === 'InsertStmt' && n.relation?.schemaname === 'cella' && n.relation.relname === 'guard') {
+        yes = true
+      }
+      if (key === 'FuncCall' && strings(n.funcname).at(-1) === 'register_ask_guard') {
+        yes = true
+      }
+    })
+  }
+  return yes
 }
 
 // Every slice's SQL directory under `root`, as the repository holds it.

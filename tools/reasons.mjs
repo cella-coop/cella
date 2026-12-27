@@ -19,6 +19,7 @@
 import { readFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { files, isFile, isFolder, under } from './repo.mjs'
+import { parse } from './sql.mjs'
 
 // The columns and payload fields that hold a person, by their last name.
 export const PERSON = new Set([
@@ -458,12 +459,10 @@ export function rsFiles(repo, dir) {
 
 // Every reason of the tree that names a person.
 export async function personal(repo, apps = ['apps/org']) {
-  const lib = await import('libpg-query')
-  await lib.loadModule?.()
   const out = []
   for (const app of apps.filter((a) => isFolder(repo, a))) {
     for (const p of sqlFiles(repo, app)) {
-      out.push(...sqlReasons(lib.parseSync, p, readFileSync(join(repo, p), 'utf8')))
+      out.push(...sqlReasons(parse, p, readFileSync(join(repo, p), 'utf8')))
     }
     for (const p of tsFiles(repo, app)) {
       out.push(...tsReasons(p, readFileSync(join(repo, p), 'utf8')))

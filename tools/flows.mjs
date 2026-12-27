@@ -31,7 +31,7 @@
 import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { checkSql } from './sql-check.mjs'
+import { facts } from './sql-check.mjs'
 import { entries } from './repo.mjs'
 
 export const FILE = 'apps/org/flows.json'
@@ -256,14 +256,7 @@ export function owned(found, named = new Map()) {
 // is one whose guards it may not have read whole, so its refusals are
 // this check's too.
 export async function read(repo) {
-  const known = new Set(['cella'])
-  for (const dir of ['apps/org/feats', 'apps/org/grafts', 'apps/org/core/feats', 'apps/org/core/grafts', 'apps/org/core']) {
-    for (const e of entries(repo, dir)) {
-      known.add(e.replaceAll('-', '_'))
-    }
-  }
-  const found = { powers: [], guards: [], cites: [], stances: [], puts: [], personal: [], impersonal: [], columns: [], foreign: [], follows: [] }
-  const errors = await checkSql(repo, ['apps/org'], known, found)
+  const { errors, found } = await facts(repo)
   const flows = derive(found, feats(repo))
   return { flows, errors, registered: registered(found, flows, feats(repo), ...(await listed(repo))), owned: owned(found, await unowned(repo)) }
 }

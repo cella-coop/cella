@@ -41,6 +41,7 @@ import { dirname, join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { compiler, hash, members, owner } from './public.mjs'
 import { entries, named } from './repo.mjs'
+import { calls } from './sql.mjs'
 
 export const FILE = 'apps/org/events.json'
 
@@ -243,24 +244,23 @@ export function registrations(repo, recorded, events) {
       // as core's circle-policy folds the motion feat's adoption, which the
       // motion feat's write extends with it: their entries carry its events
       // too.
+      // Each call is read from the file's parsed tree, its bodies among
+      // it, so a comment, `--` or `/* */`, holds none.
       const folded = new Set(
         sql.flatMap((f) =>
-          [...readFileSync(join(dir, f), 'utf8').replace(/--[^\n]*/g, '').matchAll(/cella\.lets_fold\s*\(\s*'([^']+)'\s*,\s*\d+\s*,\s*'[^']*'\s*,\s*'([^']+)'\s*\)/g)]
-            .filter((m) => m[2] === slice)
-            .map((m) => m[1]),
+          calls(readFileSync(join(dir, f), 'utf8'))
+            .filter(({ name, args: [op, n, fn, by] }) => name === 'cella.lets_fold' && typeof op === 'string' && typeof n === 'number' && typeof fn === 'string' && by === slice)
+            .map(({ args }) => args[0]),
         ),
       )
       for (const f of sql) {
         const at = `${root}/${slice}/server/drivers/pg/${f}`
-        const text = readFileSync(join(dir, f), 'utf8').replace(/--[^\n]*/g, '')
-        for (const m of text.matchAll(/cella\.lets_version\s*\(([^)]*)\)/g)) {
-          const lit = /^\s*'([^']+)'\s*,\s*'([^']+)'\s*,\s*(\d+)\s*$/.exec(m[1])
-          if (!lit) {
+        for (const { args } of calls(readFileSync(join(dir, f), 'utf8')).filter((c) => c.name === 'cella.lets_version')) {
+          const [op, event, version] = args
+          if (args.length !== 3 || typeof op !== 'string' || typeof event !== 'string' || typeof version !== 'number') {
             problems.push(`${at}: calls cella.lets_version with an argument that is no literal, which the check cannot see: register (op, event, version), each a literal`)
             continue
           }
-          const [, op, event, v] = lit
-          const version = Number(v)
           const mine = graft ? [slice, ...slice.split('-')] : [slice]
           const extended = !mine.includes(op.split(':')[0]) && folded.has(op)
           if (!mine.includes(op.split(':')[0]) && !extended) {

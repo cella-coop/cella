@@ -158,12 +158,17 @@
 // PL/pgSQL bodies are parsed statement by statement; LANGUAGE sql bodies,
 // atomic or quoted, are parsed whole.
 
-import { readFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { basename, dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { deserialize, serialize } from 'node:v8'
 import { home } from './layers.mjs'
-import { besideSql, PG, sqlOf } from './slices.mjs'
-import { entries, isFolder, isNode, named as namedIn, under } from './repo.mjs'
+import { besideSql, PG, slices, sqlOf } from './slices.mjs'
+import { childrenOf, entries, files, isFolder, isNode, kept, named as namedIn, tree, under } from './repo.mjs'
 import { literals } from './writes.mjs'
+import { block, lib, plpgsql, strings, walk } from './sql.mjs'
 
 const catalog = new Set(['pg_catalog', 'pg_temp', 'information_schema'])
 const clock = new Set([
@@ -173,7 +178,6 @@ const clock = new Set([
 const regtypes = new Set(['regclass', 'regproc', 'regprocedure', 'regtype', 'regnamespace', 'regoper', 'regoperator'])
 
 const schemaOf = (name) => name.replaceAll('-', '_')
-const strings = (list) => (list ?? []).map((n) => n.String?.sval).filter((s) => s !== undefined)
 
 // Every SQL directory on the tree and whose it is: each slice's pg driver,
 // an app's core/sql/ and its libraries', the notary's. A feat carries the
@@ -300,17 +304,6 @@ const BLOBS = 'blob'
 // guard calls `field.unfit`, a fold `field.fold_filling`; only field's
 // own code writes its tables.
 const FIELDS = 'field'
-
-const walk = (node, visit, key = null) => {
-  if (Array.isArray(node)) {
-    node.forEach((n) => walk(n, visit, key))
-  } else if (node && typeof node === 'object') {
-    visit(key, node)
-    for (const [k, v] of Object.entries(node)) {
-      walk(v, visit, k)
-    }
-  }
-}
 
 // One parsed tree's references and the statements that need more than a
 // reference check.
@@ -3420,64 +3413,11 @@ export function appended(tree) {
   return found
 }
 
-// A DO block's body, read as PL/pgSQL statement by statement.
-function block(lib, b) {
-  const body = b.args?.find((a) => a.DefElem.defname === 'as')?.DefElem.arg?.String?.sval ?? ''
-  return plpgsql(lib, `CREATE FUNCTION pg_temp.block() RETURNS void LANGUAGE plpgsql AS $cella_block$${body}$cella_block$`)
-}
-
-// PL/pgSQL keeps its statements as text: each is parsed in the mode it
-// was written in. `fn` is one CREATE FUNCTION statement's text. A
-// statement running SQL it is given, EXECUTE, RETURN QUERY EXECUTE, FOR
-// … IN EXECUTE or OPEN … FOR EXECUTE, runs its string: one written whole
-// as a literal is parsed as the SQL it is, and one built at run time, by
-// format or ||, or a literal that does not parse, no check reads, so its
-// tree says so, `{ dynamic: <its text> }`, for what a joined feat's
-// function reads (`joined`).
-function plpgsql(lib, fn) {
-  const trees = []
-  const queries = []
-  const dynamic = new Set()
-  walk(lib.parsePlPgSQLSync(fn), (key, n) => {
-    if (n.PLpgSQL_expr) {
-      queries.push(n.PLpgSQL_expr)
-    }
-    if (key === 'PLpgSQL_stmt_dynexecute' || key === 'PLpgSQL_stmt_dynfors') {
-      dynamic.add(n.query?.PLpgSQL_expr)
-    }
-    if ((key === 'PLpgSQL_stmt_return_query' || key === 'PLpgSQL_stmt_open') && n.dynquery) {
-      dynamic.add(n.dynquery.PLpgSQL_expr)
-    }
-  })
-  for (const expr of queries) {
-    const { query, parseMode } = expr
-    const text = parseMode === 0 || parseMode === undefined
-      ? query
-      : `SELECT ${parseMode >= 3 ? query.replace(/^[^:]*:=/, '') : query}`
-    const tree = lib.parseSync(text)
-    trees.push(tree)
-    if (dynamic.has(expr)) {
-      const targets = tree.stmts[0]?.stmt?.SelectStmt?.targetList ?? []
-      const sql = targets.length === 1 ? targets[0].ResTarget?.val?.A_Const?.sval?.sval : undefined
-      let run = null
-      try {
-        run = sql === undefined ? null : lib.parseSync(sql)
-      } catch {
-        run = null
-      }
-      trees.push(run ?? { dynamic: query })
-    }
-  }
-  return trees
-}
-
 // Collects what the SQL registers as literal rows, for feat-check to
 // compare with each op's label: the powers in cella.power, the guards in
 // cella.guard, the ops that cite a motion in motion.cites, and the power a
 // stance needs in motion.stance_power.
 export async function checkSql(repo, apps, known, found = { powers: [], guards: [], cites: [], stances: [], personal: [], impersonal: [], columns: [], foreign: [] }) {
-  const lib = await import('libpg-query')
-  await lib.loadModule?.()
   found.parse = lib.parseSync
   const errors = []
   found.foreign ??= []
@@ -3528,7 +3468,7 @@ export async function checkSql(repo, apps, known, found = { powers: [], guards: 
     for (const { stmt, stmt_location: at = 0, stmt_len: len = 0 } of tree.stmts) {
       if (stmt.DoStmt) {
         try {
-          runs.push(...block(lib, stmt.DoStmt).flatMap(appended))
+          runs.push(...block(stmt.DoStmt).flatMap(appended))
         } catch (e) {
           fail(`holds a DO block that does not parse: ${e.message}`)
         }
@@ -3545,7 +3485,7 @@ export async function checkSql(repo, apps, known, found = { powers: [], guards: 
       if (lang === 'sql' && as) {
         made.push(lib.parseSync(as))
       } else if (lang === 'plpgsql') {
-        made.push(...plpgsql(lib, bytes.subarray(at, len ? at + len : undefined).toString()))
+        made.push(...plpgsql(bytes.subarray(at, len ? at + len : undefined).toString()))
       } else if (lang !== 'sql') {
         fail(`${strings(fn.funcname).join('.')} is LANGUAGE ${lang}; a feat's SQL is sql or plpgsql`)
       }
@@ -3615,6 +3555,89 @@ export async function checkSql(repo, apps, known, found = { powers: [], guards: 
   return errors
 }
 
+// The schemas a string in the SQL of `apps` may name, `'x.y(jsonb)'`,
+// for the check to judge as a reference: the notary's, and at each node
+// its feats', its grafts', its core feats' and its core grafts'.
+export function knownOf(repo, apps) {
+  const known = new Set(['cella'])
+  for (const node of tree(repo).nodes.keys()) {
+    if (!apps.some((a) => node === a || node.startsWith(`${a}/`))) {
+      continue
+    }
+    childrenOf(repo, node).forEach((k) => known.add(basename(k)))
+    slices(join(node, 'grafts'), repo).forEach((g) => known.add(schemaOf(g)))
+    slices(join(node, 'core', 'feats'), repo).forEach((f) => known.add(f))
+    slices(join(node, 'core', 'grafts'), repo).forEach((g) => known.add(schemaOf(g)))
+  }
+  return known
+}
+
+// What the SQL check reads beside the SQL, a slice's TypeScript among it,
+// by its file's ending: the key of its facts holds these files' text, and
+// every other file's path alone.
+const READ = /\.(sql|ts|toml|json)$/
+const TOOLS = dirname(fileURLToPath(import.meta.url))
+const PARSER = createRequire(import.meta.url)('libpg-query/package.json').version
+
+// The facts' key: the hash of the tools, the parser's version, `apps`, and
+// every file of theirs the repository holds, by its path and, where the
+// check reads it, its text.
+function keyOf(repo, apps) {
+  const h = createHash('sha256')
+  for (const f of readdirSync(TOOLS).filter((f) => f.endsWith('.mjs')).sort()) {
+    h.update(`${f}\0`).update(readFileSync(join(TOOLS, f))).update('\0')
+  }
+  h.update(`${PARSER}\0${apps.join('\0')}\0`)
+  for (const app of apps) {
+    for (const f of files(repo, app)) {
+      h.update(`${f}\0`)
+      if (READ.test(f)) {
+        h.update(readFileSync(join(repo, f))).update('\0')
+      }
+    }
+  }
+  return h.digest('hex')
+}
+
+// The one run of the SQL check over `apps` a run of the checks takes, its
+// refusals and the facts it found: the feat check, `cella check public` and
+// `cella check flows` each read these, and none parses the SQL again. In a
+// work tree it is kept under the ignored `.data/`, by its key, so the next
+// process to ask for the same tree reads it back; any other tree, as a
+// tool's test builds, is checked again each time its files differ. Each
+// caller gets its own copy, so what one adds to it no other sees.
+const runs = new Map()
+export async function facts(repo, apps = ['apps/org']) {
+  const key = keyOf(repo, apps)
+  if (!runs.has(key)) {
+    const file = join(repo, '.data', 'sql-facts.v8')
+    let saved = null
+    if (kept(repo) && existsSync(file)) {
+      try {
+        const buffer = readFileSync(file)
+        saved = deserialize(buffer).key === key ? buffer : null
+      } catch {
+        saved = null
+      }
+    }
+    if (!saved) {
+      const found = { powers: [], guards: [], cites: [], stances: [], puts: [], personal: [], impersonal: [], columns: [], foreign: [], follows: [] }
+      const errors = await checkSql(repo, apps, knownOf(repo, apps), found)
+      delete found.parse
+      saved = serialize({ key, errors, found })
+      if (kept(repo)) {
+        mkdirSync(dirname(file), { recursive: true })
+        writeFileSync(`${file}.${process.pid}`, saved)
+        renameSync(`${file}.${process.pid}`, file)
+      }
+    }
+    runs.set(key, saved)
+  }
+  const { errors, found } = deserialize(runs.get(key))
+  found.parse = lib.parseSync
+  return { errors, found }
+}
+
 // A table outside the owner's schema and the notary's: a feat's, a
 // lower-order graft's, a parent feat's, another core library's.
 const foreignTable = (rv, s) => rv?.schemaname && rv.schemaname !== s.own && rv.schemaname !== 'cella'
@@ -3666,7 +3689,7 @@ function foreignIn(lib, tree, bytes, file, path, o, s, foreign) {
       const as = strings(opt('as')?.List?.items)[0]
       const bodies = lang === 'sql' && as
         ? [lib.parseSync(as)]
-        : lang === 'plpgsql' ? plpgsql(lib, bytes.subarray(at, len ? at + len : undefined).toString()) : []
+        : lang === 'plpgsql' ? plpgsql(bytes.subarray(at, len ? at + len : undefined).toString()) : []
       for (const rv of bodies.flatMap(written).filter((rv) => foreignTable(rv, s))) {
         add(`${name} writes ${rv.schemaname}.${rv.relname}`)
       }

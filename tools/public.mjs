@@ -19,8 +19,8 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createRequire } from 'node:module'
-import { checkSql } from './sql-check.mjs'
-import { bare, entries, files } from './repo.mjs'
+import { facts } from './sql-check.mjs'
+import { bare, files } from './repo.mjs'
 
 export const FILE = 'apps/org/public.json'
 
@@ -46,16 +46,9 @@ const walk = (repo, dir, pick) =>
 // `register_put` or `register_stance`, which motion's guards, and the
 // guards others register over those lists, judge.
 export async function guarded(repo) {
-  const known = new Set(['cella'])
-  for (const dir of ['apps/org/feats', 'apps/org/grafts', 'apps/org/core/feats', 'apps/org/core/grafts', 'apps/org/core']) {
-    for (const e of entries(repo, dir)) {
-      known.add(e.replaceAll('-', '_'))
-    }
-  }
-  const found = { powers: [], guards: [], cites: [], stances: [], puts: [], personal: [], impersonal: [], columns: [], foreign: [], follows: [] }
   // A tree the SQL check refuses is one whose guards it may not have
   // read whole, so its refusals are this check's too.
-  const errors = await checkSql(repo, ['apps/org'], known, found)
+  const { errors, found } = await facts(repo)
   const out = []
   const reach = (op, by) => {
     if (by && feat(op) !== by) {

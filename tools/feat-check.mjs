@@ -95,7 +95,8 @@
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { basename, dirname, join, relative, resolve } from 'node:path'
-import { amounted, checkSql, placed, schemaName, undeclared, unowned, unpriced, uncarried, unread, definers, executes, joined, links, bindings, unshared } from './sql-check.mjs'
+import { pathToFileURL } from 'node:url'
+import { amounted, facts, placed, schemaName, undeclared, unowned, unpriced, uncarried, unread, definers, executes, joined, links, bindings, unshared } from './sql-check.mjs'
 import { agree, covered, declared, embodied, granted, mandates, unfolded, unfollowed, whole } from './powers.mjs'
 import { checkUi, mutable } from './ui-check.mjs'
 import { checkTabs } from './tabs.mjs'
@@ -147,8 +148,8 @@ const childrenOf = (node) => childrenIn(repo, node)
 const descendants = (node) => descendantsIn(repo, node)
 // The slices of a node's feats/, grafts/ or plugins/, by name.
 const slicesIn = (dir) => slices(dir, repo)
-// A slice's SQL, its pg driver's files read in order, one text.
-const sqlIn = (dir) => namedIn(repo, join(dir, PG), '.sql').map((f) => readFileSync(join(repo, dir, PG, f), 'utf8')).join('\n')
+// A slice's SQL, its pg driver's files read in order, each file's text.
+const sqlIn = (dir) => namedIn(repo, join(dir, PG), '.sql').map((f) => readFileSync(join(repo, dir, PG, f), 'utf8'))
 // The feat below a node a graft's name part names, at any depth.
 const named = (node, part) => descendants(node).find((d) => basename(d) === part)
 const below = (node, under) => node === under || ancestors(node).includes(under)
@@ -716,7 +717,7 @@ for (const dir of byName.values()) {
   }
   const name = p.name ?? p.graft ?? (p.feat ? p.lib : basename(p.node))
   const joins = p.kind === 'graft' || p.kind === 'plugin' ? name.split('-').map((part) => named(p.node, part)).filter(Boolean) : p.graft ? name.split('-').map((part) => join(p.node, 'core', 'feats', part)) : []
-  const names = moneyNames([dir, ...joins].map(sqlIn).join('\n'))
+  const names = moneyNames([dir, ...joins].flatMap(sqlIn))
   const files = sources(dir).filter((f) => !relative(dir, f).split('/').includes('_tests'))
   for (const file of files) {
     shownMoney(readFileSync(join(repo, file), 'utf8'), file).forEach((n) => names.add(n))
@@ -1122,23 +1123,10 @@ let actionCount = 0
 let statusCount = 0
 
 if (sql) {
-  const known = new Set(['cella'])
-  for (const node of nodes) {
-    childrenOf(node).forEach((k) => known.add(basename(k)))
-    const gdir = join(node, 'grafts')
-    for (const g of slicesIn(gdir)) {
-      known.add(schemaName(g))
-    }
-    // A core feat's schema, which its SQL names: org's circle; and a core
-    // graft's: org's circle_policy.
-    const cdir = join(node, 'core')
-    coreFeats(node).forEach((f) => known.add(f))
-    for (const g of slicesIn(join(cdir, 'grafts'))) {
-      known.add(schemaName(g))
-    }
-  }
-  const found = { powers: [], guards: [], cites: [], stances: [], personal: [], impersonal: [], columns: [], foreign: [], follows: [] }
-  errors.push(...placed(repo, apps), ...await checkSql(repo, apps, known, found), ...undeclared(found), ...unowned(found), ...unpriced(found), ...uncarried(found), ...unread(found), ...definers(found), ...executes(found), ...unshared(found))
+  // The SQL check's one run, which `cella check public` and `cella check
+  // flows` read back (sql-check.mjs, `facts`).
+  const { errors: refused, found } = await facts(repo, apps)
+  errors.push(...placed(repo, apps), ...refused, ...undeclared(found), ...unowned(found), ...unpriced(found), ...uncarried(found), ...unread(found), ...definers(found), ...executes(found), ...unshared(found))
   // A command's request holding an amount its op's fold writes holds its
   // currency, read by the TypeScript type its handler takes, as `cella
   // check public` reads one (tools/currency.mjs).

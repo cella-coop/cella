@@ -22,7 +22,7 @@ const fields = ['expense.expense.label', 'expense.expense.receipt']
 // A row as the fold writes it: every column but the body, a personal one
 // `redacted` where a commitment stands and null where none does, each
 // amount in its currency's minor units.
-const written = (e: Evolved) => ({
+const written = ({ replaced: _, ...e }: Evolved) => ({
   ...e,
   label: 'redacted',
   receipt: e.receipt ? 'redacted' : null,
@@ -31,7 +31,8 @@ const written = (e: Evolved) => ({
 // Each way the expenses `db`, a folded scope, holds differ from `state`,
 // evolved from its log: a row on one side alone or unlike its other, and
 // a commitment the fold applied that evolve does not hold, or one evolve
-// holds that the fold did not apply, an erasure taking it from both.
+// holds that the fold did not apply, one an edit replaced among them, an
+// erasure taking it from both.
 // Where `only` names expenses, those alone, and the commitments of the
 // entries that made them.
 export async function against(db: Db, state: Map<string, Evolved>, only?: string[]): Promise<string[]> {
@@ -62,9 +63,10 @@ export async function against(db: Db, state: Map<string, Evolved>, only?: string
   }
   const made = new Set(
     evolved.flatMap((e) => [[fields[0], e.label] as const, [fields[1], e.receipt] as const]
-      .flatMap(([field, c]) => (c?.commitment ? [`${field} ${e.member} ${c.n} ${c.commitment}`] : []))),
+      .flatMap(([field, c]) => (c?.commitment ? [`${field} ${e.member} ${c.n} ${c.commitment}`] : []))
+      .concat((e.replaced ?? []).map((r) => `expense.expense.${r.field} ${e.member} ${r.n} ${r.commitment}`))),
   )
-  const ns = only ? [...new Set(evolved.flatMap((e) => [e.label.n, e.receipt?.n ?? e.label.n]))] : null
+  const ns = only ? [...new Set(evolved.flatMap((e) => [e.label.n, e.receipt?.n ?? e.label.n, ...(e.replaced ?? []).map((r) => r.n)]))] : null
   const { rows: applied } = await db.query<{ c: string }>(
     `SELECT field || ' ' || subject || ' ' || n || ' ' || encode(commitment, 'hex') AS c FROM cella.commitment
      WHERE field = ANY ($1) AND ($2::bigint[] IS NULL OR n = ANY ($2))`,

@@ -25,6 +25,31 @@ BEGIN
 END
 $$;
 
+-- expense:expense:update: the draft the entry names, its day, category
+-- and figures as the entry keeps them, its label and receipt as their
+-- commitments, in the currency the entry names, the coop's base where
+-- it names none, which its guard holds to the draft's own; its circle
+-- and claimant kept. Its total must be the entry's.
+CREATE FUNCTION expense.fold_update(entry jsonb) RETURNS void
+LANGUAGE plpgsql AS $$
+DECLARE
+  p jsonb := entry -> 'payload';
+  n bigint := (entry ->> 'n')::bigint;
+  made bigint;
+BEGIN
+  UPDATE expense.expense AS e
+  SET day = (p ->> 'day')::date, category = p ->> 'category', currency = coalesce(p ->> 'currency', cella.base()),
+      label = cella.commits('expense.expense.label', e.member, n, p -> 'label'),
+      net = cella.amount((p ->> 'net')::bigint), vat = cella.amount((p ->> 'vat')::bigint),
+      receipt = cella.commits('expense.expense.receipt', e.member, n, p -> 'receipt')
+  WHERE e.id = p ->> 'expense'
+  RETURNING expense.total(e) INTO made;
+  IF made IS DISTINCT FROM (p ->> 'amount')::bigint THEN
+    RAISE EXCEPTION 'expense: entry % edits % for % cents in %, but its figures come to %', n, p ->> 'expense', p ->> 'amount', coalesce(p ->> 'currency', cella.base()), made;
+  END IF;
+END
+$$;
+
 -- expense:expense:submit: the draft, submitted on the entry's day.
 CREATE FUNCTION expense.fold_submit(entry jsonb) RETURNS void
 LANGUAGE sql
@@ -60,6 +85,7 @@ BEGIN ATOMIC
 END;
 
 SELECT cella.lets_fold('expense:expense:capture', 1, 'expense.fold_capture(jsonb)', 'expense');
+SELECT cella.lets_fold('expense:expense:update', 1, 'expense.fold_update(jsonb)', 'expense');
 SELECT cella.lets_fold('expense:expense:submit', 1, 'expense.fold_submit(jsonb)', 'expense');
 SELECT cella.lets_fold('expense:expense:approve', 1, 'expense.fold_approve(jsonb)', 'expense');
 SELECT cella.lets_fold('expense:expense:refuse', 1, 'expense.fold_refuse(jsonb)', 'expense');
@@ -69,6 +95,7 @@ SELECT cella.lets_fold('expense:expense:reimburse', 1, 'expense.fold_reimburse(j
 -- notary stamps on each of their entries (architecture.md, "Domain
 -- events over time").
 SELECT cella.lets_version('expense:expense:capture', 'captured', 1);
+SELECT cella.lets_version('expense:expense:update', 'updated', 1);
 SELECT cella.lets_version('expense:expense:submit', 'submitted', 1);
 SELECT cella.lets_version('expense:expense:approve', 'approved', 1);
 SELECT cella.lets_version('expense:expense:refuse', 'refused', 1);

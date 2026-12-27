@@ -79,3 +79,13 @@ test('a receipt the fold holds and the replay does not is named on its row and i
   assert.match(differ[0], /^ex-9900: evolved .*"receipt":null.*, folded .*"receipt":"redacted"/)
   assert.equal(differ[1], `commitment expense.expense.receipt ${sofia} 1 ${hex('b')}: folded, and evolved from no entry`)
 })
+
+test('a label an edit replaced is held by both, the fold keeping its commitment as the replay does, and named where the replay drops it', async () => {
+  const state = replayed()
+  const e = state.get('ex-9900')
+  assert.ok(e)
+  state.set('ex-9900', { ...e, replaced: [{ field: 'label', n: 0, commitment: hex('c') }] })
+  const applied = [...commitments(), { c: `expense.expense.label ${sofia} 0 ${hex('c')}` }]
+  assert.deepEqual(await against(folded(rows(), applied), state), [], 'the replaced commitment is on both sides')
+  assert.deepEqual(await against(folded(rows(), applied), replayed()), [`commitment expense.expense.label ${sofia} 0 ${hex('c')}: folded, and evolved from no entry`])
+})

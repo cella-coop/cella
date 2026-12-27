@@ -41,6 +41,9 @@ export interface Expenses {
   // the member's own words; a move only where the expense is still in
   // `from`, the status it was loaded in. False where it changed no row.
   append(next: Evolved, from: Status | null, words?: Words): Promise<boolean>
+  // Writes a draft's fields as evolve left them, with the member's own
+  // words, only where it is still a draft. False where it changed no row.
+  edit(next: Evolved, words: Words): Promise<boolean>
   // Locks an expense's row and returns the hash of its saved body, empty
   // for none.
   lock(expense: string): Promise<string>

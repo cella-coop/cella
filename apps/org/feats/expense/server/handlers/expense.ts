@@ -1,13 +1,13 @@
 import { atomic, call, personal, refusal, type Called, type Db, type Deps, type Write } from '@cella/org-db'
 import { day, decide, words, type Moves } from '@cella/org-models'
 import { actions } from '../../shared/models/commands.ts'
-import { event, evolve, versions, type Act, type Acted, type Capture, type Captured, type Evolved } from '../../shared/models/expense.ts'
+import { event, evolve, versions, type Act, type Acted, type Capture, type Captured, type Evolved, type Update, type Updated } from '../../shared/models/expense.ts'
 import { held, rules, type Written } from '../../shared/models/rules.ts'
 import { status } from '../../shared/models/status.ts'
 import type { By, Open } from '../ports/index.ts'
 
 type Command = keyof typeof actions
-type Moving = Exclude<Command, 'expense:expense:capture' | 'expense:body:save'>
+type Moving = Exclude<Command, 'expense:expense:capture' | 'expense:expense:update' | 'expense:body:save'>
 
 // Each handler reaches the database only through the Expenses port, which
 // `open` opens on the reader's connection for its load and on the write's
@@ -24,8 +24,8 @@ const happened = (op: Command, payload: Record<string, unknown>, by: By) =>
 
 // What expense's rules judge of an expense as evolve leaves it: the
 // payload names its own currency and its whole amount, as each handler's
-// does.
-const written = (op: Command, s: Evolved, by: By): Written => {
+// does, but an edit's, which names those it was asked for.
+const written = (op: Command, s: Evolved, by: By, asked?: { currency: string; amount: number }): Written => {
   const total = s.net + (s.vat ?? 0)
   const when = (d: string | null) => (d === null ? null : day(d))
   return {
@@ -40,8 +40,8 @@ const written = (op: Command, s: Evolved, by: By): Written => {
     reimbursed: when(s.reimbursed),
     currency: s.currency,
     total,
-    paid: s.currency,
-    amount: total,
+    paid: asked?.currency ?? s.currency,
+    amount: asked?.amount ?? total,
     to: op === 'expense:expense:refuse' ? 'refused' : 'approved',
     actor: by.actor,
     today: day(by.today),
@@ -50,8 +50,8 @@ const written = (op: Command, s: Evolved, by: By): Written => {
 
 // Decides by expense's rules over the state evolve leaves, so a write
 // they refuse is refused before anything is written, in the rule's words.
-const decided = (op: Command, s: Evolved, by: By): Evolved => {
-  const w = written(op, s, by)
+const decided = (op: Command, s: Evolved, by: By, asked?: { currency: string; amount: number }): Evolved => {
+  const w = written(op, s, by, asked)
   const refused = decide(rules, op, w)
   if (refused) {
     const { reason, fix } = words(refused, w)
@@ -99,6 +99,47 @@ export const capturing = (input: Capture, open: Open): Write<Captured> => ({
 export async function capture(items: readonly Capture[], deps: Deps, open: Open, o: { atomic?: boolean } = {}): Promise<Called<Captured>> {
   const op = 'expense:expense:capture'
   return call(deps, op, atomic(actions[op], o.atomic), items.map((i) => capturing(i, open)))
+}
+
+// Edits a member's draft in place, every field it is to hold, its
+// circle, claimant and currency the claim's: loaded as its reader,
+// evolved by the edit, judged by the rules, and written only where it is
+// still a draft, so one over a draft submitted since changes no row and
+// is refused. `expense.updates` checks again it is the actor's own
+// draft, spent on a day that has come, in its currency and for its
+// total; an edit is no move, so the draft stays a draft.
+export const updating = (input: Update, open: Open): Write<Updated, Evolved> => ({
+  op: 'expense:expense:update' satisfies Command,
+  request: input,
+  load: loading(input.expense, open),
+  state: async (tx, _, s) => {
+    const op = 'expense:expense:update'
+    const port = open(tx)
+    const by = await port.by()
+    const made: Updated = {
+      expense: s.id, circle: s.circle, member: s.member, day: input.day, category: input.category,
+      currency: input.currency ?? s.currency, net: input.net, vat: input.vat, amount: input.net + (input.vat ?? 0),
+    }
+    const e = happened(op, { ...made, label: pending, receipt: input.receipt == null ? null : pending }, by)
+    // Judged in the draft's own currency, which its append keeps, against
+    // the one the edit names, as its guard judges the row it leaves.
+    const next = decided(op, { ...evolve(s, e!), currency: s.currency }, by, made)
+    if (!(await port.edit(next, { label: input.label, receipt: input.receipt ?? null }))) {
+      throw refusal(`${s.id} moved on since it was read`)
+    }
+    return made
+  },
+  // The label and the receipt are the member's own, as a claim's are.
+  payload: (v) => ({
+    ...v,
+    label: personal('expense.expense.label', v.member, input.label),
+    receipt: personal('expense.expense.receipt', v.member, input.receipt ?? null),
+  }),
+})
+
+export async function update(items: readonly Update[], deps: Deps, open: Open, o: { atomic?: boolean } = {}): Promise<Called<Updated>> {
+  const op = 'expense:expense:update'
+  return call(deps, op, atomic(actions[op], o.atomic), items.map((i) => updating(i, open)))
 }
 
 // A move the lifecycle does not make from the status loaded, refused in

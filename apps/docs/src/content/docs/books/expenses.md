@@ -16,6 +16,7 @@ An expense's page is titled by what it was for, with its number (such as ex-0001
 
 - **Properties**: status, category, the receipt reference, the member who claimed it, and who approved or refused it.
 - **Claim**: **Before VAT**, **VAT** and **Claimed**, the day it was spent, and how far it has come, for example "A draft: submit it to claim it." or "Approved on *(day)*, waiting to be reimbursed."
+- **Draft**: while it is a draft, and only to the member who claimed it, its fields to edit (see below).
 - **Billed on to**: the project it was spent for, if any (see below).
 - **Notes**: the expense's discussion.
 - The **Receipts** tab: its receipt files, and a form to attach another.
@@ -33,6 +34,13 @@ An expense's page is titled by what it was for, with its number (such as ex-0001
 7. When it is ready, open it and select **Submit**, or drag its card to **submitted**.
 
 Once submitted, its figures never change.
+
+## How to edit a draft
+
+1. Open the draft. Its **Draft** panel holds what you claimed: **What for**, **Spent on**, **Category**, **Amount before VAT**, **Deductible VAT** and **Receipt**.
+2. Change what you need and select **Change draft**.
+
+The page shows the change at once: the title, the amounts and the day read what you typed. If it is refused, the page goes back to what was saved and a mark after its fields says why. Only the member who claimed it sees the panel, and only while it is a draft: once it is submitted, it is gone.
 
 ## How to attach a receipt later
 
@@ -54,7 +62,7 @@ Approving charges the expense to its category and records what is owed to the me
 
 ## Who may
 
-- **Claim, submit, attach a receipt**: **claim-expense**, a right every employee holds, used only for your own expenses. Storing a receipt also takes **upload-file**, a right every person holds.
+- **Claim, edit a draft, submit, attach a receipt**: **claim-expense**, a right every employee holds, used only for your own expenses. Storing a receipt also takes **upload-file**, a right every person holds.
 - **File under a project**: **claim-expense** for your own expense, and **charge-project** over the project's circle.
 - **Approve**: **approve-expense** over the expense's circle, within its mandate's limit for the expense's total and its budget for the month or year, and **post-approved** there to post the entry.
 - **Refuse**: **approve-expense** over the expense's circle.
@@ -75,8 +83,10 @@ For example, Chloé's taxi back from the Nuvola workshop was refused by Malik, M
 
 | Refused when | What fixes it |
 |---|---|
-| "*(expense)* is another member's expense, and a member claims and submits only their own" | "Sign in as the member who spent it." |
+| "*(expense)* is another member's expense, and a member claims, edits and submits only their own" | "Sign in as the member who spent it." |
 | "an expense on *(day)* is in the future" | "Date it *(today)* or earlier." |
+| "*(expense)* is submitted, and only a draft is edited" | "Edit a draft: a submitted claim's figures never change." |
+| "*(expense)* moved on since it was read" | It was submitted while you edited it: open it again. |
 | "the claimant may not decide their own expense, *(expense)*" | "Ask another approver." |
 | "the approver's approvals this month come to *(amount)* in minor units of *(currency)*, beyond their approve-expense budget of *(budget)*" | "Have it approved by someone whose approve-expense budget allows it." |
 | "the actor holds no mandate for approve-expense up to *(amount)* …" | The message names the mandate and its limit; a motion raising the limit, or a tenure of a role holding it up to that amount, would allow it. |

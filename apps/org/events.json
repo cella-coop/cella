@@ -678,6 +678,22 @@
       "expense": "473287f8298dba71"
     }
   },
+  "expense:updated": {
+    "1": {
+      "amount": "12886f9d00055adf",
+      "category": "473287f8298dba71",
+      "circle": "473287f8298dba71",
+      "currency": "473287f8298dba71",
+      "day": "473287f8298dba71",
+      "expense": "473287f8298dba71",
+      "label": "48c8db9d735cbc64",
+      "member": "473287f8298dba71",
+      "n": "12886f9d00055adf",
+      "net": "12886f9d00055adf",
+      "receipt": "91f83bfe3af4ce05",
+      "vat": "e1d644cc799fd39c"
+    }
+  },
   "field:defined": {
     "1": {
       "field": "a22207e3f49acbe2",

@@ -25,10 +25,11 @@ export const columns: Columns<Written> = {
   today: { sql: 'cella.verdict_date()', notNull: true, type: 'date' },
 }
 
-// Every guard expense registers: its four from rules, and its body's
+// Every guard expense registers: its five from rules, and its body's
 // three, SQL's alone, as every body's are.
 export const guards: Guard<Written>[] = [
   { fn: 'expense.captures', on: ['expense:expense:capture'], columns },
+  { fn: 'expense.updates', on: ['expense:expense:update'], columns },
   { fn: 'expense.submits', on: ['expense:expense:submit'], columns },
   { fn: 'expense.decides', on: ['expense:expense:approve', 'expense:expense:refuse'], columns },
   { fn: 'expense.reimburses', on: ['expense:expense:reimburse'], columns },

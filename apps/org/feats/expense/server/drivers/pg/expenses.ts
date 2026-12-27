@@ -59,6 +59,15 @@ export const postgres: Open = (tx: Db): Expenses => ({
     return rowCount === 1
   },
 
+  async edit(next, words) {
+    const { rowCount } = await tx.query(
+      `UPDATE expense.expense SET day = $2, label = $3, category = $4, net = cella.amount($5), vat = cella.amount($6), receipt = $7
+       WHERE id = $1 AND status = 'draft'`,
+      [next.id, next.day, words.label, next.category, next.net, next.vat, words.receipt],
+    )
+    return rowCount === 1
+  },
+
   async lock(expense) {
     const { rows } = await tx.query<{ replaced: string }>(
       `SELECT coalesce(encode(sha256(body), 'hex'), '') AS replaced FROM expense.expense WHERE id = $1 FOR UPDATE`,

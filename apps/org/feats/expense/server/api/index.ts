@@ -4,7 +4,7 @@
 import { plural, today, type Slice } from '@cella/org-db'
 import { verdicts } from '@cella/org-commands'
 import { actions } from '../../shared/models/commands.ts'
-import { capture, refuse, submit } from './writes.ts'
+import { capture, refuse, submit, update } from './writes.ts'
 import { expense, expenses, listing } from '../drivers/pg/expense.ts'
 import * as forms from './forms.ts'
 import { contract } from './contract.ts'
@@ -12,7 +12,7 @@ import { queries } from './queries.ts'
 import { readable } from './readable.ts'
 import { bodyActions, bodyMount, withBody } from './body.ts'
 
-export { approve, approving, capture, capturing, refuse, reimburse, reimbursing, saveBody, submit } from './writes.ts'
+export { approve, approving, capture, capturing, refuse, reimburse, reimbursing, saveBody, submit, update } from './writes.ts'
 export { expense, expenses } from '../drivers/pg/expense.ts'
 // Replay equality's reads: a log's entries, and how a folded scope differs
 // from the expenses evolve made of them.
@@ -20,7 +20,7 @@ export { against, logged } from '../drivers/pg/replay.ts'
 export * as forms from './forms.ts'
 
 // The expenses, a claim as the acting member, and on an expense's page
-// submitting or refusing it. Approving and reimbursing post to the books,
+// editing a draft, submitting or refusing it. Approving and reimbursing post to the books,
 // so their writes are the expense-transaction graft's.
 export const slice: Slice = {
   name: 'expense',
@@ -42,6 +42,7 @@ export const slice: Slice = {
       actions: {
         ...bodyActions,
         capture: plural('expense:expense:capture', (form, _, deps) => forms.capture(form, deps.actor), capture, forms.captured),
+        update: plural('expense:expense:update', (form, id) => forms.update(form, id ?? ''), update, forms.updated),
         submit: plural('expense:expense:submit', (_, id) => ({ expense: id ?? '' }), submit, forms.recorded),
         refuse: plural('expense:expense:refuse', (_, id) => ({ expense: id ?? '' }), refuse, forms.recorded),
       },

@@ -197,7 +197,7 @@
      again, and why is behind a mark beside its button. -->
 {#snippet mark()}
   {#if why}
-    <button type="button" class="refusal" aria-label="Why {submit} was not done" aria-describedby="{n}-why" {...tipped}><Icon icon={Warning} size="1em" /></button>
+    <button type="button" class="refusal" aria-label="Why {submit ?? 'it'} was not done" aria-describedby="{n}-why" {...tipped}><Icon icon={Warning} size="1em" /></button>
     <span class="why" id="{n}-why" role="tooltip" popover="manual">Not done: {why}</span>
   {/if}
 {/snippet}
@@ -212,6 +212,9 @@
     {@render mark()}
   {:else if bare}
     {@render children?.()}
+    <!-- Its submit sits outside it, in a panel's footer: why its
+         predicted write did not stand follows its fields. -->
+    {#if id}{@render mark()}{/if}
   {:else if children}
     <div class="fields">{@render children()}</div>
   {/if}

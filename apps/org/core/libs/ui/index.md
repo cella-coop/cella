@@ -1,6 +1,6 @@
 +++
 title = "UI"
-updated = 2026-12-26
+updated = 2026-12-27
 +++
 
 The shell's design system (`@cella/org-ui`): the tokens, the one shell,
@@ -1025,7 +1025,9 @@ draws.
   button, its children the hidden values it posts, drawn in the run of
   buttons beside it, as a vote's stances and a header's writes;
   `bare` with an `id` draws its fields alone, its submit a `Button`
-  naming it by `form`, as a panel's footer holds it; `lead` puts an
+  naming it by `form`, as a panel's footer holds it, and after them the
+  mark saying why its predicted write did not stand, as its button's
+  would; `lead` puts an
   icon before its button's words; `ready` false keeps its button disabled while
   there is nothing to post; the fields a refused write names as `spent`,
   written before it stopped, are emptied; its button floats right, an

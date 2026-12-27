@@ -187,6 +187,41 @@ args = { kind = "mandate", wording = "The {role: participant} role holds {power:
 kind = "policy"
 args = { kind = "right", wording = "Every {right: person} holds {power: keep-agents}, to grant, renew and revoke the mandates of the agents they answer for", protected = "extraordinary", takes = "cta-es:keep-agents" }
 
+# Open books: the member role reads every circle's records, and the
+# disclosure rule at the disclosure study's defaults, whose values core
+# copies into circle.disclosure and circle.disclosure_view.
+[[motion.action]]
+kind = "policy"
+args = { kind = "mandate", wording = "The {role: member} role holds {power: read}, to read every circle's records", takes = "cta-es:open-books" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "rule", wording = "Open books shares a total of members' own figures with every member where at least {disclosure_contributors: 5 | more is stricter} people put into it, none of them more than {disclosure_largest: 50 % | less is stricter} of it and no two more than {disclosure_two: 80 % | less is stricter}; and a month's payroll where at least {disclosure_payslip__months_contributors: 8 | more is stricter} people put into it, none of them more than {disclosure_payslip__months_largest: 50 % | less is stricter} of it and no two more than {disclosure_payslip__months_two: 80 % | less is stricter}; and what a project's members spent for it where at least {disclosure_expense_project__spent_contributors: 3 | more is stricter} people put into it, none of them more than {disclosure_expense_project__spent_largest: 80 % | less is stricter} of it and no two more than {disclosure_expense_project__spent_two: 100 % | less is stricter}", takes = "cta-es:disclosure" }
+
+# What only a person decides: votes, approvals, payments, employment and
+# membership, each rule taking the form's default; core copies their
+# commands into circle.human_only, which the notary reads to refuse an
+# agent there.
+[[motion.action]]
+kind = "policy"
+args = { kind = "rule", wording = "Only a person, never an agent, votes: {human_only: motion:motion:vote, motion:ballot:cast}", takes = "cta-es:human-only-votes" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "rule", wording = "Only a person, never an agent, approves or refuses: {human_only: bill:bill:approve, expense:expense:approve, expense:expense:refuse, payslip:run:approve, timesheet:period:approve}", takes = "cta-es:human-only-approvals" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "rule", wording = "Only a person, never an agent, makes a payment: {human_only: account:capital:repay, bill:bill:pay, expense:expense:reimburse, payslip:run:pay, transaction:transaction:pay}", takes = "cta-es:human-only-payments" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "rule", wording = "Only a person, never an agent, hires or opens a candidacy: {human_only: employment:worker:hire, employment-membership:candidacy:open}", takes = "cta-es:human-only-employment" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "rule", wording = "Only a person, never an agent, decides who is a member: {human_only: account:own:withdraw, membership:member:admit, membership:member:exclude, membership:member:invite, membership:member:reinstate, membership:member:suspend, membership:member:withdraw}", takes = "cta-es:human-only-membership" }
+
 # Whoever pays a supplier posts the payment's entry in the books with it,
 # on the assembly's behalf, which post-approved lets them do and no more.
 [[motion.action]]

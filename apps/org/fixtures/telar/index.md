@@ -1,6 +1,6 @@
 +++
 title = "Telar"
-updated = 2026-12-23
+updated = 2026-12-27
 +++
 
 # Telar
@@ -43,13 +43,19 @@ Spain into the libraries, so a line left without a rate takes Spain's
 
 - **Its founding**: on 1 September 2026 its three founders, Lucía
   Romero, Marc Puig and Aitana Ferrer, each seated in the assembly, the
-  asamblea general, decided its founding motion by consent. The motion
+  asamblea general, and holding its member role, decided its founding
+  motion by consent. The motion
   adopts every default of its legal form, `cta-es`
   ([legal forms](../../../../_corpus/doc/forms.md#cooperativa-de-trabajo-asociado-spain)),
-  its particulars, a capital clause (a share is worth 100 €, each member
-  holds at least thirty), a mandate letting any member pay a supplier
-  up to 2 000 € a write, and one granting them `post-approved`, so the
-  payment's entry posts in the books with it.
+  all forty-seven, each worded as the form offers it and taking it:
+  its procedures, mandates, rights and funds, open books and its
+  disclosure rule, and the five rules of what only a person decides. A
+  default the form gains is one more action the motion takes, or
+  `policy.standing` reads it not taken and the scenario fails. Beside
+  them it adopts its particulars, a capital clause (a share is worth
+  100 €, each member holds at least thirty), a mandate letting any
+  member pay a supplier up to 2 000 € a write, and one granting them
+  `post-approved`, so the payment's entry posts in the books with it.
 - **Its installs**: the finance category, and the assembly enables the
   books, `account` and `transaction`.
 - **Its books**: a part of the Plan General de Contabilidad, each code

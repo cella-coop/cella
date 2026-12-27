@@ -23,6 +23,32 @@ circle = "ag"
 person = "aitana@telar.example"
 since = 2026-09-01
 
+# The assembly's member role, which every member holds: open books, a
+# default of its form, grants it every circle's records.
+[[role]]
+id = "member"
+circle = "ag"
+name = "Member"
+duty = "every member, seated in the assembly; what every member may do is granted to it"
+
+[[tenure]]
+circle = "ag"
+holder = "lucia@telar.example"
+role = "member"
+since = 2026-09-01
+
+[[tenure]]
+circle = "ag"
+holder = "marc@telar.example"
+role = "member"
+since = 2026-09-01
+
+[[tenure]]
+circle = "ag"
+holder = "aitana@telar.example"
+role = "member"
+since = 2026-09-01
+
 # The feats it installed at its founding: the books and the payments.
 [install]
 feats = "finance"

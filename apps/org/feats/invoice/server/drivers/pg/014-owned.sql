@@ -5,4 +5,4 @@
 -- (`circle_person.register_owning`), so a payload naming another
 -- circle is refused where the actor holds no power over the invoice's.
 SELECT circle_person.register_owning(op, 'invoice.owning(jsonb)', 'invoice')
-FROM unnest(ARRAY['invoice:invoice:send', 'invoice:invoice:payment', 'invoice:invoice:void']) AS op;
+FROM unnest(ARRAY['invoice:invoice:send', 'invoice:invoice:deliver', 'invoice:invoice:payment','invoice:invoice:void']) AS op;

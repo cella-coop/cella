@@ -1,6 +1,8 @@
 import type { Db } from '@cella/org-db'
 import type { Evolved } from '../../shared/models/evolve.ts'
-import type { Destination, Issue, Paid, Payment, Rated, Seller } from '../../shared/models/invoice.ts'
+import type { Delivering, Destination, Issue, Paid, Payment, Printed, Rated, Seller } from '../../shared/models/invoice.ts'
+import type { Participant } from '../../shared/models/codecs/gobl.ts'
+import type { Message } from '../../shared/models/codecs/peppol.ts'
 
 // Who writes, and the write's verdict date, as the notary reads them.
 export interface By {
@@ -63,6 +65,18 @@ export interface Words {
   reason?: string
 }
 
+// A delivery a send asked, as its record holds it: the invoice it
+// delivers, with its owning circle, the access point it was asked of, by
+// its driver's name, and its receipt, the moment the
+// receiver's access point acknowledged it, an instant to the second,
+// null while it is pending.
+export interface Delivery {
+  invoice: string
+  circle: string
+  access: string
+  at: string | null
+}
+
 // What invoice's handlers need of storage, said by what the feat does and
 // never by how a system does it (architecture.md, "Ports and drivers").
 // Its pg driver, `drivers/pg/invoices.ts`, implements it.
@@ -80,6 +94,10 @@ export interface Invoices {
   // the reader's, before the write's transaction, null where there is none
   // or its reader cannot read it.
   load(invoice: string): Promise<{ invoice: Evolved; circle: string } | null>
+  // Reads an invoice as its PDF prints it, as the connection it is opened
+  // on reads, null where there is none or its reader cannot read it: what
+  // a delivery carries.
+  printed(invoice: string): Promise<Printed | null>
   // Who writes and the verdict date, as the write's transaction reads them.
   by(): Promise<By>
   // Writes the invoice evolve left: an issue, `from` null, inserted in
@@ -91,6 +109,17 @@ export interface Invoices {
   // with its receipt; a bank reference already recorded for the invoice
   // merges, and has no receipt of its own.
   receive(input: Payment): Promise<{ paid: Paid; receipt: number | null }>
+  // The delivery a send asked under a message's key, as the connection it
+  // is opened on reads, null where no send asked it or its reader cannot
+  // read the invoice.
+  delivery(key: string): Promise<Delivery | null>
+  // Asks the delivery a send's entry carries, pending, in the invoice's
+  // circle, a key asked before keeping its row; false where the invoice
+  // is voided as the write's transaction reads it, so it asks nothing.
+  ask(invoice: string, delivering: Delivering): Promise<boolean>
+  // Records a delivery's receipt, to the second, where it holds none, and
+  // returns the one it keeps, the first; null where no send asked it.
+  acknowledge(key: string, at: string): Promise<string | null>
   // Locks an invoice's row and returns the hash of its saved body, empty
   // for none.
   lock(invoice: string): Promise<string>
@@ -112,6 +141,32 @@ export interface Rates {
 // The rate services a build binds, by their drivers' names, as the coop's
 // data names them.
 export type Services = Readonly<Record<string, Rates>>
+
+// What a send needs of a Peppol access point (index.md, "Delivery"), said
+// as an access point of the coop's own does it, never as one provider's
+// API: the participant it sends for, the coop, as the access point is
+// registered for it; whether a participant receives a document type
+// under a process, as the receiver's capabilities name them, found in
+// its metadata publisher (SMP) by the network's locator (SML); and a
+// message delivered to the receiver's access point (AS4), answered with
+// the moment that access point acknowledged it, or refused saying what
+// would fix it; and the receipt it holds of the message under a key, as
+// the receiver's access point acknowledged it, null where it holds none,
+// the only word a receipt is recorded on. A message's key delivered again
+// answers its first receipt and delivers nothing, so sending twice does
+// no harm. A send
+// asks `deliver` only once its write has committed, outside any
+// transaction, so nothing waits on the network. Its one
+// driver, `drivers/given/`, is the suites' test access point; no build
+// binds one yet.
+export interface AccessPoint {
+  // The driver's name, kept in the send's entry with the delivery it asks.
+  name: string
+  sender(): Promise<Participant>
+  receives(to: Participant, document: string, process: string): Promise<boolean>
+  deliver(message: Message): Promise<{ at: string }>
+  receipt(key: string): Promise<{ at: string } | null>
+}
 
 // Opens the port on a connection: on the reader's for a load, which reads
 // as they do, and on the transaction a write hands its state for the rest,

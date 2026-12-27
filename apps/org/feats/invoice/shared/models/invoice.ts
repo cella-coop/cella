@@ -129,6 +129,20 @@ export interface Issued {
 
 export interface Send {
   invoice: string
+  // The receiver's Peppol participant, `0192:987654321`, where the invoice
+  // is delivered over Peppol (index.md, "Delivery").
+  peppol?: string
+}
+
+// The delivery over Peppol a send asks, as its entry keeps it (index.md,
+// "Delivery"): the access point that delivers it, by its driver's name,
+// the receiver, the profile it travels under and the message's key. Its
+// receipt is `deliver`'s, once the send has committed.
+export interface Delivering {
+  access: string
+  to: string
+  profile: 'bis' | 'ehf'
+  key: string
 }
 
 export interface Sent {
@@ -136,6 +150,35 @@ export interface Sent {
   // Null when the invoice was voided: a voided invoice is not sent.
   sent: string | null
   // The invoice's owning circle, read from it.
+  circle: string
+  // The delivery its entry asks, where the send named a receiver whose
+  // message holds no receipt yet.
+  delivering?: Delivering
+  // Its message's receipt, the moment the receiver's access point
+  // acknowledged it: delivered once the send committed, or the one it
+  // already held, so it is not delivered again.
+  delivered?: string
+  // Why the delivery its entry asked holds no receipt, in the access
+  // point's words: the send stands, its delivery pending, and sending it
+  // again delivers it.
+  pending?: string
+}
+
+// What a receipt of a send's message names: the invoice and the
+// message's key. The moment the receiver's access point acknowledged it
+// is the access point's word, read from it, never the caller's.
+export interface Deliver {
+  invoice: string
+  key: string
+}
+
+// A receipt as `deliver` answers it: the first one recorded under its
+// key, to the second, and the invoice's owning circle, read from it. Its
+// entry keeps the receipt as it was asked.
+export interface Delivered {
+  invoice: string
+  key: string
+  at: string
   circle: string
 }
 

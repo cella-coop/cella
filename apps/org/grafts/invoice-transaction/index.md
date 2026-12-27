@@ -1,6 +1,6 @@
 +++
 title = "invoice-transaction"
-updated = 2026-12-24
+updated = 2026-12-26
 +++
 
 An issued invoice, its payments and its void post balanced transactions,
@@ -210,7 +210,7 @@ and no `src/`.
 | `server/ports/` | interfaces | `Books`, what its handlers need of storage |
 | `server/handlers/` | handlers | `issue`, `payment` and `annul`, each taking a list and handed the port, and `posting`, one item's write wrapped with its posting |
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Books` port, an event's or a payment's lines, the invoice's currency and its postings loaded and the posting that links its entry appended; its reads of an invoice's postings; its rules compiled to its guards' SQL; and its replay equality, `against` |
-| `server/api/` | api | its slice, its invoice importer, its writes bound to the pg driver (`writes.ts`), its analytical contract and `against`; `./api` |
+| `server/api/` | api | its slice, its importers, `invoices` and `ubl`, in `importers/`, its writes bound to the pg driver (`writes.ts`), its analytical contract and `against`; `./api` |
 | `client/components/` | components | `Books` |
 | `client/api/views/` | app | its extensions of the invoices collection and of the journal's transactions, which the shell mounts; `./app` |
 
@@ -258,6 +258,27 @@ FEC as entries, so nothing is posted twice
 the base currency's minor units (`minor`, [db](../../core/libs/db/index.md)): an
 invoice with a line priced past the currency's decimals is refused, never
 rounded.
+
+An invoice in UBL 2.1 from another tool, as EN 16931 and Peppol BIS
+Billing 3.0 lay it out, one to a file: the importer `ubl`, read through
+the invoice's UBL codec ([standards](../../feats/invoice/index.md#standards))
+and issued now as the CSV's are, in the coop's current series, as the
+importing member, and posted, its line labelled by the other tool's
+number and due the day it names, refused with why where that day is
+before the one it is issued. It is read exactly or not at all: a
+line whose amount is not its quantity times its price, a price past the
+currency's decimals, a total that does not add up, a VAT subtotal's
+taxable amount, tax or rate, or a total without VAT or payable, that
+says other than its lines make, a tax stated where it is not subject to
+VAT, VAT the coop would
+round otherwise, a rate past two decimals, a currency but the coop's,
+and anything the codec does not read are refused with why, never
+rounded: an allowance or a charge, a buyer's reference or a means of
+payment, a buyer's VAT number, registration or Peppol endpoint, an
+address part the billed address does not keep, and a party's, a tax's
+or an item's element it carries no field for, each named by its path,
+whether the UBL reading or the invoice codec finds it, so an imported
+invoice never issues as less than the file said.
 
 ## Analytics
 

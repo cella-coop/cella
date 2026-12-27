@@ -2,6 +2,7 @@ import type { Cookies } from '@sveltejs/kit'
 import { Unfit, type Db, type Schema } from '@cella/org-db'
 import { Missing, type Reader } from './calls.ts'
 import { using } from './db.ts'
+import { mounted } from './slices.ts'
 import type { Answer } from './write.ts'
 
 // A JSON value as one text, each object's keys in order, so two bodies
@@ -54,4 +55,28 @@ export async function fetched<A>(
     }
     throw e
   }
+}
+
+// An item written in one of its collection's formats, for a client with
+// no page, as the session's person reads it through `using`: its text in
+// the format's media type, named by the item and the format's extension;
+// a format the collection has none of, or an item the reader does not
+// read, is a 404.
+export async function formatted(name: string, id: string, format: string, actor: string | null): Promise<Response> {
+  const f = mounted(name)?.collection.formats?.[format]
+  if (!f) {
+    return Response.json({ reason: `${name} is served in no format ${format}` }, { status: 404 })
+  }
+  const written = await using(actor, (db) => f.read(db, id))
+  if (written === null) {
+    return Response.json({ reason: `${name} has no ${id}` }, { status: 404 })
+  }
+  return new Response(written, {
+    headers: {
+      'content-type': `${f.type}; charset=utf-8`,
+      'content-disposition': `attachment; filename*=UTF-8''${encodeURIComponent(`${id}.${f.extension}`)}`,
+      'x-content-type-options': 'nosniff',
+      'cache-control': 'private, no-store',
+    },
+  })
 }

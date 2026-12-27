@@ -67,6 +67,23 @@ CREATE TABLE invoice.payment (
   UNIQUE (invoice, reference)
 );
 
+-- A send's delivery over Peppol (index.md, "Delivery"): the message a
+-- send's entry asked an access point to deliver, under the message's key,
+-- `<id> to <receiver>`, with the access point by its driver's name, the
+-- receiver and the profile it travels under; `at` its receipt, the moment
+-- the receiver's access point acknowledged it, null while the delivery is
+-- pending. A send asking a key again asks nothing new, and `deliver`
+-- records a receipt once, the first kept.
+CREATE TABLE invoice.delivery (
+  circle text NOT NULL DEFAULT circle.assembly() REFERENCES circle.circle,
+  key text PRIMARY KEY,
+  invoice text NOT NULL REFERENCES invoice.invoice,
+  access text NOT NULL CHECK (access ~ '\S'),
+  receiver text NOT NULL CHECK (receiver ~ '\S'),
+  profile text NOT NULL CHECK (profile IN ('bis', 'ehf')),
+  at timestamptz
+);
+
 -- A rate as invoice reads it out: with two decimals where it has no
 -- third, `20.00`, and with its three where it has, `9.375`.
 CREATE FUNCTION invoice.percent(rate numeric) RETURNS numeric
@@ -181,6 +198,25 @@ $$;
 CREATE TRIGGER voided_once BEFORE UPDATE OF voided ON invoice.invoice
   FOR EACH ROW EXECUTE FUNCTION invoice.voided_once();
 
+-- A delivery is asked once and acknowledged once: what it delivers never
+-- changes, and its receipt, once recorded, stands.
+CREATE FUNCTION invoice.delivered_once() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF TG_OP = 'DELETE' OR (NEW.key, NEW.invoice, NEW.access, NEW.receiver, NEW.profile)
+    IS DISTINCT FROM (OLD.key, OLD.invoice, OLD.access, OLD.receiver, OLD.profile)
+  THEN
+    RAISE EXCEPTION 'the delivery % never changes once asked', OLD.key USING ERRCODE = 'triggered_action_exception';
+  END IF;
+  IF OLD.at IS NOT NULL AND NEW.at IS DISTINCT FROM OLD.at THEN
+    RAISE EXCEPTION 'the delivery % was acknowledged at %', OLD.key, OLD.at USING ERRCODE = 'triggered_action_exception';
+  END IF;
+  RETURN NEW;
+END
+$$;
+
+CREATE TRIGGER delivered_once BEFORE UPDATE OR DELETE ON invoice.delivery
+  FOR EACH ROW EXECUTE FUNCTION invoice.delivered_once();
+
 -- Where each invoice stands, read from its payments, in cents. A payment
 -- beyond the total is not refused: the excess is a credit owed to the
 -- client. A voided invoice owes nothing and holds no credit: it takes no
@@ -269,6 +305,7 @@ INSERT INTO cella.guard (op, fn, owner) VALUES
 
 GRANT USAGE ON SCHEMA invoice TO cella_app, cella_guards;
 GRANT SELECT ON ALL TABLES IN SCHEMA invoice TO cella_app, cella_guards;
-GRANT INSERT ON invoice.invoice, invoice.line, invoice.payment TO cella_app;
+GRANT INSERT ON invoice.invoice, invoice.line, invoice.payment, invoice.delivery TO cella_app;
 GRANT UPDATE (sent, voided, reason) ON invoice.invoice TO cella_app;
+GRANT UPDATE (at) ON invoice.delivery TO cella_app;
 GRANT UPDATE (next) ON invoice.series TO cella_app;

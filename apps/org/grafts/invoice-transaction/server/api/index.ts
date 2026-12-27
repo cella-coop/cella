@@ -4,7 +4,8 @@ import { plural, type Slice } from '@cella/org-db'
 import { forms } from '@cella/org-invoice/api'
 import { annul, issue, payment } from './writes.ts'
 import { postings, posts } from '../drivers/pg/posting.ts'
-import { invoices } from './imports.ts'
+import { invoices } from './importers/invoices.ts'
+import { ubl } from './importers/ubl.ts'
 import { contract } from './contract.ts'
 
 export { annul as void, issue, payment } from './writes.ts'
@@ -17,7 +18,7 @@ export { against } from '../drivers/pg/replay.ts'
 export const slice: Slice = {
   name: 'invoice-transaction',
   queries: contract,
-  imports: { invoices },
+  imports: { invoices, ubl },
   extends: {
     invoices: {
       item: async (db, id) => (await postings(db, [id]))[0],

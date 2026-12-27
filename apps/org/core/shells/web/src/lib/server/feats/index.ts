@@ -1,6 +1,33 @@
-import type { Slice } from '@cella/org-db'
+import { declared, type Command, type FormFields, type Slice } from '@cella/org-db'
 import { installed } from './registry.ts'
-import { kinds, run } from './import.ts'
+import { imported, kinds } from './import.ts'
+
+// What the Imports page's New form posts: the file, its kind, and
+// whether to import it or try it in a dry run, the default.
+const fields = {
+  file: { kind: 'file', required: true },
+  kind: { kind: 'text', required: true },
+  mode: { kind: 'text', values: ['dry', 'import'] },
+} as const satisfies FormFields
+
+// The Imports page's New form: a file of a kind, as a dry run or not.
+// It sits here, not in `import.ts`, since the root reads it as it loads,
+// and `import.ts`, which reads the slices, may be loaded first.
+const run: Command = {
+  op: 'import:run:record',
+  fields,
+  run: async (posted, deps) => {
+    const form = declared('import:run:record', fields, posted)
+    const file = form.file('file')
+    if (!file) {
+      throw new Error('choose a file to import')
+    }
+    const kind = form.get('kind')
+    const dry = form.get('mode') !== 'import'
+    const { done } = await imported(deps, kind, file.name, file.bytes, dry)
+    return { request: { kind, name: file.name, dry }, done }
+  },
+}
 
 // The slices above core: every installed feat's and graft's server side,
 // as the registry `cella registry` writes from the coop's `app.toml`

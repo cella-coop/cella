@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How an org complies with its jurisdiction, its legal form and the standards it adopts</title>
+<meta name="claude:search" content="A design memo on a compliance system for cella: an org complies with rulebooks, each a jurisdiction, a legal form or a third-party standard, nested where one refines another, contributing dated mandates, constraints and values beside the mandate system; how standards are adopted by motion, how two rulebooks that disagree combine, the words of a refusal, and art. 14 of the French coop law as its worked example.">
+<style>
+  :root { color-scheme: light dark; --ink:light-dark(#14161a,#e8e6e1); --mute:light-dark(#5d6168,#a3a7ad); --line:light-dark(#d9dcdf,#33393c); --bg:light-dark(#ffffff,#0d1416); --card:light-dark(#ffffff,#121c1f); --hi:light-dark(#eef4f4,#16252a); --a:#0b5d63; --b:light-dark(#2f5a8f,#8fb5e8); --c:light-dark(#a0412d,#e58c76); }
+  :root[data-theme=light] { color-scheme: light } :root[data-theme=dark] { color-scheme: dark }
+  * { box-sizing:border-box; min-width:0 }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.55 Inter, ui-sans-serif, system-ui, sans-serif; overflow-x:clip }
+  main { max-width:960px; margin:0 auto; padding:28px 18px 80px }
+  h1 { font:400 clamp(30px,5vw,44px)/1.08 "Libre Caslon Text", Georgia, serif; margin:0 0 8px }
+  h2 { font-size:20px; margin:44px 0 10px; padding-top:14px; border-top:1px solid var(--line) }
+  h3 { font-size:16px; margin:22px 0 6px }
+  .sub { color:var(--mute); margin:0 0 18px; font-size:14px }
+  .lead { background:var(--hi); border-left:4px solid var(--a); padding:12px 16px; border-radius:4px }
+  nav.scroll { display:flex; gap:14px; white-space:nowrap; font-size:14px; padding:8px 0; border-bottom:1px solid var(--line); margin-bottom:12px }
+  @media (min-width:900px) { nav.scroll { position:sticky; top:0; background:var(--bg); z-index:2 } }
+  nav a { flex:none }
+  table { border-collapse:collapse; width:100%; margin:10px 0; font-size:14px; background:var(--card) }
+  th, td { border:1px solid var(--line); padding:6px 8px; text-align:left; vertical-align:top }
+  th { background:var(--hi); font-weight:600 }
+  code { font:13px ui-monospace, monospace; background:var(--hi); padding:0 3px; border-radius:3px; overflow-wrap:anywhere }
+  pre { font:12.5px/1.45 ui-monospace, monospace; background:var(--card); border:1px solid var(--line); padding:10px 12px; overflow-x:auto; border-radius:4px }
+  .add { color:var(--a) } .del { color:var(--c) }
+  svg { display:block; width:100%; height:auto; margin:12px 0; color:var(--ink) }
+  svg text { font:13px Inter, ui-sans-serif, system-ui, sans-serif; fill:var(--ink) }
+  svg .m { fill:var(--mute); font-size:12px }
+  svg .box { fill:var(--card); stroke:var(--ink); stroke-width:1.3 }
+  svg .pick { fill:var(--hi); stroke:var(--a); stroke-width:2 }
+  svg .ln { stroke:var(--ink); stroke-width:1.3; fill:none }
+  svg .dash { stroke-dasharray:5 4 }
+  svg .bad { stroke:var(--c) } svg .badt { fill:var(--c) }
+  svg .good { stroke:var(--a) } svg .goodt { fill:var(--a) }
+  svg .zone { fill:var(--hi); stroke:var(--line) }
+  .opt { border:1px solid var(--line); background:var(--card); border-radius:6px; padding:10px 14px; margin:8px 0 }
+  .opt b { display:block }
+  .opt.pick { border-color:var(--a); border-width:2px }
+  a { color:var(--b) }
+  .scroll { overflow-x:auto }
+  @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<main>
+
+<h1>How an org complies with its jurisdiction, its legal form and the standards it adopts</h1>
+<p class="sub">Design for review before any build · 27 December 2026 · answers the operator's word of 27 Dec on art. 14's ceiling · its doc: <code>cella/_corpus/doc/26-12-27-compliance.md</code> · every reading of a law here is the building lane's, unreviewed</p>
+
+<nav class="scroll">
+  <a href="#what">What it complies with</a><a href="#rules">Three kinds of rule</a><a href="#how">Registration or motion</a><a href="#disagree">Where two disagree</a><a href="#words">A refusal's words</a><a href="#art14">Art. 14</a><a href="#rest">The rest of cella</a><a href="#forks">Questions</a><a href="#build">The build</a>
+</nav>
+
+<p class="lead"><b>An org complies with a set of rulebooks</b> (a coined word): each a <b>jurisdiction</b>, a <b>legal form</b> within one, or a <b>standard</b> a third party publishes, nested where one refines another. Each contributes dated rules of three kinds, each a part cella already has: <b>mandates</b> (only a law grants; a standard only requires), <b>constraints</b> (a slice's rule <code>by</code> a rulebook, judged only where the org complies with it on the verdict date) and <b>values</b> (the jurisdiction data, keyed by rulebook). Jurisdiction and legal form follow from registration; a standard is adopted and dropped by motion, as a policy of the root circle. <b>Mandates say who may act; rulebooks say what anyone may do at all.</b></p>
+
+<h2 id="what">What an org complies with</h2>
+
+<svg viewBox="0 0 760 300" role="img" aria-label="Rulebooks nested: EU, then FR, then coop-fr and sarl-fr, both refined by scop-sarl-fr; esus-fr refines FR; iso-9001 refines none; Lanterne complies with scop-sarl-fr by registration, and with esus-fr and iso-9001 by motion">
+  <rect class="box" x="40" y="20" width="120" height="36" rx="5"/><text x="100" y="43" text-anchor="middle">EU</text>
+  <rect class="box" x="40" y="96" width="120" height="36" rx="5"/><text x="100" y="119" text-anchor="middle">FR</text>
+  <rect class="box" x="200" y="160" width="140" height="36" rx="5"/><text x="270" y="183" text-anchor="middle">coop-fr</text>
+  <rect class="box" x="200" y="60" width="140" height="36" rx="5"/><text x="270" y="83" text-anchor="middle">sarl-fr</text>
+  <rect class="pick" x="390" y="110" width="150" height="36" rx="5"/><text x="465" y="133" text-anchor="middle">scop-sarl-fr</text>
+  <rect class="box" x="40" y="220" width="120" height="36" rx="5"/><text x="100" y="243" text-anchor="middle">esus-fr</text>
+  <rect class="box" x="390" y="230" width="150" height="36" rx="5"/><text x="465" y="253" text-anchor="middle">iso-9001:2015</text>
+  <circle class="pick" cx="680" cy="170" r="44"/><text x="680" y="175" text-anchor="middle">Lanterne</text>
+  <path class="ln" d="M100 96 V56"/><path class="ln" d="M160 108 L200 82"/><path class="ln" d="M160 122 L200 174"/>
+  <path class="ln" d="M340 78 L390 122"/><path class="ln" d="M340 178 L390 136"/><path class="ln" d="M100 220 V132"/>
+  <path class="ln good" d="M540 128 L636 160"/><text class="m goodt" x="560" y="128">registration</text>
+  <path class="ln dash" d="M160 238 C 400 300, 600 260, 650 205"/><text class="m" x="250" y="290">by motion</text>
+  <path class="ln dash" d="M540 248 L648 200"/><text class="m" x="575" y="246">by motion</text>
+  <text class="m" x="200" y="150">a child refines its parents; complying with it is complying with them</text>
+</svg>
+
+<table class="stack">
+<thead><tr><th>Kind</th><th>Examples</th><th>Its id</th><th>How an org comes to comply</th></tr></thead>
+<tbody>
+<tr><td>jurisdiction</td><td>the EU, France, the United States, California</td><td><code>EU</code>, <code>FR</code>, <code>US-CA</code>: the jurisdiction record's codes</td><td>registration: the build's <code>[jurisdiction]</code>, as today</td></tr>
+<tr><td>legal form</td><td>French coop law, a SARL, a SCOP SARL, a cooperativa de trabajo asociado</td><td><code>scop-sarl-fr</code>, <code>cta-es</code>, <code>worker-coop-ca</code>; a shared statute <code>coop-fr</code></td><td>registration: the founding names the form</td></tr>
+<tr><td>standard</td><td>the ESUS approval, a certification, ISO 9001, an accounting standard</td><td><code>esus-fr</code>, <code>iso-9001:2015</code></td><td>the org's decision: adopted and dropped by motion</td></tr>
+</tbody></table>
+
+<p>A rulebook may refine two parents (a SCOP SARL is a SARL under the coop statute), so the rulebooks form a graph with no cycle. The <b>catalogue</b> is core's, <code>cella.rulebook</code> (coined), a build input beside the jurisdiction record. <i>Proposed:</i> the GDPR's legal mandates move to <code>EU</code>, once.</p>
+
+<h2 id="rules">Three kinds of rule, each a part cella has</h2>
+
+<table class="stack">
+<thead><tr><th>Kind</th><th>What it is</th><th>Today</th><th>The rulebook adds</th></tr></thead>
+<tbody>
+<tr><td>mandate</td><td>a power it grants, or one it requires the org to grant</td><td><code>policy.legal</code>, keyed by form (approved design, v12)</td><td>keyed by rulebook; <b>only a law grants, a standard requires</b></td></tr>
+<tr><td>constraint</td><td>what a guard refuses whoever acts</td><td>a slice's rule and its guard, binding every org</td><td><code>by</code>: it binds only where the org complies on the verdict date</td></tr>
+<tr><td>value</td><td>a rate, a chart's codes, a report required</td><td><code>models/jurisdictions/&lt;code&gt;.ts</code></td><td>keyed by rulebook: <code>models/rulebooks/&lt;id&gt;.ts</code> beside the country files</td></tr>
+</tbody></table>
+
+<pre>// account-returns/shared/models/rules.ts
+export const within = rule({
+  on: approve,
+<span class="add">  by: { rulebook: 'coop-fr', rule: 'art-14' },</span>
+  when: (s) => s.ceiling.isNull().or(s.rate.lte(s.ceiling)),
+  refuse: {
+    reason: '{rate} % is above the {assembly} ceiling of {ceiling} %',
+    fix: 'Adopt terms paying at most the ceiling before approving the surplus.',
+  },
+})</pre>
+
+<p>Its guard refuses only where <code>circle.complies('coop-fr', cella.verdict_date())</code> (coined): the same graft in Telar's Spain refuses nothing by art. 14. Every rule is dated, appended and never edited; a past day's rule reads as it stood. A required report is a value the slice that makes it shows as due or late; an omission has no write to refuse.</p>
+
+<h2 id="how">By registration, and by motion</h2>
+
+<table class="stack">
+<thead><tr><th></th><th>Jurisdiction</th><th>Legal form</th><th>Standard</th></tr></thead>
+<tbody>
+<tr><td>comes from</td><td>the build</td><td>the founding</td><td>a motion of the root circle</td></tr>
+<tr><td>in the log</td><td>no: a build input</td><td>the founding's entry</td><td>the policy's adoption</td></tr>
+<tr><td>ends by</td><td>a rebuild, refused</td><td>a conversion, outside this design</td><td>a motion, or its <code>until</code></td></tr>
+</tbody></table>
+
+<div class="opt pick"><b>(a) proposed: a standard is a policy of the root circle, of the kind <code>compliance</code></b>One binding sentence, so it gets a policy's proposal check, entry, protection, place in the statutes and <code>until</code> for nothing: <code>The coop complies with {rulebook: esus-fr} from {from: 2027-03-01} until {until: 2032-02-29}</code>. Its required mandates and tighter rules travel in the same motion, prefilled as a template prefills a founding.</div>
+<div class="opt"><b>(b) a command of its own, <code>circle:circle:comply</code></b>As an install is; a lifecycle no policy has, which nothing here needs.</div>
+<p>Adopting is judged before it binds: a proposal is refused where the org would at once be out of the standard (a required mandate no one holds, a rule looser than its value), its fix to carry the mandate or the tighter rule in the same motion.</p>
+
+<h2 id="disagree">Where two disagree</h2>
+
+<p>A <b>law</b> is a jurisdiction or a legal form; a standard is never one, whatever it refines. <b>A rule is set aside only by a law, and a standard sets nothing aside.</b> The more specific rulebook wins only where a law refines a law; a standard refining a law (the ESUS approval refines France) is judged as two apart are, held to the law's values and reading them where it sets none.</p>
+<table class="stack">
+<thead><tr><th>Where</th><th>A law refining a law</th><th>Two apart, or a standard refining any rulebook</th></tr></thead>
+<tbody>
+<tr><td>constraint</td><td>both bind, unless the refining law supersedes the parent's rule by name</td><td>both bind; a standard supersedes nothing</td></tr>
+<tr><td>ordered value</td><td>the more specific law's</td><td>the stricter, by its declared direction</td></tr>
+<tr><td>list (reports, powers required)</td><td>the union</td><td>the union</td></tr>
+<tr><td>other value (a chart, a format)</td><td>the more specific law's</td><td>two laws: refused by the registry unless a law refining both settles it; a standard's differing: refused at adoption, the law's standing</td></tr>
+<tr><td>an org's own policy</td><td colspan="2">may tighten the settled value, never loosen it</td></tr>
+</tbody></table>
+<p>So a standard never loosens a law, even one it refines, and a rule is set aside only by a law that refines its rulebook and names it; the registry refuses a supersession in a standard. The other way, (b), an order the org sets by policy, would let an org loosen a law by adopting a standard.</p>
+
+<h2 id="words">The words of a refusal</h2>
+<p><code>&lt;reason&gt;, by &lt;source&gt; (&lt;rulebook&gt;, as in force on &lt;day&gt;). &lt;fix&gt;</code>, the day the verdict date whose rows the guard read; the rule's own dated rows are on the rulebook's page it links to.</p>
+<table class="stack">
+<thead><tr><th>Rule</th><th>Said</th></tr></thead>
+<tbody>
+<tr><td>art. 14, <code>coop-fr</code></td><td>"6 % is above the ordinary assembly's ceiling of 5.3633333333333333 %, by loi n° 47-1775, art. 14 (French coop law, as in force on 2026-06-20). Adopt terms paying at most the ceiling before approving the surplus."</td></tr>
+<tr><td>the pay ratio, <code>esus-fr</code></td><td>"the highest pay is above 10 times the minimum wage, by Code du travail art. L3332-17-1 (the ESUS approval, as in force on 2027-04-30). Lower it, or end the compliance policy by motion."</td></tr>
+<tr><td>a required mandate, <code>sarl-fr</code></td><td>"ending m-2021-001/12 leaves no one holding manage-company, which a SARL requires, by Code de commerce art. L223-18 (SARL, as in force on 2026-11-03). Carry a mandate granting it in the same motion."</td></tr>
+</tbody></table>
+
+<h2 id="art14">The worked example: art. 14's ceiling</h2>
+<ol>
+<li><b>Rulebooks:</b> <code>coop-fr</code> refines <code>FR</code>; <code>scop-sarl-fr</code> refines <code>coop-fr</code> and <code>sarl-fr</code>. Lanterne complies with all by registration.</li>
+<li><b>Value:</b> the TMO stays France's, in account's <code>FR</code> data, each half citing its notice.</li>
+<li><b>Constraint:</b> <code>within</code>, by <code>coop-fr#art-14</code>, against <code>account.ceiling(assembly)</code>: 5.3633333333333333 % for an assembly in 2026; none drawable, nothing refused.</li>
+<li><b>California:</b> § 12451's 15 % of contributions is <code>worker-coop-ca</code>'s own rule on another base, never art. 14 elsewhere.</li>
+<li><b>The org's own rule:</b> terms capped at 4 % bind too; an approval at 5 % is refused by the statutes, at 6 % by art. 14 first.</li>
+<li><b>Early:</b> terms above the ceiling of their day are refused as the motion is proposed.</li>
+</ol>
+
+<h2 id="rest">How it meets the rest of cella</h2>
+<table class="stack">
+<thead><tr><th>Part</th><th>With rulebooks</th></tr></thead>
+<tbody>
+<tr><td>mandates (v12)</td><td><code>policy.legal</code> keyed by rulebook; RBAC's constraints beside its assignments</td></tr>
+<tr><td>jurisdiction record</td><td>unchanged; each level a jurisdiction rulebook</td></tr>
+<tr><td>feats' jurisdiction files</td><td>kept; forms' and standards' values beside them; the install check reads what the org complies with</td></tr>
+<tr><td>legal forms</td><td>a form is a rulebook; its law-stating defaults its rules, the rest cella's practice a template carries</td></tr>
+<tr><td>template generator</td><td><code>form</code> names the registered rulebook; "never loosens the law's floors" becomes a test</td></tr>
+<tr><td>standards at the edges</td><td>a format is a standard cella speaks, a rulebook one it complies with; a rulebook may require a format from a day</td></tr>
+</tbody></table>
+
+<h2 id="forks">The questions, proposed</h2>
+<ol>
+<li><b>The name:</b> (a) <i>rulebook</i>, coined, and <i>compliance</i> for the system; (b) a word the operator names.</li>
+<li><b>Adopting a standard:</b> (a) a policy of the root circle; (b) a command of its own.</li>
+<li><b>What a standard grants:</b> (a) nothing, it requires; (b) it grants as a law does.</li>
+<li><b>Two that disagree:</b> (a) a rule is set aside only by a law refining it; a standard, refining a law or not, sets nothing aside, its values held to the law's, the stricter binding; (b) an order the org sets.</li>
+<li><b>The GDPR:</b> (a) one <code>EU</code> rulebook; (b) a copy per country, as today.</li>
+</ol>
+
+<h2 id="build">What the build would change</h2>
+<ol>
+<li>The catalogue, <code>cella.rulebook</code>, with <code>EU</code>, <code>coop-fr</code>, <code>sarl-fr</code>, and its registry view.</li>
+<li><code>circle.complies(rulebook, day)</code> over registration.</li>
+<li>Constraints <code>by</code> a rulebook, their guard and words; art. 14 rebuilt on it.</li>
+<li>Values by rulebook, <code>cella.rulebook_data</code>.</li>
+<li><code>policy.legal</code> keyed by rulebook, with the mandates design's increment 6.</li>
+<li>A standard by motion, <code>esus-fr</code> first.</li>
+<li>Required mandates refused at their last holder's end.</li>
+</ol>
+<p class="sub">No increment adds a recurring cost. The docs diff it proposes, to architecture.md, forms.md, the glossary, circle's and account's pages, is listed in the doc and not applied.</p>
+
+</main>
+</body>
+</html>

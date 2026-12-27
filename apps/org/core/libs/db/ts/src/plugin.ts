@@ -14,11 +14,12 @@ export interface Event {
 // What a call hands the write it runs: its form's fields, by name.
 export type Input = Record<string, string | string[]>
 
-// Runs one of the owner's published writes as the acting person, a write
-// of its own, in a transaction of its own, citing the event it follows:
-// the write is taken from the owner's `Slice` api by the effect, and
-// refused unless it is one the owner publishes, so an effect reaches
-// nothing else.
+// Runs one of the owner's published writes as the acting person: once the
+// write it hooks has committed, a write of its own, in a transaction of
+// its own, citing the event it follows (`ensue`); along a requirement
+// edge, an effect of that write, in its transaction (`carry`). The write
+// is taken from the owner's `Slice` api by the effect, and refused unless
+// it is one the owner publishes, so an effect reaches nothing else.
 export type Call = (write: Command, input?: Input, id?: string) => Promise<Done>
 
 // An effect: the op of a host's public write, and what to do once an entry
@@ -74,11 +75,15 @@ export interface Plugin {
   effects: Hook[]
 }
 
-// The effects every plugin hooks, by the op they hook, and the writes
-// the owner of each publishes, which alone its calls may run.
+// The effects every plugin hooks, by the op they hook: those run once the
+// write has committed (`hooks`), and those of a plugin along a
+// requirement edge, run in its transaction (`carried`); and the writes
+// the owner of each publishes, which alone its calls may run, with the
+// ops the owner declares public, which alone a carried call may run.
 export interface Registry {
   hooks(op: Permission): Hook[]
-  writes(hook: Hook): { owner: string; writes: ReadonlySet<Command> }
+  carried(op: Permission): Hook[]
+  writes(hook: Hook): { owner: string; writes: ReadonlySet<Command>; open: ReadonlySet<Permission> }
 }
 
 // The writes a slice publishes: those its collections, the collections it
@@ -106,12 +111,16 @@ export const DEEPEST = 3
 // Wires the plugins the shell lists beside its slices, refusing, as the
 // shell loads, a plugin not named by two feats the slices mount, two of
 // one name, an effect hooking an op its host does not declare public, and
-// a cycle among the plugins' subscriptions.
-export function wire(slices: Slice[], plugins: readonly Plugin[]): Registry {
+// a cycle among the plugins' subscriptions. `along` names the plugins
+// along a requirement edge, whose owner its host's `feat.toml` requires or
+// which requires its host, as the registry `cella registry` writes lists
+// them: their effects run in the transaction of the write they hook.
+export function wire(slices: Slice[], plugins: readonly Plugin[], along: readonly string[] = []): Registry {
   const feats = new Set(slices.map((s) => s.name.split('/')[0]))
   const published = (feat: string) => new Set(slices.filter((s) => s.name.split('/')[0] === feat).flatMap((s) => s.public ?? []))
   const hooks = new Map<Permission, Hook[]>()
-  const owners = new Map<Hook, { owner: string; writes: ReadonlySet<Command> }>()
+  const carried = new Set<Hook>()
+  const owners = new Map<Hook, { owner: string; writes: ReadonlySet<Command>; open: ReadonlySet<Permission> }>()
   const names = new Map<Hook, string>()
   const named = new Set<string>()
   for (const p of plugins) {
@@ -128,21 +137,30 @@ export function wire(slices: Slice[], plugins: readonly Plugin[]): Registry {
       throw new Error(`two plugins are named ${p.name}`)
     }
     named.add(p.name)
-    const open = published(host)
+    const hosted = published(host)
     const writes = publishedBy(slices, owner)
+    const open = published(owner)
     for (const h of p.effects) {
-      owners.set(h, { owner, writes })
+      owners.set(h, { owner, writes, open })
       names.set(h, p.name)
-      if (!open.has(h.event)) {
+      if (!hosted.has(h.event)) {
         throw new Error(`${p.name} hooks ${h.event}, which ${host} does not declare public; a plugin hooks only its host's public domain events`)
       }
       hooks.set(h.event, [...(hooks.get(h.event) ?? []), h])
+      if (along.includes(p.name)) {
+        carried.add(h)
+      }
     }
+  }
+  const stray = along.find((name) => !named.has(name))
+  if (stray) {
+    throw new Error(`the registry lists ${stray} along a requirement edge, and no plugin of that name is wired`)
   }
   refuseCycles(hooks, owners, names)
   return {
-    hooks: (op) => hooks.get(op) ?? [],
-    writes: (hook) => owners.get(hook) ?? { owner: '', writes: new Set() },
+    hooks: (op) => (hooks.get(op) ?? []).filter((h) => !carried.has(h)),
+    carried: (op) => (hooks.get(op) ?? []).filter((h) => carried.has(h)),
+    writes: (hook) => owners.get(hook) ?? { owner: '', writes: new Set(), open: new Set() },
   }
 }
 
@@ -208,6 +226,72 @@ export function heard(deps: Deps): { deps: Deps; events: () => Event[] } {
   }
 }
 
+// A call of a write its owner does not publish, failed and never run; none
+// for one it does.
+function unpublished(owner: string, writes: ReadonlySet<Command>, write: Command, op: Permission): Done | undefined {
+  if (write && typeof write === 'object' && writes.has(write)) {
+    return undefined
+  }
+  const what = typeof write === 'function' ? 'a function' : (write as Partial<Command> | undefined)?.op ? `${write.op}` : 'no write'
+  return { op, state: 'failed', reason: `an effect of a plugin owned by ${owner} called ${what}, which ${owner} does not publish; an effect calls only its owner's published writes, from its owner's api`, then: [] }
+}
+
+// A carried call of a write its owner publishes but does not declare
+// public, failed and never run: the notary lets an effect follow its
+// host's entry only under a `cella.follows` row, and `cella migrate`
+// registers one for each of the owner's public ops alone, as
+// `apps/org/public.json` lists them; none for one that is public.
+function closed(owner: string, open: ReadonlySet<Permission>, write: Command): Done | undefined {
+  if (open.has(write.op)) {
+    return undefined
+  }
+  return { op: write.op, state: 'failed', reason: `an effect of a plugin along a requirement edge owned by ${owner} called ${write.op}, which ${owner} does not declare public; a carried effect calls only its owner's public writes, the ops that may follow its host's, so declare ${write.op} public in its slice or run the plugin after the write commits`, then: [] }
+}
+
+// What a carried effect's calls did: the entry they follow stands only
+// with each of them settled, as with an effect `cella.follows` requires,
+// so `write` refuses it, or forgoes it where it is itself an effect, when
+// one is refused or failed.
+export const needed = new WeakSet<Done>()
+
+// Runs the effects hooked to an entry settled in a write's transaction by
+// a plugin along a requirement edge (`Registry.carried`), in that
+// transaction, as the shell's reactions run (`Deps.react`): `deps` holds
+// the transaction and the entry, `deps.effect`, so each call is an effect
+// of that entry, unsigned, citing it by `cella.follow` under the row
+// `cella migrate` registers for the plugin, and judged by its guards as
+// any write; a call of an owner's write that is not public fails unrun,
+// since no row lets it follow (`closed`). Each call is `needed`: refused or failed, it refuses the
+// entry it follows with it. The calls take turns on the one transaction,
+// however an effect makes them; an effect that throws throws the write.
+export async function carry(registry: Registry, op: Permission, request: unknown, deps: Deps): Promise<Done[]> {
+  const entry = deps.effect?.cause
+  if (entry === undefined) {
+    return []
+  }
+  const out: Done[] = []
+  for (const hook of registry.carried(op)) {
+    const { owner, writes, open } = registry.writes(hook)
+    let turn: Promise<unknown> = Promise.resolve()
+    const calls: Promise<unknown>[] = []
+    const one: Call = async (write, input = {}, id) => {
+      const did = unpublished(owner, writes, write, (write as Partial<Command> | undefined)?.op ?? hook.event) ?? closed(owner, open, write) ?? (await write.run(formOf(input), deps, id)).done
+      needed.add(did)
+      out.push(did)
+      return did
+    }
+    const call: Call = (write, input, id) => {
+      const run = turn.then(() => one(write, input, id))
+      turn = run.catch(() => undefined)
+      calls.push(run)
+      return run
+    }
+    await hook.run({ op, entry, request }, call)
+    await Promise.all(calls)
+  }
+  return out
+}
+
 // The entries an outcome names settled, its own and its effects', by op.
 const settled = (d: Done): string[] => [...(d.state === 'settled' && d.entry !== undefined ? [`${d.op} ${d.entry}`] : []), ...d.then.flatMap(settled)]
 
@@ -245,11 +329,10 @@ export async function ensue(registry: Registry, d: Done, events: Event[], deps: 
       const { owner, writes } = registry.writes(hook)
       const one: Call = async (write, input = {}, id) => {
         const op = (write as Partial<Command> | undefined)?.op ?? hook.event
-        if (!write || typeof write !== 'object' || !writes.has(write)) {
-          const what = typeof write === 'function' ? 'a function' : write?.op ? `${write.op}` : 'no write'
-          const refused: Done = { op, state: 'failed', reason: `an effect of a plugin owned by ${owner} called ${what}, which ${owner} does not publish; an effect calls only its owner's published writes, from its owner's api`, then: [] }
-          out.push(refused)
-          return refused
+        const stray = unpublished(owner, writes, write, op)
+        if (stray) {
+          out.push(stray)
+          return stray
         }
         if (depth > DEEPEST) {
           const refused: Done = { op, state: 'failed', reason: `${op} would be ${depth} causes from the write a person made: a plugin's effect goes ${DEEPEST} deep at most`, then: [] }

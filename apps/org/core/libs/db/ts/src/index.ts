@@ -1,6 +1,7 @@
 import type { Command, Permission, Refused, Settled } from '@cella/org-commands'
 import { plain, type Proof, type Signer } from '@cella/org-sign'
 import { declared, done, forgone, outcomes, type Command as Served, type Done, type Form, type FormFields } from './slice.ts'
+import { needed } from './plugin.ts'
 
 export * from './slice.ts'
 export * from './import.ts'
@@ -725,9 +726,14 @@ async function reacting(deps: Deps, op: Permission, request: unknown, e: Effect)
   return deps.react(op, request, { ...deps, db: e.tx, borrow: undefined, effect: { ...e, depth: e.depth + 1 } })
 }
 
-// The first effect among `then` that `op` requires, by `cella.follows`,
-// and that was refused.
+// The first effect among `then` that `op` requires and that was refused:
+// one a `cella.follows` row requires, or a call of a plugin's effect along
+// a requirement edge (`needed`), which also fails it where it failed.
 async function lacking(tx: Db, op: Permission, then: Done[]): Promise<Done | undefined> {
+  const carried = then.find((d) => needed.has(d) && d.state !== 'settled')
+  if (carried) {
+    return carried
+  }
   const refused = then.filter((d) => d.state === 'refused')
   if (!refused.length) {
     return undefined

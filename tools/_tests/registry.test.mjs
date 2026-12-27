@@ -29,7 +29,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { BARRELS, BASES, BUILT, CLIENT, DATA, RECORD, SERVER, based, countriesOf, currencies, handle, judged, jurisdictionData, lacking, parse, read, registry, unmatched } from '../registry.mjs'
+import { BARRELS, BASES, BUILT, CLIENT, DATA, RECORD, SERVER, based, countriesOf, currencies, edged, follows, handle, judged, jurisdictionData, lacking, parse, read, registry, unmatched } from '../registry.mjs'
 import { rates } from '../../apps/org/core/libs/vat/ts/src/index.ts'
 
 const tool = new URL('../registry.mjs', import.meta.url).pathname
@@ -270,6 +270,30 @@ test('a plugin whose owner and host the coop installs is listed in both registri
   assert.match(made.server, /^import type \{ Plugin, Slice \} from '@cella\/org-db'$/m)
   assert.match(made.server, /^import \{ plugin as taskMotion \} from '@cella\/org-plugin-task-motion\/api'$/m)
   assert.match(made.server, /\nexport const plugins: readonly Plugin\[\] = Object\.freeze\(\[taskMotion\]\)\n$/)
+})
+
+test("the server's registry lists a plugin along a requirement edge, whose host requires its owner or which it requires, and no other", () => {
+  const held = read(plugged())
+  assert.match(registry(held, app(['motion', 'task'], ['motion-task'])).server, /\nexport const along: readonly string\[\] = Object\.freeze\(\[\]\)\n/)
+  held.feats.get('motion').requires = ['task']
+  const made = registry(held, app(['motion', 'task'], ['motion-task']))
+  assert.match(made.server, /\nexport const along: readonly string\[\] = Object\.freeze\(\['task-motion'\]\)\n/)
+  assert.doesNotMatch(made.client, /along/)
+  held.feats.get('motion').requires = []
+  held.feats.get('task').requires = ['motion']
+  assert.deepEqual(edged(held, ['task-motion']), ['task-motion'])
+  assert.deepEqual(edged(read(plugged()), ['task-motion']), [])
+})
+
+test("cella migrate lets each of the owner's public ops follow each of its host's for a plugin along a requirement edge alone, and no op that is not public", () => {
+  const held = read(plugged())
+  const ops = ['motion:motion:propose', 'motion:motion:close', 'task:task:create', 'note:note:write']
+  assert.deepEqual(follows(held, ['task-motion'], ops), [], 'a plain plugin registers no follows')
+  held.feats.get('motion').requires = ['task']
+  assert.deepEqual(follows(held, ['task-motion'], ops), [
+    { cause: 'motion:motion:propose', op: 'task:task:create', plugin: 'task-motion' },
+    { cause: 'motion:motion:close', op: 'task:task:create', plugin: 'task-motion' },
+  ], 'a write task serves but declares no op of public, as task:task:move, has no row, and a carried call of it fails in the shell (plugin.test.ts)')
 })
 
 test('a plugin whose host the coop does not install is left out of both registries', () => {

@@ -35,5 +35,6 @@ export const feats: Slice[] = [...installed, root]
 // The plugins' server sides, each its effects on its host's public
 // domain events, as the registry writes them for each plugin whose feats
 // the coop installs; the shell's registry runs them after the write they
-// follow (architecture.md, "How a plugin acts").
-export { plugins } from './registry.ts'
+// follow, and in its transaction those `along` a requirement edge
+// (architecture.md, "When a plugin acts").
+export { along, plugins } from './registry.ts'

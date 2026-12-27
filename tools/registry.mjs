@@ -11,7 +11,9 @@
 // them each lists its plugins, `plugins`: every plugin of `plugins/`
 // whose owner and host it installs, the client its `./app`'s `tie` and
 // the server its `./api`'s `plugin`, and none whose feats it does not
-// install every one of (architecture.md, "How a plugin acts"). It
+// install every one of (architecture.md, "How a plugin acts"); the
+// server's also those of them along a requirement edge, `along`, whose
+// effects run in the transaction of the write they hook. It
 // also writes the plugin barrels, `@cella/plugin` in core/registry/ts:
 // for each plugin whose two feats it installs, `<owner>-<host>/client`,
 // the owner's plugs and the host's sockets, and `/server`, the owner's
@@ -555,8 +557,10 @@ export function read(repo) {
   for (const name of slices(join(root, 'feats'))) {
     const toml = join(root, 'feats', name, 'feat.toml')
     if (existsSync(toml)) {
-      const builtin = /^builtin\s*=\s*true\s*$/m.test(readFileSync(toml, 'utf8'))
-      feats.set(name, { builtin, pkg: pkg(join(root, 'feats', name)) })
+      const text = readFileSync(toml, 'utf8')
+      const builtin = /^builtin\s*=\s*true\s*$/m.test(text)
+      const requires = [...(text.match(/^requires\s*=\s*\[([^\]]*)\]/m)?.[1] ?? '').matchAll(/"([^"]*)"/g)].map((r) => r[1])
+      feats.set(name, { builtin, requires, pkg: pkg(join(root, 'feats', name)) })
     }
   }
   const grafts = new Map(slices(join(root, 'grafts')).map((name) => [name, { pkg: pkg(join(root, 'grafts', name)) }]))
@@ -662,6 +666,15 @@ export function registry(tree, app, from = 'apps/org/app.toml') {
       ...entries.map((e) => `  ${e},`),
       ']',
       '',
+      ...(layer === 'api'
+        ? [
+            '// The plugins along a requirement edge, whose owner its host requires or',
+            '// which requires its host: their effects run in the transaction of the',
+            '// write they hook (_corpus/doc/architecture.md, "When a plugin acts").',
+            `export const along: readonly string[] = Object.freeze([${edged(tree, ties).map((n) => `'${n}'`).join(', ')}])`,
+            '',
+          ]
+        : []),
       '// The plugins whose owner and host it installs (_corpus/doc/architecture.md,',
       '// "How a plugin acts").',
       `export const plugins: readonly ${held}[] = Object.freeze([${ties.map(alias).join(', ')}])`,
@@ -674,6 +687,31 @@ export function registry(tree, app, from = 'apps/org/app.toml') {
     server: file('api', 'slice', 'Slice', '@cella/org-db', ['Plugin', 'plugin']),
     barrels: barrels(tree, installed, from, app.coop),
   }
+}
+
+// The plugins among `names` along a requirement edge: each whose owner its
+// host's `feat.toml` requires, or which requires its host, so the two are
+// always installed together.
+export function edged(tree, names) {
+  const requires = (feat) => tree.feats.get(feat)?.requires ?? []
+  return names.filter((name) => {
+    const [owner, host] = name.split('-')
+    return requires(host).includes(owner) || requires(owner).includes(host)
+  })
+}
+
+// The `cella.follows` rows `cella migrate` registers for the plugins
+// along a requirement edge among `names`: for each, every one of its
+// owner's public ops, of `ops`, as `apps/org/public.json` lists them,
+// may follow every one of its host's, owned by the plugin. A carried call
+// runs only an owner's write whose op is public (`carry` in
+// `@cella/org-db`), so every call it lets run has its row here.
+export function follows(tree, names, ops) {
+  const of = (feat) => ops.filter((op) => op.split(':')[0] === feat)
+  return edged(tree, names).flatMap((plugin) => {
+    const [owner, host] = plugin.split('-')
+    return of(host).flatMap((cause) => of(owner).map((op) => ({ cause, op, plugin })))
+  })
 }
 
 // The plugs a build would leave unmatched, each naming what would fix it:

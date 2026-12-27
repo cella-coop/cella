@@ -49,10 +49,10 @@ draws and repayment schedules, and `event-motion` decisions at an
 event and their quorum; [grafts](#grafts) says each. Plugins run from
 an owner to a host: `timesheet-employment` is built, a worker's months
 drawn on their employment's Work tab; `bill-file`, `motion-event`,
-`task-doc`, `task-event`, `timesheet-task`, and
-`transaction-bill`, `transaction-expense`, `transaction-invoice` and
-`transaction-payslip`, which post to the books, are proposed. Where a plugin and a graft would
-share a name, the graft holds the tie, as `expense-file` does.
+`task-doc`, `task-event` and `timesheet-task` are
+proposed. Where a plugin and a graft would share a name, the graft
+holds the tie, as `expense-file` does, and the grafts that post to the
+books stay grafts ([posting](#posting)).
 
 ## On disk
 
@@ -382,10 +382,18 @@ feats.**
 - *enforced* (the shell's registry, `plugin.test.ts`): an effect's call
   more than three causes from the person's write fails, saying so, and
   writes nothing.
-- *proposed* (the registry): a plugin along a requirement edge runs in
-  the same transaction as the write that triggered it. Today every
-  effect runs after that write commits, its calls each a write of its
-  own.
+- *enforced* (the shell's registry, `plugin.test.ts`): a plugin along a
+  requirement edge, its owner one its host's `feat.toml` requires or one
+  requiring its host, runs its effects in the same transaction as the
+  write that triggered them, each call an effect of that write, and a
+  call refused or failed refuses the write with it, or forgoes it where
+  the write is itself an effect; `cella registry` lists such plugins,
+  `along`, `cella migrate` registers the `cella.follows` rows that
+  let the owner's public ops follow the host's, and a call runs only
+  those ops, one of the owner's published writes that is not public
+  failing unrun. Every other effect runs
+  after the write commits, its calls each a write of its own ([when a
+  plugin acts](#when-a-plugin-acts)).
 - *proposed* (`sql-check`): a motion decided at an event is refused
   where the event is below its circle's quorum; holding an event never
   needs one.
@@ -2388,10 +2396,6 @@ as the shell loads.
 | `bill-file` | bill → file | record a supplier's PDF as a bill | file `fileActions` | bill `recordFrom` |
 | `timesheet-employment` | timesheet → employment | a worker's months on their employment's Work tab, built: it took the `employment-timesheet` graft's view | employment `panels`, `{ person, data }` | timesheet `hoursFor` |
 | `task-doc` | task → doc | `/task` in a doc | doc `slashCommands` | task `quickCreate` |
-| `transaction-invoice` | transaction → invoice | an issued invoice, its payments and its void, in the same transaction along a requirement edge | transaction `posting` | invoice `posting` |
-| `transaction-bill` | transaction → bill | an approved bill and its payment, likewise | transaction `posting` | bill `posting` |
-| `transaction-expense` | transaction → expense | an approved expense and its reimbursement, likewise | transaction `posting` | expense `posting` |
-| `transaction-payslip` | transaction → payslip | a pay run's approval and payment, likewise | transaction `posting` | payslip `posting` |
 
 `expense-file`'s tie is held by the graft of that name, which keeps
 data: a graft does all a plugin does. `motion-event` is a plugin beside
@@ -2408,17 +2412,21 @@ index keeps every Ref and its backlinks, and gives every record a
 
 ### Posting
 
-Transaction declares one `posting` socket: balanced journal lines for a
-domain event. Each finance feat offers a `posting` plug, a pure function
-from its public domain event to lines. The plugins transaction owns tie
-them, react to the host's domain event and call transaction's own
-`post`, so only transaction writes journal lines.
+The books are posted to by grafts, never by plugins:
+`bill-transaction`, `expense-transaction`, `invoice-transaction` and
+`payslip-transaction` each call transaction's `record` in the writer's
+transaction, so only transaction writes journal lines, and
+`capital-transaction` and `surplus-transaction` post the same way
+beside the members' subscriptions and the year's distribution they
+hold. A posting is a graft because the notary holds what it posts,
+which a plugin, holding no SQL, rules or state, cannot.
 
 | | |
 |---|---|
-| The plugins | `transaction-bill`, `transaction-expense`, `transaction-invoice` and `transaction-payslip`. Capital and surplus keep their grafts, which hold other data, members' subscriptions and the year's distribution. |
-| Requirement edge | *Proposed*: a plugin along a requirement edge runs in the same transaction as the write that triggered it, since both feats are always installed together, and where transaction refuses the posting, a closed period or unbalanced lines, the invoice is refused with it. Today every effect runs after the write it hooks commits, and a pair that must change together in one transaction is a graft. |
-| Elsewhere | Effects are eventually consistent. |
+| Its guards | An approval or a payment is refused without its posting, dated on the event's day, with lines exactly the event's, so a writer posts no free entry. |
+| Its binding | Each op the graft guards binds the entry's end, which `flows.json` derives from what those guards read, so a posting asks its writer's power over the books as over the record. |
+| Its link | The graft's link table ties each entry to what it posted, read where both ends read, an end its reader cannot read shown as Restricted, and published as the graft's analytical contract. |
+| Requirement edge | A plugin along a requirement edge runs in its host's transaction ([when a plugin acts](#when-a-plugin-acts)), and a posting stays a graft all the same: as a plugin, the check that an entry is its event's lines would leave the notary. |
 
 ### How a plugin acts
 
@@ -2434,7 +2442,7 @@ in its slice's `public`; only those can be hooked.
 
 | | |
 |---|---|
-| Server | A plugin is its effects, each `on(event, run)`: one of its host's public domain events, the op of one of its host's public writes, by its handle in the plugin's server barrel, `events`, never by the op as a string, and what to do once an entry of it has settled. The shell hears every entry a write settles, the decision's and each effect's in its transaction, however deep an effect it is, and once that transaction has committed runs each effect hooked to one of them, given the entry, its op and its request, and `call`: the decision's is the one its writer signed, but an in-transaction effect's own is never separately signed. |
+| Server | A plugin is its effects, each `on(event, run)`: one of its host's public domain events, the op of one of its host's public writes, by its handle in the plugin's server barrel, `events`, never by the op as a string, and what to do once an entry of it has settled. The shell hears every entry a write settles, the decision's and each effect's in its transaction, however deep an effect it is, and once that transaction has committed runs each effect hooked to one of them, given the entry, its op and its request, and `call`: the decision's is the one its writer signed, but an in-transaction effect's own is never separately signed. A plugin along a requirement edge runs its effects in that transaction instead, as each entry settles ([when a plugin acts](#when-a-plugin-acts)). |
 | Client | A plugin is its plugs, each `plug(socket, offer)`: a socket its host declares in its `./models` with `socket(feat, name)` from `@cella/org-ui/models`, and the plug the owner offers to fill it, `offer(component, label)` in the owner's `./bindings`, whose component stays the owner's. The root puts every plug in Svelte context, keyed by its socket, an import and never a string, each knowing its owner, and the host's component reads a socket's plugs with `usePlugins(socket)`, each drawn with the props the socket names. |
 | Data | The owner serves it and the socket passes it. The owner extends the collection the host's page draws with its own read and actions, its slice and its app each declaring the extension, as any feat extends a collection, so only the owner reads its schema; a socket on a record's page passes `{ person, data }`, the record and the owner's own part of it, which the page hands each of its blocks as `parts`, read as `parts(plug.owner)`. The plugin holds only the plug: `timesheet-employment`'s `hoursFor` draws the months timesheet serves on core's people in employment's `panels`. |
 | Never | A plugin reacts to the host's domain events, not its data. It never calls the host's commands, so every write it makes lands in the owner's slice. |
@@ -2443,15 +2451,18 @@ in its slice's `public`; only those can be hooked.
 
 | | |
 |---|---|
-| Transaction | An effect's `call` runs one of the owner's published writes, named by the owner's published api and never given as a function: every action of its own op that its collections, the collections it extends or its settings pages serve, the writes its pages make, with no separate list. Each is a write of its own, in a later transaction than the write that triggered it, signed by the acting person's device through the same run as any write, so its guards judge it as any decision and it needs no `cella.follows`. The host's write has committed before any effect runs, so an effect refused or failing never touches it. Running one along a requirement edge in the same transaction is *proposed* ([posting](#posting)). |
+| Transaction | An effect's `call` runs one of the owner's published writes, named by the owner's published api and never given as a function: every action of its own op that its collections, the collections it extends or its settings pages serve, the writes its pages make, with no separate list. Each is a write of its own, in a later transaction than the write that triggered it, signed by the acting person's device through the same run as any write, so its guards judge it as any decision and it needs no `cella.follows`. The host's write has committed before any effect runs, so an effect refused or failing never touches it. |
+| Along a requirement edge | A plugin whose owner its host's `feat.toml` requires, or which requires its host, is listed by the registry `cella registry` writes, `along`, and its effects run in the transaction of the write they hook, as the shell's reactions do (`carry` in `@cella/org-db`): each call is an effect of that entry, unsigned, its authority the entry it cites, which the notary appends by `cella.follow` under a `cella.follows` row `cella migrate` registers for the plugin, letting each of the owner's public ops follow each of the host's, and judges by the call's guards as any write's. A carried call runs only an owner's published write whose op is public, the ops those rows name; one of a write its owner publishes but does not declare public fails unrun, saying to declare it public or run the plugin after the write commits. The write stands only with each call settled: one refused, or failed, as a call of a write its owner does not publish or does not declare public, refuses the write, or forgoes it where it is itself an effect, as an effect a `cella.follows` row requires does. That it stands only with them is the shell's to hold, since whether a write calls one at all, as an event of no amount posts nothing, is the effect's. An effect that throws fails the write whole. |
 | Caused by | The write's request names the entry it follows as `$cause`, which the device signs, and its payload names it too, at its top level; the notary refuses a payload whose `$cause` is not the signed request's. The log keeps only the request's digest, but the payload's `$cause` stays in the entry's form under its hash, so a page can say "created from the 25 Nov assembly". Only the registry sets it: a request carrying a `$cause` itself is refused before it is signed, and a payload that does before it is logged, as is an effect's that names one. |
 | As whom | The acting person, with their powers. A plugin gains no authority of its own. An effect's calls take turns, however it makes them, since the person's device signs one write at a time. |
 | Refused or failed | What the effects did is the host's outcome's `after`, which the outcome a page shows lists beneath it, each with its reason; an effect that throws is a failed outcome under its hook's event. Neither is retried. |
 | Replay | Effects never run again. The effect's write is its own log entry, and folds like any other. |
 | Loops | What an effect's own write settles is hooked in turn, its effects' among them where the write was then refused, three causes deep at most: a call past that fails, saying so, and writes nothing. A cycle among plugins' subscriptions is refused as the shell loads: an effect calls only its owner's published writes, so each effect leads to those hooking the ops of its owner's writes, and a path of them back to where it began is refused, naming each plugin, the event it hooks and the write it calls. The depth of three causes stays for what no plugin declares, the effects a write settles in its own transaction. |
 
-Effects are eventually consistent. A pair that needs both writes in one
-transaction is a graft.
+Effects are eventually consistent, but along a requirement edge. A pair
+that needs both writes in one transaction is a graft, unless a
+requirement joins it and its tie holds no memory, when a plugin along
+that edge holds it.
 
 ### Rules
 
@@ -2654,7 +2665,7 @@ removes data, it is a graft.
 | | |
 |---|---|
 | Data | A link, a total or a status that belongs to the pair: a graft. |
-| Atomic writes | Two feats that must change together in one write: a graft. That a plugin posting along a requirement edge may run in its host's transaction, as `transaction`'s would, is *proposed* ([posting](#posting)). |
+| Atomic writes | Two feats that must change together in one write: a graft, but where a requirement joins them and the tie holds no memory: a plugin along that edge runs in its host's transaction, and its refusal refuses the host's write ([when a plugin acts](#when-a-plugin-acts)). |
 | Shows or reacts | Binding a plug into a socket, or calling the owner's api on a domain event: a plugin. |
 | Promotion | A plugin that must remember becomes a graft, in its own commit: Lakos's escalation, made checkable as far as the no-memory checks refuse the plugin that remembers; the commit is review's. |
 
@@ -3036,7 +3047,7 @@ change atomically.
 | | |
 |---|---|
 | Bridges | A graft's junction is the bridge a dashboard crosses to reach another feat's dimension, named by its role, like "charged to" ([analytical contracts](#analytical-contracts)). |
-| Posting | *Proposed*: the grafts that only post to the books, today `bill-transaction`, `expense-transaction`, `invoice-transaction` and `payslip-transaction`, become plugins owned by `transaction`, running in the writer's transaction along a requirement edge, once a plugin may ([posting](#posting)). `capital-transaction` stays a graft, holding members' subscriptions, draws and repayment schedules, and so does `surplus-transaction`, holding the year's distribution and the legal reserve. |
+| Posting | `bill-transaction`, `expense-transaction`, `invoice-transaction` and `payslip-transaction` post to the books as grafts, their guards, binding and link the notary's to hold ([posting](#posting)); `capital-transaction` is a graft too, holding members' subscriptions, draws and repayment schedules, and so is `surplus-transaction`, holding the year's distribution and the legal reserve. |
 | Held ties | `expense-file` holds its "claim as expense" tie, with its one-write claim from a receipt. `event-motion` keeps decisions at an event and its quorum, while `motion-event`, a plugin, puts an item to a vote. |
 
 ### A worked example
@@ -4053,7 +4064,7 @@ with where each stands:
 | 3–5 | Core gains `core/feats/` and `core/grafts/`; feats flatten to `feats/<feat>/`; `feat.toml` gains category and requirements | on main |
 | 6–8 | Activation; install by motion; building is installing, each coop's shell built from its `app.toml` | on main: install by motion, and the shell built from `app.toml` by `cella registry`; not yet: each coop built on its own server ([Composition](#iv-composition)) |
 | 9, 20 | Core's embed socket; the reference index | both on main ([embeds](#embeds), [references](#references)); sheet and deck, with their plugs, not yet |
-| 10–15, 19, 27–28 | Plugins and their generated barrels, the registry's effects, custom fields, public contracts, attachments, posting | on main: the registry wiring a plugin's effects and plugs, and the checks that keep `plugins/` memoryless ([how a plugin acts](#how-a-plugin-acts)), and public contracts' fingerprints (`cella check public`); attachments, core's blob and its socket ([attachments](#attachments)), and custom fields, core's field store and engine and task's socket ([custom fields](#custom-fields)); and the first plugin, `timesheet-employment`, with its generated barrels, `@cella/plugin/<owner>-<host>`, which `cella registry` writes ([plugins](#plugins)); not yet: posting ([posting](#posting)) |
+| 10–15, 19, 27–28 | Plugins and their generated barrels, the registry's effects, custom fields, public contracts, attachments, posting | on main: the registry wiring a plugin's effects and plugs, and the checks that keep `plugins/` memoryless ([how a plugin acts](#how-a-plugin-acts)), and public contracts' fingerprints (`cella check public`); attachments, core's blob and its socket ([attachments](#attachments)), and custom fields, core's field store and engine and task's socket ([custom fields](#custom-fields)); and the first plugin, `timesheet-employment`, with its generated barrels, `@cella/plugin/<owner>-<host>`, which `cella registry` writes ([plugins](#plugins)), and a plugin along a requirement edge running in its host's transaction ([when a plugin acts](#when-a-plugin-acts)); posting stays with the grafts ([posting](#posting)) |
 | 16–18, 30 | The rule builder, the SQL compiler, conformance, lifecycles | on main: the builder and its SQL compiler, the conformance suite and `cella test conformance`, and every slice's guards from rules ([guards from rules](#guards-from-rules)), and lifecycles: every status a command moves declared as one, bill's, expense's, membership's and meeting's, its SQL held to it by conformance ([lifecycles](#lifecycles)) |
 | 21–22 | Plural calls; domain event versions | on main: the notary logs a call of several items as one entry, signed once, every slice's calls take and return arrays, core's feats and grafts, feats and grafts, and the web shell's transports answer them ([plural calls](#plural-calls)); and every domain event carries a version, frozen once written and stamped on its entry ([domain events over time](#domain-events-over-time)) |
 | 23–26, 29 | The pipeline, upgrade policy, support mandates, one `cella`, a scaffold | on main: one `cella`, developer commands in a developer build alone ([the cli shell](#the-cli-shell)), and support mandates, granted and ended by motion ([who may run it](#who-may-run-it)); not yet: the pipeline, upgrade policy and a scaffold ([operations](#operations)) |

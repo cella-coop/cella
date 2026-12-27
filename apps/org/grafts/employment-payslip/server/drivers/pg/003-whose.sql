@@ -35,3 +35,13 @@ END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES
   ('payslip:run:generate', 'employment_payslip.whose(jsonb)', 'employment-payslip');
+
+-- whose reads each worker through employment's published query, and the
+-- workers are the members the run's payslips name, each payslip's
+-- `member` in its `figures`, so the op binds no end there
+-- (architecture.md, "Permission propagation"): a worker is a person's
+-- standing, as a member is, and a person is no end, so core's guard on
+-- the power judges prepare-payroll over the run's own circle, and
+-- approve-time over the circles whose time it reads, and over no
+-- worker's employment.
+SELECT circle_person.register_unbound('payslip:run:generate', 'figures', 'employment-payslip');

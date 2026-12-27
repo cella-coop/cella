@@ -49,14 +49,16 @@ test('a run is refused while a member\'s month is not approved, leaving no run',
   assert.deepEqual((await db.query(`SELECT month FROM payslip.run`)).rows, [])
 })
 
-test('once approved, a run is prepared with each payslip timed by its member\'s minutes, and its entry commits to them', async () => {
+test('once approved, a run is prepared with each payslip timed by its member\'s minutes, and its entry commits to them and names the circle whose months it read', async () => {
   await db.query(`UPDATE timesheet.period SET submitted = '2026-10-31', approved = '2026-11-01', approver = $1 WHERE month = '2026-10'`, [thomas])
   const out = await generateRun([{ month: '2026-10' }], as)
   assert.deepEqual(out.refused, [])
   assert.notEqual(out.entry, null)
   assert.equal(out.applied[0].minutes, 1245)
   assert.deepEqual((await db.query(`SELECT member, minutes FROM payslip.payslip ORDER BY member`)).rows, [{ member: lea, minutes: 825 }, { member: thomas, minutes: 420 }])
-  const { rows } = await db.query<{ form: { timed: { member: string; minutes: Record<string, unknown> }[] } }>(`SELECT form FROM cella.log WHERE op = 'payslip:run:generate'`)
+  const { rows } = await db.query<{ form: { timed: { member: string; minutes: Record<string, unknown> }[]; months: string[] } }>(`SELECT form FROM cella.log WHERE op = 'payslip:run:generate'`)
   assert.deepEqual(rows[0].form.timed.map((t) => t.member), [lea, thomas])
   assert.ok(rows[0].form.timed.every((t) => typeof t.minutes === 'object' && t.minutes !== null), 'each payslip\'s minutes are committed to')
+  const root = (await db.query<{ id: string }>('SELECT circle.assembly() AS id')).rows[0].id
+  assert.deepEqual(rows[0].form.months, [`2026-10~${root}`], 'it names the circle whose months it read, the end it binds')
 })

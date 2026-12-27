@@ -143,10 +143,13 @@ pub fn check(repo: &Repo, steps: &Steps) -> Result {
     steps.run("site tools", &mut [tests], test::tap)
 }
 
-/// What a release build is given: the endpoints the production host's
-/// Caddy hands to its Listmonk and its contact form, and the ids of the
-/// lists its Listmonk makes (the workshop's `hosts/prod/production/`).
-const PRODUCTION: [(&str, &str); 4] = [
+/// What a release build is given: its scope, production, outside which a
+/// form sends to no address outside cella.coop, the endpoints the
+/// production host's Caddy hands to its Listmonk and its contact form,
+/// and the ids of the lists its Listmonk makes (the workshop's
+/// `hosts/prod/production/`).
+const PRODUCTION: [(&str, &str); 5] = [
+    ("PUBLIC_SITE_SCOPE", "production"),
     ("PUBLIC_SIGNUP_URL", "/subscription/form"),
     ("PUBLIC_SIGNUP_LIST", "085b5a17-eea1-419c-8fe4-b355a1b8a082"),
     ("PUBLIC_PILOT_LIST", "ba4e58be-9e62-49eb-a737-e7612466b520"),

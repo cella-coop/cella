@@ -1,6 +1,6 @@
 +++
 title = "Operations"
-updated = 2026-12-30
+updated = 2026-12-31
 +++
 
 # Operations
@@ -609,6 +609,19 @@ comment, a visitor's copy and its role, are read by the e2e scenario
 `front` over a cluster of its own ([a visitor's scope](#a-visitors-scope)),
 and what a host's configuration holds by the module's check
 ([the module](#the-module)).
+
+## Mail
+
+The org app sends no mail, in a scope or a demo. Cella's mail is the
+site's: its sign-up and contact forms post to the production host's
+Listmonk and contact endpoint, which mail the address given. Outside
+production, in the dev server, a preview, staging, a local build or a
+test run, nothing is sent to an address outside cella.coop: the site's
+forms refuse it before it leaves, naming the address and the fix, an
+address such as `hello+test@cella.coop`. Production is the scope its
+configuration names, the site's release build given
+`PUBLIC_SITE_SCOPE=production` by `cella site release`, never one
+guessed from a host name ([the forms](../../apps/site/index.md#the-forms)).
 
 ## Packaging
 

@@ -3887,6 +3887,19 @@ build carries only what it uses.
 - *proposed* (the registry): an install is refused where an offered
   language lacks messages in an installed feat.
 
+### Compliance
+
+*proposed*, until the operator rules it: an org complies with a set of
+rulebooks, a word the design coins, each a jurisdiction, a legal form
+within one or a standard a third party publishes, nested where one
+refines another; each contributes dated mandates, constraints and
+values, a jurisdiction's data being one kind; its jurisdiction and its
+legal form follow from registration, and a standard is adopted and
+dropped by motion. The design, its forks and art. 14's ceiling as its
+worked example are
+[26-12-27-compliance](26-12-27-compliance.md), its reviewable page
+[26-12-27-compliance.html](26-12-27-compliance.html) beside it.
+
 ### The interest cap
 
 The ceiling on interest paid on members' shares is drawn from the TMO,

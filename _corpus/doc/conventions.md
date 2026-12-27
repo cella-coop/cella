@@ -1,24 +1,32 @@
 +++
 title = "Conventions"
-updated = 2026-12-29
+updated = 2026-12-31
 +++
 
 # Conventions
 
 The rules of cella's words and work that are not architecture: how its
 docs are written, how its design is said, how it spells, and the words
-it builds and rules by. Review holds them, but spelling, which `cella
-check spelling` refuses ([enforcement](enforcement.md#the-rules)).
+it builds and rules by. Review holds them, but spelling and a slice
+doc's `updated`, which `cella check spelling` and `cella check updated`
+refuse ([enforcement](enforcement.md#the-rules)).
 [AGENTS.md](../../AGENTS.md#beyond-the-axioms) gives each a line and
 links here.
 
 ## Docs
 
-Docs are present-tense and say what the thing is. A feat's doc is its
-`index.md`; when you change a feat, update its doc and its `updated`.
-No tool sees a doc's tense or its `updated`; review holds both. The
-docs and the code disagreeing is a question for the operator, never
-something to reconcile silently.
+Docs are present-tense and say what the thing is. A slice's doc, a
+feat's, a graft's or a plugin's, is its `index.md`; when you change a
+slice, update its doc and its `updated`. `cella check updated` refuses
+a change whose commits since main change a slice's code while its doc
+says an `updated` older than the day of that change, a commit's day
+its author's date, which a rebase keeps; it names the slice, its doc
+and the day to write. A change to a slice's tests or its markdown alone
+is no change of its code, and a commit that changes no behaviour, a
+rename or a comment, says so by the trailer `Behaviour: none` and is
+passed over. No tool sees a doc's tense, nor whether its text still
+tells the truth; review holds both. The docs and the code disagreeing
+is a question for the operator, never something to reconcile silently.
 
 ## Design
 

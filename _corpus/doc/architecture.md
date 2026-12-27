@@ -1,6 +1,6 @@
 +++
 title = "Architecture"
-updated = 2026-12-26
+updated = 2026-12-27
 +++
 
 # Architecture
@@ -5037,7 +5037,7 @@ policies as the reader
 tasks and the work, governance and posting grafts' reads read their
 links through it. A link whose record moves to another circle
 stands, and each read of it is judged again as its reader
-(*accepted*).
+(*enforced*: `circle.linked`, `circle_person.empowered`).
 
 ## What may depend on what
 
@@ -7452,8 +7452,9 @@ on their powers in this coop and on their build
 - **User commands** are the slices' calls, `cella <slice> <call>`,
   generated from each slice's served commands and queries, each signed
   with the person's key and shown only where the person's powers in this
-  coop allow it, as an admin or under a support mandate (*accepted*:
-  they arrive as the slices' calls are generated).
+  coop allow it, as an admin or under a support mandate, each read from
+  the scope's own description of its calls
+  ([the CLI](../../apps/org/core/shells/cli/index.md)).
 
 ## The analytics shell
 

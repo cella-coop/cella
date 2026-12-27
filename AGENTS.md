@@ -204,6 +204,8 @@ sit in `.agents/skills/`, which `.claude/skills` links to.
 | `cella-slice` | Making or changing a feat, graft, plugin or core feat: placement, layout, imports, calls, forms |
 | `cella-sql` | A slice's SQL: schema, row-level policies, guards, folds, Refs, money, migrations |
 | `cella-contracts` | A public op, a domain event, a flag, an install or a retirement |
+| `cella-ui` | A slice's client: views, kit components, immediate intent, sockets and plugs |
+| `cella-words` | The site, the guide, the brand, and how any doc is written |
 
 ## Workflow
 

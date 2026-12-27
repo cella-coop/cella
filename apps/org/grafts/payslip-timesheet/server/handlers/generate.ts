@@ -20,19 +20,24 @@ type Timed = Ran & { minutes: number }
 // write, `timing`, which sets them, holding no table of its own.
 // Payslip-timesheet declares no rules: `payslip_timesheet.timed`, SQL's
 // alone, refuses the write as the notary settles it while any member's
-// month is not approved. It reads the minutes only through the Hours
+// month is not approved, and one whose `months` leaves out a circle it
+// reads, the end core's guard on the power judges `approve-time`
+// over. It reads the minutes and their circles only through the Hours
 // port, which `open` opens on the write's transaction; the api hands it
 // the pg driver.
 function timed(input: Run, open: OpenHours): Write<Timed> {
   const w = generating(input)
-  // Each payslip's minutes, which its payload commits to for its fold.
+  // Each payslip's minutes, which its payload commits to for its fold,
+  // and every circle whose months it reads, the end it binds.
   let worked: { member: string; minutes: number }[] = []
+  let kept: string[] = []
   return {
     op: w.op,
     request: w.request,
     state: async (tx, proof) => {
       const value = await w.state(tx, proof)
-      const { worked: all, by } = await open(tx).load(input.month)
+      const { worked: all, months, by } = await open(tx).load(input.month)
+      kept = months
       const e = event({ n: 0, op: w.op, actor: by.actor, date: by.today, payload: { month: input.month, timed: all.map((t) => ({ member: t.member, minutes: pending })) }, v: versions })!
       const next = evolve(new Map(), e)
       worked = all.filter((t) => next.has(`${input.month}~${t.member}`))
@@ -41,6 +46,7 @@ function timed(input: Run, open: OpenHours): Write<Timed> {
     payload: (v) => ({
       ...w.payload(v),
       minutes: v.minutes,
+      months: kept,
       timed: worked.map((t) => ({ member: t.member, minutes: personal('payslip.payslip.minutes', t.member, t.minutes) })),
     }),
   }

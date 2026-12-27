@@ -2,7 +2,8 @@
 // worker feats and this graft: the guard on a run refuses a payslip of no
 // worker's, and one of a worker not employed in its month, never before
 // their hire nor after they leave, member or not; each payslip names its
-// worker. Run by `cella test slice employment-payslip`.
+// worker; and a run binds no record of employment's, the workers it
+// names declared a member. Run by `cella test slice employment-payslip`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -151,4 +152,11 @@ test('a worker\'s payslips and salaries read as their reader: one who reads neit
   assert.notDeepEqual(await paid(), [])
   assert.deepEqual(await asNobody(slips), [])
   assert.deepEqual(await asNobody(paid), [])
+})
+
+test('a run binds nothing of employment\'s: the workers its payslips name declared a member, it is judged over its own circle alone', async () => {
+  assert.deepEqual((await db.query(`SELECT member FROM circle_person.unbound WHERE op = 'payslip:run:generate' AND owner = 'employment-payslip'`)).rows, [{ member: 'figures' }])
+  const root = (await db.query<{ id: string }>('SELECT circle.assembly() AS id')).rows[0].id
+  const payload = { month: '2026-10', circle: root, payslips: 1, figures: [{ member: ines, currency: 'EUR' }] }
+  assert.deepEqual((await db.query(`SELECT circle, power FROM circle_person.owning_of('payslip:run:generate', $1)`, [payload])).rows, [{ circle: root, power: 'prepare-payroll' }])
 })

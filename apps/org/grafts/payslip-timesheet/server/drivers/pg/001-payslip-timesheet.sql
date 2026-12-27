@@ -16,7 +16,9 @@ RETURN (
 -- for, and the payslip holds the minutes of all of them. A month still
 -- open or only submitted in any one circle holds the run back, and the
 -- approval it waits for is ordered, so the time a run reads never
--- changes after.
+-- changes after. Its payload names every circle whose months it reads,
+-- `months`, each `<month>~<circle>`, the end core's guard on the power
+-- judges (`003-bound.sql`), so one it leaves out is refused, naming it.
 CREATE FUNCTION payslip_timesheet.timed(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
@@ -26,8 +28,10 @@ BEGIN ATOMIC
         || ', not approved: the run waits for it. Approve the month''s timesheets first.'
     WHEN m.member IS NOT NULL
       THEN 'a member''s payslip for ' || x.month || ' does not hold the minutes of their approved months. Prepare the run again from its timesheets.'
+    WHEN k.circle IS NOT NULL
+      THEN 'the run reads the months kept in ' || k.circle || ' and names none there: a run names every circle whose time it reads. Prepare the run again from its timesheets.'
   END
-  FROM (SELECT payload ->> 'month' AS month) x
+  FROM (SELECT payload ->> 'month' AS month, coalesce(payload -> 'months', '[]') AS months) x
   LEFT JOIN LATERAL (
     SELECT p.member, s.circle, s.state
     FROM payslip.slips p
@@ -42,7 +46,15 @@ BEGIN ATOMIC
     WHERE p.month = x.month AND p.minutes IS DISTINCT FROM payslip_timesheet.minutes(p.member, p.month)
     ORDER BY p.member
     LIMIT 1
-  ) m ON true;
+  ) m ON true
+  LEFT JOIN LATERAL (
+    SELECT s.circle
+    FROM payslip.slips p
+    JOIN timesheet.periods s ON s.member = p.member AND s.month = p.month
+    WHERE p.month = x.month AND NOT (x.months ? (x.month || '~' || s.circle))
+    ORDER BY s.circle
+    LIMIT 1
+  ) k ON true;
 END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES ('payslip:run:generate', 'payslip_timesheet.timed(jsonb)', 'payslip-timesheet');

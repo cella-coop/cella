@@ -2,8 +2,9 @@
 // payslip and timesheet feats and this graft: `payslip_timesheet.timed`
 // holds a run back while a member's month is open or only submitted in
 // any circle they worked for, and takes it once every month is approved
-// and each payslip holds the minutes of all of them. Run by `cella test
-// slice payslip-timesheet`.
+// and each payslip holds the minutes of all of them and its payload
+// names every circle they are kept in. Run by `cella test slice
+// payslip-timesheet`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -14,7 +15,9 @@ const db = new pg.Client()
 const lea = 'lea@lanterne.example'
 const thomas = 'thomas@lanterne.example'
 
-const timed = async () => (await db.query<{ r: string | null }>('SELECT payslip_timesheet.timed($1) AS r', [{ month: '2026-10' }])).rows[0].r
+// The guard's verdict on October's run, its payload naming `months`, the
+// circles whose months it reads, each `<month>~<circle>`.
+const timed = async (months: string[] = []) => (await db.query<{ r: string | null }>('SELECT payslip_timesheet.timed($1) AS r', [{ month: '2026-10', months }])).rows[0].r
 let root = ''
 
 before(async () => {
@@ -59,17 +62,22 @@ test('a run waits for every member\'s month to be approved, in every circle they
   await db.query(`UPDATE timesheet.period SET approved = '2026-11-02', approver = $2 WHERE member = $1`, [thomas, lea])
 })
 
-test('once approved, each payslip holds its member\'s minutes, summed over their circles', async () => {
+test('once approved, each payslip holds its member\'s minutes, summed over their circles, and a run names every circle they are kept in', async () => {
   assert.equal(await timed(), `a member's payslip for 2026-10 does not hold the minutes of their approved months. Prepare the run again from its timesheets.`)
   await db.query(`UPDATE payslip.payslip SET minutes = payslip_timesheet.minutes(member, month) WHERE month = '2026-10'`)
-  assert.equal(await timed(), null)
+  const [first, second] = [root, 'web'].sort()
+  assert.equal(await timed(), `the run reads the months kept in ${first} and names none there: a run names every circle whose time it reads. Prepare the run again from its timesheets.`)
+  assert.equal(await timed([`2026-10~${first}`]), `the run reads the months kept in ${second} and names none there: a run names every circle whose time it reads. Prepare the run again from its timesheets.`)
+  assert.equal(await timed([`2026-10~${root}`, '2026-10~web']), null)
   const { rows } = await db.query(`SELECT member, minutes FROM payslip.payslip ORDER BY member`)
   assert.deepEqual(rows, [{ member: lea, minutes: 885 }, { member: thomas, minutes: 420 }])
 })
 
 test('the minutes a run reads read as their reader: one who reads no payslip reads none', async () => {
   await db.query(`SELECT set_config('cella.actor', $1, false)`, [lea])
-  assert.deepEqual((await hours(db).load('2026-10')).worked, [{ member: lea, minutes: 885 }, { member: thomas, minutes: 420 }])
+  const loaded = await hours(db).load('2026-10')
+  assert.deepEqual(loaded.worked, [{ member: lea, minutes: 885 }, { member: thomas, minutes: 420 }])
+  assert.deepEqual(loaded.months, [`2026-10~${root}`, '2026-10~web'].sort())
   await db.query('BEGIN')
   try {
     await db.query('SET LOCAL ROLE cella_app')

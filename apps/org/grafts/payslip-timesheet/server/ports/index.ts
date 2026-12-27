@@ -11,9 +11,10 @@ export interface By {
 // and drivers"). Its pg driver, `drivers/pg/hours.ts`, implements it.
 export interface Hours {
   // Each payslip of a month's run, by its member, with the minutes of
-  // their approved time that month, by member, with who writes and the
-  // verdict date.
-  load(month: string): Promise<{ worked: { member: string; minutes: number }[]; by: By }>
+  // their approved time that month, by member; every circle that time is
+  // kept in, as `<month>~<circle>`, in order, the months the run binds;
+  // and who writes and the verdict date.
+  load(month: string): Promise<{ worked: { member: string; minutes: number }[]; months: string[]; by: By }>
 }
 
 // Opens the port on the transaction a write hands its state, so its

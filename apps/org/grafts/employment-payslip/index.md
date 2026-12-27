@@ -1,6 +1,6 @@
 +++
 title = "employment-payslip"
-updated = 2026-12-24
+updated = 2026-12-27
 +++
 
 Whose pay is: a worker's, member or not. The payslip feat holds the
@@ -21,6 +21,18 @@ with no end or a later one is refused there too, so a worker who leaves
 has no salary in force after they leave.
 `employment_payslip.slip`, each payslip with its worker's name and job.
 
+`whose` reads each worker through employment's published query, and
+the workers are the members the run's payslips name, each payslip's
+`member` in its `figures`, so the graft declares
+`payslip:run:generate`'s `figures` a member
+(`circle_person.register_unbound`): a worker is a person's standing, as
+a member is, and a person is no end ([permission
+propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
+Core's guard on the power judges `prepare-payroll` over the run's own
+circle, and `approve-time` over each circle whose months it reads,
+which payslip-timesheet registers, and over no worker's employment, so
+a run binds no record of employment's.
+
 Its guard reads every payslip of the run and every worker's last
 salary, several records, and is no `SELECT CASE`, so its conditions are
 no rule's: its driver, `server/drivers/pg/rules.ts`, lists it `sqlOnly`
@@ -38,7 +50,9 @@ holding a payslip of no worker's refused; Inès's payslip though she is
 no member; Paul's for the month he left and none after, his salary
 ending on his last day; a salary running past its worker's last day, or
 with no end where the contract names one, refused; the guard is on the
-run and no trigger on the payslip feat's tables; each salary on the
+run and no trigger on the payslip feat's tables; a run binds nothing of
+employment's, its `figures` declared a member and no end, judged over
+its own circle alone; each salary on the
 people list in its own currency, an ISK one beside a EUR one.
 
 ## Reads

@@ -20,7 +20,6 @@ export const pending = new Set([
   'account:own:withdraw',
   'membership:member:apply',
   'motion:motion:propose',
-  'payslip:run:generate',
 ])
 
 // unpowered: the grafts' own ops a graft guards that hold no power of

@@ -311,6 +311,7 @@
       "employment_payslip.whose(jsonb)"
     ],
     "timesheet": [
+      "payslip_timesheet.kept(text)",
       "payslip_timesheet.timed(jsonb)"
     ]
   },

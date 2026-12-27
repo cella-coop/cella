@@ -13,7 +13,7 @@ import * as forms from './forms.ts'
 import { socket } from '../../shared/models/fields.ts'
 import { contract } from './contract.ts'
 import { queries } from './queries.ts'
-import { readable } from '../drivers/pg/readable.ts'
+import { readable } from './readable.ts'
 
 export { complete, create, creating, move, postComment, reactComment, resolveComment, saveBody, set } from './writes.ts'
 export { task, tasks } from '../drivers/pg/task.ts'

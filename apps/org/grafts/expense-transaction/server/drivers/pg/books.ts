@@ -13,7 +13,7 @@ export const postgres: Open = (tx: Db): Books => ({
     const { rows } = await tx.query<{ lines: Row[]; currency: string; linked: Link[] } & By>(
       `SELECT coalesce((SELECT json_agg(json_build_object('account', l.account, 'side', l.side, 'cents', l.cents::text) ORDER BY l.n)
                         FROM expense_transaction.lines($1, $2) WITH ORDINALITY l (account, side, cents, n)), '[]') AS lines,
-         (SELECT e.currency FROM expense.expense e WHERE e.id = $1) AS currency,
+         (SELECT e.currency FROM expense.claims e WHERE e.id = $1) AS currency,
          coalesce((SELECT json_agg(json_build_object('entry', p.entry, 'expense', p.expense, 'event', p.event))
                    FROM expense_transaction.posting p WHERE p.expense = $1), '[]') AS linked,
          ${by}`,

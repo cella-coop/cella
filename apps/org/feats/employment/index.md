@@ -1,6 +1,6 @@
 +++
 title = "Employment"
-updated = 2026-12-22
+updated = 2026-12-24
 +++
 
 A person's employment, member or not: the job, the contract, the days it
@@ -354,9 +354,11 @@ Camille as manager.
 
 Its published queries ([queries in SQL](../../../../_corpus/doc/architecture.md#queries-in-sql)), `server/drivers/pg/008-queries.sql`, read as their reader reads them, under the worker's row-level policies: `employment.staff`, each worker's job, contract, days and weekly minutes by address, their name core person's, and `employment.contracts`, each worker's contract, the day it starts and the day it ends, if it does. A graft joining the employment feat reads it only through them, never its table ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): employment-membership, employment-payslip and employment-timesheet, their guards as `cella_guards`, who reads the whole, so employment publishes no guard query. Whether a worker is employed on a day, or in a month, is `employment.employed` and `employment.employed_in`, which a graft calls. They are declared among its calls, in `server/api/queries.ts`, and the web shell serves each as any query.
 
+The grafts joining employment call the functions it publishes as queries too, each commented `'query: …'` and reading as its caller, a graft's guard as `cella_guards` ([queries in SQL](../../../../_corpus/doc/architecture.md#queries-in-sql)): `employment.employed`, whether a worker is employed on a day and `employment.employed_in`, and in any day of a month. A function of its own that reads its tables and is not published so, a graft is refused a call of.
+
 ## Analytics
 
 Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `employment.workers` to the analytics shell: each worker's job, contract and days, by address; their name is core's person's. It is scoped by `circle`, the circle that owns the worker's row, and by `address`, whose row it is. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
 
-It declares one [query](../../../../_corpus/doc/architecture.md#queries-in-sql) of its own beside it, `employment.readable`, in `server/drivers/pg/readable.ts`: each worker its reader reads, their address and their circle, reading as its reader, by which a command that names a worker loads them as its reader ([handlers](../../../../_corpus/doc/architecture.md#handlers)).
+It declares one [query](../../../../_corpus/doc/architecture.md#queries-in-sql) of its own beside it, `employment.readable`, in `server/api/readable.ts`: each worker its reader reads, their address and their circle, reading as its reader, by which a command that names a worker loads them as its reader ([handlers](../../../../_corpus/doc/architecture.md#handlers)), and a graft joining it reads it ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
 Under the worker's row-level policies, as `employment.staff`, a person who has left reads their own row through it and no other.

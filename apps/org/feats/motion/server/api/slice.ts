@@ -9,7 +9,7 @@ import type { Stance } from '../../shared/models/motion.ts'
 import * as forms from './forms.ts'
 import { contract } from './contract.ts'
 import { queries } from './queries.ts'
-import { readable } from '../drivers/pg/readable.ts'
+import { readable } from './readable.ts'
 
 // The feat's server side as the shell mounts it: the motions, a new
 // one with what it decides, a stance and a message as the acting member,

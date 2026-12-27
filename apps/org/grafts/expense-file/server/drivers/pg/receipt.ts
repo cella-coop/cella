@@ -22,15 +22,13 @@ export const receipted = `SELECT e.id, count(r.file)::int AS receipts
 // `circle.linked`, each of an expense its reader reads, so a file they
 // cannot read is a Restricted row after those they read, every field
 // null. A file's name, type and size are its blob's, by core's
-// `blob.held`; `file.kept` publishes no blob, so the blob is read from
-// file's table, under the same row-level policy, only of a file
-// `file.kept` shows.
+// `blob.held`, of the blob `file.kept` names for a file it shows.
 export async function receipts(db: Db, expenses: readonly string[]): Promise<Receipt[][]> {
   const { rows } = await db.query<Receipt & { expense: string }>(
     `SELECT r.expense, k.id, b.h ->> 'name' AS name, b.h ->> 'type' AS type, (b.h ->> 'size')::integer AS size, b.h ->> 'uploaded' AS uploaded
      FROM circle.linked(NULL::expense_file.receipt) r JOIN expense.claims e ON e.id = r.expense
      LEFT JOIN file.kept k ON k.id = r.file
-     LEFT JOIN LATERAL (SELECT blob.held(f.blob) AS h FROM file.file f WHERE f.id = k.id) b ON true
+     LEFT JOIN LATERAL (SELECT blob.held(k.blob) AS h WHERE k.id IS NOT NULL) b ON true
      WHERE r.expense = ANY($1::text[]) ORDER BY k.id IS NULL, ${numbered('k.id')}`,
     [expenses],
   )

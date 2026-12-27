@@ -8,7 +8,7 @@ export const queries: Record<string, Query> = {
   kept: {
     view: 'file.kept',
     by: [],
-    columns: ['id', 'class', 'circle'],
+    columns: ['id', 'class', 'circle', 'blob'],
     order: ['id'],
   },
 }

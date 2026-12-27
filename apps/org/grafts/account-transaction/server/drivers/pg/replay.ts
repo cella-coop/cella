@@ -10,11 +10,11 @@ import type { Carry } from '../../../shared/models/evolve.ts'
 export async function against(db: Db, state: Map<string, Carry>, only?: string[]): Promise<string[]> {
   const carries = [...state.values()].filter((c) => !only || only.includes(c.entry))
   const { rows: entries } = await db.query<{ id: string; date: string }>(
-    `SELECT e.id, to_char(e.date, 'YYYY-MM-DD') AS date FROM transaction.entry e WHERE e.id = ANY($1)`,
+    `SELECT e.id, to_char(e.date, 'YYYY-MM-DD') AS date FROM transaction.entries e WHERE e.id = ANY($1)`,
     [carries.map((c) => c.entry)],
   )
   const { rows: accounts } = await db.query<{ code: string; kind: string | null; of: string | null }>(
-    `SELECT o.code, a.kind, account.kind_of(o.code) AS of FROM unnest($1::text[]) o (code) LEFT JOIN account.account a ON a.code = o.code`,
+    `SELECT o.code, a.kind, account.kind_of(o.code) AS of FROM unnest($1::text[]) o (code) LEFT JOIN account.accounts a ON a.code = o.code`,
     [carries.flatMap((c) => c.opened)],
   )
   const dated = new Map(entries.map((e) => [e.id, e.date]))

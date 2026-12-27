@@ -32,7 +32,7 @@ export async function roll(db: Db, motion: string, actor: string | null = null):
   }
   const voters = await db.query<Voter>(
     `SELECT r.member AS id, r.member, mp.name, v.stance, v.receipt::int AS receipt,
-            EXISTS (SELECT FROM motion.counted c WHERE c.motion = r.motion AND c.member = r.member) AS counted
+            EXISTS (SELECT FROM motion.tallied c WHERE c.motion = r.motion AND c.member = r.member) AS counted
      FROM motion.rolls r
      JOIN motion.docket d ON d.id = r.motion
      LEFT JOIN person.person mp ON mp.address = r.member

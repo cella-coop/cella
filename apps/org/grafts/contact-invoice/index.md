@@ -138,7 +138,7 @@ as a member.
 
 ## Reads
 
-It reads the feats it joins only through their published queries ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)), never their tables: a contact through contact's `contact.named` and an invoice through invoice's `invoice.booked`, `invoice.billing` and `invoice.standing`, each reading as its reader. The trigger on `billing` reads both ends as the write reads them; `standing` reads each end as its reader, so a contact or an invoice its reader cannot read is none of what it sums.
+It reads the feats it joins only through their published queries ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)), never their tables: a contact through contact's `contact.named` and an invoice through invoice's `invoice.readable`, `invoice.booked`, `invoice.billing` and `invoice.standing`, each reading as its reader; the Billings port's `ends` and `load` read an invoice and its circle through `invoice.readable`. The trigger on `billing` reads both ends as the write reads them; `standing` reads each end as its reader, so a contact or an invoice its reader cannot read is none of what it sums.
 
 Its reads of a billing read it through `circle.linked`, so a billing shows to a reader of either end, the end they cannot read as Restricted, by its role's words alone, never its id or its name:
 

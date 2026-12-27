@@ -127,3 +127,8 @@ END;
 INSERT INTO cella.guard (op, fn, owner) VALUES
   ('motion:motion:propose', 'motion.requires(jsonb)', 'motion'),
   ('motion:policy:adopt', 'motion.passes_down(jsonb)', 'motion');
+
+-- What the grafts joining motion call, published as its queries
+-- (architecture.md, "Queries in SQL").
+COMMENT ON FUNCTION motion.required(text, jsonb, date) IS 'query: the procedure a circle''s actions require on a day';
+COMMENT ON FUNCTION motion.requires(jsonb) IS 'query: why a motion is not decided by the procedure its requirements fix, or null';

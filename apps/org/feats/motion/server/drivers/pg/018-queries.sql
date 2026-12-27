@@ -46,3 +46,13 @@ SELECT t.circle, t.motion, t.member, t.veto
 FROM motion.roll t;
 
 GRANT SELECT ON motion.docket, motion.actions, motion.options, motion.messages, motion.followed, motion.votes, motion.rolls TO cella_app, cella_guards;
+
+-- Who each closed motion counted: the people of its roll whose seat
+-- counted when it closed.
+CREATE VIEW motion.tallied WITH (security_invoker = true) AS
+SELECT t.circle, t.motion, t.member
+FROM motion.counted t;
+
+COMMENT ON VIEW motion.tallied IS 'query: who each closed motion counted, the people of its roll whose seat counted at its close';
+
+GRANT SELECT ON motion.tallied TO cella_app, cella_guards;

@@ -1,6 +1,6 @@
 +++
 title = "employment-project-timesheet"
-updated = 2026-12-22
+updated = 2026-12-24
 +++
 
 A worker's week of time on projects, and the time they import, by their
@@ -9,6 +9,15 @@ the timesheet feat's log, which needs `log-time`, every employee's
 right, member or not; this graft builds the week a worker enters it in,
 over the days they are employed. It joins the three feats and builds on
 both. Declared by `timesheet`.
+
+Its week and its import read the feats it joins only through their published queries, never
+their tables ([permission
+propagation](../../../../_corpus/doc/architecture.md#permission-propagation)):
+employment's `employment.contracts`, whether the worker is employed and who works for the coop,
+project's `project.portfolio`, the projects a week offers, and
+timesheet's `timesheet.logged`, what is logged, each reading as its
+reader; and project-timesheet's `project_timesheet.booking`, a graft of
+lower order, for the project each entry is booked to.
 
 ## Commands
 

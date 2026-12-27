@@ -1,6 +1,6 @@
 +++
 title = "expense-membership"
-updated = 2026-12-20
+updated = 2026-12-24
 +++
 
 Whose an expense is, by name. The expense feat holds the claimant's
@@ -16,7 +16,7 @@ approval to its mandate's budget ([circles](#circles)). Declared by
 `expense_membership` (`server/drivers/pg/`): `claim`, each expense with its claimant's
 and decider's names, read from core's person. The graft writes nothing of the expense feat's. It reads as its reader, so it shows the claims on the expenses its reader reads.
 
-It reads the expense feat only through its published query, `expense.claims` ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)), never its table: `claim`, and the approvals a budget sums, `approved` and `unlike`, read each expense as their reader. The budget's guard runs as `cella_guards`, which reads every expense, so it sums every approval of the approver's, and needs no guard query. `_tests/claim.test.ts` (`cella test slice expense-membership`) holds that a reader in no circle, whose claim it is not, reads no claim.
+It reads the feats it joins only through their published queries, expense's `expense.claims` and membership's `membership.roster` ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)), never their tables: `claim`, and the approvals a budget sums, `approved` and `unlike`, read each expense as their reader, and the inbox's `expenses` reads each expense waiting on its reader through `expense.claims`, the day it was submitted among its columns, and its claimant's name through `membership.roster` and core's people. The budget's guard runs as `cella_guards`, which reads every expense, so it sums every approval of the approver's, and needs no guard query. `_tests/claim.test.ts` (`cella test slice expense-membership`) holds that a reader in no circle, whose claim it is not, reads no claim.
 
 ## Circles
 

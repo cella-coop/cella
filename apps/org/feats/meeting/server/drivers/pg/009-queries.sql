@@ -32,3 +32,7 @@ BEGIN ATOMIC
   SELECT t.id, t.circle, t.title, t.at, t.place, t.link, t.scheduled, t.status, t.settled, t.minuted
   FROM meeting.meeting t WHERE t.id = pinned.id FOR SHARE;
 END;
+
+-- What the grafts joining meeting call, published as its queries
+-- (architecture.md, "Queries in SQL").
+COMMENT ON FUNCTION meeting.pinned(text) IS 'query: a meeting as meeting.calendar shows it, its row read FOR SHARE';

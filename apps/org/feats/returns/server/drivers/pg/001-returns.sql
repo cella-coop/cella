@@ -366,3 +366,9 @@ GRANT SELECT ON returns.terms, returns.distribution, returns.share, returns.part
 GRANT INSERT ON returns.part TO cella_app;
 GRANT INSERT ON returns.terms TO cella_app;
 GRANT UPDATE (approved, distributed) ON returns.distribution TO cella_app;
+
+-- What the grafts joining returns call, published as its queries
+-- (architecture.md, "Queries in SQL").
+COMMENT ON FUNCTION returns.portion(text, text) IS 'query: the cents of a distribution''s work share a basis divides';
+COMMENT ON FUNCTION returns.share_of(text, text) IS 'query: a share''s amount in cents';
+COMMENT ON FUNCTION returns.terms_for(integer) IS 'query: the terms governing a year';

@@ -433,7 +433,7 @@ Its published query ([queries in SQL](../../../../_corpus/doc/architecture.md#qu
 
 Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `contact.contacts` to the analytics shell: each contact, by kind, client stage and whether it is archived. A company's name is shared; a person contact is shared by the address core person knows them by, whose name is core's, and no contact details are shared. It is scoped by `circle`, the circle that owns the contact. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
 
-It declares one [query](../../../../_corpus/doc/architecture.md#queries-in-sql) of its own beside it, `contact.readable`, in `server/drivers/pg/readable.ts`: each contact its reader reads, its id and its circle, reading as its reader, by which a command that names a contact loads it as its reader ([handlers](../../../../_corpus/doc/architecture.md#handlers)).
+It declares one [query](../../../../_corpus/doc/architecture.md#queries-in-sql) of its own beside it, `contact.readable`, in `server/api/readable.ts`: each contact its reader reads, its id and its circle, reading as its reader, by which a command that names a contact loads it as its reader ([handlers](../../../../_corpus/doc/architecture.md#handlers)), and a graft joining it reads it ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
 
 ## Body
 

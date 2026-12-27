@@ -713,7 +713,7 @@ its folders are its layers. Its package sits at its own folder, its
 
 ## Queries
 
-The grafts joining document read it only through the queries its server api declares, `server/api/queries.ts`, never its tables: `document.written`, each document by its id and title, and `document.versions`, each version, its number and the hash of its content, views in `server/drivers/pg/009-queries.sql`, and `document.adopted`, each document's binding version, its latest adoption, a view of `server/drivers/pg/001-document.sql`, each reading as its reader under the tables' row-level policies ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)). document-meeting, document-membership and document-motion read them, their guards as `cella_guards`, who reads the whole.
+The grafts joining document read it only through the queries its server api declares, `server/api/queries.ts`, never its tables: `document.written`, each document by its id and title, `document.versions`, each version, its number and the hash of its content, `document.adoptions`, each adoption of a version, its day and its receipt, and `document.generating`, each document generated from a circle's policies, that circle and its template, views in `server/drivers/pg/009-queries.sql`, and `document.adopted`, each document's binding version, its latest adoption, a view of `server/drivers/pg/001-document.sql`, each reading as its reader under the tables' row-level policies ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)). document-meeting, document-membership and document-motion read them, their guards as `cella_guards`, who reads the whole.
 
 ## Analytics
 

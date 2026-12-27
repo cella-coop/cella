@@ -27,7 +27,7 @@ const plus = (day: string, n: number) => {
 // the project's first where they sit in it and the root's for the coop's
 // own time; and what is logged in each.
 export async function week(db: Db, worker: string | null, from: string, today: string): Promise<Week | null> {
-  if (!worker || !(await db.query('SELECT FROM employment.worker WHERE address = $1', [worker])).rowCount) {
+  if (!worker || !(await db.query('SELECT FROM employment.contracts WHERE address = $1', [worker])).rowCount) {
     return null
   }
   const sunday = plus(from, 6)
@@ -38,9 +38,9 @@ export async function week(db: Db, worker: string | null, from: string, today: s
   )
   const projects = await db.query<{ project: string; title: string; circle: string; booked: boolean }>(
     `SELECT p.id AS project, p.title, p.circle, u.last IS NOT NULL AS booked
-     FROM project.project p
+     FROM project.portfolio p
      LEFT JOIN LATERAL (
-       SELECT max(e.day) AS last FROM project_timesheet.booking b JOIN timesheet.entry e ON e.id = b.entry
+       SELECT max(e.day) AS last FROM project_timesheet.booking b JOIN timesheet.logged e ON e.id = b.entry
        WHERE b.project = p.id AND e.member = $1 AND e.day >= $2::date - 28
      ) u ON true
      WHERE p.archived IS NULL AND p.started <= $3::date
@@ -49,7 +49,7 @@ export async function week(db: Db, worker: string | null, from: string, today: s
   )
   const logged = await db.query<{ project: string; day: string; minutes: number }>(
     `SELECT coalesce(b.project, '') AS project, to_char(e.day, 'YYYY-MM-DD') AS day, sum(e.minutes)::int AS minutes
-     FROM timesheet.entry e LEFT JOIN project_timesheet.booking b ON b.entry = e.id
+     FROM timesheet.logged e LEFT JOIN project_timesheet.booking b ON b.entry = e.id
      WHERE e.member = $1 AND e.day BETWEEN $2::date AND $3::date
      GROUP BY 1, 2`,
     [worker, from, sunday],

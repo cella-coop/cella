@@ -47,4 +47,10 @@ export const queries: Record<string, Query> = {
     columns: ['circle', 'motion', 'member', 'veto'],
     order: ['motion', 'member'],
   },
+  tallied: {
+    view: 'motion.tallied',
+    by: [],
+    columns: ['circle', 'motion', 'member'],
+    order: ['motion', 'member'],
+  },
 }

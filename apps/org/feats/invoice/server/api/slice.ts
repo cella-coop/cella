@@ -5,7 +5,7 @@ import * as forms from './forms.ts'
 import { pdf } from './pdf.ts'
 import { contract } from './contract.ts'
 import { queries } from './queries.ts'
-import { readable } from '../drivers/pg/readable.ts'
+import { readable } from './readable.ts'
 import { bodyActions, bodyMount, withBody } from './body.ts'
 
 // The feat's server side as the shell mounts it: the invoices, what a new

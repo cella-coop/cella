@@ -9,7 +9,7 @@ import { expense, expenses, listing } from '../drivers/pg/expense.ts'
 import * as forms from './forms.ts'
 import { contract } from './contract.ts'
 import { queries } from './queries.ts'
-import { readable } from '../drivers/pg/readable.ts'
+import { readable } from './readable.ts'
 import { bodyActions, bodyMount, withBody } from './body.ts'
 
 export { approve, approving, capture, capturing, refuse, reimburse, reimbursing, saveBody, submit } from './writes.ts'

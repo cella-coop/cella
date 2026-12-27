@@ -45,7 +45,7 @@ export const invoices: Importer = {
   title: 'Invoices to issue',
   formats: 'CSV with a row for each line: client, address, description, quantity, unit_price, vat_rate, and invoice, label and due if it has them',
   read: async (text, db) => {
-    const { rows: series } = await db.query<{ name: string }>('SELECT name FROM invoice.series WHERE until IS NULL OR next <= until ORDER BY name DESC LIMIT 1')
+    const { rows: series } = await db.query<{ name: string }>('SELECT name FROM invoice.numbering WHERE until IS NULL OR next <= until ORDER BY name DESC LIMIT 1')
     const groups = new Map<string, { line: number; bill_to: string; bill_address: string; label: string; due?: string; lines: Line[]; unread: string | null }>()
     for (const { line, fields } of csv(text)) {
       const key = fields.invoice || `line ${line}`

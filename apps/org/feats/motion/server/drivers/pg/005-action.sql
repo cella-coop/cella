@@ -179,3 +179,7 @@ GRANT SELECT ON motion.puts, motion.ask_guard TO cella_app, cella_guards;
 COMMENT ON TABLE motion.puts IS 'registry: the actions of other feats that put a motion in their own write, as the grafts register them';
 
 COMMENT ON TABLE motion.ask_guard IS 'registry: the guards judging what a motion asks however it is put, as the grafts register them';
+
+-- What the grafts joining motion call, published as its queries
+-- (architecture.md, "Queries in SQL").
+COMMENT ON FUNCTION motion.proposes(jsonb) IS 'query: why a write did not propose the motion with the actions its payload names, or null';

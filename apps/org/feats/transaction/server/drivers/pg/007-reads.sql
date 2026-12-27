@@ -31,3 +31,6 @@ CREATE FUNCTION transaction.amount(entry text) RETURNS bigint
 LANGUAGE sql STABLE SECURITY DEFINER
 SET search_path = pg_catalog, pg_temp
 RETURN (SELECT coalesce(sum(cella.minor(l.amount)), 0)::bigint FROM transaction.line l WHERE l.entry = amount.entry AND l.side = 'debit');
+COMMENT ON FUNCTION transaction.amount(text) IS 'audience: shared by entry: an entry''s amount, what its debits add up to, whole for whoever calls it';
+REVOKE EXECUTE ON FUNCTION transaction.amount(text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION transaction.amount(text) TO cella_app;

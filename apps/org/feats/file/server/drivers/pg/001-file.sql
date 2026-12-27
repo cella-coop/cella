@@ -106,3 +106,7 @@ GRANT USAGE ON SCHEMA file TO cella_app, cella_guards;
 GRANT SELECT ON file.file TO cella_app, cella_guards;
 GRANT INSERT ON file.file TO cella_app;
 GRANT USAGE ON SEQUENCE file.number TO cella_app;
+
+-- What the grafts joining file call, published as its queries
+-- (architecture.md, "Queries in SQL").
+COMMENT ON FUNCTION file.stored(text, text, text) IS 'query: why a file is not the one a write says it stored, or null';

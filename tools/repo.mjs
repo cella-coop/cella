@@ -25,8 +25,10 @@ const rel = (repo, path = '') => relative(resolve(repo), resolve(repo, path))
 // Each work tree's reading, by its absolute path: its files, the folders
 // holding them, each folder's names and its manifests, read once a run,
 // since no check writes the tree it reads. Any other tree is read again
-// each time it is asked, as a tool's test writes it between two checks.
+// each time it is asked, as a tool's test writes it between two checks,
+// but while a check holds it (`hold`), which reads it once for that check.
 const readings = new Map()
+const held = new Set()
 const reading = (repo) => {
   const key = resolve(repo)
   if (readings.has(key)) {
@@ -51,15 +53,33 @@ const reading = (repo) => {
       child = at
     }
   }
-  const read = { files: all, set: new Set(all), folders, names, manifests: new Map(), tree: null }
-  if (kept) {
+  const read = { files: all, set: new Set(all), folders, names, manifests: new Map(), tree: null, kept }
+  if (kept || held.has(key)) {
     readings.set(key, read)
   }
   return read
 }
 
 // Whether `repo` is a work tree's root, read once a run.
-export const kept = (repo) => reading(repo) === readings.get(resolve(repo))
+export const kept = (repo) => reading(repo).kept
+
+// Read the tree at `repo` once for as long as `run` takes, a work tree's
+// or any other, as a check that writes nothing reads it, then let it go.
+export async function hold(repo, run) {
+  const key = resolve(repo)
+  if (held.has(key)) {
+    return run()
+  }
+  held.add(key)
+  try {
+    return await run()
+  } finally {
+    held.delete(key)
+    if (!readings.get(key)?.kept) {
+      readings.delete(key)
+    }
+  }
+}
 
 // The files git keeps at `repo`, tracked or not, never ignored nor deleted
 // from the disk, where `repo` is a work tree's root, `kept` for the run;

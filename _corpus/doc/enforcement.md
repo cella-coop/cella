@@ -1,6 +1,6 @@
 +++
 title = "Enforcement"
-updated = 2026-12-27
+updated = 2026-12-28
 +++
 
 # Enforcement
@@ -16,7 +16,8 @@ clauses by the same reading, *enforced* or *convention*
 negative tests.
 
 `cella check` runs the checks: `cella check feats` runs
-`tools/feat-check.mjs`, which calls `tools/sql-check.mjs`,
+`tools/feat-check.mjs`, whose rules ([how the feat check runs its
+rules](#how-the-feat-check-runs-its-rules)) call `tools/sql-check.mjs`,
 `tools/powers.mjs`, `tools/writes.mjs`, `tools/ui-check.mjs`, `tools/tabs.mjs`, `tools/specs.mjs`, `tools/faces.mjs`,
 `tools/states.mjs`, `tools/rules.mjs`, `tools/guards.mjs`, `tools/reasons.mjs`, `tools/calls.mjs`, `tools/forms.mjs`, `tools/events.mjs` and `tools/floats.mjs`;
 `cella check fixtures` runs `tools/fixture-check.mjs`, `cella check
@@ -44,7 +45,9 @@ check passes is what it means to leave out, a slice's `_tests/` or
 `_e2e/`. Any other tree, as a tool's test builds or the pruned tree
 `cella check pruned` copies under the ignored `.data/`, is read from
 the disk whole but for those leftovers, and read again each time it is
-asked, since a test writes it between two checks. From that list it
+asked, since a test writes it between two checks, but within one run of
+the feat check, which holds it ([how the feat check runs its
+rules](#how-the-feat-check-runs-its-rules)). From that list it
 builds the tree of nodes: an app, `apps/<app>` holding its `app.toml`,
 and each feat below it holding its `feat.toml`, nesting as
 `<parent>/feats/<child>`. Each manifest is read by smol-toml, a list
@@ -84,6 +87,25 @@ work tree the run is kept under the ignored `.data/` by that key, so
 the next check's process reads it back rather than parse again, and a
 file that differs makes another key and another run; any other tree is
 checked again in each process (`sql.test.mjs`).
+
+## How the feat check runs its rules
+
+`tools/feat-check.mjs` is a thin runner. Each rule of the feat check is
+a module of `tools/feat-check/`, a function of the tree's model to its
+refusals, and `tools/feat-check/index.mjs` lists them in the order
+their refusals are said: the packages and their edges, grafts and
+plugins, each app, flags, layers, names, money, the client layers,
+exports, imports, peers, sockets, commands, plugins' memory, the SQL's
+boundaries, guards from rules, the compiler's checks, and the manifests
+last. The model, `tools/feat-check/model.mjs`, places every package on
+the tree and reads its manifests and each file's text once a run, as
+`tools/repo.mjs` lists them, and the rules share it, so none walks the
+tree or reads a file a second time. `check` runs them in the calling
+process, the tree read once for the run, a tool's test tree as a work
+tree is (`hold` in `tools/repo.mjs`), since no rule writes it: the
+tests in `tree.test.mjs` build a tree and call it in their own process,
+never by spawning the script, and each refusal reads as the script
+prints it.
 
 ## The rules
 
@@ -252,7 +274,7 @@ Short names: fc `tools/feat-check.mjs`, sc `tools/sql-check.mjs`, pw
 | A computed figure, a sum or a count, is no property of the drawer: a slice declares it in `figures`, a `Stat` of the overview's Figures panel | [panels](../../apps/org/core/libs/ui/index.md#panels) | ui (`figures`), on each `properties:` arrow of an app module, by a `money` or `number` kind or the `Figures` group in it; a figure written as text no tool sees | `T/ui.test.mjs`: a money, a number and a `Figures` group among a page's properties; the same among its figures passing |
 | The site's text is the operator's | [whose words](../../apps/site/index.md#whose-words) | `.claude/settings.json` and `tools/site-text-guard.mjs` on an agent's calls; `cella check`, by a commit's `Assisted-by:` trailer (`tools/site-text-check.mjs`), against accidents and not attackers | `T/site-text-guard.test.mjs`; `T/site-text-check.test.mjs`: an agent's commit to the text, refused by name, and the operator's own passing; a trailer read only where git reads one; an agent's merge whose resolution changes the text, refused, and one that only brings the operator's commits in, passing |
 | Cella's text writes "coop" and "coops", never with a hyphen, but in a web address, a proper name that keeps it and the Records kept as written | [AGENTS.md](../../AGENTS.md#beyond-the-axioms) | `cella check spelling` (`tools/spelling.mjs`), over every tracked text file but the site's text, the dated Records under `_corpus/` and the lockfiles, by its file and line and the word to write; the site and the diagrams by `cella check site` (`--site`) | `T/spelling.test.mjs`: each form and case refused by file and line; "co-operative", a web address and a listed proper name passing; the site's text, the dated Records, a lockfile, a binary and an untracked file not read; the site's half read with `--site` alone |
-| Every heading a check cites resolves: a `(<doc>.md, "<heading>")` a tool in `tools/` prints names a doc a file holds, a bare name `_corpus/doc/`'s or else the root's, and a heading of it | [AGENTS.md](../../AGENTS.md#beyond-the-axioms) | `cella check cites` (`tools/cites.mjs`), over each `tools/*.mjs`, a cite split across a comment's lines among them, by its file and line, the doc and the heading; a heading is read case aside and its inline marks dropped, never inside a code fence | `T/cites.test.mjs`: a heading the doc lacks, a doc no file holds and a heading only a code fence holds refused by file and line; a heading in another case, one with its inline code, a path from the root, a bare name of the root and a cite over two comment lines passing |
+| Every heading a check cites resolves: a `(<doc>.md, "<heading>")` a tool in `tools/` prints names a doc a file holds, a bare name `_corpus/doc/`'s or else the root's, and a heading of it | [AGENTS.md](../../AGENTS.md#beyond-the-axioms) | `cella check cites` (`tools/cites.mjs`), over each tool's `.mjs` in `tools/`, at any depth but `tools/_tests/`, the feat check's rules among them, a cite split across a comment's lines among them, by its file and line, the doc and the heading; a heading is read case aside and its inline marks dropped, never inside a code fence | `T/cites.test.mjs`: a heading the doc lacks, a doc no file holds and a heading only a code fence holds refused by file and line; a heading in another case, one with its inline code, a path from the root, a bare name of the root and a cite over two comment lines passing; a tool in a folder of `tools/` read, and a test not |
 | Each of Lanterne's main routes loads within its budget: the script it runs and the requests its script makes before it is ready, exactly, and when it is ready, against its budget scaled by how much slower a reference page loads beside it than when the budgets were set | [budgets](../../apps/org/core/shells/web/index.md#budgets) | `cella test perf` (`_e2e/perf.test.ts`, against `_e2e/perf.json`), by the route, the measure and the budget, and for `ready` the factor and the reference | `_e2e/perf.test.ts`: the scenario run again on the record's page alone, its document held back past its budget as a slower read would hold it, fails, naming the route and the budget, and passes once nothing holds it back; a test of the judgement holds `ready` at a factor of 1 and of 3 |
 | A test file sits in a slice's `_tests/` or an app's `_e2e/` | [tests](architecture.md#tests) | `cella test`, by where each file sits | `apps/org/core/shells/cli/src/test.rs`: `a_test_file_elsewhere_is_refused`, run by `cella test cli` |
 | Developer commands exist only in a developer build; a host's `cella` has the admin commands alone | [the cli shell](architecture.md#the-cli-shell) | `cella check rust`, which builds the CLI without its `dev` feature and runs its tests there, then the first in a developer build | `apps/org/core/shells/cli/src/cli.rs`: `developer_commands_exist_only_in_a_developer_build`, in both builds; `src/lib.rs`: `a_host_s_serve_refuses_the_dev_server` |

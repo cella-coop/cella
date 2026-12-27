@@ -248,14 +248,13 @@ Only a slice's own commands write its data, each through the notary.**
 - *enforced* (`cella test conformance`; `feat-check`): every guard comes
   from a rule, but those listed `sqlOnly`, and every driver passes the
   conformance suite: TypeScript and SQL agree on every generated state
-  and command; a slice registering a guard holds the suite, but those
-  pending ([conformance](#conformance)).
+  and command; a slice registering a guard holds the suite
+  ([conformance](#conformance)).
 - *enforced* (`cella test conformance`; `feat-check`,
   `tools/guards.mjs`): a refusal is a rule's reason and fix, the same
   words in the preview and from the notary: each guard's `THEN`s are
   its rules' words compiled, and over generated states Postgres and
-  `decide` say them alike; a ruled slice's conformance test holds both,
-  but those `tools/guards.mjs` lists unsaid, a list that only shrinks
+  `decide` say them alike; a ruled slice's conformance test holds both
   ([conformance](#conformance)).
 - *enforced* (`feat-check`, `tools/guards.mjs`): a rule or a guard that
   runs only in SQL or only in TypeScript (`sqlOnly`, `tsOnly`) says why
@@ -423,8 +422,7 @@ its public models and its api.**
   database only through its ports, and call no query of their own
   ([ports and drivers, laid out](#ports-and-drivers-laid-out)). Every
   feat's and graft's package is laid out, a `src/` in one refused by
-  its path, but a graft `tools/layers.mjs` lists pending, a list that
-  only shrinks.
+  its path.
 - *enforced* (`feat-check`, `tools/faces.mjs`): **other slices reach a
   feat only through its public models, sockets, plugs and view
   handles.** Of a feat's client, a core feat's as any other's, another
@@ -454,8 +452,7 @@ its public models and its api.**
   values, and a state class only as a type; a class in it declares no
   method but its constructor and accessors, each other an arrow field.
 - *enforced* (`feat-check`, `tools/calls.mjs`) for every slice of the
-  tree but those it lists pending, none now, a list that only shrinks:
-  **calls take and return arrays**, each command declaring
+  tree: **calls take and return arrays**, each command declaring
   `atomic` on its label, and every command has one result shape, what
   applied and what was refused with its reason and fix
   ([plural calls](#plural-calls)).
@@ -467,7 +464,7 @@ its public models and its api.**
   `disabled` or `inert`, by a write's waiting state, `aria-busy` set by
   it the moment the write leaves, and a slice's request outside the
   kit; it reads a waiting state by its name.
-- *enforced* (`ui-check`, `tools/intends.mjs`): **a write answers with
+- *enforced* (`ui-check`): **a write answers with
   immediate intent**: the element shows the write's intended result at
   once; a refused or failed write returns it to its last confirmed
   state and says why, in the guard's words; a command sends the state
@@ -500,8 +497,7 @@ its public models and its api.**
   record's page whose write no page predicts: neither the page's own
   `intends`, nor the extension's drawing it, nor, where it posts the
   owner's own command, the owner page's; a create, marked `creates`,
-  predicts nothing. It holds every slice but those `tools/intends.mjs`
-  lists pending, none now, a list that only shrinks.
+  predicts nothing. It holds every slice.
 
 ### IV. Composition
 
@@ -1011,10 +1007,8 @@ judges, are its rules' words compiled (`unsaid`), token for token and in
 order, a `sqlOnly` rule's among them; and over the states generated,
 the words Postgres says for the first rule to refuse are those `said`
 writes in TypeScript. A slice's conformance test that does not call
-`unsaid` is refused by `cella check feats`, but for a slice
-`tools/guards.mjs` lists `unsaid`, its guards still saying words of
-their own, a list that only shrinks, expense first out of it and none
-on it now ([layers and state](#layers-and-state)).
+`unsaid` is refused by `cella check feats`, every slice's held, expense's
+first ([layers and state](#layers-and-state)).
 
 The same test replays the slice's fixture log through every upcaster
 chain into its evolve, by core models' `replays`, where its models
@@ -1024,8 +1018,7 @@ declare versions ([domain events over time](#domain-events-over-time)).
 that holds no conformance test; it counts the gaps, and `node
 tools/guards.mjs` lists them, each `sqlOnly` and `tsOnly` rule and guard
 with why. Every slice's guards are rules, expense's first (L3, [layers
-and state](#layers-and-state)), and the list of slices pending in
-`tools/guards.mjs`, which only shrinks, is empty.
+and state](#layers-and-state)), every slice held.
 
 ### Plural calls
 
@@ -1107,10 +1100,7 @@ records it extends answers one value for each id, in their order, what
 it adds to that record's page, and reads once for the call what every
 record shares, as the projects one may be filed under. `cella check feats`
 holds it for every slice of the tree, core's feats and grafts, feats
-and grafts, but those `tools/calls.mjs` lists pending, none now, a list
-that only shrinks: a slice on it whose calls
-take and return arrays is refused there, and so is a name on it that is
-no slice, and a new slice is held from its first commit. Of each slice
+and grafts, a new slice from its first commit. Of each slice
 held, every command its
 labels declare names `atomic`, and its api's function of that verb,
 `<verb>` for its own entity and `<verb><Entity>` for another, a
@@ -2264,8 +2254,7 @@ refuses any other form a slice draws there whose write no page
 predicts: neither the page's own `intends`, nor that of the extension
 drawing it, nor, where it posts the page owner's own command, the
 owner page's, naming the slice, the form and the evolve to predict it
-by. `tools/intends.mjs` lists none pending now, a list that only
-shrinks.
+by, in every slice.
 
 Under 100 ms a write looks instant, and a pending state that flashes
 for a moment reads as a fault; past 400 ms a still element looks
@@ -6555,9 +6544,7 @@ third: `employment-membership`, `employment-membership-motion`,
 `membership-motion`, the largest, `motion-returns`,
 the meeting grafts, `meeting-motion` and `meeting-membership`, and the
 document grafts, `document-meeting`, `document-membership` and
-`document-motion`. Every graft is laid out, and `tools/layers.mjs`'s
-`pending`, the grafts still holding `src/`, a list that only shrinks,
-is empty. `expense-invoice-project-timesheet`, retired, holds only its
+`document-motion`. Every graft is laid out. `expense-invoice-project-timesheet`, retired, holds only its
 SQL, in its pg driver, and no package. A plugin and the registry's barrels keep `src/`, as
 [Barrels only](#plugins) gives a plugin its own, and the checks read
 either shape by the folder each path names.
@@ -6599,10 +6586,7 @@ target sits outside its key's folder (`tree.test.mjs`). Every feat's
 and graft's package, core's and an app's, is held laid out whatever it
 holds: its `src/`, and any file of it outside a layer's folder but its
 `_tests/`, is refused, by its path, saying to lay it out as expense's
-is; a graft `pending` names is read by its shape until it is laid out,
-and a name still listed is refused once its graft is laid out, holds no
-`src/` or has no package, saying to take it out, so the list only
-shrinks. The list is the checked tree's own `tools/layers.mjs`. A slice
+is. A slice
 laid out keeps its schema, its migrations' ids, its package name and its
 `_tests/`.
 

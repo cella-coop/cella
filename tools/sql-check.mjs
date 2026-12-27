@@ -2541,7 +2541,7 @@ function published(repo, o) {
 // The queries a feat declares among its calls, each `view:
 // '<feat>.<view>'` in a source of its server layer's api, published to its
 // analytical contract or not: what a graft joining it reads it through
-// (architecture.md, "Permissions").
+// (architecture.md, "Permission propagation").
 const QUERY = /\bview: '([a-z_][a-z0-9_]*\.[a-z_][a-z0-9_]*)'/g
 function queried(repo, o) {
   const pkg = join(repo, besideSql(o.dir))
@@ -2750,7 +2750,7 @@ function named(lib, sql) {
 // through the feat's guard query, a view commented 'guard query: <what it
 // reads>', read in the body of a guard the graft registers and granted to
 // cella_guards alone, by name or by a schema's all made after it
-// (architecture.md, "Permissions"); and a graft's contributions view, a
+// (architecture.md, "Permission propagation"); and a graft's contributions view, a
 // feat's contributions view, which the feat's contract publishes for the
 // port alone, with no exception. A core graft, which puts the core feats it
 // joins under the circles' row-level policies, names their tables, and
@@ -2767,7 +2767,7 @@ export function joined(found) {
   // binds to no constant string is built at run time, which no check
   // reads, so it may be any feat's table or a function reading one.
   for (const r of found.unread ?? []) {
-    say(`${r.path}: ${r.graft} ${r.kind === 'function' ? 'calls' : 'reads'} ${r.relation}, a ${r.kind ?? 'relation'} its TypeScript builds at run time, which no check reads: name the ${r.kind ?? 'relation'} in the SQL, or bind it by const to a string in the same file, so the check reads it (architecture.md, "Permissions")`)
+    say(`${r.path}: ${r.graft} ${r.kind === 'function' ? 'calls' : 'reads'} ${r.relation}, a ${r.kind ?? 'relation'} its TypeScript builds at run time, which no check reads: name the ${r.kind ?? 'relation'} in the SQL, or bind it by const to a string in the same file, so the check reads it (architecture.md, "Permission propagation")`)
   }
   for (const r of found.joined ?? []) {
     const feat = r.table.split('.')[0]
@@ -2783,11 +2783,11 @@ export function joined(found) {
     }
     if (guardQueries.has(r.table)) {
       if (!r.fn || !guards.has(`${schemaOf(r.graft)}:${r.fn}`)) {
-        say(`${r.path}: ${r.graft} reads ${r.table}, ${feat}'s guard query, ${r.fn ? `in ${r.fn}, which it registers as no guard` : 'outside a function'}: only a guard reads a guard query, run as cella_guards; read ${feat}'s published queries instead (architecture.md, "Permissions")`)
+        say(`${r.path}: ${r.graft} reads ${r.table}, ${feat}'s guard query, ${r.fn ? `in ${r.fn}, which it registers as no guard` : 'outside a function'}: only a guard reads a guard query, run as cella_guards; read ${feat}'s published queries instead (architecture.md, "Permission propagation")`)
       }
       continue
     }
-    say(`${r.path}: ${r.graft} reads ${r.table}, a table of ${feat}, which it joins: a graft reads a feat only through its published queries, ${queries.length ? queries.join(', ') : `none of which ${feat} declares yet`}, and in a guard through its guard query${guardOf(feat) ? `, ${guardOf(feat)}` : ''} (architecture.md, "Permissions")`)
+    say(`${r.path}: ${r.graft} reads ${r.table}, a table of ${feat}, which it joins: a graft reads a feat only through its published queries, ${queries.length ? queries.join(', ') : `none of which ${feat} declares yet`}, and in a guard through its guard query${guardOf(feat) ? `, ${guardOf(feat)}` : ''} (architecture.md, "Permission propagation")`)
   }
   // A joined feat's function a graft calls is a read of the feat's tables
   // where it reads one, itself or through the feat's functions it calls,
@@ -2842,7 +2842,7 @@ export function joined(found) {
     const reads = new Set(reading.flatMap(([, d]) => [...d]))
     const queries = [...(found.queries?.get(feat) ?? [])]
     const sig = reading[0][0]
-    say(`${r.path}: ${r.graft} calls ${r.fn}, a function of ${feat}, which it joins, reading ${[...reads].sort().join(', ')}: a graft reads a feat only through its published queries, ${queries.length ? queries.join(', ') : `none of which ${feat} declares yet`}; read one, or publish the function as ${feat}'s query, COMMENT ON FUNCTION ${sig} IS 'query: <what it reads>', reading as its caller (architecture.md, "Permissions")`)
+    say(`${r.path}: ${r.graft} calls ${r.fn}, a function of ${feat}, which it joins, reading ${[...reads].sort().join(', ')}: a graft reads a feat only through its published queries, ${queries.length ? queries.join(', ') : `none of which ${feat} declares yet`}; read one, or publish the function as ${feat}'s query, COMMENT ON FUNCTION ${sig} IS 'query: <what it reads>', reading as its caller (architecture.md, "Permission propagation")`)
   }
   // A function published as a query reads as its caller, as a query does.
   for (const f of found.callable?.values() ?? []) {
@@ -2855,20 +2855,20 @@ export function joined(found) {
   const reaches = (g, v) => g.on === v.name || (g.schema && v.name.startsWith(`${g.schema}.`) && g.made.has(v.name))
   for (const v of guardQueries.values()) {
     if (v.invoker) {
-      say(`${v.path}: ${v.name} is a guard query and reads as its reader, through every row-level policy: a guard query reads the whole a guard judges, as its owner, never WITH (security_invoker = true) (architecture.md, "Permissions")`)
+      say(`${v.path}: ${v.name} is a guard query and reads as its reader, through every row-level policy: a guard query reads the whole a guard judges, as its owner, never WITH (security_invoker = true) (architecture.md, "Permission propagation")`)
     }
     let read = false
     for (const g of (found.grants ?? []).filter((g) => reaches(g, v))) {
       const others = g.roles.filter((r) => r !== 'cella_guards')
       if (g.grant && others.length) {
-        say(`${g.path}: grants ${v.name}, a guard query, to ${others.join(', ')}: a guard query reads past every row-level policy, and only cella_guards may read it (architecture.md, "Permissions")`)
+        say(`${g.path}: grants ${v.name}, a guard query, to ${others.join(', ')}: a guard query reads past every row-level policy, and only cella_guards may read it (architecture.md, "Permission propagation")`)
       }
       if (g.roles.includes('cella_guards') && g.select) {
         read = g.grant
       }
     }
     if (!read) {
-      say(`${v.path}: ${v.name} is a guard query cella_guards cannot read, granted no SELECT or revoked since: grant SELECT on it to cella_guards, and to no one else (architecture.md, "Permissions")`)
+      say(`${v.path}: ${v.name} is a guard query cella_guards cannot read, granted no SELECT or revoked since: grant SELECT on it to cella_guards, and to no one else (architecture.md, "Permission propagation")`)
     }
   }
   return out

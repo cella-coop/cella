@@ -353,6 +353,8 @@ pub enum Part {
     Brand,
     /// Every tracked text file writes coop, never the hyphenated spelling, but the site's text and the dated Records
     Spelling,
+    /// Every doc heading a tool in tools/ cites resolves
+    Cites,
     /// The landing site's copy check, astro check over it, its build, the figure fixture's, the diagrams' type check, then the site's tools' tests
     Site,
     /// The docs shell's spelling, astro check over it, its build and its internal links, then the docs' tools' tests

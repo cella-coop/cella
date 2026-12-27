@@ -157,8 +157,7 @@ Only a slice's own commands write its data, each through the notary.**
   same words in the preview and from the notary.** Each guard's `THEN`s
   are its rules' words compiled, a `{field}` in them the value read, and
   Postgres and `decide` say them alike over generated states; a ruled
-  slice's conformance test holds both, but those `tools/guards.mjs`
-  lists unsaid, a list that only shrinks
+  slice's conformance test holds both
   ([conformance](_corpus/doc/architecture.md#conformance)).
 - *enforced* (`cella test conformance`; `feat-check`, `tools/guards.mjs`):
   **every guard comes from a rule, but those listed `sqlOnly`.** A
@@ -166,8 +165,7 @@ Only a slice's own commands write its data, each through the notary.**
   `sqlOnly` with why; its conformance test holds each guard's `WHEN`s
   equal to its rules compiled, and TypeScript and SQL agreeing on every
   generated state and command. A slice registering a guard holds that
-  test, but those `tools/guards.mjs` lists pending, a list that only
-  shrinks; a rule or guard marked `sqlOnly` or `tsOnly` is listed
+  test; a rule or guard marked `sqlOnly` or `tsOnly` is listed
   ([conformance](_corpus/doc/architecture.md#conformance)).
 - *enforced* (`cella test conformance`; `feat-check`, `tools/guards.mjs`):
   **the preview's readers are row-level security's.** A slice whose
@@ -419,8 +417,7 @@ its public models and its api.**
   reach the database only through its ports, their SQL in its drivers
   ([ports and drivers, laid out](_corpus/doc/architecture.md#ports-and-drivers-laid-out)).
   Every feat's and graft's package is laid out, a `src/` in one refused
-  by its path, but a graft `tools/layers.mjs` lists pending, a list
-  that only shrinks.
+  by its path.
 - *enforced* (`feat-check`, `tools/specs.mjs`): **the shell mounts a
   feat's views by core's specs**, `collection`, `page`, `card` and
   `dashboard` in `@cella/org-ui`: a feat's `./app` exports their
@@ -484,9 +481,7 @@ its public models and its api.**
   `atomic`, `true`, `false` or `'caller'`, and its api's function takes
   a list first and answers `Called`, what applied and what was refused
   with its reason and fix. The check holds every slice of the tree, a
-  new one from its first commit, but those `tools/calls.mjs` lists
-  pending, a list that only shrinks: a slice on it whose calls are
-  plural is refused there ([plural
+  new one from its first commit ([plural
   calls](_corpus/doc/architecture.md#plural-calls)).
 - *enforced* (`feat-check`, `tools/forms.mjs`): **A command's form reads
   only the fields it declares.** Each action declares its form's fields
@@ -503,7 +498,7 @@ its public models and its api.**
   refuses an element `disabled` or `inert` by a write's waiting state,
   `aria-busy` set by it directly, never paced by the kit's `pending`,
   and a slice's own request by fetch, sendBeacon or XMLHttpRequest.
-- *enforced* (`ui-check`, `tools/intends.mjs`): **A write answers with
+- *enforced* (`ui-check`): **A write answers with
   immediate intent.** The element shows the intended result at once; a
   refused or failed write returns it to its last confirmed state and
   says why; a command sends the state it sets, never a delta, so a
@@ -520,10 +515,9 @@ its public models and its api.**
   and is drawn unavailable before it is made where its own guards,
   judged on the record as read by a dry run the notary judges, refuse
   it. The check refuses any other form on a record's page, naming the
-  slice, the form and the evolve to predict it by, but a slice's
-  `tools/intends.mjs` lists pending, none now, a list that only
-  shrinks; and a verdict's form not marked `verdict`, and one
-  marked so posting none ([immediate
+  slice, the form and the evolve to predict it by, in every slice;
+  and a verdict's form not marked `verdict`, and one marked so
+  posting none ([immediate
   intent](_corpus/doc/architecture.md#immediate-intent)).
 - *enforced* (`sql-check`, the shell's registry): a query may be written
   in SQL, as a view in its slice's own schema that reads as its reader,
@@ -711,6 +705,13 @@ entries.**
   spelling, as "Co-operatives UK" and a legal form's "co-operative" do;
   `cella check spelling` refuses the hyphenated word by file and line
   ([enforcement](_corpus/doc/enforcement.md)).
+- *enforced* (`cella check cites`): **Every heading a check cites
+  resolves.** A refusal a tool in `tools/` prints sends its reader to a
+  doc's heading, as `(architecture.md, "Reading")`: a bare name is
+  `_corpus/doc/`'s, or else the repository root's, and a path is read
+  from the root. The check refuses a cited doc no file holds and a
+  heading the doc lacks, by file and line
+  ([enforcement](_corpus/doc/enforcement.md)).
 - **A write's label is mechanical.** Whether a write is confluent,
   bounded or ordered follows from which writes conflict and what they
   threaten ([conflicts](_corpus/doc/conflicts.md)): decide it, apply
@@ -730,9 +731,11 @@ entries.**
 
 - `cella` is the one entry point for every development and production task
   ([the CLI](apps/org/core/shells/cli/index.md)); add a task to it, never a script
-  beside it. `cella check` runs the feat check, the fixture check, the type
-  check, `cargo check` and clippy. Keep it green before a commit; never
-  `--no-verify`.
+  beside it. `cella check` runs the lockfile check, the feat check, the
+  fixture check, the registry, public, flows and type checks, the
+  shell's svelte-check, the pruned build, the brand, spelling and cites checks,
+  the site's and the docs' checks, `cargo check` and clippy. Keep it
+  green before a commit; never `--no-verify`.
 - Small commits with honest messages, by path: `feat(<feat>):`,
   `doc(<feat>):`, `graft(<a>-<b>):`, `lib(<lib>):`, `chore:`.
 - **A commit's author is the human who answers for it**, as the Linux

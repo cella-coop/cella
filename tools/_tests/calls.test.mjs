@@ -1,6 +1,5 @@
-// calls.mjs: every slice's calls take and return arrays but those it lists
-// pending, each command declaring atomic on its label (architecture.md,
-// "Plural calls").
+// calls.mjs: every slice's calls take and return arrays, each command
+// declaring atomic on its label (architecture.md, "Plural calls").
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -188,25 +187,13 @@ test('the tree is every slice of each app, its core\'s feats and grafts, its fea
   }
 })
 
-test('a slice left off pending whose calls take one item is refused, and one on pending passes', async () => {
+test('every slice of the tree is held: one whose calls take one item is refused, and one whose calls are plural passes', async () => {
   const repo = repoOf({ 'apps/org/feats/invoice': false, 'apps/org/feats/proposal': true })
   try {
-    const held = await check(repo, new Set(['apps/org/feats/proposal']))
-    assert.deepEqual(held, { errors: [], held: 1, pending: 1 })
-    const [refused, ...rest] = (await check(repo, new Set())).errors
+    const { errors: [refused, ...rest], held } = await check(repo)
+    assert.equal(held, 2)
     assert.match(refused, /^apps\/org\/feats\/proposal\/server\/api: issue, proposal:proposal:issue's, takes \{ id: string; \} first, not a list of items/)
     assert.deepEqual(rest, [])
-  } finally {
-    rmSync(repo, { recursive: true, force: true })
-  }
-})
-
-test('a slice on pending whose calls are plural, and a pending name that is no slice, are refused', async () => {
-  const repo = repoOf({ 'apps/org/feats/invoice': false })
-  try {
-    const [plural, gone] = (await check(repo, new Set(['apps/org/feats/invoice', 'apps/org/feats/proposal']))).errors
-    assert.match(plural, /^tools\/calls\.mjs: apps\/org\/feats\/invoice takes and returns arrays and is still pending; take it out of pending, a list that only shrinks/)
-    assert.match(gone, /^tools\/calls\.mjs: apps\/org\/feats\/proposal is pending and is no slice of the tree; take it out of pending/)
   } finally {
     rmSync(repo, { recursive: true, force: true })
   }

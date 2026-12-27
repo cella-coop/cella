@@ -40,6 +40,10 @@ function tool(args: string[], input = ''): Promise<{ code: number; out: string; 
     child.stderr.on('data', (c) => (err += c))
     child.on('error', (e) => reject(new Error(`no Secret Service client: secret-tool, libsecret's, could not run: ${e.message}`)))
     child.on('close', (code) => resolve({ code: code ?? 1, out, err: err.trim() }))
+    // A tool that exits before it reads its stdin, as one does when no
+    // Secret Service answers, closes the pipe under this write: its exit and
+    // stderr say what happened, so the write's EPIPE is not the answer.
+    child.stdin.on('error', () => {})
     child.stdin.end(input)
   })
 }

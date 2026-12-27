@@ -115,7 +115,7 @@ so it is kept here.
   refuses, whatever its command, a power or none, as a vote and an
   action a motion cites have none, so every entry an agent makes names
   its operator as it stood on the verdict; `write` names it
-  (`Deps.operator`, [db](../../db/index.md)), which the web shell hands
+  (`Deps.operator`, [db](../../libs/db/index.md)), which the web shell hands
   it from this graft's api, `operating`, for an agent's session, so an
   agent writes through `/api` as a person does. It refuses, too, every
   command of an agent `unmandated` refuses, its renewal among them
@@ -650,7 +650,7 @@ and removing one changes no other slice's authorization.
   reads, refusing a member declared of an op that is neither its graft's
   op with a power nor a feat's op with a power one of its graft's guards
   is on ([permission
-  propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)).
+  propagation](../../../../../_corpus/doc/architecture/grafts.md#permission-propagation)).
 - `circle_person.hosted`, on every socket's command (`server/drivers/pg/003-hosted.sql`),
   as blob's `blob:attachment:attach`, which names no power of its own:
   the actor holds the power the record's own feat names for it, as

@@ -13,7 +13,7 @@ Organizations with 250+ member organizations or thousands of individual members.
 
 Second-tier organizations whose members are cooperatives (or other organizations) rather than individuals. Provide services, advocacy, and coordination for member cooperatives.
 
-**Primary modules:** Membership, Governance | **Related:** [§5.2 Trade unions](#52-trade-unions) (similar federated structure), [§6.2 Large membership associations](#62-large-membership-associations) (individual-member equivalent)
+**Primary modules:** Membership, Governance | **Related:** [§5.2 Trade unions](05-medium-civil.md#52-trade-unions) (similar federated structure), [§6.2 Large membership associations](#62-large-membership-associations) (individual-member equivalent)
 
 ### Context
 
@@ -79,7 +79,7 @@ Second-tier organizations whose members are cooperatives (or other organizations
 
 Broad-based organizations with thousands of individual members — environmental NGOs with democratic governance, large consumer cooperatives, national cooperative associations, faith-based organizations with congregational polity. Distinguished from federations by having individuals (not organizations) as primary members.
 
-**Primary modules:** Membership, Governance | **Related:** [§6.1 Cooperative federations](#61-cooperative-federations) (org-as-member equivalent), [§3.1 Consumer coops](#31-consumer-cooperatives) (similar scale, private sector), [§5.1 Political parties](#51-political-parties-and-movements) (similar delegate structures)
+**Primary modules:** Membership, Governance | **Related:** [§6.1 Cooperative federations](#61-cooperative-federations) (org-as-member equivalent), [§3.1 Consumer coops](03-large-private.md#31-consumer-cooperatives) (similar scale, private sector), [§5.1 Political parties](05-medium-civil.md#51-political-parties-and-movements) (similar delegate structures)
 
 ### Context
 

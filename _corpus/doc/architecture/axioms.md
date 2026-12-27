@@ -1,6 +1,6 @@
 +++
 title = "The axioms"
-updated = 2026-12-28
+updated = 2026-12-29
 +++
 
 # The axioms
@@ -58,6 +58,8 @@ Only a slice's own commands write its data, each through the notary.**
 - *convention*: a feat that stores a generic core Ref, like "about",
   "against" or "from", makes plugins possible without a link table.
 - *enforced* (`sql-check`): no foreign key crosses a feat.
+- *convention*: nest only for a removable subtree; an unlinked record
+  is valid ([where a graft sits](graft-placement.md)).
 - *enforced* (`feat-check`): a requirement is never an import: a feat's
   package depends on no feat it requires, as on no other feat.
 - *enforced* (`circle.install_flaw` at run time; `cella test e2e
@@ -168,6 +170,9 @@ feats.**
   ([permission propagation](grafts.md#permission-propagation)).
 - *enforced* (`feat-check`): core grafts join core feats ([core
   grafts](feats.md#core-grafts)).
+- *proposed*: a nested node's core feats can be joined by a graft from
+  above; today `feat-check` refuses a feat's graft that joins `circle`
+  or `person`.
 - *enforced* (`cella check registry`, the shell's registry as it
   loads; `registry.test.mjs`): a plugin or a graft exists only when all
   its feats are installed. `cella registry` writes a graft into the
@@ -332,11 +337,20 @@ its public models and its api.**
   `intends`, nor the extension's drawing it, nor, where it posts the
   owner's own command, the owner page's; a create, marked `creates`,
   predicts nothing. It holds every slice.
+- *accepted*: a slice's api is its calls, each a query or a command,
+  framework-free and validated by a Standard Schema ([remote
+  functions](package.md#remote-functions)). Built for every read the
+  web shell makes, which `ui-check` holds by refusing a route's `load`.
+- *proposed*: a slice declares sockets in its bindings, which a graft
+  or another module fills with a plug from its own app.
 
 ## IV. Composition
 
 **Only shells compose. Building is installing.**
 
+- *accepted*: the web shell serves calls as remote functions and REST,
+  the cli shell as commands, the analytics shell reads the SQL queries;
+  a new transport touches one shell ([shells](shells.md)).
 - *enforced* (`cella check registry`; `registry.test.mjs`): **each
   coop's shell is built from its `app.toml`.** `apps/org/app.toml` is
   the app's one manifest: it names the app, `org`, and the rung it
@@ -502,6 +516,11 @@ its public models and its api.**
 - *proposed* (the registry): an install is refused where an offered
   language lacks messages in an installed feat; it waits on the
   messages ([shaken at install](locales.md#shaken-at-install)).
+- *accepted*: a module is a manifest and its contributions, named in
+  reverse-DNS by its publisher's domain; its tables are private to it,
+  reached from outside only through its calls and published keys; it is
+  upgraded by a policy adopted by motion; two installed feats sharing a
+  name are aliased at install.
 
 ## V. Evolution
 
@@ -517,7 +536,12 @@ its public models and its api.**
   op that goes, or a member of its request that goes or changes type, is
   refused; a new op or member is an expansion, which `cella public`
   records. A contract that must change contracts by hand, in a commit
-  of its own.
+  of its own. A contract change is planned as an expand, one migration
+  per dependent, each its own lane, and a contract once all have landed.
+- *convention*: a core's contract is the costliest to change, since its
+  whole subtree depends on it; keep core small.
+- *accepted*: after launch, data changes the same way: add, backfill,
+  drop.
 - *enforced* (`feat-check`; `events.test.mjs`): every domain event
   carries a version, and every version ever written is frozen. A slice
   declares each of its `Event`'s versions in its models, `versions`,
@@ -568,3 +592,4 @@ its public models and its api.**
   relation or circle template that points at a retired or available
   feat shows it as unavailable, and retiring first lists what it will
   hide.
+- *accepted*: folds are versioned per release.

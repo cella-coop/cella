@@ -174,7 +174,7 @@ Partner capital accounts track: initial buy-in, accumulated undistributed earnin
 
 Independent producers, freelancers, or micro-businesses who collectively own infrastructure providing shared services — marketing, invoicing, back-office, purchasing, or equipment.
 
-**Primary modules:** Allocation, Billing | **Related:** [§1.4 Freelancers](#14-professional-freelancers) (pre-cooperative individuals), [§2.3 Agricultural producer coops](#23-agricultural-producer-cooperatives) (same model, larger scale)
+**Primary modules:** Allocation, Billing | **Related:** [§1.4 Freelancers](#14-professional-freelancers) (pre-cooperative individuals), [§2.3 Agricultural producer coops](02-medium-private.md#23-agricultural-producer-cooperatives) (same model, larger scale)
 
 ### Context
 

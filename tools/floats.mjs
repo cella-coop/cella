@@ -1,5 +1,5 @@
-// floats: the rule "No float path" (AGENTS.md, "Beyond the axioms";
-// architecture/locales.md, "Money"). An amount, a rate or a quantity is read only
+// floats: the rule "No float path" (architecture/locales.md, "Money").
+// An amount, a rate or a quantity is read only
 // through core's money parser, `@cella/org-db`'s money: `minor` for a
 // typed amount, `decimal` for a typed rate or quantity, `whole` for an
 // amount SQL gives. A slice's TypeScript and Svelte, outside its _tests/,

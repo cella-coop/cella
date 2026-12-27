@@ -13,7 +13,7 @@ Organizations with 50-250 active governance participants. Formal structures with
 
 Membership organizations pursuing political goals through electoral participation, advocacy, direct action, or movement building. Range from formal registered parties to informal movements and coalitions.
 
-**Primary modules:** Membership, Governance | **Related:** [§5.2 Trade unions](#52-trade-unions) (similar delegate/conference governance), [§6.2 Large membership associations](#62-large-membership-associations) (similar at larger scale)
+**Primary modules:** Membership, Governance | **Related:** [§5.2 Trade unions](#52-trade-unions) (similar delegate/conference governance), [§6.2 Large membership associations](06-large-civil.md#62-large-membership-associations) (similar at larger scale)
 
 ### Context
 
@@ -103,7 +103,7 @@ Membership organizations pursuing political goals through electoral participatio
 
 Worker organizations that collectively bargain with employers, represent members in disputes, and campaign for labor rights. Range from single-workplace locals to sectoral unions with dozens of branches.
 
-**Primary modules:** Membership, Governance | **Related:** [§5.1 Political parties](#51-political-parties-and-movements) (similar delegate governance), [§6.1 Cooperative federations](#61-cooperative-federations) (similar federated structure)
+**Primary modules:** Membership, Governance | **Related:** [§5.1 Political parties](#51-political-parties-and-movements) (similar delegate governance), [§6.1 Cooperative federations](06-large-civil.md#61-cooperative-federations) (similar federated structure)
 
 ### Context
 
@@ -185,7 +185,7 @@ Worker organizations that collectively bargain with employers, represent members
 
 Membership bodies for practitioners in a specific profession — engineers, architects, accountants, nurses, social workers. Provide credentialing, continuing education, ethical standards, and professional advocacy. Governance is member-driven but often with low engagement.
 
-**Primary modules:** Membership, Governance | **Related:** [§5.2 Trade unions](#52-trade-unions) (similar structure, different mission), [§6.2 Large membership associations](#62-large-membership-associations) (larger scale)
+**Primary modules:** Membership, Governance | **Related:** [§5.2 Trade unions](#52-trade-unions) (similar structure, different mission), [§6.2 Large membership associations](06-large-civil.md#62-large-membership-associations) (larger scale)
 
 ### Context
 

@@ -13,7 +13,7 @@ Bodies with 5-50 members. Direct participation, often part-time or volunteer rep
 
 Local government legislative bodies — city, town, or village councils.
 
-**Primary modules:** Governance | **Related:** [§8.1 Regional assemblies](#81-regional-assemblies) (same model, larger), [§7.2 Citizen assemblies](#72-citizen-assemblies) (advisory bodies feeding into council)
+**Primary modules:** Governance | **Related:** [§8.1 Regional assemblies](08-medium-gov.md#81-regional-assemblies) (same model, larger), [§7.2 Citizen assemblies](#72-citizen-assemblies) (advisory bodies feeding into council)
 
 ### Context
 
@@ -80,7 +80,7 @@ No profit distribution or member capital accounts. Financial needs focus on budg
 
 Deliberative bodies convened for policy input, typically using sortition (random selection) or open participation. Often temporary or periodic.
 
-**Primary modules:** Governance | **Related:** [§7.1 Municipal councils](#71-municipal-councils) (the body assemblies advise), [§8.2 Participatory budgeting](#82-participatory-budgeting-bodies) (similar citizen engagement, budget focus)
+**Primary modules:** Governance | **Related:** [§7.1 Municipal councils](#71-municipal-councils) (the body assemblies advise), [§8.2 Participatory budgeting](08-medium-gov.md#82-participatory-budgeting-bodies) (similar citizen engagement, budget focus)
 
 ### Context
 

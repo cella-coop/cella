@@ -327,7 +327,7 @@ key, and the key is retired.
    for that batch alone, in hex. Its motion is put and carried as any
    mandate's is, by a circle that holds `adopt-policy` and a mandate for
    `import` to issue it under, the assembly's a root
-   ([mandates](../circle/index.md#mandates)), and its adoption copies the
+   ([mandates](../feats/circle/index.md#mandates)), and its adoption copies the
    key, the source and the slices into `circle.batch` beside its
    mandate. A mandate for `import` marking no key covers no batch: it is
    the power a circle grants batch mandates under.
@@ -381,7 +381,7 @@ key, and the key is retired.
    it is known and the importer beside it, so a record's page reads
    "created by lea, 14 Sept 2021 · imported by operations", or, where
    the import claims no author, "imported by operations, 27 Nov 2026 ·
-   original author unknown" ([the drawer](../ui/index.md)).
+   original author unknown" ([the drawer](../libs/ui/index.md)).
 4. **Dates.** Imported entries keep log order, appended after every
    entry before them, and each carries an **effective date** beside its
    log date, the day it was imported: the earliest original date its

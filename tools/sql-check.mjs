@@ -1348,7 +1348,7 @@ function lineage(stmt, found, ctes = new Map(), outer = new Map(), seen = new Se
 }
 
 // The SECURITY DEFINER functions declared 'audience: …', a slice's or a
-// node's core's, that any login may call (AGENTS.md, "Ownership"). Such a
+// node's core's, that any login may call (architecture/graft-placement.md, "Reading"). Such a
 // function reads as its owner, past every policy, and shares what its
 // comment declares with whoever calls it, and Postgres grants EXECUTE on
 // a function to PUBLIC: so it revokes it there and grants it to the app,
@@ -1362,13 +1362,13 @@ export function executes(found) {
       continue
     }
     if (f.public) {
-      out.push(`${f.path}: ${f.name} runs as its owner and declares its audience, yet any login may call it: REVOKE EXECUTE ON FUNCTION ${f.sig} FROM PUBLIC where it is made (AGENTS.md, "Ownership")`)
+      out.push(`${f.path}: ${f.name} runs as its owner and declares its audience, yet any login may call it: REVOKE EXECUTE ON FUNCTION ${f.sig} FROM PUBLIC where it is made (architecture/graft-placement.md, "Reading")`)
     }
     if (!f.roles.has('cella_app')) {
-      out.push(`${f.path}: ${f.name} runs as its owner and declares its audience, and the app may not call it: GRANT EXECUTE ON FUNCTION ${f.sig} TO cella_app, and to cella_guards where a guard calls it (AGENTS.md, "Ownership")`)
+      out.push(`${f.path}: ${f.name} runs as its owner and declares its audience, and the app may not call it: GRANT EXECUTE ON FUNCTION ${f.sig} TO cella_app, and to cella_guards where a guard calls it (architecture/graft-placement.md, "Reading")`)
     }
     if (guarded.has(f.name) && !f.roles.has('cella_guards')) {
-      out.push(`${f.path}: ${f.name} runs as its owner and declares its audience, and the guard ${guarded.get(f.name)} calls it as cella_guards, who may not: GRANT EXECUTE ON FUNCTION ${f.sig} TO cella_guards (AGENTS.md, "Ownership")`)
+      out.push(`${f.path}: ${f.name} runs as its owner and declares its audience, and the guard ${guarded.get(f.name)} calls it as cella_guards, who may not: GRANT EXECUTE ON FUNCTION ${f.sig} TO cella_guards (architecture/graft-placement.md, "Reading")`)
     }
   }
   return out

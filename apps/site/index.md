@@ -518,7 +518,7 @@ shallow clone, or where git cannot read the history, fails rather than
 date a post wrongly.
 
 An item's title reads inline markdown (`src/lib/inline.ts`, `marked`):
-**bold**, *italic*, [links](…) and `code`, no blocks; its words are
+**bold**, *italic*, `[links](…)` and `code`, no blocks; its words are
 markdown. A heading keeps its own convention, its stars setting a part
 thin.
 

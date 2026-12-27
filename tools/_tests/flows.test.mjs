@@ -3,7 +3,7 @@
 // they call by name, but the op's own slice, the circles and the people;
 // `cella flows` writes them to apps/org/flows.json, and `cella check
 // flows` refuses one that differs, and an op whose registered ends differ
-// from those it binds (architecture.md, "Permission propagation").
+// from those it binds (architecture/grafts.md, "Permission propagation").
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -694,7 +694,7 @@ INSERT INTO cella.guard (op, fn, owner) VALUES ('expense-project:ballot:cast', '
 // An op a motion carries out reads that motion as its authority, as every
 // op reads the circles and the people, and binds no end by it; each other
 // end its guards read it registers, and an op no motion carries out binds
-// a motion it reads (architecture.md, "Permission propagation").
+// a motion it reads (architecture/grafts.md, "Permission propagation").
 test('an op a motion carries out binds no end by reading that motion: one reading only it registers none, one reading another end too is refused naming it, and an op no motion carries out is refused naming the motion', async () => {
   const carries = (body) => `CREATE SCHEMA expense_file_motion;
 SELECT motion.register_cite('expense:expense:approve', 'approve-expense', 'expense-file-motion');

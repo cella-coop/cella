@@ -73,7 +73,7 @@ without its effects, and the notary refuses a commit that settles an
 effect without one it requires. A scenario kills the server between a
 close and what it carries, and between an admission and its
 subscription, and finds nothing of either committed, the motion still
-open to close ([tests](architecture.md#tests)).
+open to close ([tests](architecture/sql.md#tests)).
 
 ## One server
 
@@ -163,7 +163,7 @@ sequenceDiagram
   single-record call is a call of one, so the log has one shape. A call
   where nothing applied, an atomic one with any refusal among them, is
   refused whole and leaves no entry. The fold applies an entry item by
-  item ([plural calls](architecture.md#plural-calls)).
+  item ([plural calls](architecture/record-changes.md#plural-calls)).
 - **Only the extension's functions may write the log.** No client, script or
   psql session can append to it any other way. Each settled write has one
   receipt, numbered as it arrives, which the notary signs with the member's
@@ -207,7 +207,7 @@ sequenceDiagram
   log is folded and compared after it, but those that stage around the
   notary what their logged writes build on. The vault's sweep redacts on
   no write, so a swept scope folds to the commitments it has since
-  redacted ([folds](architecture.md#folds)). The fold streams the log,
+  redacted ([folds](architecture/commands.md#folds)). The fold streams the log,
   its memory bounded whatever the log's length. Each action's fold is
   versioned as a guard is: an entry folds by the version in force when it
   was written, so two engines at different versions fold one log to the
@@ -227,7 +227,7 @@ sequenceDiagram
   the day it is written; its scale tier folds a generated scope of ten
   million entries and fails on memory that grows with the log or a
   re-fold from the latest checkpoint over its bound, and passed at full
-  size on the box on 14 Nov 2026 ([tests](architecture.md#tests)). A scope still comes
+  size on the box on 14 Nov 2026 ([tests](architecture/sql.md#tests)). A scope still comes
   back from its backup and its keys ([operations](operations.md)), never
   by folding its log, and the log proves the history of what came back.
   A Merkle tree over the log (RFC 9162), giving inclusion and consistency
@@ -279,7 +279,7 @@ sequenceDiagram
   form the coop chose, one cella offers, and the template its founding
   motion started from, if any, by the generator's version, its
   parameters and its hash, the parameters naming that same form
-  ([templates](architecture.md#templates)), and brings in its founders, as
+  ([templates](architecture/policies.md#templates)), and brings in its founders, as
   persons with their devices and their memberships; the assembly,
   with each founder seated in it; and the root's founding motion, which
   its founders decided and which adopts the first policies, each taking
@@ -299,7 +299,7 @@ sequenceDiagram
   also carries the state it held before its log, as Lanterne's seed
   does, and its entry carries every row of it, each personal value as
   its commitment, so the fold rebuilds what it founded
-  ([folds](architecture.md#folds)); a real coop's records come in after it, by imports,
+  ([folds](architecture/commands.md#folds)); a real coop's records come in after it, by imports,
   below. Every later entry but an imported one passes the
   guards the founding's policies set: none is allowed because the
   founding allowed it. What a founding must carry is not yet ruled:
@@ -346,7 +346,7 @@ sequenceDiagram
   standard RBAC: every feat builds on them, and the notary knows none of
   them. Whether a seat counts on a day, and who may use a power, are core's,
   read by its graft joining the circles to the people, as each kind of person says what bars a seat
-  ([architecture](architecture.md#circles-are-core)).
+  ([architecture](architecture/feats.md#circles-are-core)).
 - **Who may write is checked by a guard like any other.** Each op that needs a power
   names it in `cella.power`, registered by its feat or by core's circles;
   core's circle-person graft, which reads the seats, attaches a guard
@@ -427,7 +427,7 @@ sequenceDiagram
   what they record. No one signed in reads none of it. A view the app reads
   reads as its reader, so these policies hold through it, or is
   declared shared and shows only what every member reads
-  ([SQL](architecture.md#sql)). A stance on a
+  ([SQL](architecture/sql.md)). A stance on a
   secret ballot is read by its member alone, under no power; a
   motion's tally, read by everyone, stays sealed until its close
   ([ballots](../../apps/org/feats/motion/index.md#ballots)). A write's
@@ -447,7 +447,7 @@ sequenceDiagram
   read is refused as a missing one is, in the same words, so a refusal
   never tells that a record exists. Every slice's handlers load so,
   feats', core feats' and grafts' alike
-  ([handlers](architecture.md#handlers)). The guards role reads
+  ([handlers](architecture/code.md#handlers)). The guards role reads
   everything, in a dry run as in a write: a guard judging the whole, as
   transaction's balance sums every line of an entry, reads all of it as
   the guards role does whatever transaction it runs in, running as its
@@ -656,7 +656,7 @@ makes no claim that the host cannot forge a vote.
   page signs the same way: it signs in with its device as the sign-in
   page does, posts a command as JSON to `POST /api/<feat>/<verb>`, and
   is answered with what to sign until it is answered with the outcome
-  ([remote functions](architecture.md#remote-functions)); the endpoint
+  ([remote functions](architecture/package.md#remote-functions)); the endpoint
   takes JSON alone, so no other site's page posts to it with a member's
   cookie. The server holds no member's key, and no agent's.
 - **An agent signs as a person does**, with its own device key, held
@@ -684,7 +684,7 @@ makes no claim that the host cannot forge a vote.
   its operator revokes it, the agent's next write refused. A mandate
   past its end or revoked is renewed by no one, and only a new grant
   restores it, so a taken key keeps nothing its operator let run out
-  ([agents](architecture.md#every-agent-has-an-operator)).
+  ([agents](architecture/agents.md#every-agent-has-an-operator)).
 - **Support signs as a person does too.** Someone at a support
   organisation acts in a coop only under a support mandate, a motion's
   grant of one role in one circle to them by name, until a day at most
@@ -719,7 +719,7 @@ otherwise than the motion names.
 
 A motion that adopts a policy names its sentence: the legal wording,
 which binds, each value marked once in it, and perhaps a friendly one
-beside it, which never binds ([policies](architecture.md#policies)). The
+beside it, which never binds ([policies](architecture/policies.md)). The
 register keeps both, and the BLAKE3 of the two as a JSON array
 (`policy.hash`); the adoption's log entry names the policy, and the
 motion feat's guard refuses a policy whose wordings hash otherwise than
@@ -730,7 +730,7 @@ members adopted, and what a guard checks is a column.
 
 The statutes are no text a motion names: they are the assembly's
 policies in order, generated from the register
-([policies](architecture.md#policies)). Each adoption or ending of one
+([policies](architecture/policies.md)). Each adoption or ending of one
 of them is followed by a write citing the motion that generates them
 anew, saves them as a version and adopts it; its log entry commits to
 the version's hash, as any adoption's does, and the document feat's
@@ -783,10 +783,10 @@ erased until their legal clock runs out.
   that opens rows to every reader is declared, with its why. A table of
   pay, time, capital, files or a capital account's lines replaces core's
   policy with the personal row's, which `read` opens nothing of
-  ([reading](architecture.md#reading)). A test generated for every feat
+  ([reading](architecture/graft-placement.md#reading)). A test generated for every feat
   and graft reads each of its tables, views and definer functions as a
   person signed in with no mandate, on a seeded Lanterne, and sees
-  nothing but what is declared shared ([tests](architecture.md#tests)).
+  nothing but what is declared shared ([tests](architecture/sql.md#tests)).
 - **A secret ballot's stances.** A stance on a secret ballot is logged
   as a commitment, its member the subject, so the log says who gave a
   stance and when, as every entry names its actor, and never which; an
@@ -879,7 +879,7 @@ erased until their legal clock runs out.
   leaves or the process ends. Only a reader of the record sees who is on
   it, where they point or where their caret is, judged as the page's own
   read is, and only a reader can be on it
-  ([presence](architecture.md#presence)).
+  ([presence](architecture/the-shell.md#presence)).
 
 ## The analytics role
 
@@ -891,7 +891,7 @@ view a slice publishes in its analytical contract, USAGE on that
 slice's schema and EXECUTE on each function of that schema its views
 call, which Postgres runs as whoever reads the view, as field's view
 calls `field.circled`, and nothing else
-([analytical contracts](architecture.md#analytical-contracts)); no
+([analytical contracts](architecture/sql.md#analytical-contracts)); no
 migration may grant it more, and the SQL check refuses one that tries.
 It may not use `cella` or a slice's schema beyond those views and the
 functions they call, so it
@@ -912,7 +912,7 @@ alone reads them, inside the run, to withhold a cell, and no report
 reads them.
 
 The analytics shell is the role's one client
-([architecture](architecture.md#the-analytics-shell)). It attaches the
+([architecture](architecture/analytics-shell.md)). It attaches the
 scope's database read-only as the role, so whatever reaches the shell
 reads what the role reads and writes nothing: a statement that would
 write is refused by the attach, then by the role's read-only
@@ -967,7 +967,7 @@ What the build does not yet do, and what lifts each:
   the invariants whoever writes. The fold catches a write that does more
   than its entry says in every test run: Lanterne's year writes through
   every action and folds to match row for row, so such a handler fails
-  the day it is written ([folds](architecture.md#folds)). In production
+  the day it is written ([folds](architecture/commands.md#folds)). In production
   nothing at rung 1 lifts either: the pilot trusts its host's code for
   both, as the ratchet's first rung does.
 
@@ -1005,10 +1005,10 @@ What the build does not yet do, and what lifts each:
   database. That scenario also reads the two views that join another
   circle's record, an expense's claim and a document's adoption,
   through the shell's composed reads as a reader who may not read what
-  they join ([SQL](architecture.md#sql)). That a declared share's why is true, that the powers a feat names in
+  they join ([SQL](architecture/sql.md)). That a declared share's why is true, that the powers a feat names in
   `cella.reading` are the right ones and that a graft's reach opens no
   more than it says are left to review
-  ([reading](architecture.md#reading)). The denial test proves on rows
+  ([reading](architecture/graft-placement.md#reading)). The denial test proves on rows
   only what Lanterne seeds: a table it leaves empty, such as a payroll
   plan's or a capital call's, is named unproven, not passed.
 - **A published part is published whole.** What the coop publishes by

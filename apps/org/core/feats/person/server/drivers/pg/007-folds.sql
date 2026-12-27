@@ -1,5 +1,5 @@
 -- How each action that writes core person's schema applies to the
--- state before it (architecture.md, "Folds"): its own, and those of the
+-- state before it (architecture/commands.md, "Folds"): its own, and those of the
 -- feats that enter a person or enrol a device through it. Each
 -- takes its ids and its day from the entry, and a personal value as its
 -- commitment (`cella.commits`).
@@ -172,7 +172,7 @@ SELECT cella.lets_fold('circle-person:device:unenrol', 1, 'person.fold_revoke(js
 SELECT cella.lets_fold('contact:contact:add', 1, 'person.fold_contact(jsonb)', 'person');
 
 -- The version of each domain event person's commands make, which the
--- notary stamps on each of their entries (architecture.md, "Domain
+-- notary stamps on each of their entries (architecture/record-changes.md, "Domain
 -- events over time"). A forget makes none: its erasure is `erased`,
 -- which a replay makes from its `$erasure`. The feats whose writes enter
 -- a person or enrol a first device register `entered` and `enrolled`

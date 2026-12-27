@@ -57,7 +57,7 @@ SELECT cella.lets_fold('circle:role:amend', 1, 'membership_motion.fold_replaced(
 
 -- The version of the graft's own domain event, `replaced`, which its
 -- evolve makes of each change (shared/models/evolve.ts), stamped on each
--- entry of the change's op (architecture.md, "Domain events over time").
+-- entry of the change's op (architecture/record-changes.md, "Domain events over time").
 SELECT cella.lets_version('circle:circle:amend', 'replaced', 1);
 SELECT cella.lets_version('circle:circle:arrange', 'replaced', 1);
 SELECT cella.lets_version('circle:circle:show', 'replaced', 1);

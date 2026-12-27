@@ -1,7 +1,7 @@
 -- The queries the grafts joining motion read it through, each a view
 -- reading as its reader, under the tables' own row-level policies, so a
 -- graft's read shows a motion only to whoever reads it; a guard, run as
--- cella_guards, reads the whole through them (architecture.md,
+-- cella_guards, reads the whole through them (architecture/grafts.md,
 -- "Permission propagation").
 
 -- Each motion, its procedure and its days.

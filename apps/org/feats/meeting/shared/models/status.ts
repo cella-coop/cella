@@ -1,7 +1,7 @@
 import { lifecycle } from '@cella/org-models'
 import type { Lifecycle } from '@cella/org-ui/models'
 
-// A meeting's lifecycle (architecture.md, "Lifecycles"): scheduled, then
+// A meeting's lifecycle (architecture/record-changes.md, "Lifecycles"): scheduled, then
 // held or cancelled, each settled on its day. Scheduling makes a meeting,
 // scheduled, its column's DEFAULT, and is no move; holding and cancelling
 // move it, each stamping `settled`. Its rules and its SQL come from it:

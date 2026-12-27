@@ -2,7 +2,7 @@ import type { Upcasters, Versions } from '@cella/org-models'
 import { upcast } from '@cella/org-models'
 
 // Account-transaction's state evolved from its own domain event
-// (architecture.md, "One command"): each entry carried over from the
+// (architecture/record-changes.md, "One command"): each entry carried over from the
 // coop's last tool, by `account-transaction:entry:carry`, with its date
 // and the accounts it opened, read by account-transaction's own payload
 // keys. The graft holds no table: the accounts are the account feat's
@@ -35,7 +35,7 @@ export interface Carry {
 // Account-transaction's domain event: an entry carried over.
 export type Event = { type: 'carried'; n: number; entry: string; date: string; opened: string[] }
 
-// Each domain event's version, frozen once written (architecture.md,
+// Each domain event's version, frozen once written (architecture/record-changes.md,
 // "Domain events over time").
 export const versions = { carried: 1 } as const satisfies Versions<Event>
 

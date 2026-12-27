@@ -1,5 +1,5 @@
 -- How each action that writes this graft's schema applies to the state
--- before it (architecture.md, "Folds").
+-- before it (architecture/commands.md, "Folds").
 
 -- meeting-membership:attendance:mark and :record: the member's mark at the
 -- meeting, the last winning, made on the entry's day by its actor; the

@@ -43,7 +43,7 @@ END;
 INSERT INTO cella.guard (op, fn, owner) VALUES
   ('membership-project:project:place', 'membership_project.places(jsonb)', 'membership-project');
 
--- Its record's own feat is an end too (architecture.md, "Permission
+-- Its record's own feat is an end too (architecture/grafts.md, "Permission
 -- propagation"): the project's circle, read from the project by the id the payload's `project`
 -- names through project's published query, `project.portfolio`, never its table, null
 -- where there is none, so circle-person's guard judges manage-project over the

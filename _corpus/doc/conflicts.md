@@ -11,7 +11,7 @@ is the same: run it in both orders, then ask what breaks if both writes
 were confluent. A write may be confluent only if every invariant it touches
 holds in any order; it is bounded if the only thing that can break is a
 right running out; otherwise it is ordered. Each invariant is owned at the
-lowest level that sees all of it ([architecture](architecture.md#guards)).
+lowest level that sees all of it ([architecture](architecture/guards.md)).
 
 This page recommends; the labels themselves change only in `commands.ts`, by
 decision. At rung 1 nothing reads a label to run its write differently
@@ -188,7 +188,7 @@ stated as a reading rather than a refusal: an invoice paid beyond its
 total shows the excess as a credit owed to the client, refunded or
 applied elsewhere. The same bank reference recorded twice merges into one
 payment, which removes the common case.
-[Architecture](architecture.md#guards) stated the guard as a refusal; it now
+[Architecture](architecture/guards.md) stated the guard as a refusal; it now
 reads this way.
 
 `void` is ordered against the payments: it settles only if no payment's

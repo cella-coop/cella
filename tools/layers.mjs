@@ -3,7 +3,7 @@
 // `client/`, `server/` or `shared/`: its layers sit there, each at the
 // folder below, and no file of it sits outside one. Any other package
 // holds them as `src/<layer>/`, until its feat's turn moves it
-// (architecture.md, "Where code lives").
+// (architecture/code.md, "Where code lives").
 
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'

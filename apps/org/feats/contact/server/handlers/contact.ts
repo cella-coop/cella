@@ -22,7 +22,7 @@ export const refusing = (rule: Declared, state: Parameters<typeof words>[1]): Er
 // transaction for the rest; the api hands it the pg driver. Each add,
 // update, archive and erase takes a list of items and runs them as one
 // call, each item's write a load, a decide, an evolve and an append
-// (architecture.md, "Handlers", "Plural calls"); the guards and the
+// (architecture/code.md, "Handlers", "Plural calls"); the guards and the
 // triggers still judge each item as the notary settles it, the authority.
 
 // A call of `op`, each item's write its spec, the atomic its label

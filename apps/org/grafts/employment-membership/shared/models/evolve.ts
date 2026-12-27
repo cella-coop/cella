@@ -3,7 +3,7 @@ import { upcast } from '@cella/org-models'
 import type { Opened } from './path.ts'
 
 // Employment-membership's state evolved from its own domain events
-// (architecture.md, "One command"): each worker's candidacy, by the
+// (architecture/record-changes.md, "One command"): each worker's candidacy, by the
 // worker its entry names, read by employment-membership's own payload
 // keys, `worker`, `from`, `to` and `shares`, opened on the entry's day,
 // one to a worker. A candidacy's circle, which no entry names, it leaves
@@ -27,7 +27,7 @@ export interface Entry {
 // the entry's day, its probation from and to and the shares pledged.
 export type Event = { type: 'opened'; n: number; worker: string; from: string; to: string; shares: number; date: string }
 
-// Each domain event's version, frozen once written (architecture.md,
+// Each domain event's version, frozen once written (architecture/record-changes.md,
 // "Domain events over time").
 export const versions = { opened: 1 } as const satisfies Versions<Event>
 

@@ -34,7 +34,7 @@ END;
 -- The reader's own powers, served as a query, `GET
 -- /api/membership/powers`: what a client with no page reads to know which
 -- commands its person may make, as the user commands do
--- (architecture.md, "User commands"). Showing is a convenience: the
+-- (architecture/shells.md, "User commands"). Showing is a convenience: the
 -- notary judges every call.
 CREATE VIEW membership.powers WITH (security_invoker = true) AS
 SELECT p.id, p.power, p.mandate, p.circle, p.circle_name, p.role, p.role_name, p.tenure, p.since, p.until,

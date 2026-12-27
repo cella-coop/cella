@@ -1,7 +1,7 @@
 import { bounded, confluent, type Commands } from '@cella/org-commands'
 
 // Each command's label, and whether a call of several items stands or
-// falls together (architecture.md, "Plural calls").
+// falls together (architecture/record-changes.md, "Plural calls").
 export const actions = {
   // spends the project's budget, a right set in advance: waits only when
   // what is left of it runs out; a call's shares, one split of the

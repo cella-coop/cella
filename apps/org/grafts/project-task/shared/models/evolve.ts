@@ -2,7 +2,7 @@ import type { Upcasters, Versions } from '@cella/org-models'
 import { upcast } from '@cella/org-models'
 
 // Project-task's state evolved from its own domain events
-// (architecture.md, "One command"): the project, and the milestone, each
+// (architecture/record-changes.md, "One command"): the project, and the milestone, each
 // task is filed under, by a filing or by a task made already in a
 // project, read by project-task's own payload keys, `task`, `project` and
 // `milestone`, the last filing of a task winning. The task is the task
@@ -36,7 +36,7 @@ export interface Filing {
 // or by its creation in the project.
 export type Event = { type: 'filed'; n: number; task: string; project: string; milestone: number | null }
 
-// Each domain event's version, frozen once written (architecture.md,
+// Each domain event's version, frozen once written (architecture/record-changes.md,
 // "Domain events over time").
 export const versions = { filed: 1 } as const satisfies Versions<Event>
 

@@ -10,7 +10,7 @@ import type { Open } from '../ports/index.ts'
 const op = 'file:file:upload' satisfies keyof typeof actions
 
 // Each store is a load, a decide, an evolve and an append
-// (architecture.md, "Handlers"); the guards still judge the write as the
+// (architecture/code.md, "Handlers"); the guards still judge the write as the
 // notary settles it, the authority.
 
 // What a member signs of a file: its blob's, what it is and its bytes in

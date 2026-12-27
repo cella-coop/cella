@@ -1,5 +1,5 @@
 // What document-membership's texts on a member's page show at once as
-// their form's write leaves them (architecture.md, "Immediate intent"):
+// their form's write leaves them (architecture/code.md, "Immediate intent"):
 // `intended` makes the event Mark read's command would log and evolves
 // the reading shown by it, the same `evolve` replay equality holds equal
 // to the fold: the text read on the day, one read already keeping its

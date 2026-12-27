@@ -14,7 +14,7 @@ type Asked = { atomic?: boolean }
 // transaction for the rest; the api hands it the pg driver. Each command
 // takes a list of items and runs them as one call, each creation's,
 // milestone's, completion's, budget's, archive's and icon's write a load,
-// as its reader, a decide, an evolve and an append (architecture.md,
+// as its reader, a decide, an evolve and an append (architecture/code.md,
 // "Handlers", "Plural calls"); the guards still judge each item as the
 // notary settles it, the authority.
 

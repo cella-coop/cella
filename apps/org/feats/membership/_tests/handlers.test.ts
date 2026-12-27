@@ -1,4 +1,4 @@
-// Membership's handlers load, decide, evolve and append (architecture.md,
+// Membership's handlers load, decide, evolve and append (architecture/code.md,
 // "Handlers"), on a database holding the app's core, core's person and
 // this one: what an admission, a credit and a suspension write is what
 // membership's evolve leaves; a move the lifecycle does not make from

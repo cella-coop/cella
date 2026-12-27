@@ -8,8 +8,8 @@ export interface By {
 }
 
 // What membership's handlers need of storage, said by what the feat does
-// and never by how a system does it (architecture.md, "Ports and
-// drivers"). Its pg driver, `drivers/pg/members.ts`, implements it.
+// and never by how a system does it (architecture/package.md, "Ports and
+// drivers, laid out"). Its pg driver, `drivers/pg/members.ts`, implements it.
 export interface Members {
   // Reads a membership as evolve holds it, as the connection it is opened
   // on reads: opened on the reader's, before the write's transaction,

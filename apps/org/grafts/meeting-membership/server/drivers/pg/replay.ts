@@ -1,7 +1,7 @@
 import type { Db } from '@cella/org-db'
 import { attendee, type Marked } from '../../../shared/models/evolve.ts'
 
-// Replay equality (architecture.md, "Replay equality"): each way the
+// Replay equality (architecture/getting-there.md, "Replay equality"): each way the
 // marks `db`, a folded scope, holds differ from `state`, evolved from its
 // log: a mark on one side alone, or with another status, day or marker on
 // its other. Where `only` names meetings, those alone.

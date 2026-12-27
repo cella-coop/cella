@@ -688,7 +688,7 @@ SELECT cella.lets_fold('circle:item:hide', 1, 'circle.fold_hide(jsonb)', 'circle
 SELECT cella.lets_fold('circle:circle:hide-item', 1, 'circle.fold_hide(jsonb)', 'circle');
 
 -- The version of each domain event these commands make, which the notary
--- stamps on each of their entries (architecture.md, "Domain events over
+-- stamps on each of their entries (architecture/record-changes.md, "Domain events over
 -- time").
 SELECT cella.lets_version('circle:group:show', 'shown', 1);
 SELECT cella.lets_version('circle:circle:show', 'shown', 1);

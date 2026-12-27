@@ -7,7 +7,7 @@
 // at run time, one this library did not make, and one it made of another
 // kind, a socket cast to a collection's handle among them (`minted`). No
 // barrel exports this module, so no slice reaches `mint` or the class
-// (_corpus/doc/architecture.md, "IV. Composition").
+// (_corpus/doc/architecture/axioms.md, "IV. Composition").
 export const mint: unique symbol = Symbol('handle')
 
 export class Handle {

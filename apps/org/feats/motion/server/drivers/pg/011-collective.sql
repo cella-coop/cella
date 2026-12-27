@@ -63,5 +63,5 @@ INSERT INTO cella.guard (op, fn, owner) VALUES
 SELECT motion.register_cite_guard('motion.mandated(jsonb)', 'motion');
 
 -- What the grafts joining motion call, published as its queries
--- (architecture.md, "Queries in SQL").
+-- (architecture/package.md, "Queries in SQL").
 COMMENT ON FUNCTION motion.empowers(jsonb) IS 'query: why a motion''s circle holds no collective mandate for an action it carries, or null';

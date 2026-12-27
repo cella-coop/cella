@@ -41,7 +41,7 @@ export default async function boundaries(t) {
   // A graft's op registers each end it binds, or is declared to bind only
   // a member, with no exception.
   errors.push(...bindings(found))
-  // A reason the log keeps names no person (architecture.md, "Guards").
+  // A reason the log keeps names no person (architecture/guards.md, "Guards").
   errors.push(...await personal(repo, apps))
   // What a feat's, a graft's, a core library's or the shell's TypeScript
   // writes outside its own schema, refused with what its SQL does there;
@@ -77,7 +77,7 @@ export default async function boundaries(t) {
   const ops = await declared(repo, owned)
   errors.push(...agree(ops, found.powers, found.cites, found.stances), ...covered(ops, found))
   // Every action's fold: one with none is refused, as one with no power
-  // is (architecture.md, "Folds").
+  // is (architecture/commands.md, "Folds").
   errors.push(...unfolded(ops, found.folds ?? []))
   // An attachments socket names one of its own feat's powers, and its SQL
   // plugs the same (tools/attachments.mjs); a field socket alike

@@ -3,7 +3,7 @@ import type { DeviceRow, Evolved, PersonRow } from '../../shared/models/evolve.t
 import type { Enter, Profile } from '../../shared/models/person.ts'
 
 // What person's handlers need of storage, said by what the feat does and
-// never by how a system does it (architecture.md, "Ports and drivers").
+// never by how a system does it (architecture/package.md, "Ports and drivers, laid out").
 // Its pg driver, `drivers/pg/people.ts`, implements it.
 export interface People {
   // Loads the person `person` names and the devices `devices` name, by

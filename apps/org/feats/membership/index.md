@@ -27,7 +27,7 @@ what belonging adds.
 | `membership:member:found`, from the founding | ordered, `first` | all or nothing | the founders' memberships, once, in the log's first entry |
 
 Every command takes a list of items and answers one shape, `Called`
-([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
+([plural calls](../../../../_corpus/doc/architecture/record-changes.md#plural-calls)):
 what applied, the items' values in the call's order; what was refused,
 each item by its place with its reason and fix; and the one entry
 that logged the call. Its label in `shared/models/commands.ts` declares
@@ -49,7 +49,7 @@ A person's own name and contact details are the person's writes
 
 Each form on a person's page declares its fields beside its reader, in
 `server/api/slice.ts`, and a command's flags, and its body in the
-description, are those fields ([rest](../../../../_corpus/doc/architecture.md#rest)): an invitation's `address`
+description, are those fields ([rest](../../../../_corpus/doc/architecture/shells.md#rest)): an invitation's `address`
 and `name`, each required, and `link`, the digest of the link it
 carries; a new link's `link`, required; a filed record's `record`, a
 file, which a page uploads and a body posted as JSON does not carry;
@@ -109,7 +109,7 @@ log that holds one. The founders are the only members no motion admits; everyone
 invited or applies, and is admitted by the assembly.
 
 Its request, `{ founders: [{ member, shares }] }`, is public
-([V. Evolution](../../../../_corpus/doc/architecture.md#v-evolution)):
+([V. Evolution](../../../../_corpus/doc/architecture/axioms.md#v-evolution)):
 the founding composes it, so it only expands, fingerprinted member by
 member in `apps/org/public.json`. It refuses, each naming what it read
 and what would fix it: a log that holds an entry; a founding naming no
@@ -135,7 +135,7 @@ founder a membership holds already.
   app role may select, insert and update; the guards role, `cella_guards`,
   may select.
   Its statuses and moves are its lifecycle, declared once in its models
-  (`shared/models/status.ts`, [lifecycles](../../../../_corpus/doc/architecture.md#lifecycles)):
+  (`shared/models/status.ts`, [lifecycles](../../../../_corpus/doc/architecture/record-changes.md#lifecycles)):
   inviting or applying makes a membership, invited, and is no move;
   admit moves it from invited to active, stamping `since`; suspend from
   active to suspended, reinstate from suspended to active, and exclude
@@ -148,14 +148,14 @@ founder a membership holds already.
   memberships its founding carried, each event upcast from the version
   its entry was written at, as the notary stamped it (`$v`), to the
   latest before evolve sees it ([domain events over
-  time](../../../../_corpus/doc/architecture.md#domain-events-over-time)),
+  time](../../../../_corpus/doc/architecture/record-changes.md#domain-events-over-time)),
   and every e2e scenario folded holds
   it equal to `membership.member`, row for row, the shares an
   extender credited among them: a graft's write that credits a member
   hands it `credited`, what the member holds once it credits them, read
   by the graft's own key, which evolve applies while they are active on
   its entry's day, as `membership.fold_credit` does
-  ([replay equality](../../../../_corpus/doc/architecture.md#replay-equality)). Its conformance test holds the
+  ([replay equality](../../../../_corpus/doc/architecture/getting-there.md#replay-equality)). Its conformance test holds the
   CHECK and the trigger's moves to the lifecycle's SQL as written, and
   `membership.member` as installed to the lifecycle, every pair of
   statuses inserted and moved in Postgres. Each state has its chip's
@@ -173,7 +173,7 @@ founder a membership holds already.
   `membership.invited(secret)`, which reads as its owner past the
   row-level policies and answers only for the secret it is given,
   matching the link by its digest: it is declared `audience: keyed by
-  secret` ([reading](../../../../_corpus/doc/architecture.md#reading)).
+  secret` ([reading](../../../../_corpus/doc/architecture/graft-placement.md#reading)).
   The acceptance is signed by the device it enrols, which the keyring
   does not hold as it begins, so `008-link.sql` lists its op as
   enrolling its signer (`cella.lets_enrol`): the notary opens it reading
@@ -203,14 +203,14 @@ founder a membership holds already.
 
 Every record names its owning circle, `circle`, a foreign key into
 core's circles ([owning
-circle](../../../../_corpus/doc/architecture.md#sql)): the root's,
+circle](../../../../_corpus/doc/architecture/sql.md)): the root's,
 the assembly's, unless the write that makes it names another.
 
 `membership:member:apply`, `accept`, `link`, `withdraw` and `erase`
 judge their power over the member's own circle, read by
 `membership.owning(jsonb)`, never over a circle their payload names
 (`circle_person.register_owning`, [permission
-propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
+propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)).
 
 ## Records on file
 
@@ -263,7 +263,7 @@ acceptance commits to it, as the invitation's and as the device's.
 
 Each guard's conditions are membership's rules, declared once as data in
 `shared/models/rules.ts` ([guards from
-rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), the
+rules](../../../../_corpus/doc/architecture/record-changes.md#guards-from-rules)), the
 list above in that order but `membership.founds`, which reads no term
 at all, refusing membership's part of a founding settled alone, so it
 is `sqlOnly`;
@@ -284,14 +284,14 @@ member who has left is erased. Withdraw first.`
 holds each guard's `WHEN`s equal to its rules compiled and its `THEN`s
 to their words, and refusing and allowing as `decide` does, in the
 same words, over generated states
-([conformance](../../../../_corpus/doc/architecture.md#conformance)).
+([conformance](../../../../_corpus/doc/architecture/record-changes.md#conformance)).
 
 Whether the cited motion of an admission, a suspension, a reinstatement or an exclusion asks it is the `membership-motion` graft's guard on the same actions; whether it closed and passed on its roll, the motion feat's (`motion.carried`).
 
 ## Folds
 
 Each action of the feat says how its entry applies to the state before
-it (`server/drivers/pg/017-folds.sql`, [folds](../../../../_corpus/doc/architecture.md#folds)), at version 1, by the
+it (`server/drivers/pg/017-folds.sql`, [folds](../../../../_corpus/doc/architecture/commands.md#folds)), at version 1, by the
 SQL its handler runs with the day and the values its entry carries, so
 the triggers its writes fire fire again: an invitation inserts the
 invited member and the link it carries; an application, the applicant
@@ -322,7 +322,7 @@ of core's person's `entered` and `enrolled`, registered in
 
 Each handler that makes or moves a membership loads it, decides,
 evolves it and appends it, as expense's do
-([handlers](../../../../_corpus/doc/architecture.md#handlers)): the
+([handlers](../../../../_corpus/doc/architecture/code.md#handlers)): the
 load reads the membership the command names as evolve holds it, with
 the verdict date; decide reads the command as the domain event its
 entry will be and evolves the membership by membership's evolve
@@ -368,7 +368,7 @@ the notary settles it, the authority.
   accepted }`. A secret no link of theirs is the digest of, an
   invitation taken up already or a device enrolled already is refused
   before the notary. An acceptance changes no membership either.
-- `admit` (ordered), and `admitting`, its state alone, which the close of the deciding motion runs in its own transaction: evolve makes an invited member active since the verdict date with their shares. It then makes them a member of the root circle by core's published circle membership write, `joining` ([circle](../../core/feats/circle/index.md#seats)), by a motion of whatever circle or by none, so the root circle counts them while they are active, a plain circle membership with no role (the port's `root`), and they hold what the coop grants the members of the root circle ([every power from a mandate](../../../../_corpus/doc/architecture.md#every-power-from-a-mandate)); a refused circle membership refuses the admission. A member admitted already, even that day, or suspended or exited, is refused before evolve, and an address no membership holds by `membership.admitted`'s words, `no such member. Name a member the coop holds.` Submits `{ member, shares, motion, circle, seat }`, the root circle and the seat that made them its member, which circle folds (`circle.fold_admitting`).
+- `admit` (ordered), and `admitting`, its state alone, which the close of the deciding motion runs in its own transaction: evolve makes an invited member active since the verdict date with their shares. It then makes them a member of the root circle by core's published circle membership write, `joining` ([circle](../../core/feats/circle/index.md#seats)), by a motion of whatever circle or by none, so the root circle counts them while they are active, a plain circle membership with no role (the port's `root`), and they hold what the coop grants the members of the root circle ([every power from a mandate](../../../../_corpus/doc/architecture/commands.md#every-power-from-a-mandate)); a refused circle membership refuses the admission. A member admitted already, even that day, or suspended or exited, is refused before evolve, and an address no membership holds by `membership.admitted`'s words, `no such member. Name a member the coop holds.` Submits `{ member, shares, motion, circle, seat }`, the root circle and the seat that made them its member, which circle folds (`circle.fold_admitting`).
 - `withdraw` (ordered): the member leaves by their own right, signing it themselves: evolve sets the status `exited`, its day and `exit` `withdrew`; submits `{ member }`, citing no motion. Someone withdrawing another is refused by the guards, a member who left withdrawing again before evolve, and someone who is no member before the notary.
 - `suspend`, `exclude` (ordered): evolve sets the status and its day, a suspension clearing the day the last was lifted and an exclusion setting `exit` `excluded`; submit `{ member, motion }`. A member suspended or exited already, even that day, is refused before evolve, and an address no membership holds by `membership.ends`' words, `no such member. Name a member the coop holds.` `membership-motion` carries them out when the motion that asks them passes, and a refused one is forgone with its reason.
 - `reinstate` (ordered): evolve makes a suspended member active again, keeping the day of their suspension, so a day inside it reads as not active (`membership.active`); submits `{ member, motion }`. A member invited, active or exited is refused before evolve. `membership-motion` carries it out when the motion that asks it passes.
@@ -397,7 +397,7 @@ suspension, a reinstatement and an exclusion, calls it with one item
 
 They reach the database only through the `Members` port
 (`server/ports/`, [ports and
-drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
+drivers](../../../../_corpus/doc/architecture/package.md#ports-and-drivers-laid-out)),
 opened on the reader's connection for a load and on the write's
 transaction for the rest: `load` a membership as evolve holds it, as
 the connection reads, `by`, who writes and the verdict date, and
@@ -590,7 +590,7 @@ connection's, commits its rows.
 
 ## Code
 
-Membership is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+Membership is laid out ([where code lives](../../../../_corpus/doc/architecture/code.md)):
 its folders are its layers. Its package sits at its own folder, its
 `package.json` beside this doc and its `feat.toml`, its code in
 `client/`, `server/` and `shared/`, each file in its layer, its
@@ -698,7 +698,7 @@ calls its command with one item and answers its write's outcome, and a
 post of `items`, over REST or by `send`, calls it once with them all,
 answering 200 where any applied and 422 where none did, each refused
 item by its place with its reason and fix ([plural
-calls](../../../../_corpus/doc/architecture.md#plural-calls)).
+calls](../../../../_corpus/doc/architecture/record-changes.md#plural-calls)).
 
 ## Import
 
@@ -723,12 +723,12 @@ Camille's subscription form is on her member record, filed by herself.
 
 ## Queries
 
-The grafts joining membership read it only through the queries its server api declares, `server/api/queries.ts`, never its tables: `membership.roster`, each member and invitee, their status and the days it changed, a view in `server/drivers/pg/019-queries.sql` reading as its reader under the member's row-level policies ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)). account-membership, account-membership-returns, document-membership, employment-membership, meeting-membership, membership-motion, membership-project, membership-task, membership-timesheet and the capital triples account-membership-transaction and account-membership-returns-transaction read it, their guards as `cella_guards`, who reads the whole.
+The grafts joining membership read it only through the queries its server api declares, `server/api/queries.ts`, never its tables: `membership.roster`, each member and invitee, their status and the days it changed, a view in `server/drivers/pg/019-queries.sql` reading as its reader under the member's row-level policies ([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)). account-membership, account-membership-returns, document-membership, employment-membership, meeting-membership, membership-motion, membership-project, membership-task, membership-timesheet and the capital triples account-membership-transaction and account-membership-returns-transaction read it, their guards as `cella_guards`, who reads the whole.
 
-It serves the reader's own powers as a query too, `membership.powers`, `GET /api/membership/powers`, a view in `server/drivers/pg/020-powers.sql` reading as its reader: the rows their Powers tab lists, each mandate their seats give them and each right they hold on the verdict date, both read by one function, `membership.powers_of`, which the tab reads for whichever person it shows; its limit and budget are minor units, `limit_minor` and `budget_minor`, and a right's kind is `right_kind`. A client with no page reads it to show only the commands its person may make ([user commands](../../../../_corpus/doc/architecture.md#user-commands)). A person who has left holds no seat and reads no mandate through it, only the rights they still hold as one of the people a right names, every person's, which are their own; reading's e2e (`cella test e2e reading`) holds that, Paul reading through it his own rights and nothing of the coop's.
+It serves the reader's own powers as a query too, `membership.powers`, `GET /api/membership/powers`, a view in `server/drivers/pg/020-powers.sql` reading as its reader: the rows their Powers tab lists, each mandate their seats give them and each right they hold on the verdict date, both read by one function, `membership.powers_of`, which the tab reads for whichever person it shows; its limit and budget are minor units, `limit_minor` and `budget_minor`, and a right's kind is `right_kind`. A client with no page reads it to show only the commands its person may make ([user commands](../../../../_corpus/doc/architecture/shells.md#user-commands)). A person who has left holds no seat and reads no mandate through it, only the rights they still hold as one of the people a right names, every person's, which are their own; reading's e2e (`cella test e2e reading`) holds that, Paul reading through it his own rights and nothing of the coop's.
 
-The grafts joining membership call the functions it publishes as queries too, each commented `'query: …'` and reading as its caller, a graft's guard as `cella_guards` ([queries in SQL](../../../../_corpus/doc/architecture.md#queries-in-sql)): `membership.active`, whether a person is an active member on a day. A function of its own that reads its tables and is not published so, a graft is refused a call of.
+The grafts joining membership call the functions it publishes as queries too, each commented `'query: …'` and reading as its caller, a graft's guard as `cella_guards` ([queries in SQL](../../../../_corpus/doc/architecture/package.md#queries-in-sql)): `membership.active`, whether a person is an active member on a day. A function of its own that reads its tables and is not published so, a graft is refused a call of.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `membership.members` to the analytics shell: each member's standing, shares and days, by address. It is scoped by `circle`, the circle that owns the member's row, and by `address`, whose row it is. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture/sql.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `membership.members` to the analytics shell: each member's standing, shares and days, by address. It is scoped by `circle`, the circle that owns the member's row, and by `address`, whose row it is. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

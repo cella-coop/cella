@@ -8,8 +8,8 @@ export interface By {
 }
 
 // What project-timesheet's handlers need of storage, said by what the
-// graft does and never by how a system does it (architecture.md, "Ports
-// and drivers"). Its pg driver, `drivers/pg/bookings.ts`, implements it.
+// graft does and never by how a system does it (architecture/package.md, "Ports
+// and drivers, laid out"). Its pg driver, `drivers/pg/bookings.ts`, implements it.
 export interface Bookings {
   // Reads the entry's booking as evolve holds it, null where it is booked
   // to none, with who writes and the verdict date.

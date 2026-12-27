@@ -364,7 +364,7 @@ const unfilled: Form = { get: () => '', all: () => [], file: () => null }
 // `Deps`), its load as the reader, its state in a transaction begun as
 // their device, every guard registered for its op run on what it would
 // leave by `cella.judge`, then rolled back, nothing signed or appended
-// (architecture.md, "Immediate intent"). Each is judged on the record as
+// (architecture/code.md, "Immediate intent"). Each is judged on the record as
 // read, which the page draws its verdict by only while it draws that
 // read; one that would apply says nothing, nor one whose form reads a
 // field, which is judged as it is made, on what was given.

@@ -1,4 +1,4 @@
-// Replay equality on a fixture log (architecture.md, "Replay equality"),
+// Replay equality on a fixture log (architecture/getting-there.md, "Replay equality"),
 // on a database holding only the app's core, in a transaction rolled back
 // after, from no blob: the log folded by blob's SQL folds and replayed by
 // its evolve gives the same blobs, attachments and commitments, row for

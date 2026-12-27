@@ -34,7 +34,7 @@ const commitments = (f: Evolved): string[] => {
 // The commitments compared are those of the classes and subjects files
 // hold: a blob attached to a record, no file's, is blob's to compare.
 //
-// Replay equality (architecture.md, "Replay equality"): each way the
+// Replay equality (architecture/getting-there.md, "Replay equality"): each way the
 // files `db`, a folded scope, holds differ from `state`, evolved from its
 // log: a file on one side alone or one whose row is unlike its other, and
 // a commitment to a personal file's name or bytes the fold applied that

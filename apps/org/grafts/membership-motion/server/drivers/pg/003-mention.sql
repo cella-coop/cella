@@ -30,7 +30,7 @@ END;
 INSERT INTO cella.guard (op, fn, owner) VALUES ('motion:message:post', 'membership_motion.mentions(jsonb)', 'membership-motion');
 
 -- Each handle mentions a member, and a member is no end, as a person is
--- (architecture.md, "Permission propagation"): the op binds nothing by
+-- (architecture/grafts.md, "Permission propagation"): the op binds nothing by
 -- its mentions, and core's guard on the power judges discuss over the
 -- motion's circle and no mentioned member's.
 SELECT circle_person.register_unbound('motion:message:post', 'mentions', 'membership-motion');

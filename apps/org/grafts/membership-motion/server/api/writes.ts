@@ -12,9 +12,9 @@ import type { Founding } from '../../shared/models/founding.ts'
 
 // The graft's writes and reaction, each handler bound to the Motions
 // port's pg driver, so the shell and a test call them by name and never
-// see the port (architecture.md, "Ports and drivers"). The founding, the
+// see the port (architecture/package.md, "Ports and drivers, laid out"). The founding, the
 // graft's own command, takes a list of items and answers what applied and
-// what was refused (architecture.md, "Plural calls"), all or nothing, as
+// what was refused (architecture/record-changes.md, "Plural calls"), all or nothing, as
 // its label declares.
 export const apply = (input: Applying, deps: Deps) => applies.apply(input, deps, postgres)
 export const carried = (motion: string, deps: Deps) => carries.carried(motion, deps, postgres)

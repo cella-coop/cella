@@ -156,7 +156,7 @@ test('an append over a contact another write moved since its load is refused', a
   assert.equal((await row('mill')).client, 'active')
 })
 
-// A call of several items is one entry, signed once (architecture.md,
+// A call of several items is one entry, signed once (architecture/record-changes.md,
 // "Plural calls"): each item its handler lets stand applied where the
 // call is not atomic, none where it is, and its refusals named by place.
 const entries = async () => Number((await db.query<{ n: string }>('SELECT count(*) AS n FROM cella.log')).rows[0].n)

@@ -3,7 +3,7 @@
 // as itself and by a function in its own schema, or, binding nothing past
 // its record but a member, which is no end, its graft declares each
 // payload member naming one, by circle_person.register_unbound; an op
-// doing neither is refused, with no exception (architecture.md,
+// doing neither is refused, with no exception (architecture/grafts.md,
 // "Permission propagation").
 
 import { test } from 'node:test'

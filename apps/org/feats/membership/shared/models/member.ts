@@ -153,7 +153,7 @@ export interface Membership {
 // A member's attachments socket: their records, `members/<address>`, take
 // attachments of class profile about them, which a member files on their
 // own by file-record, every person's right, which reaches only a record of
-// one's own (architecture.md, "Attachments"). `server/drivers/pg/018-attach.sql`
+// one's own (architecture/plugins.md, "Attachments"). `server/drivers/pg/018-attach.sql`
 // plugs it.
 export const socket = attachments('members', 'file-record', 'profile')
 

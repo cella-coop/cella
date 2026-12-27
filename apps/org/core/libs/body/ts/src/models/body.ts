@@ -73,7 +73,7 @@ export interface Kept {
 // them: the snapshot, in base64, the hash of the body it was edited from,
 // its `base`, and who wrote it, one `contributor` each. A slice that
 // keeps a body declares its save's form by this declaration
-// (architecture.md, "Rest").
+// (architecture/shells.md, "Rest").
 export const saved = {
   snapshot: { kind: 'text', required: true },
   base: { kind: 'text' },

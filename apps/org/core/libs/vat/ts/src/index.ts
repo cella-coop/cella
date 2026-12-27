@@ -37,7 +37,7 @@ export function standard(of: string = country): string {
 // standard rate, 5500 for 5,5 %, 9375 for a Californian 9,375 %), or, as
 // each command's contract held it before, in hundredths (2000, 550),
 // which a line still sending only them is read by until every caller has
-// moved (architecture.md, "V. Evolution"); where it sends both, the
+// moved (architecture/axioms.md, "V. Evolution"); where it sends both, the
 // thousandths are its rate.
 export type Line = Priced & (
   | { vat_thousandths: number; vat_rate?: number }
@@ -62,7 +62,7 @@ export interface Taxed {
 
 // The fields `lines` reads, each a list of texts, one per line: a slice
 // whose form reads its lines by it declares them by this declaration,
-// beside its own (architecture.md, "Rest").
+// beside its own (architecture/shells.md, "Rest").
 export const lined = {
   description: { kind: 'texts' },
   quantity: { kind: 'texts' },

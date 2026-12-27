@@ -31,7 +31,7 @@ function compare<T extends object>(what: string, key: string, rows: Record<strin
   return differ
 }
 
-// Replay equality (architecture.md, "Replay equality"): each way the
+// Replay equality (architecture/getting-there.md, "Replay equality"): each way the
 // chart, the periods and the terms `db`, a folded scope, holds differ
 // from `state`, evolved from its log: a record on one side alone or one
 // whose row is unlike its other, every column but each record's body

@@ -3,7 +3,7 @@ import type { Project, State } from '../../shared/models/project.ts'
 import { circles } from '@cella/org-circle/bindings'
 
 // The feat's collections that other slices extend or list, by their
-// handles, which its bindings share and its views mount (architecture.md,
+// handles, which its bindings share and its views mount (architecture/axioms.md,
 // "IV. Composition").
 
 const Create = lazy(() => import('../components/Create.svelte'))

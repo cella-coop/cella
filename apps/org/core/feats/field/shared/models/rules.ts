@@ -1,11 +1,11 @@
 import { rule } from '@cella/org-models'
 
-// Field's rules, declared once as data (architecture.md, "Rules, enforced
+// Field's rules, declared once as data (architecture/record-changes.md, "Rules, enforced
 // twice"). Its guards in `server/drivers/pg/` are the authority, run by the notary; its
 // driver lists them and compiles each rule to the `WHEN` it refuses under,
 // and its conformance test holds the two equal. Each rule refuses in the
 // words its guard says, its reason and its fix, a `{field}` in them the
-// value read (architecture.md, "Conformance").
+// value read (architecture/record-changes.md, "Conformance").
 
 // What `field.defines` judges: the circle the payload names, null where
 // it names none, the kind it names, the kind whose field socket it plugs,

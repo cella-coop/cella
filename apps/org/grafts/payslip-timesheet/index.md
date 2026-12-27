@@ -26,7 +26,7 @@ The approval a run waits for is ordered and fixes the month's entries, so
 the time a run reads never changes after.
 
 A run binds the months it reads ([permission
-propagation](../../../../_corpus/doc/architecture.md#permission-propagation)):
+propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)):
 its payload's `months` names each circle the month's time of its
 payslips' members is kept in, once, as `<month>~<circle>`, and the
 graft registers that end (`circle_person.register_binding`) by
@@ -49,7 +49,7 @@ Its guard reads every payslip of the month against its member's months
 and their minutes, several records, so it is `sqlOnly`, as
 payslip-timesheet's driver, `server/drivers/pg/rules.ts`, lists it
 ([guards from
-rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), and
+rules](../../../../_corpus/doc/architecture/record-changes.md#guards-from-rules)), and
 no rule in `shared/models/rules.ts` judges its command;
 `_tests/conformance.test.ts` (`cella test conformance
 payslip-timesheet`) holds that it lists every guard the graft
@@ -65,7 +65,7 @@ whose time it reads. Prepare the run again from its timesheets.`
 ## Folds
 
 A run's preparation folds by `payslip_timesheet.fold_generate`
-(`server/drivers/pg/002-folds.sql`, [folds](../../../../_corpus/doc/architecture.md#folds)), once the
+(`server/drivers/pg/002-folds.sql`, [folds](../../../../_corpus/doc/architecture/commands.md#folds)), once the
 payslip feat's fold has prepared it: the minutes each payslip was
 worked, as the commitments its entry keeps, since a folded scope's time
 entries hold none of the minutes they commit to.
@@ -76,15 +76,15 @@ with its payslips, each payslip timed by the entry that prepared its
 run, and an erasure of a member's payroll data taking theirs, as it
 takes payslip's figures. The run's entries carry the version of
 `timed`, registered in `002-folds.sql` ([domain events over
-time](../../../../_corpus/doc/architecture.md#domain-events-over-time)),
+time](../../../../_corpus/doc/architecture/record-changes.md#domain-events-over-time)),
 and replay equality holds the evolve equal to the fold over every e2e
 scenario folded and in its slice test, commitment for commitment
-([replay equality](../../../../_corpus/doc/architecture.md#replay-equality)).
+([replay equality](../../../../_corpus/doc/architecture/getting-there.md#replay-equality)).
 
 ## Handlers
 
 `generate` loads, evolves and appends, as expense's grafts do
-([handlers](../../../../_corpus/doc/architecture.md#handlers)), in
+([handlers](../../../../_corpus/doc/architecture/code.md#handlers)), in
 `server/handlers/generate.ts`. It wraps the payslip feat's
 `generating`, which prepares the run by its own load, decide, evolve and
 append; then loads the minutes each payslip's member worked that month,
@@ -109,7 +109,7 @@ is one entry, signed once. The shell serves it as a plural action, so a
 client may prepare several months in one call. It is held by
 `tools/calls.mjs`, which holds its api for the command it serves in
 payslip's place ([plural
-calls](../../../../_corpus/doc/architecture.md#plural-calls)).
+calls](../../../../_corpus/doc/architecture/record-changes.md#plural-calls)).
 
 ## Tests
 
@@ -133,11 +133,11 @@ circle whose months it read.
 
 ## Reads
 
-payslip-timesheet reads the feats it joins only through their published queries, never their tables ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): payslip's `payslip.slips` and timesheet's `timesheet.logged` and `timesheet.sheet`, each reading as its reader, so the minutes a run reads show only to whoever reads the payslip. Its guard reads them as `cella_guards`, whom the feats' row-level policies let read the whole, so it needs no feat's guard query.
+payslip-timesheet reads the feats it joins only through their published queries, never their tables ([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)): payslip's `payslip.slips` and timesheet's `timesheet.logged` and `timesheet.sheet`, each reading as its reader, so the minutes a run reads show only to whoever reads the payslip. Its guard reads them as `cella_guards`, whom the feats' row-level policies let read the whole, so it needs no feat's guard query.
 
 Generating a run declares its field by payslip's own declaration, `ran`,
 its `month`, and a command's flags, and its body in the description, are
-those fields ([rest](../../../../_corpus/doc/architecture.md#rest)). So
+those fields ([rest](../../../../_corpus/doc/architecture/shells.md#rest)). So
 `cella payslip generate --help` lists them, and a flag or a field none
 declares is refused before anything is signed.
 
@@ -147,7 +147,7 @@ Replaces the payslip feat's generate with this one.
 
 ## Code
 
-Payslip-timesheet is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+Payslip-timesheet is laid out ([where code lives](../../../../_corpus/doc/architecture/code.md)):
 its folders are its layers: its package sits at its own folder, beside this doc, its code in `server/` and `shared/`, each file in its
 layer, and no `src/`.
 

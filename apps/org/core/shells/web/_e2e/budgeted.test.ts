@@ -1,5 +1,5 @@
 // A project's Set budget and Complete show their result at once, in every
-// browser, on a seeded Lanterne through the dev server (architecture.md,
+// browser, on a seeded Lanterne through the dev server (architecture/code.md,
 // "Immediate intent"): the project's page predicts each from its form's
 // fields. Hugo starts a project of Brand's with two milestones, and on
 // its Budget tab types an amount and presses Set budget while the page's

@@ -1,6 +1,6 @@
 // A timesheet's forms show their result at once on an entry's page, in
 // every browser, on a seeded Lanterne through the dev server
-// (architecture.md, "Immediate intent"). A worker opens an entry of their
+// (architecture/code.md, "Immediate intent"). A worker opens an entry of their
 // open October and presses Submit while the page's posts are held back:
 // the month reads submitted at once, Approve in Submit's place, before
 // anything reaches the server; let through, it settles, with no mark.

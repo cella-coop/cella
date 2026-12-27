@@ -1,7 +1,7 @@
 // The fold, as the scenarios run it: `cella fold` of a database's log
 // into a fresh one beside it, and the rows of every state table of each,
 // as the state hash reads them, to compare the two whole where a scenario
-// writes only slices that fold (architecture.md, "Folds").
+// writes only slices that fold (architecture/commands.md, "Folds").
 import pg from 'pg'
 import { against, logged } from '@cella/org-expense/api'
 import { base, currencies, exponent } from '@cella/org-db'
@@ -228,7 +228,7 @@ const holds: circle.Holds = (e) => (e.op === 'membership-project:project:place' 
 const joins: circle.Joins = (e) =>
   e.op === 'employment:worker:hire' || e.op === 'employment:worker:end' ? (e.payload.members as ReturnType<circle.Joins>) ?? null : null
 
-// Replay equality (architecture.md, "Replay equality"): core's circles', expense's, bill's,
+// Replay equality (architecture/getting-there.md, "Replay equality"): core's circles', expense's, bill's,
 // membership's, task's, meeting's, invoice's, timesheet's, payslip's, contact's, document's, project's, employment's, motion's, account's, returns', transaction's, file's, import's, report's, field's, blob's, person's and policy's state, and expense-file's, expense-project's, expense-transaction's, bill-transaction's, invoice-transaction's, payslip-transaction's, returns-transaction's, account-membership-transaction's, account-transaction's, account-membership-payslip-transaction's, account-membership-returns-transaction's, project-task's, project-timesheet's, payslip-timesheet's, membership-task's, contact-invoice's, contact-project's, invoice-project's, membership-project's, membership-motion's, document-membership's, document-motion's, employment-membership's, motion-returns', document-meeting's, meeting-membership's, meeting-motion's and core's circle-policy's, the grafts', each evolved from `db`'s log by its
 // model and compared, row for row, with its fold, `into`, `<db>_fold` as
 // `folded` makes it unless named: how many circles, roles, seats, expenses, bills, memberships,

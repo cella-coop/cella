@@ -571,6 +571,6 @@ INSERT INTO cella.guard (op, fn, owner) VALUES
   ('motion:policy:end', 'motion.leaves_default(jsonb)', 'motion');
 
 -- What the grafts joining motion call, published as its queries
--- (architecture.md, "Queries in SQL").
+-- (architecture/package.md, "Queries in SQL").
 COMMENT ON FUNCTION motion.decides_by(jsonb) IS 'query: why the procedure a motion is put to puts no motion on the verdict date, or null';
 COMMENT ON FUNCTION motion.votes(text, text) IS 'query: whether a seat in a role votes by a procedure';

@@ -1,5 +1,5 @@
 // What a period's page shows at once as a form's write leaves it
-// (architecture.md, "Immediate intent"): `intended` makes the event the
+// (architecture/code.md, "Immediate intent"): `intended` makes the event the
 // write's command would log and evolves the period shown by it, the same
 // `evolve` replay equality holds equal to the folds; a close dates it
 // closed on the day, its month as read; an opening, a body's save, an

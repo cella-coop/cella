@@ -22,7 +22,7 @@ Its guard reads every period of the distribution's year, several
 records of the account feat's, so its one condition is a rule declared
 `sqlOnly` with why in `shared/models/rules.ts`, and its one `WHEN` is
 SQL's alone ([guards from
-rules](../../../../_corpus/doc/architecture.md#guards-from-rules)). The
+rules](../../../../_corpus/doc/architecture/record-changes.md#guards-from-rules)). The
 guard stays hand-written SQL, the authority, and its `THEN` says the
 rule's words, its reason and its fix with the values it read, the year
 and the first period of it still open. Its driver,
@@ -30,7 +30,7 @@ and the first period of it still open. Its driver,
 rule's words name, and `_tests/conformance.test.ts` (`cella test
 conformance account-returns`) holds every guard it registers listed,
 its `WHEN` its rule's, and its `THEN` the rule's words
-([conformance](../../../../_corpus/doc/architecture.md#conformance)).
+([conformance](../../../../_corpus/doc/architecture/record-changes.md#conformance)).
 
 ## Reads
 
@@ -51,7 +51,7 @@ its `WHEN` its rule's, and its `THEN` the rule's words
   whose data holds no TMO. A distribution the reader cannot read, or
   that is not there, is null.
 
-It reads the feats it joins only through their published queries ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)), never their tables: a distribution's year through returns' `returns.booked`, the months of the books through account's `account.months`, the work share's terms through returns' `returns.adopted` and the ceiling through account's `account.ceiling`, each reading as its reader. Its guard runs as `cella_guards`, which reads every row of them, so it judges every period of the year, and needs no guard query.
+It reads the feats it joins only through their published queries ([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)), never their tables: a distribution's year through returns' `returns.booked`, the months of the books through account's `account.months`, the work share's terms through returns' `returns.adopted` and the ceiling through account's `account.ceiling`, each reading as its reader. Its guard runs as `cella_guards`, which reads every row of them, so it judges every period of the year, and needs no guard query.
 
 ## Calls
 
@@ -61,11 +61,11 @@ it has no call to take a list. Its read of the rate and the ceiling,
 in their order, in one query for the call. It is held by
 `tools/calls.mjs` as it stands, so a call it gains is held plural from
 its first ([plural
-calls](../../../../_corpus/doc/architecture.md#plural-calls)).
+calls](../../../../_corpus/doc/architecture/record-changes.md#plural-calls)).
 
 ## Code
 
-Account-returns is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+Account-returns is laid out ([where code lives](../../../../_corpus/doc/architecture/code.md)):
 its folders are its layers: its package sits at its own folder, beside this doc, its code in `client/`, `server/` and `shared/`, each file in its layer,
 and no `src/`.
 

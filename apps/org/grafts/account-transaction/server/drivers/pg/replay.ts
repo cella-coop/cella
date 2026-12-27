@@ -1,7 +1,7 @@
 import type { Db } from '@cella/org-db'
 import type { Carry } from '../../../shared/models/evolve.ts'
 
-// Replay equality (architecture.md, "Replay equality"): each way the
+// Replay equality (architecture/getting-there.md, "Replay equality"): each way the
 // carries `state`, evolved from a log, differ from what `db`, its folded
 // scope, holds of them, the graft holding no table of its own: a carry's
 // entry not in the journal, or on another day, and an account it opened

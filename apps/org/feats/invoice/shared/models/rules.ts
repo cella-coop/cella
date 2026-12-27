@@ -1,6 +1,6 @@
 import { rule, type Day, type Declared } from '@cella/org-models'
 
-// Invoice's rules, declared once as data (architecture.md, "Rules,
+// Invoice's rules, declared once as data (architecture/record-changes.md, "Rules,
 // enforced twice"). Its guards in `server/drivers/pg/001-invoice.sql` are the
 // authority, run by the notary; its pg driver lists them and compiles
 // each rule to the `WHEN` its guard refuses under, and its conformance
@@ -10,7 +10,7 @@ import { rule, type Day, type Declared } from '@cella/org-models'
 // one before it is dated after it, and whether it holds a payment read
 // several records: those rules are SQL's alone. Each rule refuses in the
 // words its guard says, its reason and its fix, a `{field}` in them the
-// value read (architecture.md, "Conformance").
+// value read (architecture/record-changes.md, "Conformance").
 
 // What invoice's guards judge: the invoice the payload names, as the
 // write leaves it, and its series, every field null where there is none.

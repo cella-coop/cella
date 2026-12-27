@@ -188,7 +188,7 @@ draws.
   apart below them. The row chosen is the circle the member is in,
   their **lens** in the code, and every collection reads that circle's
   own records, the assembly's too
-  ([architecture](../../../../../_corpus/doc/architecture.md#the-circle-you-are-in)):
+  ([architecture](../../../../../_corpus/doc/architecture/the-shell.md#the-circle-you-are-in)):
   a cookie of the scope's, written by `/lens` as `/theme` writes the
   theme, so the server renders the circle's page and nothing of it
   enters the log; a cookie naming no circle, or one the member no longer
@@ -458,7 +458,7 @@ draws.
   lens's condition and reads every circle's rows the reader may read,
   so a view across circles is a person's own and no feature holds a
   read of its own for it
-  ([the circle you are in](../../../../../_corpus/doc/architecture.md#the-circle-you-are-in)),
+  ([the circle you are in](../../../../../_corpus/doc/architecture/the-shell.md#the-circle-you-are-in)),
   disabled where the circle leaves the collection whole;
   and last, while a view is being saved, its name and its icon. The
   panel holds how a view looks alone: what is done to a view is its
@@ -482,7 +482,7 @@ draws.
   records' custom fields among its fields too, after its own, each by
   its field's id and its type, text, number, money or date, kept to the
   table until a view shows it, which a saved view keeps by that id
-  ([custom fields](../../../../../_corpus/doc/architecture.md#custom-fields)).
+  ([custom fields](../../../../../_corpus/doc/architecture/plugins.md#custom-fields)).
 - `FilterBar`: the filter bar, always on its own line under the
   collection's header and above its rows, at one height whether empty,
   holding chips or searching, so nothing below it moves: chips on the
@@ -543,8 +543,8 @@ draws.
   circles: a collection whose
   rows name no owning circle says under its header that the lens
   leaves it whole
-  ([reading at scale](../../../../../_corpus/doc/architecture.md#reading-at-scale),
-  [the circle you are in](../../../../../_corpus/doc/architecture.md#the-circle-you-are-in)):
+  ([reading at scale](../../../../../_corpus/doc/architecture/the-shell.md#reading-at-scale),
+  [the circle you are in](../../../../../_corpus/doc/architecture/the-shell.md#the-circle-you-are-in)):
   a list, a table and a gallery draw a hundred rows at a time
   (`PAGE`), with a button under them that asks the address for the
   next hundred (`n`) and how many of the rows are drawn; the keyboard
@@ -866,7 +866,7 @@ draws.
   as an invoice's client or a motion's circle, which the drawer never
   names twice. The first tab is the overview, laid out
   by the page's record page layout (`layout`,
-  [architecture](../../../../../_corpus/doc/architecture.md#record-page-layout)):
+  [architecture](../../../../../_corpus/doc/architecture/the-shell.md#record-page-layout)):
   `body`, the record's body (`body`, the block editor or the text it is
   written in) and then its panels, as a motion's proposal and its Vote;
   or `panels`, unset, the slice's panels stacked and then the body in
@@ -879,7 +879,7 @@ draws.
   Activity, comes **Linked from**
   (`linking`), the records whose Refs point at this one as the
   reference index keeps them
-  ([references](../../../../../_corpus/doc/architecture.md#references)):
+  ([references](../../../../../_corpus/doc/architecture/feats.md#references)):
   one line each, as Related draws its records, its collection's icon
   and its title linking to its page, and quiet at its end its role's
   words, "embeds it"; a record the reader does not read is one line,
@@ -939,7 +939,7 @@ draws.
   verdict's by its own guards too, its `foreseen`, made as a dry run the
   notary judges and rolled back, which holds while the page draws the
   record as read alone ([immediate
-  intent](../../../../../_corpus/doc/architecture.md#immediate-intent)). Every
+  intent](../../../../../_corpus/doc/architecture/code.md#immediate-intent)). Every
   collection's item page is drawn by `Detail`
   alone, and the ui check refuses an item page that frames itself. Esc
   goes back to the collection.
@@ -1771,7 +1771,7 @@ exported.
 ### Immediate intent
 
 A write answers at once, as [immediate
-intent](../../../../../_corpus/doc/architecture.md#immediate-intent) says,
+intent](../../../../../_corpus/doc/architecture/code.md#immediate-intent) says,
 and the kit's write path paces it for every slice. `WriteState`'s
 `intend(intent, value, posting)` posts a write to one element, whose
 `IntentState` (`models/intent.ts`'s `Intent`) shows the intended value
@@ -1952,7 +1952,7 @@ place, are state classes in `hooks/` (`CollectionState`, `CreateState`,
 `SelectState`, `MenuState`, `ViewsState`),
 and the sign-in and
 an invitation taken up (`SignInState`, `JoinState`), each reached through
-its `use*` hook, as [architecture](../../../../../_corpus/doc/architecture.md#client-state)
+its `use*` hook, as [architecture](../../../../../_corpus/doc/architecture/package.md#client-state)
 describes. `ShellState` imports no router: the shell hands its `follow` the
 router's `afterNavigate`, so the class stays plain TypeScript where a
 slice's block reaches it through `useShell`, as a circle's View as
@@ -1996,7 +1996,7 @@ alone, and any other such module would be dropped from the bundle.
 A host declares a socket in its `./models` with `socket<Props>(feat,
 name)` from `@cella/org-ui/models`, a plain value its plugs are keyed
 by, never a string ([how a plugin
-acts](../../../../../_corpus/doc/architecture.md#how-a-plugin-acts)). A
+acts](../../../../../_corpus/doc/architecture/plugins.md#how-a-plugin-acts)). A
 plugin's client side, a `Tie` named `<owner>-<host>`, holds its plugs,
 each `plug(socket, offer)`: the plug its owner offers in its
 `./bindings`, `offer(component, label?)`, whose component fills the
@@ -2010,7 +2010,7 @@ and a host's component reads a socket's with `usePlugins(socket)`, none
 where nothing fills it or no root handed any down.
 
 A feat's client reads a change flag of its own, a change not yet whole
-([flags](../../../../../_corpus/doc/architecture.md#flags)), by
+([flags](../../../../../_corpus/doc/architecture/flags.md)), by
 `useFlag(feat, name)`, a getter of whether this scope turned it on. The
 root's layout hands the scope's flags down once, `provideFlags`, from
 what the shell reads, lazily, so a page sees the shell's latest; a flag
@@ -2020,7 +2020,7 @@ handing flags down, as in a component's own test, every flag reads off.
 ## Presence
 
 A record's page shows who else is on it and reads the record again as
-someone else's write about it settles ([presence](../../../../../_corpus/doc/architecture.md#presence)).
+someone else's write about it settles ([presence](../../../../../_corpus/doc/architecture/the-shell.md#presence)).
 `usePresence` (`PresenceState`) holds it, made by the record's route,
 which names how its page is present (`Present`): the record it shows,
 the address of its stream, whether the browser has started to leave
@@ -2198,7 +2198,7 @@ its name; `mounted` composes a slice's handles into the
 which no spec holds, as the slice exports them beside its handles,
 refusing one of a collection the slice does not declare, a second of
 one spec for a collection and a second extension of one ([the client's
-api](../../../../../_corpus/doc/architecture.md#the-clients-api)). Only
+api](../../../../../_corpus/doc/architecture/code.md#the-clients-api)). Only
 `mounted` builds an `App`'s collections and what it extends: no slice's
 client app builds them by hand, which `cella check feats` refuses, and
 a graft's `App` is `mounted(<name>, [], extensions)`. A `Scoped` tab
@@ -2215,7 +2215,7 @@ and the detail view hands every block as `embeds`; an `EmbedPlug` is a feat's
 plug into core's one embed socket, its own collection page's `embed`,
 which no extension offers, and `Embedding` the socket itself, which
 `EmbedSocket` sets around a record's page and `useEmbedding` reads
-([embeds](../../../../../_corpus/doc/architecture.md#embeds)), each Ref
+([embeds](../../../../../_corpus/doc/architecture/shells.md#embeds)), each Ref
 `Resolved` as the reader, and a kind's picker's records read again
 from the server, past the query's cache, when a picker asks ten seconds
 after the last read, or three after a failed one, which an open picker
@@ -2229,5 +2229,5 @@ writes: a write the reader holds no power for an item `disabled` with
 the reason, a "Move to" a submenu of where it may go, each a `state`. `Lens` is a circle the coop selector offers, its id,
 name, own icon and features spelt as one listing, the shape `ShellState`'s
 `lens` and `circles` take and a slice's own circle choices may
-([the circle you are in](../../../../../_corpus/doc/architecture.md#the-circle-you-are-in)).
+([the circle you are in](../../../../../_corpus/doc/architecture/the-shell.md#the-circle-you-are-in)).
 A slice's server side is `Slice` in `@cella/org-db`.

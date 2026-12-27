@@ -242,7 +242,7 @@ test('an append over a project another write archived since its load is refused'
   assert.equal((await row(made.project)).archived, '2026-10-20', 'the other write stands')
 })
 
-// A call of several items is one entry, signed once (architecture.md,
+// A call of several items is one entry, signed once (architecture/record-changes.md,
 // "Plural calls"): a milestone's add stands alone, so each item that
 // stands applies and each refused one is named by its place; a call of
 // budgets is set whole or not.

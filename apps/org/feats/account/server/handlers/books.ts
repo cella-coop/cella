@@ -5,7 +5,7 @@ import { kept, rules, type Perioded } from '../../shared/models/rules.ts'
 import type { Bodied, By, Open } from '../ports/index.ts'
 
 // What account's handlers share as each loads, decides, evolves and
-// appends (architecture.md, "Handlers"): the command read as the domain
+// appends (architecture/code.md, "Handlers"): the command read as the domain
 // event its entry will be, the state the load read as evolve holds it,
 // and the decide by account's rules over the state evolve leaves. The
 // guards still judge the write as the notary settles it, the authority.

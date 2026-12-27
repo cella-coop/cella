@@ -16,7 +16,7 @@ feat's SQL calls are the notary's, in `cella.*`
 (`core/notary/sql/023-lines.sql`), since a core library makes nothing
 outside its own schema and a feat reads no core library's schema but
 the circles' and the register's
-([architecture](../../../../../_corpus/doc/architecture.md#sql)):
+([architecture](../../../../../_corpus/doc/architecture/sql.md)):
 
 - `cella.line_amount(quantity numeric, unit_price bigint)`: a line's
   amount in cents, its quantity times its unit price rounded to the cent by the
@@ -67,7 +67,7 @@ carries it as its rate.
   one in hundredths it held before, `vat_rate` (`550`), which a line
   still sending only that is read by, until every caller has moved and
   a later change retires it; where a line sends both, the thousandths
-  are its rate ([V. Evolution](../../../../../_corpus/doc/architecture.md#v-evolution)).
+  are its rate ([V. Evolution](../../../../../_corpus/doc/architecture/axioms.md#v-evolution)).
 - `Taxed`: the net at one rate and the tax on it, in cents, as a
   document's VAT by rate reads.
 - `rates` and `standard(country)`: each country's rates, and its
@@ -82,7 +82,7 @@ carries it as its rate.
   description is dropped, and no line at all is refused. The fields it
   reads are `lined`, each a list of texts, which a slice whose form
   reads its lines by it declares beside its own
-  ([rest](../../../../../_corpus/doc/architecture.md#rest)).
+  ([rest](../../../../../_corpus/doc/architecture/shells.md#rest)).
 - `priced(param)`: the SQL that reads the lines a write's request holds,
   passed as JSON in the parameter named, into rows numbered from 1 with
   each line's `amount` and `vat` in cents and its rate in percent, its

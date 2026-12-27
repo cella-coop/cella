@@ -31,7 +31,7 @@ the one before, so sending it twice is the same as once; its circle,
 its claimant and its currency stay the claim's.
 
 Its statuses are its lifecycle in its models (`shared/models/status.ts`),
-a `lifecycle` ([lifecycles](../../../../_corpus/doc/architecture.md#lifecycles))
+a `lifecycle` ([lifecycles](../../../../_corpus/doc/architecture/record-changes.md#lifecycles))
 whose moves are submit, approve, refuse and reimburse, each stamping its
 day, and whose draft is `editable`, edited in place. Its evolve moves an
 expense by the lifecycle's step, and `expense.moves` refuses outside
@@ -57,7 +57,7 @@ other column takes no drop.
 | `POST /api/expense/reimburse` | ordered | all or nothing | money leaves the bank, once |
 
 Every command takes a list of items and answers one shape, `Called`
-([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
+([plural calls](../../../../_corpus/doc/architecture/record-changes.md#plural-calls)):
 what applied, the items' values in the call's order; what was refused,
 each item by its place with its reason and fix; and the one entry
 that logged the call. Its label in `shared/models/commands.ts` declares
@@ -71,7 +71,7 @@ once; a call of one is the entry it always was.
 Each action declares its form's fields beside its reader, in
 `server/api/forms.ts` and `server/api/body.ts`, and a command's flags,
 and its body in the description, are those fields
-([rest](../../../../_corpus/doc/architecture.md#rest)): a capture's `day`
+([rest](../../../../_corpus/doc/architecture/shells.md#rest)): a capture's `day`
 (a date), `label` (a text), `category` (one of the categories' codes),
 `net` (money in the base currency), each required, and `vat` (money in
 the base currency) and `receipt` (a text); an edit's the same
@@ -131,7 +131,7 @@ update; the guards role may select.
 
 Every record names its owning circle, `circle`, a foreign key into
 core's circles ([owning
-circle](../../../../_corpus/doc/architecture.md#sql)): the root's, the
+circle](../../../../_corpus/doc/architecture/sql.md)): the root's, the
 assembly's, unless the write that makes it names another.
 `expense.expense.circle` is the circle the expense was spent for, which
 its capture names.
@@ -142,7 +142,7 @@ its capture names.
 power over the expense's own circle, read by `expense.owning(jsonb)`,
 the one the body's save registers, never over a circle their payload
 names (`circle_person.register_owning`, [permission
-propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
+propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)).
 
 ## Personal data
 
@@ -184,7 +184,7 @@ words: `no expense <id>. Name an expense the coop holds.`
 
 Each guard's conditions are expense's rules, declared once as data in
 `shared/models/rules.ts` ([the builder,
-built](../../../../_corpus/doc/architecture.md#the-builder-built)): the
+built](../../../../_corpus/doc/architecture/record-changes.md#the-builder-built)): the
 expense exists; its member is the actor, for a claim, an edit and
 a submission; it was spent on a day that has come, for a claim and an
 edit; an edit leaves it a draft, so a submitted claim is never edited;
@@ -203,13 +203,13 @@ registers (`guards`), its five with the columns their rules read, and
 its body's three `sqlOnly`, and the conformance test holds each guard's
 `WHEN`s equal to its rules compiled and its `THEN`s to their words
 ([guards from
-rules](../../../../_corpus/doc/architecture.md#guards-from-rules),
-[conformance](../../../../_corpus/doc/architecture.md#conformance)).
+rules](../../../../_corpus/doc/architecture/record-changes.md#guards-from-rules),
+[conformance](../../../../_corpus/doc/architecture/record-changes.md#conformance)).
 
 ## Folds
 
 Each action folds by `server/drivers/pg/005-folds.sql`
-([folds](../../../../_corpus/doc/architecture.md#folds)): a claim under
+([folds](../../../../_corpus/doc/architecture/commands.md#folds)): a claim under
 the id and in the circle its entry names, its figures before VAT and
 its VAT as the entry keeps them, which must make the total it names,
 and its label and receipt as their commitments; an edit the same over the
@@ -222,13 +222,13 @@ approval and a reimbursement post, expense-file a receipt a claim
 carries, expense-project the project an expense is filed under.
 
 Its state is evolved from its domain events too, in TypeScript
-([replay equality](../../../../_corpus/doc/architecture.md#replay-equality)):
+([replay equality](../../../../_corpus/doc/architecture/getting-there.md#replay-equality)):
 `shared/models/expense.ts` reads each of these entries as an event
 (`event`), `evolve` applies one to the expense before it, and `replay`
 evolves a log from the rows its founding carried, each event upcast
 from the version its entry was written at, as the notary stamped it
 (`$v`), to the latest before evolve sees it ([domain events over
-time](../../../../_corpus/doc/architecture.md#domain-events-over-time)),
+time](../../../../_corpus/doc/architecture/record-changes.md#domain-events-over-time)),
 its body left out, each expense in the currency its claim names, the coop's base, which
 its caller hands it, where it names none, or its carried row names: a
 founding of an earlier shape, an amount not in minor units or a row with
@@ -273,7 +273,7 @@ what another wrote, and a second move of one expense in a call is
 refused as an append over an expense moved since its load.
 
 Each item writes by load, decide, evolve and append
-([handlers](../../../../_corpus/doc/architecture.md#handlers)), its
+([handlers](../../../../_corpus/doc/architecture/code.md#handlers)), its
 load as its reader and the rest inside the notary's transaction
 `write` opens:
 
@@ -315,7 +315,7 @@ settles it, the authority.
 
 They reach the database only through the `Expenses` port
 (`server/ports/`, [ports and
-drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers)),
+drivers](../../../../_corpus/doc/architecture/package.md#ports-and-drivers-laid-out)),
 opened on the reader's connection for `load` and on the write's
 transaction for the rest: `claim` reserves a claim's number,
 circle and currency, `load` reads an expense as the reader reads it,
@@ -331,7 +331,7 @@ or by `send`, calls it once with them all, answering 200 where any
 applied and 422 where none did, a call the notary or a required
 reaction refused whole among them, each refused item by its place with
 its reason and fix ([plural
-calls](../../../../_corpus/doc/architecture.md#plural-calls)); a refusal
+calls](../../../../_corpus/doc/architecture/record-changes.md#plural-calls)); a refusal
 of several is all or nothing unless the post asks `atomic: false`,
 and an atomic call one item's refusal rolled back answers 422 with
 every item refused by its place, that one with its own reason and fix
@@ -343,7 +343,7 @@ there left out; `expenses(db)` returns every one.
 
 ## Code
 
-Expense is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+Expense is laid out ([where code lives](../../../../_corpus/doc/architecture/code.md)):
 its folders are its layers. Its package sits at its own folder, its
 `package.json` beside this doc and its `feat.toml`, its code in
 `client/`, `server/` and `shared/`, each file in its layer, its
@@ -412,7 +412,7 @@ its verb from that status ([the UI core](../../core/libs/ui/index.md)); a new cl
 acting member, which `expense-file` replaces with one carrying its
 receipt; and an expense's page, its header's crumb its id, with its next
 write, laid out as `panels` ([record page
-layout](../../../../_corpus/doc/architecture.md#record-page-layout)): it
+layout](../../../../_corpus/doc/architecture/the-shell.md#record-page-layout)): it
 opens on its Claim, its amounts with what is claimed ruled off and how
 far the claim has come; then, while it is a draft and to its claimant
 alone, its Draft, a form of the claim's fields as the New form asks
@@ -426,7 +426,7 @@ feat chooses and `expense-file` and `expense-transaction` fill.
 
 Its page's Submit and its Draft's Change draft show their result at once
 ([immediate
-intent](../../../../_corpus/doc/architecture.md#immediate-intent)): the
+intent](../../../../_corpus/doc/architecture/code.md#immediate-intent)): the
 page's `intends` reads the entry the write's command would log as
 `event` reads it, by the acting member on the coop's day the page read, and
 applies it to the expense shown with `evolve` (`intended` in
@@ -471,10 +471,10 @@ by Malik. Each approval and the reimbursement posted its entry.
 
 ## Queries
 
-Its published queries ([queries in SQL](../../../../_corpus/doc/architecture.md#queries-in-sql)) read as their reader reads them, under its row-level policies: `expense.booked`, `server/drivers/pg/007-queries.sql`, each expense as the books post it, its category, net and VAT, its total in cents, `expense.total`, and the days it was decided and reimbursed; and `expense.claims`, `server/drivers/pg/008-claims.sql`, each expense as a claim, whose it is, its day, label and currency, its total in minor units, where it stands, who decided it and on what day, and the day it was submitted. A graft joining the expense feat reads it only through them, never its table ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): expense-file, expense-membership, expense-project and expense-transaction do, expense-project's sums of a project's spend through its contract, their guards as `cella_guards`, who reads the whole, so expense publishes no guard query. They are declared among its calls, in `server/api/queries.ts`, a claim's claimant and decider personal, and the web shell serves each as any query.
+Its published queries ([queries in SQL](../../../../_corpus/doc/architecture/package.md#queries-in-sql)) read as their reader reads them, under its row-level policies: `expense.booked`, `server/drivers/pg/007-queries.sql`, each expense as the books post it, its category, net and VAT, its total in cents, `expense.total`, and the days it was decided and reimbursed; and `expense.claims`, `server/drivers/pg/008-claims.sql`, each expense as a claim, whose it is, its day, label and currency, its total in minor units, where it stands, who decided it and on what day, and the day it was submitted. A graft joining the expense feat reads it only through them, never its table ([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)): expense-file, expense-membership, expense-project and expense-transaction do, expense-project's sums of a project's spend through its contract, their guards as `cella_guards`, who reads the whole, so expense publishes no guard query. They are declared among its calls, in `server/api/queries.ts`, a claim's claimant and decider personal, and the web shell serves each as any query.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `expense.expenses` to the analytics shell: each expense, whose it is, its category, figures and lifecycle. Its label and receipt are personal and are not shared. It is scoped by `circle`, the circle that owns the expense, and by `member`, whose claim it is. It is what the grafts that know what an expense was for sum: expense-project sums its amounts by project into `expense_project.spent` and `expense_project.totals`, each person's part of them its `member`, under the floor each graft's contributions declare; expense counts no total of its own, so it declares no floor ([analytical contracts](../../../../_corpus/doc/architecture.md#analytical-contracts)). Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture/sql.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `expense.expenses` to the analytics shell: each expense, whose it is, its category, figures and lifecycle. Its label and receipt are personal and are not shared. It is scoped by `circle`, the circle that owns the expense, and by `member`, whose claim it is. It is what the grafts that know what an expense was for sum: expense-project sums its amounts by project into `expense_project.spent` and `expense_project.totals`, each person's part of them its `member`, under the floor each graft's contributions declare; expense counts no total of its own, so it declares no floor ([analytical contracts](../../../../_corpus/doc/architecture/sql.md#analytical-contracts)). Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
 
-It declares one [query](../../../../_corpus/doc/architecture.md#queries-in-sql) of its own beside it, `expense.readable`, in `server/api/readable.ts`: each expense its reader reads, its id, its circle, whose it is and its status, reading as its reader, by which a command that names an expense loads it as its reader ([handlers](../../../../_corpus/doc/architecture.md#handlers)), and a graft joining it reads it ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
+It declares one [query](../../../../_corpus/doc/architecture/package.md#queries-in-sql) of its own beside it, `expense.readable`, in `server/api/readable.ts`: each expense its reader reads, its id, its circle, whose it is and its status, reading as its reader, by which a command that names an expense loads it as its reader ([handlers](../../../../_corpus/doc/architecture/code.md#handlers)), and a graft joining it reads it ([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)).

@@ -26,7 +26,7 @@ const differs = (what: string, evolved: Map<string, unknown>, held: Map<string, 
   return differ
 }
 
-// Replay equality (architecture.md, "Replay equality"): each way the
+// Replay equality (architecture/getting-there.md, "Replay equality"): each way the
 // register `db`, a folded scope, holds differs from `state`, evolved from
 // its log, every column of `policy.policy`, `policy.wording` and
 // `policy.value`, a hash as hex and a value as the JSON Postgres prints.

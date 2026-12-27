@@ -1,4 +1,4 @@
-// Replay equality on a fixture log (architecture.md, "Replay equality"),
+// Replay equality on a fixture log (architecture/getting-there.md, "Replay equality"),
 // on a database holding the app's core and this feat, unseeded, in a
 // transaction rolled back after: the log folded by employment's SQL fold
 // and replayed by its evolve gives the same workers, row for row, each

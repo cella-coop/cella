@@ -1,7 +1,7 @@
 import { confluent, type Commands } from '@cella/org-commands'
 
 // Each command's label, and whether a call of several items stands or
-// falls together (architecture.md, "Plural calls").
+// falls together (architecture/record-changes.md, "Plural calls").
 export const actions = {
   // the assignee is a register: the last writer wins; none unassigns;
   // each task of a call assigned alone

@@ -1,7 +1,7 @@
 import { bounded, confluent, ordered, type Commands } from '@cella/org-commands'
 
 // Each command's label, and whether a call of several items stands or
-// falls together (architecture.md, "Plural calls"): months and a
+// falls together (architecture/record-changes.md, "Plural calls"): months and a
 // member's capital move in their order, all or nothing; a payment in and
 // a spread are each their own.
 export const actions = {

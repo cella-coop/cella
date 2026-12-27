@@ -14,7 +14,7 @@ import { reacting, registry } from './slices.ts'
 // no outcome; a dry run names what it did not judge.
 export type Answer = { sign: Ask } | { done?: Done; called?: Answered; dry?: Dried; status: number }
 
-// What a plural call did, as a client is answered it (architecture.md,
+// What a plural call did, as a client is answered it (architecture/record-changes.md,
 // "Plural calls"): each item that applied by its place in the call, each
 // refused one by its place with its reason and fix, and the entry that
 // logged the call, null where nothing applied; never an item's value.
@@ -81,7 +81,7 @@ export interface Poster {
 // same run, and are the outcome's `after`. A plural call, `Plural`, runs
 // its command once with every item, the member signing it once, and is
 // answered 200 where any item applied and 422 where none did, its
-// `called` naming each item by its place (architecture.md, "Plural
+// `called` naming each item by its place (architecture/record-changes.md, "Plural
 // calls"); a write that takes one item at a time refuses it, a 400. A
 // write posted under an idempotency key, `Once`, runs once for its
 // person: a repeat of the key with the same body starts no run and is
@@ -127,7 +127,7 @@ async function begin(who: Poster, write: Command, data: Fields | Plural, id?: st
   const items = plural ? await Promise.all(plural.items.map(async (i) => ({ form: await fields(i.fields), id: i.id }))) : []
   const address = await using(who.actor, scope)
   // An agent's every write names its operator, as the notary asks
-  // (architecture.md, "Every agent has an operator"); a person's none.
+  // (architecture/agents.md, "Every agent has an operator"); a person's none.
   const operator = await using(who.actor, (db) => operating(db, who.actor))
   if (!address) {
     return failed(503, 'the database names no scope', write.op)
@@ -162,7 +162,7 @@ async function begin(who: Poster, write: Command, data: Fields | Plural, id?: st
 
 
 // What a dry run names beside its outcome: each guard the notary
-// registers for its op, which it never ran (architecture.md, "User
+// registers for its op, which it never ran (architecture/shells.md, "User
 // commands").
 export interface Dried {
   unjudged: string[]

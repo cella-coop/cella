@@ -14,11 +14,11 @@ a task that does not exist or an assignee who is not an active member
 (SQLSTATE `09000`). A write over a task that does not exist, or one its actor cannot read,
 an assign or an unassign, is refused as its handler loads the task as
 its reader, before the write's transaction, in the words of its guard
-([handlers](../../../../_corpus/doc/architecture.md#handlers)), `membership_task.assigns`: `no task <id>. Name a task the coop holds.` The app role may select, insert, update and delete;
+([handlers](../../../../_corpus/doc/architecture/code.md#handlers)), `membership_task.assigns`: `no task <id>. Name a task the coop holds.` The app role may select, insert, update and delete;
 the guards role may select.
 
 `assignment` is a link table ([link
-tables](../../../../_corpus/doc/architecture.md#link-tables)): its rows
+tables](../../../../_corpus/doc/architecture/grafts.md#link-tables)): its rows
 link a task to its assignee and are no records of their own, so it keeps
 no circle of its own and declares its ends, `task = task.task.id, member
 = membership.member.address`. It takes core's policy `ends`, so an
@@ -29,11 +29,11 @@ it through core's `circle.linked` instead, the assignments either of
 whose ends their reader reads ([reading](../../core/feats/circle/index.md#reading)),
 so an assignment shows to a reader of either end, the other as
 Restricted ([permission
-propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
+propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)).
 
 ## Reads
 
-membership-task reads the feats it joins only through their published queries, never their tables ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): task's `task.worklist` and membership's `membership.roster`, each reading as its reader, with the member's name from core's `person.person`, and `membership.active`, whether a person is an active member on a day. Its guard reads them as `cella_guards`, whom the feats' row-level policies let read the whole, so a guard judging past what its reader reads needs no feat's guard query.
+membership-task reads the feats it joins only through their published queries, never their tables ([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)): task's `task.worklist` and membership's `membership.roster`, each reading as its reader, with the member's name from core's `person.person`, and `membership.active`, whether a person is an active member on a day. Its guard reads them as `cella_guards`, whom the feats' row-level policies let read the whole, so a guard judging past what its reader reads needs no feat's guard query.
 
 Its reads of an assignment read it through `circle.linked`, so an assignment shows to a reader of either end, a member its reader cannot read, by `membership.roster` and `person.person`, as Restricted, by its role's words alone, never their address or their name:
 
@@ -57,16 +57,16 @@ the payload's `task` read by `membership_task.owning(id)`, its circle
 through task's `task.worklist`, by `edit-task`, so the task's circle is
 judged as the task holds it, and `002-powers.sql` declares its
 `member` a member (`circle_person.register_unbound`, [permission
-propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
+propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)).
 
 `membership-task:task:assign` judges its power over the task's own
 circle, read by `membership_task.owning_task(jsonb)`, the one
 `membership_task.owning(id)` reads, never over a circle its payload
 names (`circle_person.register_owning`, [permission
-propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
+propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)).
 
 Every command takes a list of items and answers one shape, `Called`
-([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
+([plural calls](../../../../_corpus/doc/architecture/record-changes.md#plural-calls)):
 what applied, the items' values in the call's order; what was refused,
 each item by its place with its reason and fix; and the one entry that
 logged the call. Its label in `shared/models/commands.ts` declares
@@ -80,14 +80,14 @@ active members a task may go to read once for the call.
 Assigning a task declares its fields beside its reader, in
 `server/api/index.ts`, and the command's flags, and its body in the
 description, are those fields
-([rest](../../../../_corpus/doc/architecture.md#rest)): the `member`
+([rest](../../../../_corpus/doc/architecture/shells.md#rest)): the `member`
 who does it, empty to leave it unassigned. So `cella membership-task
 assign --help` lists them, and a flag or a field none declares is
 refused before anything is signed.
 
 Its guard's condition is membership-task's rule, declared once as data
 in `shared/models/rules.ts` ([guards from
-rules](../../../../_corpus/doc/architecture.md#guards-from-rules)):
+rules](../../../../_corpus/doc/architecture/record-changes.md#guards-from-rules)):
 the task is there. The guard says its rule's words, its reason and its
 fix with the task the payload names, so a refusal reads the same in the
 preview and from the notary. The driver, `server/drivers/pg/rules.ts`,
@@ -96,11 +96,11 @@ lists the guard with the columns its rule reads, and
 membership-task`) holds its `WHEN` equal to the rule compiled and its
 `THEN` to its words, and refusing and allowing as `decide` does over
 generated states, by the same rule and in the same words
-([conformance](../../../../_corpus/doc/architecture.md#conformance)).
+([conformance](../../../../_corpus/doc/architecture/record-changes.md#conformance)).
 
 ## Folds
 
-An assignment folds by `membership_task.fold_assign` (`server/drivers/pg/004-folds.sql`, [folds](../../../../_corpus/doc/architecture.md#folds)):
+An assignment folds by `membership_task.fold_assign` (`server/drivers/pg/004-folds.sql`, [folds](../../../../_corpus/doc/architecture/commands.md#folds)):
 the task given to the member the entry names, or taken from whoever had
 it where it names none. The graft's trigger judges the assignee again on
 the entry's day, as it did when it was written.
@@ -110,15 +110,15 @@ own domain event, `assigned`, from the assignments the founding carried,
 the last assignment of a task winning and one naming no member taking
 it. Its op's entries carry the version of `assigned`, registered in
 `004-folds.sql` ([domain events over
-time](../../../../_corpus/doc/architecture.md#domain-events-over-time)),
+time](../../../../_corpus/doc/architecture/record-changes.md#domain-events-over-time)),
 and replay equality holds the evolve equal to the fold over every e2e
 scenario folded and in its slice test ([replay
-equality](../../../../_corpus/doc/architecture.md#replay-equality)).
+equality](../../../../_corpus/doc/architecture/getting-there.md#replay-equality)).
 
 ## Handlers
 
 `assign` loads, decides, evolves and appends, as expense's grafts do
-([handlers](../../../../_corpus/doc/architecture.md#handlers)), in
+([handlers](../../../../_corpus/doc/architecture/code.md#handlers)), in
 `server/handlers/assign.ts`. It loads the task the command names and its
 assignee, with the verdict date, a task not there refused there in its
 guard's words, "no task t-404. Name a task the coop holds."; reads the command as its domain event,
@@ -167,7 +167,7 @@ nowhere.
 
 ## Code
 
-Membership-task is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+Membership-task is laid out ([where code lives](../../../../_corpus/doc/architecture/code.md)):
 its folders are its layers: its package sits at its own folder, beside this doc, its code in `client/`, `server/` and `shared/`, each file in its
 layer, and no `src/`.
 
@@ -190,4 +190,4 @@ to the October close and the overdue Mauve invoice.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `membership_task.assignments` to the analytics shell: who each task is assigned to. It shows each end's circle, `circle`, the task's, and `member_circle`, the membership's, and is scoped by `circle`, so an assignment shows in its task's circle, never always the assembly's. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture/sql.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `membership_task.assignments` to the analytics shell: who each task is assigned to. It shows each end's circle, `circle`, the task's, and `member_circle`, the membership's, and is scoped by `circle`, so an assignment shows in its task's circle, never always the assembly's. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

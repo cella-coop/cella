@@ -127,7 +127,7 @@ INSERT INTO cella.guard (op, fn, owner) VALUES
   ('field:field:define', 'field.defines(jsonb)', 'field');
 
 -- Whether the reader reads a feat's records in a circle, by the test
--- those records' own row-level policy takes (architecture.md, "Reading"):
+-- those records' own row-level policy takes (architecture/graft-placement.md, "Reading"):
 -- by a mandate for `read` whose scope covers the circle, or by a power
 -- the feat names as reading its records there (`cella.reading`,
 -- `cella.circles`), each asked of `cella.reader()`. It never asks the

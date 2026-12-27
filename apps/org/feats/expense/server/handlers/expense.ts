@@ -13,7 +13,7 @@ type Moving = Exclude<Command, 'expense:expense:capture' | 'expense:expense:upda
 // `open` opens on the reader's connection for its load and on the write's
 // transaction for the rest; the api hands it the pg driver. Each command
 // takes a list of items and runs them as one call, each item's write a
-// load, as its reader, a decide, an evolve and an append (architecture.md,
+// load, as its reader, a decide, an evolve and an append (architecture/code.md,
 // "Handlers", "Plural calls"); the guards still judge each item as the
 // notary settles it, the authority.
 

@@ -1,5 +1,5 @@
 -- How each action that writes the expense feat's schema applies to the
--- state before it (architecture.md, "Folds").
+-- state before it (architecture/commands.md, "Folds").
 
 -- expense:expense:capture: the draft under the id the entry names, in its
 -- circle, in the currency the entry names, the coop's base where it names
@@ -92,7 +92,7 @@ SELECT cella.lets_fold('expense:expense:refuse', 1, 'expense.fold_refuse(jsonb)'
 SELECT cella.lets_fold('expense:expense:reimburse', 1, 'expense.fold_reimburse(jsonb)', 'expense');
 
 -- The version of each domain event expense's commands make, which the
--- notary stamps on each of their entries (architecture.md, "Domain
+-- notary stamps on each of their entries (architecture/record-changes.md, "Domain
 -- events over time").
 SELECT cella.lets_version('expense:expense:capture', 'captured', 1);
 SELECT cella.lets_version('expense:expense:update', 'updated', 1);

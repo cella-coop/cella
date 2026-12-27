@@ -26,7 +26,7 @@ zero, as Spain rounds it (Ley 46/1998, art. 11).
 the database holds Spain's record and the ledger's feats' data for
 Spain, `transaction`'s and `account`'s `es.ts`, which `cella migrate
 --app` reads as `cella registry` would make them of it
-([the jurisdiction record](../../../../_corpus/doc/architecture.md#the-jurisdiction-record)).
+([the jurisdiction record](../../../../_corpus/doc/architecture/locales.md#the-jurisdiction-record)).
 A database is migrated under one record and keeps it, so Telar's is
 always its own, never a Lanterne's changed.
 

@@ -1,6 +1,6 @@
 import { rule, type Day } from '@cella/org-models'
 
-// Payslip's rules, declared once as data (architecture.md, "Rules,
+// Payslip's rules, declared once as data (architecture/record-changes.md, "Rules,
 // enforced twice"). Its guards in `server/drivers/pg/001-payslip.sql` are the
 // authority, run by the notary; its pg driver lists them and compiles
 // each rule to the `WHEN` its guard refuses under, and its conformance
@@ -10,7 +10,7 @@ import { rule, type Day } from '@cella/org-models'
 // due, and its spread against the coop's terms, read several records:
 // those rules are SQL's alone. Each rule refuses in the words its guard
 // says, its reason and its fix, a `{field}` in them the value read, and
-// never names a member (architecture.md, "Conformance").
+// never names a member (architecture/record-changes.md, "Conformance").
 
 // What a run's guards judge: the run of the month the payload names, as
 // the write leaves it, every field of it null where there is none.

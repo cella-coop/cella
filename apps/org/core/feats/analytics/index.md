@@ -6,7 +6,7 @@ updated = 2026-12-26
 The analytics port (`@cella/org-analytics`): what a report asks of the
 analytics shell, how the port checks it against the views the slices
 publish, and the shell's implementation of it
-([architecture](../../../../../_corpus/doc/architecture.md#the-analytics-shell)).
+([architecture](../../../../../_corpus/doc/architecture/analytics-shell.md)).
 A feat or a page hands the port a report and never SQL; the shell runs
 it, read-only, on one snapshot of the scope, and stamps the result with
 the log's head it read. A report that reads a scoped view names its
@@ -18,7 +18,7 @@ The views it reads are the slices' published queries: each view a
 contract publishes, but a contributions view, is declared by its slice
 as a query, which the web shell serves as a report of that one view
 through the port, for its reader
-([analytical contracts](../../../../../_corpus/doc/architecture.md#analytical-contracts)).
+([analytical contracts](../../../../../_corpus/doc/architecture/sql.md#analytical-contracts)).
 A slice whose page shows a total of members' figures reads it so too, a
 slice that is a function of the port the server hands it: a project's
 page reads `expense_project.spent` and `project_timesheet.burn` through
@@ -26,7 +26,7 @@ page reads `expense_project.spent` and `project_timesheet.burn` through
 in it, released where open books shares it, and none where it does not.
 
 Its package sits at its own folder, beside this doc, and is laid out as every feat's is ([laid
-out](../../../../../_corpus/doc/architecture.md#laid-out)): the port's
+out](../../../../../_corpus/doc/architecture/package.md#laid-out)): the port's
 types and its check in `shared/models/`, its `.`; the reader's query in
 its pg driver, `server/drivers/pg/`; and the shell's implementation
 with `scoped` in its `./api`, `server/api/`, which only a server
@@ -117,7 +117,7 @@ row past the limit, so the run knows there are more.
 ## The reader
 
 A report that reads a scoped view reads it for one reader
-([audiences](../../../../../_corpus/doc/architecture.md#analytical-contracts)).
+([audiences](../../../../../_corpus/doc/architecture/sql.md#analytical-contracts)).
 The org app's server asks Postgres, as that reader, which circles their
 mandates cover for each scoped view's slice, by the test its row-level
 policies take (`circle.reads`), and hands the port the circles and the
@@ -159,7 +159,7 @@ into the run's statement, and no row a run returns names them.
 
 A counted view is a shared total of members' own figures, whose
 contributions its contract publishes
-([analytical contracts](../../../../../_corpus/doc/architecture.md#analytical-contracts)).
+([analytical contracts](../../../../../_corpus/doc/architecture/sql.md#analytical-contracts)).
 `compile` reads it as only the cells its reader may read: in place of
 the view, the rows of it whose cell is
 
@@ -178,7 +178,7 @@ the view, the rows of it whose cell is
 
 The values a cell is tested by are its view's, the strictest of those
 of each contributions view its own draw on and its own
-([analytical contracts](../../../../../_corpus/doc/architecture.md#analytical-contracts)):
+([analytical contracts](../../../../../_corpus/doc/architecture/sql.md#analytical-contracts)):
 the most contributors any asks, the smallest largest share and the
 smallest two's, each read as the reader's `disclosure` names it for the
 view each counts, else as its values for every view, else as the
@@ -272,7 +272,7 @@ Analytics declares no command and answers no query by id: its port runs
 a report, one at a time, and reads the catalog, and its reader is the
 scope's reader. It is held by `tools/calls.mjs` as it stands, so a
 call it gains is held plural from its first ([plural
-calls](../../../../../_corpus/doc/architecture.md#plural-calls)).
+calls](../../../../../_corpus/doc/architecture/record-changes.md#plural-calls)).
 
 ## Tests
 

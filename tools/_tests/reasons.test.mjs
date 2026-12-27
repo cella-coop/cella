@@ -1,5 +1,5 @@
 // The reasons check: a reason the log keeps names no person
-// (architecture.md, "Guards"). A sentence built by `||` from prose that
+// (architecture/guards.md, "Guards"). A sentence built by `||` from prose that
 // shows a person-bearing column, payload field or `cella.actor()` is
 // refused; one that reads them only to decide, or shows circles, roles,
 // amounts and dates, passes, as does SQL built by `||`. A TypeScript

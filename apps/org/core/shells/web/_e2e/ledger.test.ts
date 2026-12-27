@@ -3,7 +3,7 @@
 // a draw; time logged and corrected; an entry posted, a supplier paid and
 // a correction posted; and the next month opened and October closed. Then
 // the log folds into a fresh database that matches it row for row, every
-// table of the books and pay among them (architecture.md, "Folds"). Run
+// table of the books and pay among them (architecture/commands.md, "Folds"). Run
 // by `cella test e2e ledger`.
 // tier: smoke
 

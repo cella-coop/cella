@@ -5,10 +5,10 @@ updated = 2026-12-27
 
 Core's graft joining the circles to the people, two of org's core feats
 that know nothing of each other
-([core grafts](../../../../../_corpus/doc/architecture.md#core-grafts)).
+([core grafts](../../../../../_corpus/doc/architecture/feats.md#core-grafts)).
 Every person and every device names its owning circle, `circle`, as
 every record does, and is read by it ([owning
-circle](../../../../../_corpus/doc/architecture.md#sql)); the people
+circle](../../../../../_corpus/doc/architecture/sql.md)); the people
 ([person](../../feats/person/index.md)), knowing no circle, name it as text,
 and this graft binds it to the circles ([circle](../../feats/circle/index.md))
 and puts the people's tables under the circles' row-level policies. And
@@ -63,7 +63,7 @@ row-level policies or to bind its `circle` to its owning circle
 
 An agent is a person of kind `agent` ([person](../../feats/person/index.md#agents)),
 and every agent has an operator, who answers for it and bounds it
-([agents](../../../../../_corpus/doc/architecture.md#every-agent-has-an-operator)):
+([agents](../../../../../_corpus/doc/architecture/agents.md#every-agent-has-an-operator)):
 a person, a role or a circle, which are the people's and the circles',
 so it is kept here.
 
@@ -195,7 +195,7 @@ where none is chosen, which the extension's `about` offers
 An agent writes only under its agent's mandate: its operator's grant of
 authority to act at all, short-lived, renewed by the agent itself and
 revoked by its operator ([every agent has an
-operator](../../../../../_corpus/doc/architecture.md#every-agent-has-an-operator)).
+operator](../../../../../_corpus/doc/architecture/agents.md#every-agent-has-an-operator)).
 Its key has no end date; what ends is the mandate. It is no mandate of
 a policy's (`circle.mandate`), which grants a power: an agent's powers
 are still its seats' and rights', bounded by its operator's
@@ -306,7 +306,7 @@ person's of their own device and the mandate's revocation is served at
 
 A support mandate lets a named outside person, someone at a support
 organisation, act in one circle as one role does, for a few days, by a
-motion of the coop ([operations](../../../../../_corpus/doc/architecture.md#who-may-run-it)).
+motion of the coop ([operations](../../../../../_corpus/doc/architecture/shells.md#who-may-run-it)).
 There is no backdoor and no shared credential: the person signs every
 write with their own device key, as anyone does, and every write is an
 entry of the log naming them. Their key has no end date: what ends is
@@ -402,7 +402,7 @@ only with a device the coop already knows.
 
 Which commands only a person makes is the coop's, a rule its assembly
 adopts by motion ([human-only
-commands](../../../../../_corpus/doc/architecture.md#human-only-commands)),
+commands](../../../../../_corpus/doc/architecture/agents.md#human-only-commands)),
 copied into the circles' `circle.human_only` as it is adopted
 ([circle-policy](../circle-policy/index.md#human-only-commands)); whether
 the actor is an agent is the people's, so the refusal is kept here.
@@ -650,7 +650,7 @@ and removing one changes no other slice's authorization.
   reads, refusing a member declared of an op that is neither its graft's
   op with a power nor a feat's op with a power one of its graft's guards
   is on ([permission
-  propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
+  propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)).
 - `circle_person.hosted`, on every socket's command (`server/drivers/pg/003-hosted.sql`),
   as blob's `blob:attachment:attach`, which names no power of its own:
   the actor holds the power the record's own feat names for it, as
@@ -666,7 +666,7 @@ and removing one changes no other slice's authorization.
 - `circle_person.empowered`, on every action in `cella.power`, with
   `hosted` the guards that read a permission's scope: the actor holds
   power on the verdict date over every circle the write changes or binds
-  ([permission propagation](../../../../../_corpus/doc/architecture.md#permission-propagation)),
+  ([permission propagation](../../../../../_corpus/doc/architecture/grafts.md#permission-propagation)),
   each by a seat's mandate covering it (`may`) or by a right
   (`entitled`): the action's power over the record the write concerns,
   for the amount the payload names in the action's `amount` field, and
@@ -747,7 +747,7 @@ and removing one changes no other slice's authorization.
   judged with none yet, so a holder-scoped mandate binds no end.
 - `circle_person.judged(op, about[, payload])`: the same judgement asked before the
   write, as a guard refuses as early as its terms are known ([early and
-  actionable](../../../../../_corpus/doc/architecture.md#early-and-actionable)):
+  actionable](../../../../../_corpus/doc/architecture/guards.md#early-and-actionable)):
   what `empowered` would answer the reader (`cella.reader()`) for the
   op over a record of the circle `about` on the verdict date, by
   `acting`, an agent's operator judged with it, with no amount, since what an amount exceeds is judged once
@@ -785,7 +785,7 @@ commands as they are registered, `circle_person.empowered` on every op
 with a power, `circle_person.hosted` on every socket's command and
 `circle_person.human` on every command, and the driver lists them
 `sqlOnly`, with why ([guards
-from rules](../../../../../_corpus/doc/architecture.md#guards-from-rules)):
+from rules](../../../../../_corpus/doc/architecture/record-changes.md#guards-from-rules)):
 their words are `refused`'s, `acting`'s and `reserved`'s, which
 `circle_person.judged` says to the reader too, so the preview and the
 notary read one SQL. The other seven guard their own commands, and
@@ -860,13 +860,13 @@ writes, `addAgent`, `grantMandate`, `renewMandate`, `revokeMandate`,
 taking a list and answering `Called`; its queries, `mandates` and
 `supports`; `operating`, an agent's operator as its writes name it;
 `against`, `supported` and `operated`, its replay equality; and its
-slice, which the web shell mounts ([plural calls](../../../../../_corpus/doc/architecture.md#plural-calls)).
+slice, which the web shell mounts ([plural calls](../../../../../_corpus/doc/architecture/record-changes.md#plural-calls)).
 It exports `./app` too, its client side, which the web shell mounts:
 the people collection's New form that brings an agent in.
 
 Each form declares its fields beside its reader, and a command's flags,
 and its body in the description, are those fields
-([rest](../../../../../_corpus/doc/architecture.md#rest)): the New
+([rest](../../../../../_corpus/doc/architecture/shells.md#rest)): the New
 form's `address` and `name`, each required, `operated` (a person's
 address, `role:<id>` or `circle:<id>`, none for whoever brings it in)
 and `circle` (none for the assembly); on an agent's page, a grant's

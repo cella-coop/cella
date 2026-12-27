@@ -69,7 +69,7 @@ power or right and a guard that checks the entry is exactly what they say:
 Each reads the accounts of the entry's lines through the chart's guard
 query, so `transaction:transaction:post` and
 `transaction:transaction:adjust` bind the account too ([permission
-propagation](../../../../_corpus/doc/architecture.md#permission-propagation)):
+propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)):
 the graft registers each op's `lines` end, each line its payload names,
 by `circle_person.register_binding`, the circle of the line's account
 read through account's published query, `account.accounts`, by
@@ -107,7 +107,7 @@ entry is an end too, its record's own: the payload's `entry` read by
 `account_transaction.owning(id)`, its circle through transaction's
 `transaction.entries`, by `carry-books`, so the entry's circle is
 judged as the entry holds it, not only as the payload names it
-([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
+([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)).
 
 - `account_transaction.carries`, on `account-transaction:entry:carry`:
   the entry the payload names is in the journal on its date with its
@@ -116,7 +116,7 @@ judged as the entry holds it, not only as the payload names it
 
 Each guard's conditions are account-transaction's rules, declared once
 as data in `shared/models/rules.ts` ([guards from
-rules](../../../../_corpus/doc/architecture.md#guards-from-rules)): a
+rules](../../../../_corpus/doc/architecture/record-changes.md#guards-from-rules)): a
 carry's entry is there, on the date the payload names. Whether its lines
 are those the payload names, and whether each account it opened is in
 the chart of its kind, read several records and are `sqlOnly`, as are
@@ -133,10 +133,10 @@ the same words, filled from what it loaded. The driver,
 account-transaction`) holds each guard's `WHEN`s equal to its rules
 compiled and its `THEN`s to their words, refusing and allowing as
 `decide` does over generated states, by the same rule and in the same
-words ([conformance](../../../../_corpus/doc/architecture.md#conformance)).
+words ([conformance](../../../../_corpus/doc/architecture/record-changes.md#conformance)).
 
 Every command takes a list of items and answers one shape, `Called`
-([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
+([plural calls](../../../../_corpus/doc/architecture/record-changes.md#plural-calls)):
 what applied, the items' values in the call's order; what was refused,
 each item by its place with its reason and fix; and the one entry that
 logged the call. Its label in `shared/models/commands.ts` declares
@@ -156,7 +156,7 @@ more decimals than the currency has is refused, never rounded.
 ## Folds
 
 A carry folds by `account_transaction.fold_carry`
-(`server/drivers/pg/006-folds.sql`, [folds](../../../../_corpus/doc/architecture.md#folds)): the
+(`server/drivers/pg/006-folds.sql`, [folds](../../../../_corpus/doc/architecture/commands.md#folds)): the
 accounts the entry asked to open, by `account.fold_opening`, which
 opens those the chart lacked as `opening` did, then the entry as the
 journal keeps it, by `transaction.fold_record`. Its payload keeps the
@@ -174,12 +174,12 @@ date, label and lines. It refuses, as the journal's keys do, an entry
 carried twice. A carry's entry carries the version of `carried`,
 registered in `006-folds.sql` beside account's `opened` and the
 journal's `posted` ([domain events over
-time](../../../../_corpus/doc/architecture.md#domain-events-over-time)),
+time](../../../../_corpus/doc/architecture/record-changes.md#domain-events-over-time)),
 and replay equality holds each carry equal to the fold over every e2e
 scenario folded and in its slice test: its entry in the journal on its
 date, and each account it opened in the chart, of its class's kind
 ([replay
-equality](../../../../_corpus/doc/architecture.md#replay-equality)).
+equality](../../../../_corpus/doc/architecture/getting-there.md#replay-equality)).
 
 ## Handlers
 
@@ -216,13 +216,13 @@ naming an account not there is refused as such.
 
 ## Reads
 
-It reads the feats it joins only through their published queries ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)), never their tables: the chart, its months and the statements' rubrics through account's `account.accounts`, `account.months` and `account.sheets`, and the journal through transaction's `transaction.entries` and `transaction.lines`, each reading as its reader, the Entries port's `load` and `against`'s replay check among them, so `balance` shows each account and line only to whoever reads it and the line check judges a line as its writer reads the chart, and the entry check an entry by its own date as its writer reads the months. Its guards, `cashless`, `restores` and `carries`, judge an entry's lines and the chart past what any actor reads, through the feats' guard queries, `transaction.journal_entries`, `transaction.journal_lines` and `account.whole_chart`, which only `cella_guards` reads. Its analytical contract reads the journal and the chart through the feats' own contracts (below).
+It reads the feats it joins only through their published queries ([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)), never their tables: the chart, its months and the statements' rubrics through account's `account.accounts`, `account.months` and `account.sheets`, and the journal through transaction's `transaction.entries` and `transaction.lines`, each reading as its reader, the Entries port's `load` and `against`'s replay check among them, so `balance` shows each account and line only to whoever reads it and the line check judges a line as its writer reads the chart, and the entry check an entry by its own date as its writer reads the months. Its guards, `cashless`, `restores` and `carries`, judge an entry's lines and the chart past what any actor reads, through the feats' guard queries, `transaction.journal_entries`, `transaction.journal_lines` and `account.whole_chart`, which only `cella_guards` reads. Its analytical contract reads the journal and the chart through the feats' own contracts (below).
 
-It says whose an account's lines are (`server/drivers/pg/005-reads.sql`, [the pattern](../../../../_corpus/doc/architecture.md#sql)), registered in `cella.reach` for `transaction` in both forms: `held(reader)`, the codes of every account whose lines the reader reads, which the journal's row-level policy asks once per query through `cella.reached`, and `holds(code, reader)`, whether one account is among them, which `cella.reaches` asks; `holds` reads `held`, so the two answer alike by construction. Each reads the chart as its owner and answers only for the reader, naming only accounts they read in the chart itself: a line on an account no one holds reads for whoever reads in its circle, as every member reads the assembly's, and for no one with no mandate, one on a capital account for its holder and capital's readers. `balance` reads as its reader, each account whole where its lines are; `statement` and `agrees` run as their owner, so the statements by rubric and whether the trial balance agrees are the whole journal's for every member, `statement` declared `audience: shared by sheet, id` ([reading](../../../../_corpus/doc/architecture.md#reading)), while an account's `figures` read as its lines.
+It says whose an account's lines are (`server/drivers/pg/005-reads.sql`, [the pattern](../../../../_corpus/doc/architecture/sql.md)), registered in `cella.reach` for `transaction` in both forms: `held(reader)`, the codes of every account whose lines the reader reads, which the journal's row-level policy asks once per query through `cella.reached`, and `holds(code, reader)`, whether one account is among them, which `cella.reaches` asks; `holds` reads `held`, so the two answer alike by construction. Each reads the chart as its owner and answers only for the reader, naming only accounts they read in the chart itself: a line on an account no one holds reads for whoever reads in its circle, as every member reads the assembly's, and for no one with no mandate, one on a capital account for its holder and capital's readers. `balance` reads as its reader, each account whole where its lines are; `statement` and `agrees` run as their owner, so the statements by rubric and whether the trial balance agrees are the whole journal's for every member, `statement` declared `audience: shared by sheet, id` ([reading](../../../../_corpus/doc/architecture/graft-placement.md#reading)), while an account's `figures` read as its lines.
 
 ## Code
 
-Account-transaction is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+Account-transaction is laid out ([where code lives](../../../../_corpus/doc/architecture/code.md)):
 its folders are its layers: its package sits at its own folder, beside this doc, its code in `client/`, `server/` and `shared/`, each file in its layer,
 and no `src/`.
 
@@ -237,7 +237,7 @@ and no `src/`.
 | `client/api/views/` | app | its extension of the accounts, periods and transactions collections, which the shell mounts; `./app` |
 
 `carry` reaches the database only through the `Entries` port, opened on
-the write's transaction ([ports and drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)).
+the write's transaction ([ports and drivers](../../../../_corpus/doc/architecture/package.md#ports-and-drivers-laid-out)).
 Its SQL sits in its pg driver, `server/drivers/pg/`, beside the TypeScript
 that queries it.
 
@@ -282,4 +282,4 @@ with the 2025 result of 61 400 € still to distribute.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `account_transaction.movements` to the analytics shell: the journal by account and day, what every statement and the trial balance sum. It sums transaction's `transaction.postings`, what each entry posted to each account, by day, and a member's capital account into its parent's code by account's `account.held`, so no row is one member's. It is shared by `code` and `day`. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it. It reads the feats only through their contracts, never their tables: a contract's view reads as its owner, and Postgres reads a reader's query nested in it as `cella_analytics`, which reads the feats' contracts and none of their other queries ([analytical contracts](../../../../_corpus/doc/architecture.md#analytical-contracts)). `_tests/contract.test.ts` holds its rows equal to the journal's lines summed by their accounts, as it read them before.
+Its [analytical contract](../../../../_corpus/doc/architecture/sql.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `account_transaction.movements` to the analytics shell: the journal by account and day, what every statement and the trial balance sum. It sums transaction's `transaction.postings`, what each entry posted to each account, by day, and a member's capital account into its parent's code by account's `account.held`, so no row is one member's. It is shared by `code` and `day`. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it. It reads the feats only through their contracts, never their tables: a contract's view reads as its owner, and Postgres reads a reader's query nested in it as `cella_analytics`, which reads the feats' contracts and none of their other queries ([analytical contracts](../../../../_corpus/doc/architecture/sql.md#analytical-contracts)). `_tests/contract.test.ts` holds its rows equal to the journal's lines summed by their accounts, as it read them before.

@@ -20,7 +20,7 @@ export interface Reserved {
 }
 
 // What blob's writes need of storage, said by what the feat does and
-// never by how a system does it (architecture.md, "Ports and drivers").
+// never by how a system does it (architecture/package.md, "Ports and drivers, laid out").
 // Its one driver, Postgres's, `drivers/pg/blobs.ts`, keeps the bytes in
 // `blob.blob`; an object store would be another driver of it.
 export interface Blobs {

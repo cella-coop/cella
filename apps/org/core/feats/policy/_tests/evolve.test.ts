@@ -1,4 +1,4 @@
-// Replay equality on a fixture log (architecture.md, "Replay equality"),
+// Replay equality on a fixture log (architecture/getting-there.md, "Replay equality"),
 // on a database holding only the app's core, in a transaction rolled back
 // after: policies adopted, replaced and ended by `policy.adopt` and
 // `policy.end`, as the motion feat's folds run them, and their entries

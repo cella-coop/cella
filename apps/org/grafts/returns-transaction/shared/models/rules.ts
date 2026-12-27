@@ -1,6 +1,6 @@
 import { rule, type Day } from '@cella/org-models'
 
-// Returns-transaction's rules, declared once as data (architecture.md,
+// Returns-transaction's rules, declared once as data (architecture/record-changes.md,
 // "Rules, enforced twice"). Its guards in `server/drivers/pg/` are the authority, run
 // by the notary; its pg driver lists them and compiles each rule to the
 // `WHEN` its guard refuses under, and its conformance test holds the two
@@ -9,7 +9,7 @@ import { rule, type Day } from '@cella/org-models'
 // write leaves it. Whether the entry posts the split's lines, and no
 // other, reads several records: those rules are SQL's alone. Each rule
 // refuses in the words its guard says, its reason and its fix, a
-// `{field}` in them the value read (architecture.md, "Conformance").
+// `{field}` in them the value read (architecture/record-changes.md, "Conformance").
 
 // What `returns_transaction.posted` judges: the posting of the
 // distribution the payload names, as the write leaves it, every field

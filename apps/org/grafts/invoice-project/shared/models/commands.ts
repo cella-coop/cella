@@ -1,7 +1,7 @@
 import { confluent, type Commands } from '@cella/org-commands'
 
 // Each command's label, and whether a call of several items stands or
-// falls together (architecture.md, "Plural calls").
+// falls together (architecture/record-changes.md, "Plural calls").
 export const actions = {
   // the last writer wins; an invoice bills one project's work; each
   // invoice of a call linked alone

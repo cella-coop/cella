@@ -187,7 +187,7 @@ function read(v: Record<string, unknown>, path: (string | number)[]): { value: F
 export const KEY = /^[\x21-\x7e]{1,255}$/
 
 // The JSON Schema of the fields a form declares, as a command's body
-// carries them (architecture.md, "Rest"): each its kind, `x-cella-kind`,
+// carries them (architecture/shells.md, "Rest"): each its kind, `x-cella-kind`,
 // money the currency it is typed in, `x-cella-currency`,
 // a list of texts an array and every other a text, a choice the values it
 // takes, and none but those; a family, `<family>.*`, every field its

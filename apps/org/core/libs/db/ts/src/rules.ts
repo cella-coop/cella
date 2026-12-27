@@ -1,7 +1,7 @@
 import { isSqlOnly, type Declared, type Expr, type Rule } from '@cella/org-models'
 
 // The rule compiler to SQL: what a pg driver hands its rules to
-// (architecture.md, "Rules, enforced twice"). A rule's tree compiles to
+// (architecture/record-changes.md, "Rules, enforced twice"). A rule's tree compiles to
 // the predicate under which its guard refuses, the negation of what must
 // hold, pushed down to its comparisons, so it reads as a guard's `WHEN`
 // is written: `NOT (a = b AND c)` is `a <> b OR NOT c`. SQL's three-valued

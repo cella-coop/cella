@@ -44,7 +44,7 @@ const saving = (input: BodySave, open: OpenProjects): Write<BodySaved, Evolved> 
   }
 }
 
-// Saves projects' bodies, a call of saves, whole or not (architecture.md,
+// Saves projects' bodies, a call of saves, whole or not (architecture/record-changes.md,
 // "Plural calls").
 export async function saveBody(items: readonly BodySave[], deps: Deps, open: OpenProjects, o: Asked = {}): Promise<Called<BodySaved>> {
   return call(deps, 'project:body:save', atomic(actions['project:body:save'], o.atomic), items.map((i) => saving(i, open)))

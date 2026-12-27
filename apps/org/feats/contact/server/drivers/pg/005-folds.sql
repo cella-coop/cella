@@ -1,5 +1,5 @@
 -- How each action that writes the contact feat's schema applies to the
--- state before it (architecture.md, "Folds").
+-- state before it (architecture/commands.md, "Folds").
 
 -- What `set` wrote, in the write of entry `n`: each field the entry names
 -- of the contact `id`, at the value it keeps, a personal one as its
@@ -74,7 +74,7 @@ SELECT cella.lets_fold('contact:contact:archive', 1, 'contact.fold_update(jsonb)
 SELECT cella.lets_fold('contact:contact:erase', 1, 'contact.fold_erase(jsonb)', 'contact');
 
 -- The version of each domain event contact's commands make, which the
--- notary stamps on each of their entries (architecture.md, "Domain
+-- notary stamps on each of their entries (architecture/record-changes.md, "Domain
 -- events over time").
 SELECT cella.lets_version('contact:contact:add', 'added', 1);
 SELECT cella.lets_version('contact:contact:update', 'set', 1);

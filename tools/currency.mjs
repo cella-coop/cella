@@ -1,5 +1,5 @@
 // A command's request holding an amount carries its currency
-// (_corpus/doc/architecture.md, "Money"). Each op's fold gives its
+// (_corpus/doc/architecture/locales.md, "Money"). Each op's fold gives its
 // `cella.amount` columns values from its entry's payload keys, as
 // sql-check reads them (`amounted`); each command's request is the
 // TypeScript type its handler takes, as `cella check public` reads a public

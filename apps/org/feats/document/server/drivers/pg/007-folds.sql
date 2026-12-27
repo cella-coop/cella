@@ -1,5 +1,5 @@
 -- How each action that writes the document feat's schema applies to the
--- state before it (architecture.md, "Folds"): a document's text, each
+-- state before it (architecture/commands.md, "Folds"): a document's text, each
 -- update's bytes and each version's snapshot, frontier and version
 -- vector, as the entry carries them in hex, so the fold rebuilds every
 -- row, the generated columns of a version computed from its snapshot as
@@ -167,7 +167,7 @@ SELECT cella.lets_fold('document:document:adopt', 1, 'document.fold_adopt(jsonb)
 SELECT cella.lets_fold('document:document:generate', 1, 'document.fold_generate(jsonb)', 'document');
 
 -- The version of each domain event document's commands make, which the
--- notary stamps on each of their entries (architecture.md, "Domain
+-- notary stamps on each of their entries (architecture/record-changes.md, "Domain
 -- events over time").
 SELECT cella.lets_version('document:document:create', 'started', 1);
 SELECT cella.lets_version('document:document:edit', 'edited', 1);

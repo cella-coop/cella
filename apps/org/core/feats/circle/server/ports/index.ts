@@ -3,7 +3,7 @@ import type { Created } from '../../shared/models/circle.ts'
 import type { Evolved } from '../../shared/models/evolve.ts'
 
 // What circle's handlers need of storage, said by what the feat does and
-// never by how a system does it (architecture.md, "Ports and drivers").
+// never by how a system does it (architecture/package.md, "Ports and drivers, laid out").
 // Each load returns what the command names as evolve holds it, on the
 // write's transaction with who writes and the verdict date, and `append`
 // writes what evolve left of it. Its pg driver, `drivers/pg/circles.ts`,

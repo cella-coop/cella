@@ -29,7 +29,7 @@ export default function laid(t) {
           ? `${dir}/src: a laid-out package holds its code in ${roots.join(', ')}, each file in its layer, and no src/`
           : p.kind === 'core' && (p.feat || p.graft)
             ? `${dir}/src: a core ${p.feat ? 'feat' : 'graft'} is laid out as every feat is, its code in ${roots.join(', ')}, each file in its layer, and no src/`
-            : `${dir}/src: every ${p.kind === 'graft' ? 'graft' : 'feat'} is laid out, its code in ${roots.join(', ')}, each file in its layer, and no src/; lay it out as apps/org/feats/expense is (architecture.md, "Laid out")`,
+            : `${dir}/src: every ${p.kind === 'graft' ? 'graft' : 'feat'} is laid out, its code in ${roots.join(', ')}, each file in its layer, and no src/; lay it out as apps/org/feats/expense is (architecture/package.md, "Laid out")`,
       )
     }
     for (const file of sources(dir)) {
@@ -52,7 +52,7 @@ export default function laid(t) {
         attached.problems.forEach((p) => fail(p))
       }
       if (laid && own === 'handlers' && /\.query\s*[<(]/.test(code)) {
-        fail(`${file}: a handler calls a query of its own; a laid-out package's handlers reach the database only through its ports, ${homes.interfaces}/, their SQL in its drivers, ${homes.drivers}/ (architecture.md, "Ports and drivers, laid out")`)
+        fail(`${file}: a handler calls a query of its own; a laid-out package's handlers reach the database only through its ports, ${homes.interfaces}/, their SQL in its drivers, ${homes.drivers}/ (architecture/package.md, "Ports and drivers, laid out")`)
       }
       for (const [, spec] of code.matchAll(/(?:from|import)\s*\(?\s*['"](\.{1,2}\/[^'"]+)['"]/g)) {
         const target = relative(join(repo, dir), resolve(join(repo, dirname(file)), spec))

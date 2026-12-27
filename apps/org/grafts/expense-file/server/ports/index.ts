@@ -18,8 +18,8 @@ export interface Claimed {
 }
 
 // What expense-file's handlers need of storage, said by what the graft
-// does and never by how a system does it (architecture.md, "Ports and
-// drivers"). Its pg driver, `drivers/pg/receipts.ts`, implements it.
+// does and never by how a system does it (architecture/package.md, "Ports and
+// drivers, laid out"). Its pg driver, `drivers/pg/receipts.ts`, implements it.
 export interface Receipts {
   // Reads the expense the command names as the connection it is opened
   // on reads it: opened on the reader's, before the write's transaction,

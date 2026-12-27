@@ -1,5 +1,5 @@
 -- How each action that writes this graft's schema applies to the state
--- before it (architecture.md, "Folds"), once the invoice feat's fold has
+-- before it (architecture/commands.md, "Folds"), once the invoice feat's fold has
 -- issued, paid or voided the invoice.
 
 -- The entry an invoice's issue, payment or void posted, as its payload
@@ -49,7 +49,7 @@ SELECT cella.lets_fold('invoice:invoice:void', 1, 'invoice_transaction.fold_void
 
 -- The version of each domain event of the feats it joins that its
 -- folds make of an entry, which the notary stamps on each entry of the op
--- (architecture.md, "Domain events over time").
+-- (architecture/record-changes.md, "Domain events over time").
 SELECT cella.lets_version('invoice:invoice:issue', 'posted', 1);
 SELECT cella.lets_version('invoice:invoice:payment', 'posted', 1);
 SELECT cella.lets_version('invoice:invoice:void', 'posted', 1);

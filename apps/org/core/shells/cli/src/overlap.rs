@@ -4,7 +4,7 @@
 //! it called, by the tables and views their text names; and the routes
 //! the shell served it, by browser or by fetch; with its minutes. Written
 //! to `apps/org/core/shells/web/_e2e/overlap.md` as a review list, never a delete list
-//! ([tests](../../../../../../_corpus/doc/architecture.md#tests)).
+//! ([tests](../../../../../../_corpus/doc/architecture/sql.md#tests)).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;

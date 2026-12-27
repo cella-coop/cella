@@ -9,7 +9,7 @@ member may draw, and the freeze when a member leaves. Declared by
 
 The parent of the members' capital accounts is named by its account role,
 `paid-capital`, its code in the jurisdiction's chart from `account.code`
-([account roles](../../../../_corpus/doc/architecture.md#account-roles)); `1013` below is France's, Lanterne's.
+([account roles](../../../../_corpus/doc/architecture/locales.md#account-roles)); `1013` below is France's, Lanterne's.
 
 ## Schema
 
@@ -39,11 +39,11 @@ The parent of the members' capital accounts is named by its account role,
 The app role and the guards role may select.
 
 The graft keeps no link table ([link
-tables](../../../../_corpus/doc/architecture.md#link-tables)): an
+tables](../../../../_corpus/doc/architecture/grafts.md#link-tables)): an
 allowance is a record of its own, a right granted to a member, commented
 `'record: …'`, and no row of it only links a member to an account. So
 it names its owning circle, `circle`, a foreign key into core's circles
-([owning circle](../../../../_corpus/doc/architecture.md#sql)): the
+([owning circle](../../../../_corpus/doc/architecture/sql.md)): the
 root's, the assembly's, unless the write that makes it names another.
 
 ## Commands
@@ -53,7 +53,7 @@ member's account on admission posts, and so does moving a departing
 one's capital to what is owed them, so both are
 `account-membership-transaction`'s. Its reactions call the account
 feat's plural writes with one item each
-([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)).
+([plural calls](../../../../_corpus/doc/architecture/record-changes.md#plural-calls)).
 
 ## Reactions
 
@@ -80,13 +80,13 @@ feat's plural writes with one item each
 and the holder is the member the op names, so the graft declares
 `account:own:freeze`'s `holder` a member
 (`circle_person.register_unbound`), a member being no end ([permission
-propagation](../../../../_corpus/doc/architecture.md#permission-propagation)):
+propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)):
 core's guard on the power judges `withdraw-membership` over the
 account's circle alone.
 
 Each guard's conditions are account-membership's rules, declared once
 as data in `shared/models/rules.ts` ([guards from
-rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), the
+rules](../../../../_corpus/doc/architecture/record-changes.md#guards-from-rules)), the
 list above in that order; each command has its guard, so a rule judges
 the commands it names and no guard reads which one it judges. The
 guards stay hand-written SQL, the authority, and each `THEN` says its
@@ -98,7 +98,7 @@ lists both with the columns their rules read, and
 account-membership`) holds each guard's `WHEN`s equal to its rules
 compiled and its `THEN`s to their words, refusing and allowing as
 `decide` does over generated states, by the same rule and in the same
-words ([conformance](../../../../_corpus/doc/architecture.md#conformance)).
+words ([conformance](../../../../_corpus/doc/architecture/record-changes.md#conformance)).
 
 ## Tests
 
@@ -113,18 +113,18 @@ capital`).
 
 ## Reads
 
-A member's draw limit reads as their capital account does: for the member and for capital's readers (`server/drivers/pg/003-reads.sql`, [the pattern](../../../../_corpus/doc/architecture.md#sql)). `capital` lists each member the same way, filtering its rows by that test, so a page shows a colleague's capital to no one but them and those readers. It reads as its owner, since a share's value is the whole capital's, and is declared so, `audience: shared`, which `cella check feats` holds to that test.
+A member's draw limit reads as their capital account does: for the member and for capital's readers (`server/drivers/pg/003-reads.sql`, [the pattern](../../../../_corpus/doc/architecture/sql.md)). `capital` lists each member the same way, filtering its rows by that test, so a page shows a colleague's capital to no one but them and those readers. It reads as its owner, since a share's value is the whole capital's, and is declared so, `audience: shared`, which `cella check feats` holds to that test.
 
 A member's capital and what their page reads back take the addresses
 they read and answer one value for each, in their order, null for a
 member with no capital, each read in one query; the statutes' capital
 clauses, which every member's page shares, are read once for the call.
 
-It reads the feats it joins only through their published queries ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)), never their tables: the members through membership's `membership.roster`, the capital accounts through account's `account.accounts` and the share's value through account's `account.adopted`, each reading as its reader. `capital` and `unfrozen` read them as their owner, so they read every member and account, `capital` keeping each row to its readers and `unfrozen` saying only whether there is one; the guards, `freezes` and `freezes_own`, read the holder's membership through `membership.roster` as `cella_guards`, who reads every member, so they need no guard query. `_tests/reads.test.ts` holds that, read whole, a member's capital is there, and a reader in no circle, who is no member, reads no one's.
+It reads the feats it joins only through their published queries ([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)), never their tables: the members through membership's `membership.roster`, the capital accounts through account's `account.accounts` and the share's value through account's `account.adopted`, each reading as its reader. `capital` and `unfrozen` read them as their owner, so they read every member and account, `capital` keeping each row to its readers and `unfrozen` saying only whether there is one; the guards, `freezes` and `freezes_own`, read the holder's membership through `membership.roster` as `cella_guards`, who reads every member, so they need no guard query. `_tests/reads.test.ts` holds that, read whole, a member's capital is there, and a reader in no circle, who is no member, reads no one's.
 
 ## Code
 
-Account-membership is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+Account-membership is laid out ([where code lives](../../../../_corpus/doc/architecture/code.md)):
 its folders are its layers: its package sits at its own folder, beside this doc, its code in `client/`, `server/` and `shared/`, each file in its layer,
 and no `src/`.
 
@@ -140,7 +140,7 @@ and no `src/`.
 
 Its reactions ask the `Holders` port, opened on the connection they are
 handed, whether the member holds an account to freeze, and make no write
-where they do not ([ports and drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)).
+where they do not ([ports and drivers](../../../../_corpus/doc/architecture/package.md#ports-and-drivers-laid-out)).
 Its SQL sits in its pg driver, `server/drivers/pg/`, beside the TypeScript
 that queries it.
 

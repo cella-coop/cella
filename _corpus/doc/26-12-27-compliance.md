@@ -13,15 +13,15 @@ updated = 2026-12-27
 > generalizing it. We can comply to a jurisdiction, or to a legal form
 > in a jurisdiction or even to an ISO standard or another 3rd party
 > standard." It weighs what main holds, [the jurisdiction
-> record](architecture.md#the-jurisdiction-record), [jurisdictions in
-> the feats](architecture.md#jurisdictions-in-the-feats), [legal
-> forms](forms.md), [policies](architecture.md#policies) and [rules,
-> enforced twice](architecture.md#rules-enforced-twice), against the
+> record](architecture/locales.md#the-jurisdiction-record), [jurisdictions in
+> the feats](architecture/locales.md#jurisdictions-in-the-feats), [legal
+> forms](forms.md), [policies](architecture/policies.md) and [rules,
+> enforced twice](architecture/record-changes.md#rules-enforced-twice), against the
 > mandates design the operator approved on 26 Dec ([every power from a
-> mandate](architecture.md#every-power-from-a-mandate), its version
+> mandate](architecture/commands.md#every-power-from-a-mandate), its version
 > 12), the template generator
 > ([26-12-07-templates](26-12-07-templates.md#the-generator)) and
-> [standards at the edges](architecture.md#standards), and proposes a
+> [standards at the edges](architecture/locales.md#standards), and proposes a
 > docs diff it does not apply. Its reviewable page is
 > [26-12-27-compliance.html](26-12-27-compliance.html), beside it.
 > Every sentence here that states a law is the building lane's reading,
@@ -72,7 +72,7 @@ coined. *Proposed*: the name, weighed against *regime*, which reads as
 a tax word in English and a French legal term, *code*, which collides
 with source code and with the Code de commerce, and *standard*, which
 names one kind of three and collides with [standards at the
-edges](architecture.md#standards); the system that keeps them is
+edges](architecture/locales.md#standards); the system that keeps them is
 **compliance**.
 
 | Kind | Examples | Its id | How an org comes to comply |
@@ -149,7 +149,7 @@ is proposed, its fix the mandates that motion may carry with it.
 **A constraint is a slice's rule that names its rulebook.** It is
 written once, as data, by the slice that owns what it guards, with the
 builder every rule uses, and compiled to its guard
-([rules, enforced twice](architecture.md#rules-enforced-twice)); the
+([rules, enforced twice](architecture/record-changes.md#rules-enforced-twice)); the
 one thing it adds is `by`, the rulebook and the rule it states:
 
 ```ts
@@ -178,7 +178,7 @@ generates an org complying and not.
 
 **Where a constraint lives** is where every guard does: the lowest
 slice owning what it guards, or the graft joining the slices it spans
-([guards](architecture.md#guards)). A rulebook is never a folder of
+([guards](architecture/guards.md)). A rulebook is never a folder of
 code: like a pack today, it is a registry view of what each installed
 slice holds by it, `cella registry --view coop-fr`, its constraints
 and values listed beside the rules it lists that no slice states yet,
@@ -239,7 +239,7 @@ The coop complies with {rulebook: esus-fr} from {from: 2027-03-01} until {until:
 
 Core copies it into its compliance table as it is adopted, on the same
 verdict date, as it copies a mandate into `circle.mandate`
-([values bind where they are read](architecture.md#policies)), and
+([values bind where they are read](architecture/policies.md)), and
 `circle.complies` reads it with the registered rulebooks. So adopting a
 standard gets everything a policy has, for nothing: the motion's
 proposal checks it, its entry is the adoption's, a procedure may
@@ -312,7 +312,7 @@ on <day>). <fix>`. The day is the verdict date, the day whose rows the
 guard read; the rule's own rows, with the day each took effect and the
 notice or the edition it cites, are on the rulebook's page the refusal
 links to. As today, a reason names no person
-([early and actionable](architecture.md#early-and-actionable)).
+([early and actionable](architecture/guards.md#early-and-actionable)).
 
 | Rule | Refused | Said |
 |---|---|---|
@@ -425,14 +425,14 @@ Once the operator approves it, increments in order, each landing with
 
 Not applied by this change:
 
-- **architecture.md**: [policies](architecture.md#policies) gains the
+- **architecture.md**: [policies](architecture/policies.md) gains the
   kind `compliance`; [rules, enforced
-  twice](architecture.md#rules-enforced-twice) gains `by`; [jurisdictions
-  in the feats](architecture.md#jurisdictions-in-the-feats) says a
+  twice](architecture/record-changes.md#rules-enforced-twice) gains `by`; [jurisdictions
+  in the feats](architecture/locales.md#jurisdictions-in-the-feats) says a
   jurisdiction is one kind of rulebook and a feat keeps values per
-  rulebook; [the interest cap](architecture.md#the-interest-cap) names
+  rulebook; [the interest cap](architecture/locales.md#the-interest-cap) names
   `coop-fr`; [every power from a
-  mandate](architecture.md#every-power-from-a-mandate) keys
+  mandate](architecture/commands.md#every-power-from-a-mandate) keys
   `policy.legal` by rulebook.
 - **forms.md**: a form is a rulebook, refining its jurisdiction or the
   forms it is made of; `coop-fr` and `sarl-fr` are named.

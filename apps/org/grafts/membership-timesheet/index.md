@@ -24,13 +24,13 @@ no view and no write of its own.
 member is the one the log names, so the graft declares
 `timesheet:entry:log`'s `member` a member
 (`circle_person.register_unbound`), a member being no end ([permission
-propagation](../../../../_corpus/doc/architecture.md#permission-propagation)):
+propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)):
 core's guard on the power judges `log-time` over the entry's circle
 alone.
 
 Its guard's condition is membership-timesheet's rule, declared once
 as data in `shared/models/rules.ts` ([guards from
-rules](../../../../_corpus/doc/architecture.md#guards-from-rules)):
+rules](../../../../_corpus/doc/architecture/record-changes.md#guards-from-rules)):
 the member's status is neither suspended nor exited. The guard says its
 rule's words, its reason and its fix with the status it read, never the
 member, so a refusal reads the same in the preview and from the notary.
@@ -39,7 +39,7 @@ column its rule reads, and `_tests/conformance.test.ts` (`cella test
 conformance membership-timesheet`) holds its `WHEN` equal to the rule
 compiled and its `THEN` to its words, and refusing and allowing as
 `decide` does over generated states, by the same rule and in the same
-words ([conformance](../../../../_corpus/doc/architecture.md#conformance)).
+words ([conformance](../../../../_corpus/doc/architecture/record-changes.md#conformance)).
 
 ## Invariants
 
@@ -80,18 +80,18 @@ declared, it is judged over the entry's circle alone.
 
 ## Reads
 
-membership-timesheet reads the feats it joins only through their published queries, never their tables ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): membership's `membership.roster`, in its guard, as `cella_guards`, whom membership's row-level policies let read the whole, so it needs no guard query; and timesheet's `timesheet.periods`, in the months waiting on a member's approval, which reads as its reader, so a month shows only to whoever reads it.
+membership-timesheet reads the feats it joins only through their published queries, never their tables ([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)): membership's `membership.roster`, in its guard, as `cella_guards`, whom membership's row-level policies let read the whole, so it needs no guard query; and timesheet's `timesheet.periods`, in the months waiting on a member's approval, which reads as its reader, so a month shows only to whoever reads it.
 
 ## Calls
 
 The graft declares no command and answers no query by id: the inbox's
 rows are the acting member's. It is held by `tools/calls.mjs` as it
 stands, so a call it gains is held plural from its first ([plural
-calls](../../../../_corpus/doc/architecture.md#plural-calls)).
+calls](../../../../_corpus/doc/architecture/record-changes.md#plural-calls)).
 
 ## Code
 
-Membership-timesheet is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+Membership-timesheet is laid out ([where code lives](../../../../_corpus/doc/architecture/code.md)):
 its folders are its layers: its package sits at its own folder, beside this doc, its code in `server/` and `shared/`, each file in its
 layer, and no `src/`.
 

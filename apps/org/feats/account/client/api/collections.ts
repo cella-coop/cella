@@ -3,7 +3,7 @@ import type { Account, Period } from '../../shared/models/account.ts'
 import type { Terms } from '../../shared/models/terms.ts'
 
 // The feat's collections that other slices extend or list, by their
-// handles, which its bindings share and its views mount (architecture.md,
+// handles, which its bindings share and its views mount (architecture/axioms.md,
 // "IV. Composition").
 
 const Open = lazy(() => import('../components/Open.svelte'))

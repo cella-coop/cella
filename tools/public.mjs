@@ -1,5 +1,5 @@
 // cella check public: the public contracts, which only expand
-// (_corpus/doc/architecture.md, "V. Evolution"). A domain event or command
+// (_corpus/doc/architecture/axioms.md, "V. Evolution"). A domain event or command
 // other slices reach is marked public by its feat, in its slice's
 // `public`: one another slice guards on (a `cella.guard` row it owns),
 // runs as a write of its own (`command(op, …)`, or a graft's `plural(op,

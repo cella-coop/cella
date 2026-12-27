@@ -26,8 +26,8 @@ export interface Wrote {
 }
 
 // What document's handlers need of storage, said by what the feat does
-// and never by how a system does it (architecture.md, "Ports and
-// drivers"). Its pg driver, `drivers/pg/documents.ts`, implements it.
+// and never by how a system does it (architecture/package.md, "Ports and
+// drivers, laid out"). Its pg driver, `drivers/pg/documents.ts`, implements it.
 export interface Documents {
   // Claims an id for a document in the circle given or the root's: the
   // state holding the document already under it, where one is, the

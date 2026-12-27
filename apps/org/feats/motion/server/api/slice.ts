@@ -29,7 +29,7 @@ export const slice: Slice = {
     'motion:policy:end',
   ],
   // Its verdicts, which a record's page judges by their own guards
-  // before it draws them (architecture.md, "Immediate intent").
+  // before it draws them (architecture/code.md, "Immediate intent").
   verdicts: verdicts(actions),
   queries: { ...contract, ...queries, readable },
   collections: {

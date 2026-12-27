@@ -2,7 +2,7 @@
 // `models/commands.ts` or by an import of the labels; no handlers, no
 // `handlers/` layer; and no state, no `drivers/` layer, no
 // `models/status.ts` and no module-level mutable state. Its SQL is
-// sql-check's to refuse (architecture.md, "Graft or plugin").
+// sql-check's to refuse (architecture/grafts.md, "Graft or plugin").
 
 import { join, relative } from 'node:path'
 import { home, laidOut, layerOf } from '../layers.mjs'
@@ -14,7 +14,7 @@ export default function plugins(t) {
   const errors = []
   const fail = (msg) => errors.push(msg)
   for (const dir of [...byName.values()].filter((d) => place(d)?.kind === 'plugin')) {
-    const why = `a plugin holds no SQL, commands, handlers or state; a tie that must remember is a graft (architecture.md, "Graft or plugin")`
+    const why = `a plugin holds no SQL, commands, handlers or state; a tie that must remember is a graft (architecture/grafts.md, "Graft or plugin")`
     const laid = laidOut(join(repo, dir))
     const models = home(join(repo, dir), 'models')
     for (const file of sources(dir)) {

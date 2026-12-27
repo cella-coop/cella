@@ -7,7 +7,7 @@ The register of policies (`@cella/org-policy`): every binding sentence a
 circle adopted by motion, a mandate, a right, a rule or a procedure, with the
 motion that adopted it, the days it applies and the default it takes, and
 the legal forms cella offers with their default policies
-([policies](../../../../../_corpus/doc/architecture.md#policies)). A core
+([policies](../../../../../_corpus/doc/architecture/policies.md)). A core
 feat: it knows no other feat, core's circles among them, and every feat
 and graft reads it. What joins it to the circles is core's graft
 [circle-policy](../../grafts/circle-policy/index.md).
@@ -39,7 +39,7 @@ and graft reads it. What joins it to the circles is core's graft
   as mandate policies with no grantee of their own, the founding motion
   or a later one naming whom each is granted to, until an org template
   carries them ([every power from a
-  mandate](../../../../../_corpus/doc/architecture.md#every-power-from-a-mandate)).
+  mandate](../../../../../_corpus/doc/architecture/commands.md#every-power-from-a-mandate)).
 - `policy.offering`: every wording each default was offered with, by the
   day it is in force from (`since`), with its kind, its hash and the
   procedure protecting it; the newest is the default as it reads. A
@@ -49,7 +49,7 @@ and graft reads it. What joins it to the circles is core's graft
   are registries (`cella.lets_registry`): a release's migrations write
   them and no founding carries them, so a log folds into them as the
   release it is migrated to offers them
-  ([folds](../../../../../_corpus/doc/architecture.md#folds)).
+  ([folds](../../../../../_corpus/doc/architecture/commands.md#folds)).
 - `policy.policy`: a policy, named by the action that adopted it, its
   motion and its number there (`m-2026-013/1`); its circle, its kind
   (`mandate`, `right`, `rule` or `procedure`), the BLAKE3 of its wordings
@@ -212,7 +212,7 @@ the motion feat's procedures, and what circle-policy copies to the root
 Its request, `{ circle, form, motion, procedure, defaults: [{ n, takes,
 kind, legal, friendly, protected }] }`, each item's terms the action's
 own and its `takes` left out where it takes no default, is public
-([V. Evolution](../../../../../_corpus/doc/architecture.md#v-evolution)):
+([V. Evolution](../../../../../_corpus/doc/architecture/axioms.md#v-evolution)):
 the founding composes it, so it only expands, fingerprinted member by
 member in `apps/org/public.json`. It refuses, each naming what it read
 and what would fix it: a log that holds an entry; a founding naming no
@@ -232,7 +232,7 @@ none of its policies makes.
 
 The register changes only by `policy.adopt` and `policy.end`, which
 the motion feat's handlers call and its folds again
-(`server/drivers/pg/003-folds.sql`, [folds](../../../../../_corpus/doc/architecture.md#folds)); policy's own
+(`server/drivers/pg/003-folds.sql`, [folds](../../../../../_corpus/doc/architecture/commands.md#folds)); policy's own
 folds of `motion:policy:adopt` and `motion:policy:end` check, after
 them, that the register holds the policy the entry adopted with its
 hash, or ended on the day it says. Its one command is its part of a
@@ -271,18 +271,18 @@ to the latest: `registered` and `ended` are each at v1, registered by
 make them, and `registered` on `policy:policy:found` in policy's own
 `006-found.sql`, and fingerprinted in `apps/org/events.json` ([domain events
 over
-time](../../../../../_corpus/doc/architecture.md#domain-events-over-time)).
+time](../../../../../_corpus/doc/architecture/record-changes.md#domain-events-over-time)).
 Every e2e scenario folded holds it equal to `policy.policy`,
 `policy.wording` and `policy.value`, row for row, every column, a hash
 as hex and a value as JSON ([replay
-equality](../../../../../_corpus/doc/architecture.md#replay-equality));
+equality](../../../../../_corpus/doc/architecture/getting-there.md#replay-equality));
 `policy.form` and `policy.default` are its migrations', which no entry
 writes.
 
 ## TypeScript
 
 Its package, `@cella/org-policy`, sits at its own folder, beside this doc, and is laid out as every feat's is
-([laid out](../../../../../_corpus/doc/architecture.md#laid-out)):
+([laid out](../../../../../_corpus/doc/architecture/package.md#laid-out)):
 its types, `Policy`, `Adopting`, `Default`, `Standing` and the rest,
 `kinds` and its evolve in `shared/models/`, its `.`; every statement it runs on the
 register in its pg driver, `server/drivers/pg/policy.ts`; and its
@@ -354,7 +354,7 @@ for every motion together; `sentences` takes the policies it words. Its
 reads of a circle's register, `inForce`, `inOrder`, `standing` and
 `departures`, take the circle as their scope, as circle's `kept` takes
 its collection. It is held by `tools/calls.mjs` ([plural
-calls](../../../../../_corpus/doc/architecture.md#plural-calls)).
+calls](../../../../../_corpus/doc/architecture/record-changes.md#plural-calls)).
 
 ## Tests
 
@@ -390,4 +390,4 @@ and lists its one guard, `policy.founds`, `sqlOnly` in its pg driver's
 a founding settled alone; policy declares no rule, since what else it refuses,
 `policy.adopt` and `policy.end` raise as a passed motion carries them
 out
-([conformance](../../../../../_corpus/doc/architecture.md#conformance)).
+([conformance](../../../../../_corpus/doc/architecture/record-changes.md#conformance)).

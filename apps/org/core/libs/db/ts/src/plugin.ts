@@ -32,7 +32,7 @@ export interface Hook {
 // A host's public domain event as a plugin imports it: a handle the
 // plugin's server barrel exports, by its noun and verb, so an effect names
 // what it hooks by an import, never by the op as a string
-// (_corpus/doc/architecture.md, "IV. Composition"). It is an instance of a
+// (_corpus/doc/architecture/axioms.md, "IV. Composition"). It is an instance of a
 // class with a private field, which only `domainEvent` makes, handing its
 // constructor `mint`, a key this module never exports: so the type check
 // refuses one a plugin writes by hand or copies from another's parts,
@@ -105,7 +105,7 @@ const formOf = (input: Input): Form => ({
 })
 
 // A call this many causes from the write a person made is refused
-// (architecture.md, "How a plugin acts").
+// (architecture/plugins.md, "How a plugin acts").
 export const DEEPEST = 3
 
 // Wires the plugins the shell lists beside its slices, refusing, as the

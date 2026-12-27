@@ -71,7 +71,7 @@ GRANT USAGE ON SCHEMA expense_file TO cella_app, cella_guards;
 GRANT SELECT ON expense_file.receipt TO cella_app, cella_guards;
 GRANT INSERT ON expense_file.receipt TO cella_app;
 
--- Its record's own feat is an end too (architecture.md, "Permission
+-- Its record's own feat is an end too (architecture/grafts.md, "Permission
 -- propagation"): the expense's circle, read from the expense by the id the payload's `expense`
 -- names through expense's published query, `expense.claims`, never its table, null
 -- where there is none, so circle-person's guard judges claim-expense over the

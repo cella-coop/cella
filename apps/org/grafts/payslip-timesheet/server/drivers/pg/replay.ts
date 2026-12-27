@@ -1,7 +1,7 @@
 import type { Db } from '@cella/org-db'
 import type { Timed } from '../../../shared/models/evolve.ts'
 
-// Replay equality (architecture.md, "Replay equality"): each way the
+// Replay equality (architecture/getting-there.md, "Replay equality"): each way the
 // commitments `db`, a folded scope, applied to `payslip.payslip.minutes`
 // differ from `state`, evolved from its log: a commitment the fold
 // applied that evolve does not hold, or one evolve holds that the fold

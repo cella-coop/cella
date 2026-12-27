@@ -2,7 +2,7 @@ import type { Query } from '@cella/org-db'
 
 // The queries circle-person serves: each agent's mandate as its reader
 // reads it, by agent, with the verdict date it is read on, which `cella
-// mcp` reads to renew its agent's before it ends (architecture.md,
+// mcp` reads to renew its agent's before it ends (architecture/package.md,
 // "Queries in SQL").
 export const contract: Record<string, Query> = {
   mandates: {

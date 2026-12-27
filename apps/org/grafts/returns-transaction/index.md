@@ -10,10 +10,10 @@ Declared by `returns`.
 
 Each line it posts names an account role, `result` or `legal-reserve`, and
 takes its code in the jurisdiction's chart from `transaction.code`
-([account roles](../../../../_corpus/doc/architecture.md#account-roles)); the codes below are France's, Lanterne's.
+([account roles](../../../../_corpus/doc/architecture/locales.md#account-roles)); the codes below are France's, Lanterne's.
 
 Each entry it posts is in the currency of the split it posts, which the
-entry and its payload name ([money](../../../../_corpus/doc/architecture.md#money)).
+entry and its payload name ([money](../../../../_corpus/doc/architecture/locales.md#money)).
 
 ## Schema
 
@@ -34,7 +34,7 @@ The app role may select and insert a distribution's entry; the guards
 role may select.
 
 `distribution` is a link table ([link
-tables](../../../../_corpus/doc/architecture.md#link-tables)): its
+tables](../../../../_corpus/doc/architecture/grafts.md#link-tables)): its
 rows link a distribution to the entry in the journal that posts it
 and are no records of their own, so it keeps no circle of its own and
 declares its ends, `distribution = returns.distribution.id, entry =
@@ -47,7 +47,7 @@ reads it through core's `circle.linked` instead, the links either of
 whose ends their reader reads
 ([reading](../../core/feats/circle/index.md#reading)), so a link shows
 to a reader of either end, the other as Restricted
-([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
+([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)).
 
 ## Guards
 
@@ -69,7 +69,7 @@ terms that hold its rate.
 
 Each guard's conditions are returns-transaction's rules, declared once
 as data in `shared/models/rules.ts` ([guards from
-rules](../../../../_corpus/doc/architecture.md#guards-from-rules)): the
+rules](../../../../_corpus/doc/architecture/record-changes.md#guards-from-rules)): the
 distribution posted an entry, dated the day it was distributed; whether
 that entry posts the split's lines and no other reads several records
 and is `sqlOnly`. The driver, `server/drivers/pg/rules.ts`, lists each
@@ -89,12 +89,12 @@ test conformance returns-transaction`) holds each guard's `WHEN`s equal
 to its rules compiled and its `THEN`s to their words, and refusing and
 allowing as `decide` does over generated states, by the same rule and
 in the same words
-([conformance](../../../../_corpus/doc/architecture.md#conformance)).
+([conformance](../../../../_corpus/doc/architecture/record-changes.md#conformance)).
 
 ## Folds
 
 A distribution folds by `returns_transaction.fold_distribute`
-(`server/drivers/pg/004-folds.sql`, [folds](../../../../_corpus/doc/architecture.md#folds)), once the
+(`server/drivers/pg/004-folds.sql`, [folds](../../../../_corpus/doc/architecture/commands.md#folds)), once the
 returns feat's fold has distributed the split: the entry posting it,
 as its payload keeps it, linked to the distribution.
 
@@ -106,15 +106,15 @@ as the fold does, a distribution whose entry keeps no posting, and a
 distribution or an entry linked twice. The returns feat's distribution
 entries carry the version of `booked`, registered in `004-folds.sql`
 beside the journal's `posted` ([domain events over
-time](../../../../_corpus/doc/architecture.md#domain-events-over-time)),
+time](../../../../_corpus/doc/architecture/record-changes.md#domain-events-over-time)),
 and replay equality holds the evolve equal to the fold over every e2e
 scenario folded and in its slice test ([replay
-equality](../../../../_corpus/doc/architecture.md#replay-equality)).
+equality](../../../../_corpus/doc/architecture/getting-there.md#replay-equality)).
 
 ## Handlers
 
 Every command takes a list of items and answers one shape, `Called`
-([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
+([plural calls](../../../../_corpus/doc/architecture/record-changes.md#plural-calls)):
 what applied, the items' values in the call's order; what was refused,
 each item by its place with its reason and fix; and the one entry that
 logged the call. The graft has no label of its own: its
@@ -133,7 +133,7 @@ reads and answers one value for each, in their order.
 `distribute` (ordered, `approve-distribution` by motion) wraps the returns feat's
 `distributing`: the distribution marked, then its posting, which loads,
 decides, evolves and appends, as expense's handlers do
-([handlers](../../../../_corpus/doc/architecture.md#handlers)): it loads
+([handlers](../../../../_corpus/doc/architecture/code.md#handlers)): it loads
 the split's lines, `returns_transaction.lines`, and the distribution's
 entry, with the verdict date, one posted already refused there; records
 the entry through the transaction feat's published write, `record`;
@@ -172,13 +172,13 @@ the books alone, nothing posted; and as a reader of both, its entry. From the en
 
 ## Reads
 
-It reads the feats it joins only through their published queries ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)), never their tables: a distribution and its split through returns' `returns.booked` and `returns.split`, and the journal through transaction's `transaction.entries` and `transaction.lines`, each reading as its reader, so `lines`, `capital` and `highest` answer for a reader only what they read. Its guards, `posted` and `reserves`, read the distribution they judge through `returns.booked` and the journal through its guard queries, `transaction.journal_entries` and `transaction.journal_lines`, which only `cella_guards` reads: the legal reserve is summed over every line whoever approves.
+It reads the feats it joins only through their published queries ([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)), never their tables: a distribution and its split through returns' `returns.booked` and `returns.split`, and the journal through transaction's `transaction.entries` and `transaction.lines`, each reading as its reader, so `lines`, `capital` and `highest` answer for a reader only what they read. Its guards, `posted` and `reserves`, read the distribution they judge through `returns.booked` and the journal through its guard queries, `transaction.journal_entries` and `transaction.journal_lines`, which only `cella_guards` reads: the legal reserve is summed over every line whoever approves.
 
 Its read of where a distribution stands, `posted`, reads the distribution through returns' `returns.drafted`, its link through `circle.linked` and the entry through transaction's `transaction.entries`, so a link shows to a reader of either end, the end they cannot read as Restricted, by its role's words alone, never its id: a distribution its reader reads, posted by an entry they cannot read, shows that entry in its Related as Restricted, linking nowhere, its id null. Its read of where a distribution stands reads only the link of a distribution its reader reads. Its read of an entry's posting, `posts`, reads it from the entry's side through `circle.linked` too, of an entry its reader reads, through `transaction.entries`, and the distribution it posts through `returns.drafted`, as its reader reads it: an entry's page shows, in its Related, the distribution it posts, linking to its page, or Restricted, linking nowhere, its id null, where its reader cannot read it; no year, surplus or amount of it shows. So a reader of the books alone reads the distribution an entry posts as Restricted, and a reader of the distribution alone reads nothing from the entry's side, since they cannot read the entry. `_tests/reads.test.ts` (`cella test slice returns-transaction`) holds both sides as a reader of the distribution alone, of the books alone and of both.
 
 ## Code
 
-Returns-transaction is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+Returns-transaction is laid out ([where code lives](../../../../_corpus/doc/architecture/code.md)):
 its folders are its layers: its package sits at its own folder, beside this doc, its code in `client/`, `server/` and `shared/`, each file in its layer,
 and no `src/`.
 
@@ -193,14 +193,14 @@ and no `src/`.
 | `client/api/views/` | app | its extensions of the distributions collection and of the journal's transactions, which the shell mounts; `./app` |
 
 `distribute` and `distributed` reach the database only through the `Books` port, opened on
-the write's transaction ([ports and drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)).
+the write's transaction ([ports and drivers](../../../../_corpus/doc/architecture/package.md#ports-and-drivers-laid-out)).
 Its SQL sits in its pg driver, `server/drivers/pg/`, beside the TypeScript
 that queries it.
 
 Distributing declares its field beside its reader, in
 `server/api/index.ts`, and a command's flags, and its body in the
 description, are those fields
-([rest](../../../../_corpus/doc/architecture.md#rest)): `motion`, the
+([rest](../../../../_corpus/doc/architecture/shells.md#rest)): `motion`, the
 motion that approved the split, required. So `cella returns distribute
 --help` lists them, and a flag or a field none declares is refused
 before anything is signed.
@@ -216,7 +216,7 @@ the split distributed at once, predicted by the distribution's page,
 returns' own command's evolve on the split it shows; the entry that
 posts it, which the server numbers, shows once it settles, so its
 extension declares no `intends` ([immediate
-intent](../../../../_corpus/doc/architecture.md#immediate-intent)).
+intent](../../../../_corpus/doc/architecture/code.md#immediate-intent)).
 
 ## Lanterne
 
@@ -227,4 +227,4 @@ the development fund and 448,22 € to `457`.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `returns_transaction.postings` to the analytics shell: which entry posted which distribution. It shows the distribution's circle, `circle`, read from the returns feat's own contract, `returns.distributions`, never its table, and is scoped by it, so a posting shows in its distribution's circle, never always the assembly's; the entry's circle it leaves out, since the journal reads past its circle, by whose its accounts are, and a contract shows no row of it. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture/sql.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `returns_transaction.postings` to the analytics shell: which entry posted which distribution. It shows the distribution's circle, `circle`, read from the returns feat's own contract, `returns.distributions`, never its table, and is scoped by it, so a posting shows in its distribution's circle, never always the assembly's; the entry's circle it leaves out, since the journal reads past its circle, by whose its accounts are, and a contract shows no row of it. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

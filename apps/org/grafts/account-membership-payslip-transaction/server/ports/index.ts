@@ -20,7 +20,7 @@ export interface By {
 
 // What account-membership-payslip-transaction's handler needs of storage,
 // said by what the graft does and never by how a system does it
-// (architecture.md, "Ports and drivers"). Its pg driver,
+// (architecture/package.md, "Ports and drivers, laid out"). Its pg driver,
 // `drivers/pg/plans.ts`, implements it.
 export interface Plans {
   // What the member owes on their subscription, divided by the

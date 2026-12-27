@@ -2,7 +2,7 @@ import type { Upcasters, Versions } from '@cella/org-models'
 import { upcast } from '@cella/org-models'
 import type { Page, Priority, Status } from './task.ts'
 
-// A task's state evolved from its domain events (architecture.md,
+// A task's state evolved from its domain events (architecture/getting-there.md,
 // "Replay equality"): a task created in the status its entry names, its
 // status, completion day, priority and due day each a register its
 // events set as its folds set them. Its lifecycle declares no moves,
@@ -63,7 +63,7 @@ export type Event =
   | { type: 'changed'; n: number; task: string; priority?: Priority; due?: string | null }
   | { type: 'erased'; n: number; task: string }
 
-// Each domain event's version, frozen once written (architecture.md,
+// Each domain event's version, frozen once written (architecture/record-changes.md,
 // "Domain events over time").
 export const versions = { created: 1, moved: 1, completed: 1, changed: 1, erased: 1 } as const satisfies Versions<Event>
 

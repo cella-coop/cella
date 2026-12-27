@@ -1,4 +1,4 @@
--- The document's Refs (architecture.md, "Embeds"): a document is a kind
+-- The document's Refs (architecture/shells.md, "Embeds"): a document is a kind
 -- of record a Ref may name, and its draft's embeds are its Refs in the
 -- role `embeds`, which every edit restates, so the reference index knows
 -- where each record is embedded and its Linked from says so.

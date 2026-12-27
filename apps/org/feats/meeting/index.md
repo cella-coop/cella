@@ -26,7 +26,7 @@ document, `document-meeting`'s.
 
 A meeting's statuses are its lifecycle, declared in
 `shared/models/status.ts` with `lifecycle` from core's models library
-([lifecycles](../../../../_corpus/doc/architecture.md#lifecycles)), as
+([lifecycles](../../../../_corpus/doc/architecture/record-changes.md#lifecycles)), as
 bill's are: scheduled, held and cancelled, and two moves,
 `meeting:meeting:hold` from scheduled to held and
 `meeting:meeting:cancel` from scheduled to cancelled, each stamping
@@ -69,7 +69,7 @@ document's card of it too.
   replaces it with the write that also starts the minutes' document.
 
 Every command takes a list of items and answers one shape, `Called`
-([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
+([plural calls](../../../../_corpus/doc/architecture/record-changes.md#plural-calls)):
 what applied, the items' values in the call's order; what was refused,
 each item by its place with its reason and fix; and the one entry that
 logged the call. Its label in `shared/models/commands.ts` declares
@@ -90,7 +90,7 @@ one's items, in their order.
 
 Its forms declare their fields beside their readers, in
 `server/api/forms.ts` and `body.ts`, and a command's flags, and its
-body in the description, are those fields ([rest](../../../../_corpus/doc/architecture.md#rest)): a meeting's
+body in the description, are those fields ([rest](../../../../_corpus/doc/architecture/shells.md#rest)): a meeting's
 `circle`, `title`, `day` (a date) and `time`, each required, `place`
 and `link`; an agenda item's `title`, required, `presenter` and
 `minutes` (a number), which meeting-motion's tabling reads by
@@ -155,7 +155,7 @@ update, and delete items; the guards role, `cella_guards`, may select.
 
 Every record names its owning circle, `circle`, a foreign key into
 core's circles ([owning
-circle](../../../../_corpus/doc/architecture.md#sql)): the root's, the
+circle](../../../../_corpus/doc/architecture/sql.md)): the root's, the
 assembly's, unless the write that makes it names another.
 `meeting.meeting.circle` is the circle that meets; its agenda items are
 in its circle, which `meeting.in_its_circle` copies into each as it is
@@ -166,7 +166,7 @@ made. `meeting.setting` is keyed by its circle.
 their power over the meeting's own circle, read by
 `meeting.owning(jsonb)`, the one the body's save registers, never over a
 circle their payload names (`circle_person.register_owning`, [permission
-propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
+propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)).
 
 An item's presenter names a person, so it is personal data of class
 `profile`, erased when asked, its subject the item, since no column
@@ -177,7 +177,7 @@ are.
 
 ## Folds
 
-Each action folds by `server/drivers/pg/006-folds.sql` ([folds](../../../../_corpus/doc/architecture.md#folds)):
+Each action folds by `server/drivers/pg/006-folds.sql` ([folds](../../../../_corpus/doc/architecture/commands.md#folds)):
 a meeting scheduled under the id its entry names, of its circle, at its
 time, with its title, place and link, on the entry's day; an item added
 under its id at the position its entry gives as its text, since a
@@ -214,15 +214,15 @@ writes, it leaves out. It replays a log from the meetings and items its
 founding carried, each event upcast from the version its entry was
 written at, as the notary stamped it (`$v`), to the latest before
 evolve sees it ([domain events over
-time](../../../../_corpus/doc/architecture.md#domain-events-over-time)),
+time](../../../../_corpus/doc/architecture/record-changes.md#domain-events-over-time)),
 and every e2e scenario folded holds it equal to `meeting.meeting` and
 `meeting.item`, row for row ([replay
-equality](../../../../_corpus/doc/architecture.md#replay-equality)).
+equality](../../../../_corpus/doc/architecture/getting-there.md#replay-equality)).
 Its handlers run it to make each write they append but a body's save;
 the folds stay the replay's engine. Its page runs it too (`intended`):
 a hold or a cancel shows the meeting held or cancelled on the day at
 once, its activity with it, while the write is under way ([immediate
-intent](../../../../_corpus/doc/architecture.md#immediate-intent)).
+intent](../../../../_corpus/doc/architecture/code.md#immediate-intent)).
 
 ## Circles
 
@@ -271,7 +271,7 @@ triggers and the hold's guard would refuse, in their words too, as
 
 Each guard's conditions are meeting's rules, declared once as data in
 `shared/models/rules.ts` ([guards from
-rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), the
+rules](../../../../_corpus/doc/architecture/record-changes.md#guards-from-rules)), the
 list above in that order, after the rule that the meeting is there; a
 hold's and a cancel's rule that the write moved the meeting on its day
 is its lifecycle's (`status.after`). Each guard says its rule's
@@ -286,7 +286,7 @@ conformance meeting`) holds each guard's `WHEN`s equal to its rules
 compiled and its `THEN`s to their words, and refusing and allowing as
 `decide` does, in the same words, over generated states, and its
 lifecycle's SQL to it (`lifecycleUnheld`, `lifecycleDisagreeing`)
-([conformance](../../../../_corpus/doc/architecture.md#conformance)).
+([conformance](../../../../_corpus/doc/architecture/record-changes.md#conformance)).
 
 ## Handlers
 
@@ -303,7 +303,7 @@ Each handler takes a list of items and runs them as one call (core db's
   runs in its own write: the first day stands.
 
 Each item's write loads, decides, evolves and appends, as expense's do
-([handlers](../../../../_corpus/doc/architecture.md#handlers)). A hold,
+([handlers](../../../../_corpus/doc/architecture/code.md#handlers)). A hold,
 a cancel, the minutes and an agenda's add, move and remove load the
 meeting the command names, with its agenda, and who writes on what
 verdict date, and refuse, before evolve, what the triggers and the
@@ -335,7 +335,7 @@ it, the authority.
 The handlers (`server/handlers/meeting.ts`, and the body's save
 in `body.ts`) reach the database only through one port, `Meetings`
 (`server/ports/`, [ports and
-drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
+drivers](../../../../_corpus/doc/architecture/package.md#ports-and-drivers-laid-out)),
 opened on the reader's connection to read what a write names and on
 the write's transaction for the rest: to count a day's meetings of a
 circle, to reserve an item's number, to load a meeting with its agenda
@@ -357,7 +357,7 @@ A meeting is drawn inside any body by its Ref, `meetings/<id>`
 (`server/drivers/pg/008-refs.sql`), as core's card, `Meeting · <id>` over its title
 linking to its page: the feat's plug into core's embed socket, its
 page's `embed`, declares no block of its own
-([embeds](../../../../_corpus/doc/architecture.md#embeds)). A meeting's
+([embeds](../../../../_corpus/doc/architecture/shells.md#embeds)). A meeting's
 minutes open on it.
 
 The `meetings` collection, in Governance, opens as a calendar of the
@@ -370,7 +370,7 @@ of the circles its reader reads, by name, posting the circle's id
 (`offered`, the collection's `about`). A meeting's page,
 its header's crumb its id, has two tabs: **Overview**, laid out as
 `body` ([record page
-layout](../../../../_corpus/doc/architecture.md#record-page-layout)), its
+layout](../../../../_corpus/doc/architecture/the-shell.md#record-page-layout)), its
 body, then the minutes `document-meeting` draws there in a panel, a
 document read as a document is, and under them its Activity: scheduled, minutes begun, held or
 cancelled; and **Agenda**, the data central to it, the agenda as the UI
@@ -422,7 +422,7 @@ own `kind: 'status'` column and property, never a literal of its own.
 
 ## Code
 
-Meeting is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+Meeting is laid out ([where code lives](../../../../_corpus/doc/architecture/code.md)):
 its folders are its layers. Its package sits at its own folder, its
 `package.json` beside this doc and its `feat.toml`, its code in
 `client/`, `server/` and `shared/`, each file in its layer, its
@@ -461,12 +461,12 @@ its folders are its layers. Its package sits at its own folder, its
 
 ## Queries
 
-The grafts joining meeting read it only through the queries its server api declares, `server/api/queries.ts`, never its tables: views in `server/drivers/pg/009-queries.sql`, each reading as its reader under the tables' own row-level policies, so a graft's read shows a meeting only to whoever reads it ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)). `meeting.calendar` holds each meeting, its circle, its time and where it stands; `meeting.agenda` each item of an agenda, in its order; and `meeting.settings` how each circle meets, its quorum and whether its minutes are adopted. A write that must wait on a meeting's hold, as a mark of attendance does, reads it by `meeting.pinned(id)`, the meeting as `meeting.calendar` shows it, its row read FOR SHARE as its reader, since a row is locked through a view only by a role that may update the view. document-meeting, meeting-membership and meeting-motion read them, their guards as `cella_guards`, who reads the whole, so meeting publishes no guard query.
+The grafts joining meeting read it only through the queries its server api declares, `server/api/queries.ts`, never its tables: views in `server/drivers/pg/009-queries.sql`, each reading as its reader under the tables' own row-level policies, so a graft's read shows a meeting only to whoever reads it ([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)). `meeting.calendar` holds each meeting, its circle, its time and where it stands; `meeting.agenda` each item of an agenda, in its order; and `meeting.settings` how each circle meets, its quorum and whether its minutes are adopted. A write that must wait on a meeting's hold, as a mark of attendance does, reads it by `meeting.pinned(id)`, the meeting as `meeting.calendar` shows it, its row read FOR SHARE as its reader, since a row is locked through a view only by a role that may update the view. document-meeting, meeting-membership and meeting-motion read them, their guards as `cella_guards`, who reads the whole, so meeting publishes no guard query.
 
-The grafts joining meeting call the functions it publishes as queries too, each commented `'query: …'` and reading as its caller, a graft's guard as `cella_guards` ([queries in SQL](../../../../_corpus/doc/architecture.md#queries-in-sql)): `meeting.pinned`, the meeting read FOR SHARE. A function of its own that reads its tables and is not published so, a graft is refused a call of.
+The grafts joining meeting call the functions it publishes as queries too, each commented `'query: …'` and reading as its caller, a graft's guard as `cella_guards` ([queries in SQL](../../../../_corpus/doc/architecture/package.md#queries-in-sql)): `meeting.pinned`, the meeting read FOR SHARE. A function of its own that reads its tables and is not published so, a graft is refused a call of.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `meeting.meetings` and `meeting.items` to the analytics shell: each meeting, its circle and its days, and the items on its agenda with their time. Both are scoped by `circle`, the circle that owns the meeting or the item. Each of its views is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture/sql.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `meeting.meetings` and `meeting.items` to the analytics shell: each meeting, its circle and its days, and the items on its agenda with their time. Both are scoped by `circle`, the circle that owns the meeting or the item. Each of its views is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
 
-It declares one [query](../../../../_corpus/doc/architecture.md#queries-in-sql) of its own beside them, `meeting.readable`, in `server/api/readable.ts`: each meeting its reader reads, its id and its circle, reading as its reader, by which a command that names a meeting loads it as its reader ([handlers](../../../../_corpus/doc/architecture.md#handlers)), and a graft joining it reads it ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
+It declares one [query](../../../../_corpus/doc/architecture/package.md#queries-in-sql) of its own beside them, `meeting.readable`, in `server/api/readable.ts`: each meeting its reader reads, its id and its circle, reading as its reader, by which a command that names a meeting loads it as its reader ([handlers](../../../../_corpus/doc/architecture/code.md#handlers)), and a graft joining it reads it ([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)).

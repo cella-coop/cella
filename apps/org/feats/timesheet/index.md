@@ -49,7 +49,7 @@ redacts them to NULL, the one change an approved month's entries take
 | `timesheet:body:save` | confluent | `discuss` | all or nothing | an editor's save of the merged body: each save carries the whole snapshot, so the later receipt holds every edit before it |
 
 Every command takes a list of items and answers one shape, `Called`
-([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
+([plural calls](../../../../_corpus/doc/architecture/record-changes.md#plural-calls)):
 what applied, the items' values in the call's order; what was refused,
 each item by its place with its reason and fix; and the one entry that
 logged the call. Its label in `shared/models/commands.ts` declares
@@ -72,7 +72,7 @@ sheets; `sheets(db, member)` returns every month of a member.
 Each form declares its fields beside its reader, in
 `server/api/forms.ts`, a body's save in `server/api/body.ts`, and a
 command's flags, and its body in the description, are those fields
-([rest](../../../../_corpus/doc/architecture.md#rest)): a log's `day`,
+([rest](../../../../_corpus/doc/architecture/shells.md#rest)): a log's `day`,
 a date, and `hours`, each required, `billable`, `internal` for the
 coop's own time, `note` and `circle`, `logged`, which
 `project-timesheet` reads too; a correction's `hours`, required; a
@@ -96,7 +96,7 @@ refusal never tells that an entry exists. Every other refusal before the
 append is said below.
 
 Each of timesheet's handlers loads, decides, evolves and appends, as
-expense's do ([handlers](../../../../_corpus/doc/architecture.md#handlers)).
+expense's do ([handlers](../../../../_corpus/doc/architecture/code.md#handlers)).
 A log, inside the write's transaction, reserves the id its entry takes,
 names its circle, the one it names or the root's, and loads its
 member's month of its day in that circle; a correction loads the entry
@@ -155,7 +155,7 @@ its imports, call `logEntry` with one item through core db's `single`.
 
 The handlers reach the database only through one port, `Timesheets`
 (`server/ports/`, [ports and
-drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
+drivers](../../../../_corpus/doc/architecture/package.md#ports-and-drivers-laid-out)),
 opened on the reader's connection for a load and on the write's
 transaction for the rest: to claim a new entry's id and load its month,
 load an entry and its month or a month, as its reader reads them, read
@@ -220,7 +220,7 @@ approved its entries stand, and correcting one then is not built.
 
 Each guard's conditions are timesheet's rules, declared once as data in
 `shared/models/rules.ts` ([guards from
-rules](../../../../_corpus/doc/architecture.md#guards-from-rules)): an
+rules](../../../../_corpus/doc/architecture/record-changes.md#guards-from-rules)): an
 entry is its worker's own, on a day that has come; a month is
 submitted by its member, the write submitting it, with time in it; it
 is approved, by the write's actor on the verdict date, by someone other
@@ -237,8 +237,8 @@ read and its body's three `sqlOnly`, and `_tests/conformance.test.ts`
 to its rules compiled and its `THEN`s to their words, and refusing and
 allowing as `decide` does over generated states, by the same rule and in
 the same words ([guards from
-rules](../../../../_corpus/doc/architecture.md#guards-from-rules),
-[conformance](../../../../_corpus/doc/architecture.md#conformance)). The triggers, that an entry has time, lowers it alone
+rules](../../../../_corpus/doc/architecture/record-changes.md#guards-from-rules),
+[conformance](../../../../_corpus/doc/architecture/record-changes.md#conformance)). The triggers, that an entry has time, lowers it alone
 and goes into no approved month, and that a month stays approved, stay
 SQL's: they are no guard.
 
@@ -253,7 +253,7 @@ those with time in them.
 
 Every record names its owning circle, `circle`, a foreign key into
 core's circles ([owning
-circle](../../../../_corpus/doc/architecture.md#sql)): the root's, the
+circle](../../../../_corpus/doc/architecture/sql.md)): the root's, the
 assembly's, unless the write that makes it names another.
 An entry names the circle its time is worked for (`circle` in its log),
 and its month is that circle's: the first entry of a member's month in a
@@ -268,13 +268,13 @@ refusal naming the circle
 `timesheet:entry:correct` judges its power over the entry's own circle,
 read by `timesheet.owning_entry(jsonb)`, never over a circle its
 payload names (`circle_person.register_owning`, [permission
-propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
+propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)).
 A month's submission and approval stay keyed by the circle they name,
 and judged over it.
 
 ## Folds
 
-Each action folds by `server/drivers/pg/007-folds.sql` ([folds](../../../../_corpus/doc/architecture.md#folds)):
+Each action folds by `server/drivers/pg/007-folds.sql` ([folds](../../../../_corpus/doc/architecture/commands.md#folds)):
 an entry under the id the entry names, its note as written and its minutes as their
 commitment, the feat's trigger making the member's month as it did. An
 entry is logged with its time, so its minutes fold as one, the least an
@@ -301,10 +301,10 @@ entries and months its founding carried, a carried entry's minutes
 none, each event upcast from the version its entry was written at, as
 the notary stamped it (`$v`), to the latest before evolve sees it
 ([domain events over
-time](../../../../_corpus/doc/architecture.md#domain-events-over-time)),
+time](../../../../_corpus/doc/architecture/record-changes.md#domain-events-over-time)),
 and every e2e scenario folded holds it equal to `timesheet.entry`
 and `timesheet.period`, row for row ([replay
-equality](../../../../_corpus/doc/architecture.md#replay-equality)).
+equality](../../../../_corpus/doc/architecture/getting-there.md#replay-equality)).
 Its handlers run it to make each log, correction, submission and
 approval they append, and the browser runs it to predict what a form's
 write leaves (see [Shell](#shell)); the folds stay the replay's engine.
@@ -345,7 +345,7 @@ of one approved.
 
 ## Reads
 
-Who reads time is a row-level policy (`server/drivers/pg/004-reads.sql`, [the pattern](../../../../_corpus/doc/architecture.md#sql)): a member reads their own entries, months and sheets; whoever holds `approve-time`, `prepare-payroll` or `distribute-surplus` reads those of the circles their mandate covers, so Web's lead reads Web's time and the Treasurer everyone's; `read` opens none of it, since the feat's own policy replaces core's; no one signed in reads any. `timesheet.sheet` reads as its reader. A write's transaction reads every row.
+Who reads time is a row-level policy (`server/drivers/pg/004-reads.sql`, [the pattern](../../../../_corpus/doc/architecture/sql.md)): a member reads their own entries, months and sheets; whoever holds `approve-time`, `prepare-payroll` or `distribute-surplus` reads those of the circles their mandate covers, so Web's lead reads Web's time and the Treasurer everyone's; `read` opens none of it, since the feat's own policy replaces core's; no one signed in reads any. `timesheet.sheet` reads as its reader. A write's transaction reads every row.
 
 ## Shell
 
@@ -365,7 +365,7 @@ logged from the shell lands in the month of the circle it was worked
 for and is approved by whoever holds `approve-time` over that circle. An entry's page is titled by its note, or without one its hours and day,
 its header's crumb its id, and opens on its worker's month, a panel, then
 its Notes, its body (`panels`, [record page
-layout](../../../../_corpus/doc/architecture.md#record-page-layout)), with
+layout](../../../../_corpus/doc/architecture/the-shell.md#record-page-layout)), with
 no tab; in its
 header, it lets its worker correct the entry's hours down while the month is not approved,
 and submits the entry's month, its circle's, while open or approves it
@@ -384,7 +384,7 @@ month named as its row is keyed, `YYYY-MM/<circle>`. It draws none of
 it there itself: its `./bindings` offers `hoursFor`, a plug of the months with
 their Submit or Approve, which the `timesheet-employment` plugin plugs
 into employment's `panels` socket, drawn on a worker's Work tab with the
-months timesheet served ([plugins](../../../../_corpus/doc/architecture.md#how-a-plugin-acts)).
+months timesheet served ([plugins](../../../../_corpus/doc/architecture/plugins.md#how-a-plugin-acts)).
 
 Its pages and blocks draw only the UI core's own components: no raw
 element, no `class=`, no `phosphor-svelte` and no `Intl` of its own.
@@ -393,7 +393,7 @@ never a literal in a block's markup.
 
 ## Code
 
-Timesheet is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+Timesheet is laid out ([where code lives](../../../../_corpus/doc/architecture/code.md)):
 its folders are its layers. Its package sits at its own folder, its
 `package.json` beside this doc and its `feat.toml`, its code in
 `client/`, `server/` and `shared/`, each file in its layer, its
@@ -434,13 +434,13 @@ a lead's `approve-time` holds on their own circle alone.
 
 ## Queries
 
-Its published queries ([queries in SQL](../../../../_corpus/doc/architecture.md#queries-in-sql)), `server/drivers/pg/009-queries.sql`, read as their reader reads them, under the tables' own row-level policies: `timesheet.logged`, each entry, its member, day, minutes and whether it is billable, its note left out; `timesheet.periods`, each member's month in a circle and the days it was submitted and approved; and `timesheet.sheet`, `001-timesheet.sql`'s, each period's hours and where it stands. A graft joining the timesheet feat reads it only through them, never its tables ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): membership-timesheet, payslip-timesheet, project-timesheet and returns-timesheet, their guards as `cella_guards`, who reads the whole, so timesheet publishes no guard query; returns-timesheet's division, which divides every worker's approved time, reads them as its owner. They are declared among its calls, in `server/api/queries.ts`, and the web shell serves each as any query. project-timesheet's sums of a project's time, which a page reads through the port, read its contract, `timesheet.entries`, never its tables.
+Its published queries ([queries in SQL](../../../../_corpus/doc/architecture/package.md#queries-in-sql)), `server/drivers/pg/009-queries.sql`, read as their reader reads them, under the tables' own row-level policies: `timesheet.logged`, each entry, its member, day, minutes and whether it is billable, its note left out; `timesheet.periods`, each member's month in a circle and the days it was submitted and approved; and `timesheet.sheet`, `001-timesheet.sql`'s, each period's hours and where it stands. A graft joining the timesheet feat reads it only through them, never its tables ([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)): membership-timesheet, payslip-timesheet, project-timesheet and returns-timesheet, their guards as `cella_guards`, who reads the whole, so timesheet publishes no guard query; returns-timesheet's division, which divides every worker's approved time, reads them as its owner. They are declared among its calls, in `server/api/queries.ts`, and the web shell serves each as any query. project-timesheet's sums of a project's time, which a page reads through the port, read its contract, `timesheet.entries`, never its tables.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `timesheet.months` to the analytics shell: each month's time in minutes, summed over every entry. An entry is its member's, so no row is one member's time. It is shared by `month`. Each month is counted: `timesheet.months_contributions` holds each person's minutes in it, all of them and the billable, which only the port reads, to withhold a month from a reader where open books does not share it ([what is withheld](../../core/feats/analytics/index.md#what-is-withheld)).
+Its [analytical contract](../../../../_corpus/doc/architecture/sql.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `timesheet.months` to the analytics shell: each month's time in minutes, summed over every entry. An entry is its member's, so no row is one member's time. It is shared by `month`. Each month is counted: `timesheet.months_contributions` holds each person's minutes in it, all of them and the billable, which only the port reads, to withhold a month from a reader where open books does not share it ([what is withheld](../../core/feats/analytics/index.md#what-is-withheld)).
 
-For the grafts that know what an entry was for, it publishes `timesheet.entries`, each entry's time by its day and whether it is billable, the grain project-timesheet sums by project. An entry is its member's, so it is counted too, each cell one entry: `timesheet.entries_contributions` holds whose each entry is, its circle and its minutes, under a default floor of 5 contributors, the largest at most 50 % and the two largest at most 80 %, the disclosure study's, so a cell reads only to whoever's powers read the entry. A graft's contributions read it for each person's part of what they sum, as no report does, and a graft's counted view summing an entry's minutes draws on `timesheet.months_contributions`, whose values hold a person's time wherever it is summed ([analytical contracts](../../../../_corpus/doc/architecture.md#analytical-contracts)). Each of its views but the contributions is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+For the grafts that know what an entry was for, it publishes `timesheet.entries`, each entry's time by its day and whether it is billable, the grain project-timesheet sums by project. An entry is its member's, so it is counted too, each cell one entry: `timesheet.entries_contributions` holds whose each entry is, its circle and its minutes, under a default floor of 5 contributors, the largest at most 50 % and the two largest at most 80 %, the disclosure study's, so a cell reads only to whoever's powers read the entry. A graft's contributions read it for each person's part of what they sum, as no report does, and a graft's counted view summing an entry's minutes draws on `timesheet.months_contributions`, whose values hold a person's time wherever it is summed ([analytical contracts](../../../../_corpus/doc/architecture/sql.md#analytical-contracts)). Each of its views but the contributions is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
 
 ## Body
 

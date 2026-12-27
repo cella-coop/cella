@@ -1,6 +1,6 @@
 // A motion's Close motion is a verdict, drawn pending until the notary
 // answers, never as its result, in every browser, on a seeded Lanterne
-// through the dev server (architecture.md, "Immediate intent"). Camille
+// through the dev server (architecture/code.md, "Immediate intent"). Camille
 // puts two motions to the assembly, six of its members consenting to
 // each; once their deadline has passed, she presses Close motion on the
 // first while its posts are held back, and Thomas, also seated, closes

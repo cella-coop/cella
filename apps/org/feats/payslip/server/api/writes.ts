@@ -7,8 +7,8 @@ import type { BodySave } from '../../shared/models/body.ts'
 
 // The feat's writes, each handler bound to the Payslips port's pg driver,
 // so the shell, a graft and a test call them by name and never see the
-// port (architecture.md, "Ports and drivers"). Each command takes a list
-// of items and answers what applied and what was refused (architecture.md,
+// port (architecture/package.md, "Ports and drivers, laid out"). Each command takes a list
+// of items and answers what applied and what was refused (architecture/record-changes.md,
 // "Plural calls"), named by its verb and its entity, the run; each spec is
 // one run's write, which a graft wraps.
 

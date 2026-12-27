@@ -4,7 +4,7 @@
 # jurisdiction record is Oakland's, in California, in the United States,
 # which `cella db reset --seed arbor` migrates its database under, the
 # slices' data the United States' and California's
-# (_corpus/doc/architecture.md, "The jurisdiction record"; its index.md).
+# (_corpus/doc/architecture/locales.md, "The jurisdiction record"; its index.md).
 coop = "Arbor"
 
 feats = [

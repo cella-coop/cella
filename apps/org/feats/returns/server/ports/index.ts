@@ -41,7 +41,7 @@ export interface Made {
 }
 
 // What returns' handlers need of storage, said by what the feat does and
-// never by how a system does it (architecture.md, "Ports and drivers").
+// never by how a system does it (architecture/package.md, "Ports and drivers, laid out").
 // Its pg driver, `drivers/pg/returns.ts`, implements it.
 export interface Returns {
   // Reads what of a policy terms would copy, as the connection it is

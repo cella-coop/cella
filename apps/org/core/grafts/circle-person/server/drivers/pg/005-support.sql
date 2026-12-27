@@ -108,7 +108,7 @@ INSERT INTO cella.guard (op, fn, owner) VALUES
   ('circle-person:support:grant', 'circle_person.supports(jsonb)', 'circle-person'),
   ('circle-person:support:end', 'circle_person.unsupports(jsonb)', 'circle-person');
 
--- How each applies to the state before it (architecture.md, "Folds"),
+-- How each applies to the state before it (architecture/commands.md, "Folds"),
 -- its day the entry's: a grant replaces the person's row, whatever its
 -- circle and role, a past end with it; an end of the person's in the
 -- circle and role marks its day, one ended already staying as it was.
@@ -135,7 +135,7 @@ SELECT cella.lets_fold('circle-person:support:grant', 1, 'circle_person.fold_sup
 SELECT cella.lets_fold('circle-person:support:end', 1, 'circle_person.fold_unsupport(jsonb)', 'circle-person');
 
 -- The version of each domain event its commands make, which the notary
--- stamps on each of their entries (architecture.md, "Domain events over
+-- stamps on each of their entries (architecture/record-changes.md, "Domain events over
 -- time"; shared/models/evolve.ts).
 SELECT cella.lets_version('circle-person:support:grant', 'supported', 1);
 SELECT cella.lets_version('circle-person:support:end', 'unsupported', 1);

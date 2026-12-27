@@ -1,4 +1,4 @@
--- A query (architecture.md, "Queries in SQL"): each worker its reader
+-- A query (architecture/package.md, "Queries in SQL"): each worker its reader
 -- reads, their address and their circle, by which a command loads
 -- one as its reader. It reads as its reader, so one they cannot read
 -- is none, as one not there is.

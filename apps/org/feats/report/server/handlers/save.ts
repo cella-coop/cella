@@ -56,7 +56,7 @@ const decided = (r: Evolved, drawn: boolean, actor: string, today: string): Evol
 
 // Saves the actor's custom report on the verdict date, or saves it again
 // over their own. It is a load, a decide, an evolve and an append
-// (architecture.md, "Handlers"): it loads the report the id names as its
+// (architecture/code.md, "Handlers"): it loads the report the id names as its
 // reader, before the write's transaction, one they cannot read loading as
 // none, evolves the save over it, judges what evolve leaves, so a built-in
 // report or another member's is refused before anything is written, and

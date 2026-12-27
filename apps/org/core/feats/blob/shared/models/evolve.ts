@@ -2,7 +2,7 @@ import type { Upcasters, Versions } from '@cella/org-models'
 import { upcast } from '@cella/org-models'
 import { largest, parts, type Class } from './blob.ts'
 
-// Blob's state evolved from its domain events (architecture.md, "Replay
+// Blob's state evolved from its domain events (architecture/getting-there.md, "Replay
 // equality"): a blob stored under the id its entry names, by the entry's
 // actor on its day, of its class and about its subject, with its type and
 // size, by a host's write that stores one (`blob.fold_storing`) or by
@@ -81,7 +81,7 @@ export type Event =
   | { type: 'attached'; n: number; blob: BlobRow; attachment: AttachmentRow }
   | { type: 'erased'; n: number; subject: string; classes: string[] }
 
-// Each domain event's version, frozen once written (architecture.md,
+// Each domain event's version, frozen once written (architecture/record-changes.md,
 // "Domain events over time").
 export const versions = { hosted: 1, attached: 1, erased: 1 } as const satisfies Versions<Event>
 

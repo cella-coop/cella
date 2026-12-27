@@ -1,7 +1,7 @@
 import { rule, type Day } from '@cella/org-models'
 import type { Class } from './file.ts'
 
-// File's rules, declared once as data (architecture.md, "Rules, enforced
+// File's rules, declared once as data (architecture/record-changes.md, "Rules, enforced
 // twice"). Its guard in `server/drivers/pg/001-file.sql` is the authority, run by
 // the notary; its pg driver lists it and compiles each rule to the
 // `WHEN` its guard refuses under, and its conformance test holds the two
@@ -9,7 +9,7 @@ import type { Class } from './file.ts'
 // leaves the file, so a rule reads that, what the write says it stored,
 // and who wrote it when. Each rule refuses in the words its guard says,
 // its reason and its fix, a `{field}` in them the value read, and never
-// names the person a file concerns (architecture.md, "Conformance").
+// names the person a file concerns (architecture/record-changes.md, "Conformance").
 
 // What `file.uploads` judges, as `file.stored` does for each graft that
 // attaches a file: the file the payload names, every field of it null

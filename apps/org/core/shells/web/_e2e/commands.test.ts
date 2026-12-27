@@ -1,5 +1,5 @@
 // A slice's calls as user commands, end to end on a seeded Lanterne
-// through the built shell (architecture.md, "User commands"): Thomas's
+// through the built shell (architecture/shells.md, "User commands"): Thomas's
 // terminal holds his key in a TEST-ONLY keystore of its own
 // (`CELLA_TEST_KEYSTORE`), his fixture device's, as `cella device enrol`
 // would have left a key the keyring holds, and knows his scope by `cella

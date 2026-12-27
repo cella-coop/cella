@@ -10,7 +10,7 @@ the work share's terms read back on a person's page. Declared by
 
 The parent of the members' capital accounts is named by its account role,
 `paid-capital`, its code in the jurisdiction's chart from `account.code`
-([account roles](../../../../_corpus/doc/architecture.md#account-roles)); `1013` below is France's, Lanterne's.
+([account roles](../../../../_corpus/doc/architecture/locales.md#account-roles)); `1013` below is France's, Lanterne's.
 
 ## Schema
 
@@ -41,7 +41,7 @@ frozen, or who is no member, is paid it all.
 
 `split` reads as its reader, each worker's row as their part does (`server/drivers/pg/002-reads.sql`).
 
-It reads the feats it joins only through their published queries ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)), never their tables: the statements through returns' `returns.statement`, the terms through `returns.adopted`, the capital accounts through account's `account.accounts` and the members through membership's `membership.roster`, each reading as its reader, so `split` shows a worker's row only to whoever reads their statement, and an associate's capital account only where its reader reads it. `_tests/reads.test.ts` holds that a reader in no circle, whose statement none is, reads no split.
+It reads the feats it joins only through their published queries ([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)), never their tables: the statements through returns' `returns.statement`, the terms through `returns.adopted`, the capital accounts through account's `account.accounts` and the members through membership's `membership.roster`, each reading as its reader, so `split` shows a worker's row only to whoever reads their statement, and an associate's capital account only where its reader reads it. `_tests/reads.test.ts` holds that a reader in no circle, whose statement none is, reads no split.
 
 ## Calls
 
@@ -51,11 +51,11 @@ their order, null where the worker is no member, in one query for the
 call; the work share's terms on a member's page, `statutes`, are the
 scope's, read once whoever's page it is. It is held by
 `tools/calls.mjs` ([plural
-calls](../../../../_corpus/doc/architecture.md#plural-calls)).
+calls](../../../../_corpus/doc/architecture/record-changes.md#plural-calls)).
 
 ## Code
 
-Account-membership-returns is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+Account-membership-returns is laid out ([where code lives](../../../../_corpus/doc/architecture/code.md)):
 its folders are its layers: its package sits at its own folder, beside this doc, its code in `client/`, `server/` and `shared/`, each file in its layer,
 and no `src/`.
 

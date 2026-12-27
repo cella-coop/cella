@@ -1,5 +1,5 @@
 //! A slice's call as a user command, `cella <slice> <call>`
-//! (architecture.md, "User commands"): read from the scope's own
+//! (architecture/shells.md, "User commands"): read from the scope's own
 //! description, `GET /api/openapi.json`, kept by its fingerprint; signed
 //! in by the terminal's key; a command posted with an `Idempotency-Key`,
 //! each signature its run asks for checked against the terminal's own op,
@@ -178,7 +178,7 @@ impl Flag {
 }
 
 /// The flags a command takes, read from its operation in the description
-/// (architecture.md, "User commands"): the fields its body declares for
+/// (architecture/shells.md, "User commands"): the fields its body declares for
 /// the form `form` names, else for its first form; `None` where the
 /// description declares none, as a scope's server built before its forms
 /// declared them describes it, so its flags are free.
@@ -301,7 +301,7 @@ pub fn undeclared(a: &Asked, flags: &[Flag]) -> Result {
     )))
 }
 
-/// A command's body as rest takes it (architecture.md, "Rest"): its
+/// A command's body as rest takes it (architecture/shells.md, "Rest"): its
 /// fields by name, a repeated one a list, as is one `lists` names, its
 /// declared lists of texts, and its record; or, where the record flag is
 /// repeated or `--items` reads a file, its items, each with the shared

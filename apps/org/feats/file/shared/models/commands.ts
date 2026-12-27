@@ -1,7 +1,7 @@
 import { confluent, type Commands } from '@cella/org-commands'
 
 // Each command's label, and whether a call of several items stands or
-// falls together (architecture.md, "Plural calls"): two uploads commute,
+// falls together (architecture/record-changes.md, "Plural calls"): two uploads commute,
 // each its own; a body is saved one at a time, all or nothing.
 export const actions = {
   // a new file is a fact, the uploader's own; two uploads commute

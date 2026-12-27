@@ -1,6 +1,6 @@
 // prune: copies the org app with every slice above core removed, the tree
 // `cella check pruned` builds and `cella test pruned` serves, to prove
-// every feat outside core can be removed (architecture.md, "Removing a
+// every feat outside core can be removed (architecture/dependencies.md, "Removing a
 // feat"). Into a fresh directory it copies what the org app is built
 // from, the root's manifests, `apps/org`, the brand and the tools, but
 // leaves out:
@@ -23,7 +23,7 @@
 // and still leaves out every other feat, every graft and every plugin, so the tree is
 // core and that feat alone: a feat that imports another feat or a graft
 // is refused, and `cella check pruned` type-checks each feat on its own
-// (architecture.md, "Removing a feat").
+// (architecture/dependencies.md, "Removing a feat").
 //
 // With `--keep <joint>`, a graft or a plugin, a folder of `apps/org/grafts`
 // or `apps/org/plugins` holding a file git does not ignore, it keeps the joint, the
@@ -32,7 +32,7 @@
 // the barrels of `@cella/plugin` its plugins need; every other feat,
 // graft and plugin it leaves out, so a joint that imports a feat it does
 // not join is refused, and `cella check pruned` type-checks each joint
-// with exactly its feats installed (architecture.md, "II. Grafting").
+// with exactly its feats installed (architecture/axioms.md, "II. Grafting").
 //
 // Whatever it keeps, it installs as a coop would: the tree's `app.toml`
 // names only the feats and grafts it kept, in the order the app's names

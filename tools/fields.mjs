@@ -1,5 +1,5 @@
 // fields: the rule "A field socket names only core's field types, and one
-// of its own feat's powers" (AGENTS.md, "Placement"; architecture.md,
+// of its own feat's powers" (AGENTS.md, "Placement"; architecture/plugins.md,
 // "Custom fields"). A feat's records take custom fields through a field
 // socket, `fields(kind, types, power)` from core field's models, in its
 // own models: its kind and its power written as words and its types as a
@@ -30,12 +30,12 @@ export function socketed(file, text, types) {
   for (const call of text.matchAll(/\bfields\s*\(((?:[^()[\]]|\[[^\]]*\])*)\)/g)) {
     const m = /^\s*'([a-z][a-z0-9-]*)'\s*,\s*\[((?:\s*'[a-z]+'\s*,?)+)\]\s*,\s*'([a-z][a-z-]*)'\s*$/.exec(call[1])
     if (!m) {
-      problems.push(`${file}: a field socket names its kind, its types and one of its own feat's powers as words, fields('tasks', ['text', 'date'], 'edit-task'): \`fields(${call[1].trim()})\` (architecture.md, "Custom fields")`)
+      problems.push(`${file}: a field socket names its kind, its types and one of its own feat's powers as words, fields('tasks', ['text', 'date'], 'edit-task'): \`fields(${call[1].trim()})\` (architecture/plugins.md, "Custom fields")`)
       continue
     }
     const named = [...m[2].matchAll(/'([a-z]+)'/g)].map((t) => t[1])
     for (const t of named.filter((t) => !types.includes(t))) {
-      problems.push(`${file}: a field socket names only core's field types, ${types.join(', ')}; ${t} is none of them (architecture.md, "Custom fields")`)
+      problems.push(`${file}: a field socket names only core's field types, ${types.join(', ')}; ${t} is none of them (architecture/plugins.md, "Custom fields")`)
     }
     sockets.push({ file, kind: m[1], types: named, power: m[3] })
   }
@@ -53,9 +53,9 @@ export function plugged(feat, sockets, plugs, powers) {
     const plug = own.find((p) => p.kind === s.kind && p.power === s.power)
     const list = (types) => `ARRAY[${types.map((t) => `'${t}'`).join(', ')}]`
     if (!plug) {
-      problems.push(`${s.file}: ${feat} declares a field socket for ${s.kind} by ${s.power}, which its SQL does not plug: field.lets_fields('${s.kind}', ${list(s.types)}, '${s.power}', '<${feat}>.holding(text)', '${feat}') (architecture.md, "Custom fields")`)
+      problems.push(`${s.file}: ${feat} declares a field socket for ${s.kind} by ${s.power}, which its SQL does not plug: field.lets_fields('${s.kind}', ${list(s.types)}, '${s.power}', '<${feat}>.holding(text)', '${feat}') (architecture/plugins.md, "Custom fields")`)
     } else if ((plug.types ?? []).join() !== s.types.join()) {
-      problems.push(`${plug.at ?? feat}: ${feat} plugs the field socket for ${s.kind} with ${list(plug.types ?? [])}, and its models accept ${list(s.types)}: a plug names its socket's types (architecture.md, "Custom fields")`)
+      problems.push(`${plug.at ?? feat}: ${feat} plugs the field socket for ${s.kind} with ${list(plug.types ?? [])}, and its models accept ${list(s.types)}: a plug names its socket's types (architecture/plugins.md, "Custom fields")`)
     }
     // Its own: one its SQL registers in cella.power. Another feat's is
     // refused naming whose it is, and one no slice registers, as a right
@@ -64,13 +64,13 @@ export function plugged(feat, sockets, plugs, powers) {
     if (!powers.some((p) => p.power === s.power && p.owner === feat)) {
       problems.push(
         others.length
-          ? `${s.file}: a field socket names one of its own feat's powers: ${s.power} is ${others.join(' and ')}'s, not ${feat}'s (architecture.md, "Custom fields")`
-          : `${s.file}: a field socket names one of its own feat's powers, one its SQL registers: no slice registers ${s.power}; register it for one of ${feat}'s ops in cella.power, or name one ${feat} does (architecture.md, "Custom fields")`,
+          ? `${s.file}: a field socket names one of its own feat's powers: ${s.power} is ${others.join(' and ')}'s, not ${feat}'s (architecture/plugins.md, "Custom fields")`
+          : `${s.file}: a field socket names one of its own feat's powers, one its SQL registers: no slice registers ${s.power}; register it for one of ${feat}'s ops in cella.power, or name one ${feat} does (architecture/plugins.md, "Custom fields")`,
       )
     }
   }
   for (const p of own.filter((p) => !sockets.some((s) => s.kind === p.kind && s.power === p.power))) {
-    problems.push(`${p.at ?? feat}: ${feat} plugs the field socket for ${p.kind} by ${p.power}, which its models declare as no socket: fields('${p.kind}', [...], '${p.power}') (architecture.md, "Custom fields")`)
+    problems.push(`${p.at ?? feat}: ${feat} plugs the field socket for ${p.kind} by ${p.power}, which its models declare as no socket: fields('${p.kind}', [...], '${p.power}') (architecture/plugins.md, "Custom fields")`)
   }
   return problems
 }

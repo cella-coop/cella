@@ -445,7 +445,7 @@ export interface Ended {
 // A motion's attachments socket: its record, `motions/<id>`, takes
 // attachments of class profile about its proposer, which its proposal
 // attaches to the options naming them, and whoever holds propose over its
-// circle attaches later by core blob's own command (architecture.md,
+// circle attaches later by core blob's own command (architecture/plugins.md,
 // "Attachments"). `server/drivers/pg/019-options.sql` plugs it.
 export const socket = attachments('motions', 'propose', 'profile')
 

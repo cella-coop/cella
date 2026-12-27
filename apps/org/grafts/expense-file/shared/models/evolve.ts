@@ -1,7 +1,7 @@
 import type { Upcasters, Versions } from '@cella/org-models'
 import { upcast } from '@cella/org-models'
 
-// Expense-file's state evolved from its own domain events (architecture.md,
+// Expense-file's state evolved from its own domain events (architecture/record-changes.md,
 // "One command"): the receipts linked to expenses, each a file attached to
 // the expense its entry names, by a claim carrying its receipt or a
 // receipt attached later, read by expense-file's own payload keys,
@@ -33,7 +33,7 @@ export interface Linked {
 // carrying it or by an attach.
 export type Event = { type: 'receipted'; n: number; expense: string; file: string }
 
-// Each domain event's version, frozen once written (architecture.md,
+// Each domain event's version, frozen once written (architecture/record-changes.md,
 // "Domain events over time").
 export const versions = { receipted: 1 } as const satisfies Versions<Event>
 

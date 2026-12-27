@@ -24,11 +24,11 @@ page approves or pays it.
 The graft declares no command and answers no query by id: the inbox's
 rows are the acting member's. It is held by `tools/calls.mjs` as it
 stands, so a call it gains is held plural from its first ([plural
-calls](../../../../_corpus/doc/architecture.md#plural-calls)).
+calls](../../../../_corpus/doc/architecture/record-changes.md#plural-calls)).
 
 ## Code
 
-Membership-payslip is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+Membership-payslip is laid out ([where code lives](../../../../_corpus/doc/architecture/code.md)):
 its folders are its layers: its package sits at its own folder, beside this doc, its code in `server/`, each file in its
 layer, and no `src/`.
 

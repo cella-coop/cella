@@ -17,7 +17,7 @@ builds on `account-membership-returns` for the split and
 Each line it posts names an account role, its code in the
 jurisdiction's chart from `transaction.code`, and the parent of the
 members' capital accounts its own, `paid-capital`, from `account.code`
-([account roles](../../../../_corpus/doc/architecture.md#account-roles)); the codes below are France's, Lanterne's.
+([account roles](../../../../_corpus/doc/architecture/locales.md#account-roles)); the codes below are France's, Lanterne's.
 
 ## Schema
 
@@ -33,7 +33,7 @@ members' capital accounts its own, `paid-capital`, from `account.code`
   capital accounts. It runs as its owner, since whoever approved the
   split may read no colleague's part, and says no more than who, and
   that only to whoever reads the distribution in its circle and to a
-  write; it is declared `audience: shared by ref` ([reading](../../../../_corpus/doc/architecture.md#reading)).
+  write; it is declared `audience: shared by ref` ([reading](../../../../_corpus/doc/architecture/graft-placement.md#reading)).
 
 No trigger credits a distribution: what `424` owes in shares is paid
 out by the writes that follow it, and what it still owes after them is
@@ -42,11 +42,11 @@ paid in cash, through a write of its own, not built.
 The app role may select and insert; the guards role may select.
 
 The graft keeps no link table ([link
-tables](../../../../_corpus/doc/architecture.md#link-tables)): a credit
+tables](../../../../_corpus/doc/architecture/grafts.md#link-tables)): a credit
 is a capital line, a record of its own commented `'record: …'`, and no
 row of it only links an associate to a part or an entry. So it names
 its owning circle, `circle`, a foreign key into core's circles ([owning
-circle](../../../../_corpus/doc/architecture.md#sql)): the root's, the
+circle](../../../../_corpus/doc/architecture/sql.md)): the root's, the
 assembly's, unless the write that makes it names another.
 
 ## Commands
@@ -99,7 +99,7 @@ that approved the split, which `motion-returns` checks.
 
 The employ guard's conditions are this graft's rules, declared once as
 data in `shared/models/rules.ts` ([guards from
-rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), in
+rules](../../../../_corpus/doc/architecture/record-changes.md#guards-from-rules)), in
 the order above: the part buys shares, the write credited them, as the
 split gives, to an open capital account of the member's. Whether the
 entry posts exactly those lines reads its lines, several records, and is
@@ -117,13 +117,13 @@ account-membership-returns-transaction`) holds the employ guard's `WHEN`s
 equal to its rules compiled and its `THEN`s to their words, refusing and
 allowing as `decide` does over generated states, by the same rule and
 in the same words
-([conformance](../../../../_corpus/doc/architecture.md#conformance)).
+([conformance](../../../../_corpus/doc/architecture/record-changes.md#conformance)).
 
 ## Folds
 
 A part employed in shares folds by
 `account_membership_returns_transaction.fold_employ`
-(`server/drivers/pg/005-folds.sql`, [folds](../../../../_corpus/doc/architecture.md#folds)): the entry
+(`server/drivers/pg/005-folds.sql`, [folds](../../../../_corpus/doc/architecture/commands.md#folds)): the entry
 by `transaction.fold_record`, the credit as its entry keeps it, and
 what the member holds once it credits them by `membership.fold_credit`,
 as its handler calls `record` and `crediting`. Its payload keeps the
@@ -149,17 +149,17 @@ applies as its `credited`, as the fold calls `membership.fold_credit`.
 Its entries carry the version of `employed` and of membership's
 `credited` beside the journal's `posted`, registered in `005-folds.sql`
 ([domain events over
-time](../../../../_corpus/doc/architecture.md#domain-events-over-time)),
+time](../../../../_corpus/doc/architecture/record-changes.md#domain-events-over-time)),
 and replay equality holds the evolve equal to the fold over every e2e
 scenario folded and in its slice test, every column but each credit's
 circle, its shares and amount by the commitments the fold applied
 ([replay
-equality](../../../../_corpus/doc/architecture.md#replay-equality)).
+equality](../../../../_corpus/doc/architecture/getting-there.md#replay-equality)).
 
 ## Handlers
 
 Its command takes a list of items and answers one shape, `Called`
-([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
+([plural calls](../../../../_corpus/doc/architecture/record-changes.md#plural-calls)):
 what applied, the items' values in the call's order; what was refused,
 each item by its place with its reason and fix; and the one entry that
 logged the call. The graft has no label of its own: `employ` is the
@@ -176,7 +176,7 @@ employed shares, a year's figures and a member's statements take the
 ids they read and answer one value for each, in their order.
 
 `employ` loads, decides, evolves and appends
-([handlers](../../../../_corpus/doc/architecture.md#handlers)): it loads
+([handlers](../../../../_corpus/doc/architecture/code.md#handlers)): it loads
 the member's credit of the distribution as evolve holds it, with the
 actor and the verdict date, and their part; records the entry in the
 journal by the transaction feat's `record`, a published write; reads the
@@ -212,13 +212,13 @@ events at every version through its upcaster chain into its evolve.
 
 ## Reads
 
-A credit reads as the member's capital account does, for the member and capital's readers (`server/drivers/pg/002-reads.sql`, [the pattern](../../../../_corpus/doc/architecture.md#sql)). The year's return to the federation, `federation(distribution)` (`server/drivers/pg/003-return.sql`), runs as its owner: its counts and sums are the coop's, whole for every reader, and name no one, so it is declared `audience: shared by year` ([reading](../../../../_corpus/doc/architecture.md#reading)).
+A credit reads as the member's capital account does, for the member and capital's readers (`server/drivers/pg/002-reads.sql`, [the pattern](../../../../_corpus/doc/architecture/sql.md)). The year's return to the federation, `federation(distribution)` (`server/drivers/pg/003-return.sql`), runs as its owner: its counts and sums are the coop's, whole for every reader, and name no one, so it is declared `audience: shared by year` ([reading](../../../../_corpus/doc/architecture/graft-placement.md#reading)).
 
-It reads the feats it joins only through their published queries ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)), never their tables: the members through membership's `membership.roster`, the capital accounts through account's `account.accounts`, the distributions and the statements through returns' `returns.booked` and `returns.statement`, and the journal through transaction's `transaction.entries` and `transaction.lines`, each reading as its reader, so `employed` shows what a worker's part became only to whoever reads their statement, and their capital account's movements only to whoever reads its lines. `employable` and `federation` read them as their owner, saying only who and the coop's totals; its guards, `employs` and `interest`, read them as `cella_guards`, who reads the whole, so they need no guard query. Its analytical contract's `posted` sums what its entries posted through transaction's contract, `transaction.postings`, a member's capital account into its parent's code by account's, `account.held`, never the journal's or the chart's tables, as a contract reads as its owner and Postgres reads a reader's query nested in it as `cella_analytics` ([analytical contracts](../../../../_corpus/doc/architecture.md#analytical-contracts)); `_tests/contract.test.ts` holds its rows equal to its entries' lines summed by their accounts, as it read them before. `_tests/credit.test.ts` holds that, read whole, a worker's credit is their capital's one movement, and one in no circle reads nothing of their part.
+It reads the feats it joins only through their published queries ([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)), never their tables: the members through membership's `membership.roster`, the capital accounts through account's `account.accounts`, the distributions and the statements through returns' `returns.booked` and `returns.statement`, and the journal through transaction's `transaction.entries` and `transaction.lines`, each reading as its reader, so `employed` shows what a worker's part became only to whoever reads their statement, and their capital account's movements only to whoever reads its lines. `employable` and `federation` read them as their owner, saying only who and the coop's totals; its guards, `employs` and `interest`, read them as `cella_guards`, who reads the whole, so they need no guard query. Its analytical contract's `posted` sums what its entries posted through transaction's contract, `transaction.postings`, a member's capital account into its parent's code by account's, `account.held`, never the journal's or the chart's tables, as a contract reads as its owner and Postgres reads a reader's query nested in it as `cella_analytics` ([analytical contracts](../../../../_corpus/doc/architecture/sql.md#analytical-contracts)); `_tests/contract.test.ts` holds its rows equal to its entries' lines summed by their accounts, as it read them before. `_tests/credit.test.ts` holds that, read whole, a worker's credit is their capital's one movement, and one in no circle reads nothing of their part.
 
 ## Code
 
-Account-membership-returns-transaction is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+Account-membership-returns-transaction is laid out ([where code lives](../../../../_corpus/doc/architecture/code.md)):
 its folders are its layers: its package sits at its own folder, beside this doc, its code in `client/`, `server/` and `shared/`, each file in its layer,
 and no `src/`.
 
@@ -234,7 +234,7 @@ and no `src/`.
 
 Its handlers reach the database only through the `Credits` port, opened
 on the write's transaction, and `credited` on the connection it is
-handed to find who is employable ([ports and drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)).
+handed to find who is employable ([ports and drivers](../../../../_corpus/doc/architecture/package.md#ports-and-drivers-laid-out)).
 Its SQL sits in its pg driver, `server/drivers/pg/`, beside the TypeScript
 that queries it.
 
@@ -276,4 +276,4 @@ from the work share's terms allows 455 € of interest, and the split pays
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `account_membership_returns_transaction.credits` to the analytics shell: what each distribution credited to the members' capital, summed over every member, and the last day its shares are blocked until; and `account_membership_returns_transaction.posted`, what each distribution's entry and the credits that follow it posted, account by account, a member's capital account summed into its parent's code, which the `report` feat's federation figures read. Both are shared: `credits` by `distribution` and `currency`, the distribution's, which its amount names, `money: currency`, and `posted`, held to the base, `money: base`, by `distribution` and `code`. `credits` is counted: `account_membership_returns_transaction.credits_contributions` holds each member's credit, its shares and its amount, read by account's powers, which only the port reads, to withhold a distribution from a reader where open books does not share it; `posted`, the journal's, is not yet ([what is withheld](../../core/feats/analytics/index.md#what-is-withheld)). Each of its views but the contributions is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture/sql.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `account_membership_returns_transaction.credits` to the analytics shell: what each distribution credited to the members' capital, summed over every member, and the last day its shares are blocked until; and `account_membership_returns_transaction.posted`, what each distribution's entry and the credits that follow it posted, account by account, a member's capital account summed into its parent's code, which the `report` feat's federation figures read. Both are shared: `credits` by `distribution` and `currency`, the distribution's, which its amount names, `money: currency`, and `posted`, held to the base, `money: base`, by `distribution` and `code`. `credits` is counted: `account_membership_returns_transaction.credits_contributions` holds each member's credit, its shares and its amount, read by account's powers, which only the port reads, to withhold a distribution from a reader where open books does not share it; `posted`, the journal's, is not yet ([what is withheld](../../core/feats/analytics/index.md#what-is-withheld)). Each of its views but the contributions is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

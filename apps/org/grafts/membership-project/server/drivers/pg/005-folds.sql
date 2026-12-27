@@ -1,5 +1,5 @@
 -- How each action of membership-project applies to the state before it
--- (architecture.md, "Folds").
+-- (architecture/commands.md, "Folds").
 
 -- membership-project:project:share: the share under the id the entry
 -- names, of the amount it names in the currency it names, the coop's base
@@ -33,14 +33,14 @@ SELECT cella.lets_fold('membership-project:project:place', 1, 'membership_projec
 
 -- membership-project:project:crew, the same op before its rename to
 -- place, which writes nothing now: the entries the log already holds of
--- it fold as place's do, carrying no tenures (architecture.md, "V.
+-- it fold as place's do, carrying no tenures (architecture/axioms.md, "V.
 -- Evolution").
 
 SELECT cella.lets_fold('membership-project:project:crew', 1, 'membership_project.fold_place(jsonb)', 'membership-project');
 
 -- The version of each of its own domain events its folds make of an
 -- entry, which the notary stamps on each entry of the op and its evolve
--- makes (architecture.md, "Domain events over time";
+-- makes (architecture/record-changes.md, "Domain events over time";
 -- shared/models/evolve.ts): a share's, `shared`, a project's members
 -- placed, `placed`, and `crewed`, the same as the op wrote it before its
 -- rename, frozen at v1.

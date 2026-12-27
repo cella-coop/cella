@@ -11,7 +11,7 @@ const op = 'returns:terms:adopt' satisfies keyof typeof actions
 // Copies the work share rule a passed motion adopted into the terms its
 // values make, citing the motion: motion-returns carries it once the
 // adoption settles. It loads, decides, evolves and appends
-// (architecture.md, "Handlers"): the day the rule was adopted is loaded
+// (architecture/code.md, "Handlers"): the day the rule was adopted is loaded
 // as its reader, before the write's transaction, one they cannot read
 // loading as none, and the terms copied from it read in the transaction,
 // a rule copied already refused there in `returns.terms_from`'s words; the adoption, read as the domain event

@@ -2,7 +2,7 @@ import type { Upcasters, Versions } from '@cella/org-models'
 import { upcast } from '@cella/org-models'
 
 // Payslip-transaction's state evolved from its own domain events
-// (architecture.md, "One command"): which entry each pay run's event
+// (architecture/record-changes.md, "One command"): which entry each pay run's event
 // posted, its approval's accrual and its payment, read by
 // payslip-transaction's own payload keys, `entry` and `month`, from the
 // payslip feat's approval and payment. The run is the payslip feat's
@@ -40,7 +40,7 @@ export interface Link {
 // books, and its payment paid from the bank, each by the entry it posted.
 export type Event = { type: 'accrued' | 'disbursed'; n: number; entry: string; month: string }
 
-// Each domain event's version, frozen once written (architecture.md,
+// Each domain event's version, frozen once written (architecture/record-changes.md,
 // "Domain events over time").
 export const versions = { accrued: 1, disbursed: 1 } as const satisfies Versions<Event>
 

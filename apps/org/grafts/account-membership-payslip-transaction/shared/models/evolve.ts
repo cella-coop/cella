@@ -4,7 +4,7 @@ import { erased } from '@cella/org-account/models'
 import type { Plan } from './plan.ts'
 
 // Account-membership-payslip-transaction's state evolved from its own
-// domain events (architecture.md, "One command"): an associate's plan of
+// domain events (architecture/record-changes.md, "One command"): an associate's plan of
 // instalments, read by its own payload keys from a spread, whose handler
 // is this graft's; and what a run's payment withheld from each associate
 // and paid in through their pay, read from the figures its payload keeps
@@ -105,7 +105,7 @@ export type Event =
   | { type: 'withheld'; n: number; month: string; entry: string; withheld: Kept[]; paid: Kept[] }
   | { type: 'erased'; n: number; member: string }
 
-// Each domain event's version, frozen once written (architecture.md,
+// Each domain event's version, frozen once written (architecture/record-changes.md,
 // "Domain events over time").
 export const versions = { spread: 1, withheld: 1, erased: 1 } as const satisfies Versions<Event>
 

@@ -16,7 +16,7 @@ approval to its mandate's budget ([circles](#circles)). Declared by
 `expense_membership` (`server/drivers/pg/`): `claim`, each expense with its claimant's
 and decider's names, read from core's person. The graft writes nothing of the expense feat's. It reads as its reader, so it shows the claims on the expenses its reader reads.
 
-It reads the feats it joins only through their published queries, expense's `expense.claims` and membership's `membership.roster` ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)), never their tables: `claim`, and the approvals a budget sums, `approved` and `unlike`, read each expense as their reader, and the inbox's `expenses` reads each expense waiting on its reader through `expense.claims`, the day it was submitted among its columns, and its claimant's name through `membership.roster` and core's people. The budget's guard runs as `cella_guards`, which reads every expense, so it sums every approval of the approver's, and needs no guard query. `_tests/claim.test.ts` (`cella test slice expense-membership`) holds that a reader in no circle, whose claim it is not, reads no claim.
+It reads the feats it joins only through their published queries, expense's `expense.claims` and membership's `membership.roster` ([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)), never their tables: `claim`, and the approvals a budget sums, `approved` and `unlike`, read each expense as their reader, and the inbox's `expenses` reads each expense waiting on its reader through `expense.claims`, the day it was submitted among its columns, and its claimant's name through `membership.roster` and core's people. The budget's guard runs as `cella_guards`, which reads every expense, so it sums every approval of the approver's, and needs no guard query. `_tests/claim.test.ts` (`cella test slice expense-membership`) holds that a reader in no circle, whose claim it is not, reads no claim.
 
 ## Circles
 
@@ -47,11 +47,11 @@ each one's period, authority and several records, and is no `SELECT
 CASE`, so its conditions are no rule's: its driver,
 `server/drivers/pg/rules.ts`, lists it `sqlOnly` with why, and its rules,
 `shared/models/rules.ts`, are none ([guards from
-rules](../../../../_corpus/doc/architecture.md#guards-from-rules)).
+rules](../../../../_corpus/doc/architecture/record-changes.md#guards-from-rules)).
 `_tests/conformance.test.ts` (`cella test conformance
 expense-membership`) holds every guard it registers listed, and no
 `THEN` of a guard from rules saying words of its own, there being none
-([conformance](../../../../_corpus/doc/architecture.md#conformance)).
+([conformance](../../../../_corpus/doc/architecture/record-changes.md#conformance)).
 Still, `within` says its reason and its fix as a rule would, with the
 values it read, the period, the currencies, what the approvals come to
 in minor units of the base and the budget, never the approver: `the
@@ -96,11 +96,11 @@ decided it, `claim`, takes the expenses it reads and answers one for
 each, in their order, null for one it cannot read, in one query for the
 call; the inbox's rows are the acting member's. It is held by
 `tools/calls.mjs` ([plural
-calls](../../../../_corpus/doc/architecture.md#plural-calls)).
+calls](../../../../_corpus/doc/architecture/record-changes.md#plural-calls)).
 
 ## Code
 
-Expense-membership is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+Expense-membership is laid out ([where code lives](../../../../_corpus/doc/architecture/code.md)):
 its folders are its layers: its package sits at its own folder, beside this doc, its code in `client/`, `server/` and `shared/`, each file in its layer,
 and no `src/`.
 

@@ -36,7 +36,7 @@ const ofComment = (comment: number, open: OpenThreads, rule: typeof resolvable |
 // or one they cannot read, refused in the same words, so a refusal never
 // tells that it exists; what it writes it reads again inside the
 // transaction. Each command takes a list of items and runs them as one
-// call, each item alone, as its label declares (architecture.md, "Plural
+// call, each item alone, as its label declares (architecture/record-changes.md, "Plural
 // calls").
 
 // A call of `op`, one write for each item, the atomic its label declares

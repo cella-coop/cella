@@ -1,5 +1,5 @@
 // What a contact's page shows at once as a form's write leaves it
-// (architecture.md, "Immediate intent"): `intended` makes the event the
+// (architecture/code.md, "Immediate intent"): `intended` makes the event the
 // write's command would log and evolves the contact shown by it, the
 // same `evolve` replay equality holds equal to the folds: Set role, the
 // stage its form names or none, and Archive; a stage no role has, the

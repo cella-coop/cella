@@ -3,7 +3,7 @@ import { upcast } from '@cella/org-models'
 import type { Detail } from './project.ts'
 import { base, minor, whole } from '@cella/org-db'
 
-// A project's state evolved from its domain events (architecture.md,
+// A project's state evolved from its domain events (architecture/record-changes.md,
 // "Domain events over time"): a project started under the id its entry
 // names, its milestones added under their numbers, each completion,
 // budget, icon and archive set as its folds set them. A project has no
@@ -66,7 +66,7 @@ export type Event =
   | { type: 'iconed'; n: number; project: string; icon: string | null }
   | { type: 'archived'; n: number; project: string; day: string }
 
-// Each domain event's version, frozen once written (architecture.md,
+// Each domain event's version, frozen once written (architecture/record-changes.md,
 // "Domain events over time").
 export const versions = { created: 1, added: 1, completed: 1, budgeted: 1, iconed: 1, archived: 1 } as const satisfies Versions<Event>
 

@@ -172,6 +172,6 @@ $$;
 SELECT cella.lets_fold('circle:circle:install', 1, 'circle.fold_install(jsonb)', 'circle');
 
 -- The version of each domain event these commands make, which the notary
--- stamps on each of their entries (architecture.md, "Domain events over
+-- stamps on each of their entries (architecture/record-changes.md, "Domain events over
 -- time").
 SELECT cella.lets_version('circle:circle:install', 'installed', 1);

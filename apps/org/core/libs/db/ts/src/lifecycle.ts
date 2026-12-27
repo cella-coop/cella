@@ -3,7 +3,7 @@ import { compiled } from './rules.ts'
 import { spaced } from './conformance.ts'
 import type { Db } from './index.ts'
 
-// A lifecycle's SQL, as the pg driver writes it (architecture.md,
+// A lifecycle's SQL, as the pg driver writes it (architecture/record-changes.md,
 // "Lifecycles"), and what holds it to the lifecycle: the column's CHECK,
 // its statuses in order, compiled as a rule's `in` is; and the
 // transition its trigger refuses outside, one pair per status a move

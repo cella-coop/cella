@@ -1,5 +1,5 @@
 -- How each action that writes the returns feat's schema applies to the
--- state before it (architecture.md, "Folds").
+-- state before it (architecture/commands.md, "Folds").
 
 -- returns:terms:adopt: the rule's values copied into terms by the SQL
 -- its handler runs, `returns.terms_from`, on the policy register as
@@ -75,7 +75,7 @@ SELECT cella.lets_fold('returns:distribution:approve', 1, 'returns.fold_approve(
 SELECT cella.lets_fold('returns:distribution:distribute', 1, 'returns.fold_distribute(jsonb)', 'returns');
 
 -- The version of each domain event returns' commands make, which the
--- notary stamps on each of their entries (architecture.md, "Domain
+-- notary stamps on each of their entries (architecture/record-changes.md, "Domain
 -- events over time").
 SELECT cella.lets_version('returns:terms:adopt', 'adopted', 1);
 SELECT cella.lets_version('returns:distribution:draft', 'drafted', 1);

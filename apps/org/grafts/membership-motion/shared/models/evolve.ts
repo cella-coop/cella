@@ -2,7 +2,7 @@ import type { Upcasters, Versions } from '@cella/org-models'
 import { upcast } from '@cella/org-models'
 
 // Membership-motion's state evolved from its own domain events
-// (architecture.md, "One command"): what each change a closed motion
+// (architecture/record-changes.md, "One command"): what each change a closed motion
 // carried out replaced, one row for the first settled change of core's
 // circles naming the motion and carrying a `was`, read by the graft's own
 // keys of the change's payload, `motion`, `role` or `circle`, `group`,
@@ -46,7 +46,7 @@ export const changes = ['circle:circle:amend', 'circle:circle:arrange', 'circle:
 // what it replaced.
 export type Event = { type: 'replaced'; n: number; motion: string; op: string; subject: string; what: string; was: unknown }
 
-// Each domain event's version, frozen once written (architecture.md,
+// Each domain event's version, frozen once written (architecture/record-changes.md,
 // "Domain events over time").
 export const versions = { replaced: 1 } as const satisfies Versions<Event>
 

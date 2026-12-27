@@ -8,7 +8,7 @@
 // `src/app/` or a laid-out package's `client/api/views/`, read by its
 // syntax: an object literal holding `collections` or `extends` is
 // refused, naming the file, its line and the specs or extensions each
-// of its entries is declared by instead (_corpus/doc/architecture.md,
+// of its entries is declared by instead (_corpus/doc/architecture/axioms.md,
 // "III. Layering" and "IV. Composition").
 //
 // No handle is minted from another slice's name (`minted`): over every
@@ -38,9 +38,9 @@ const specs = (name, entry) => {
 
 const fixes = {
   collections: (entries) =>
-    `builds an App's collections by hand; declare its views by core's specs in @cella/org-ui${entries.length ? `, ${entries.map(([name, e]) => specs(name, e)).join('; ')}` : ''}, and export their handles as \`views\`, which the shell mounts by spec (architecture.md, "III. Layering")`,
+    `builds an App's collections by hand; declare its views by core's specs in @cella/org-ui${entries.length ? `, ${entries.map(([name, e]) => specs(name, e)).join('; ')}` : ''}, and export their handles as \`views\`, which the shell mounts by spec (architecture/axioms.md, "III. Layering")`,
   extends: (entries) =>
-    `extends another's collection by its name; extend it by its handle, imported from its owner's bindings${entries.length ? `, ${entries.map(([name]) => `extend(${name}, …)`).join('; ')}` : ''}, exported as \`extensions\` beside its views, or a graft's \`mounted(<name>, [], extensions)\`, which the shell mounts (architecture.md, "IV. Composition")`,
+    `extends another's collection by its name; extend it by its handle, imported from its owner's bindings${entries.length ? `, ${entries.map(([name]) => `extend(${name}, …)`).join('; ')}` : ''}, exported as \`extensions\` beside its views, or a graft's \`mounted(<name>, [], extensions)\`, which the shell mounts (architecture/axioms.md, "IV. Composition")`,
 }
 
 // What one module builds by hand: each object literal holding
@@ -56,7 +56,7 @@ export function handBuilt(file, text) {
       if (keys.includes('key') && keys.includes('label')) {
         const line = source.getLineAndCharacterOfPosition(n.getStart(source)).line + 1
         out.push(
-          `${file}:${line}: a column names the collection ${n.initializer.text} by a string; name it by its handle, imported from its owner's bindings, \`${key(n.name)}: ${n.initializer.text}.name\` (architecture.md, "IV. Composition")`,
+          `${file}:${line}: a column names the collection ${n.initializer.text} by a string; name it by its handle, imported from its owner's bindings, \`${key(n.name)}: ${n.initializer.text}.name\` (architecture/axioms.md, "IV. Composition")`,
         )
       }
     }
@@ -239,7 +239,7 @@ export function mints(sources) {
       if (m.by === 'domainEvent') {
         if (kind !== 'registry') {
           out.push(
-            `${at}: mints a domain event from ${m.name === null ? 'a name' : `the string ${m.name}`}; hook it by the handle the plugin's server barrel exports, \`on(events.<name>, run)\` from \`@cella/plugin/<owner>-<host>/server\`, which \`cella registry\` writes from the host's public ops (architecture.md, "IV. Composition")`,
+            `${at}: mints a domain event from ${m.name === null ? 'a name' : `the string ${m.name}`}; hook it by the handle the plugin's server barrel exports, \`on(events.<name>, run)\` from \`@cella/plugin/<owner>-<host>/server\`, which \`cella registry\` writes from the host's public ops (architecture/axioms.md, "IV. Composition")`,
           )
         }
         continue
@@ -248,7 +248,7 @@ export function mints(sources) {
         out.push(`${at}: declares a collection by a name that is no string; name it by a string literal, \`collection('<name>', …)\`, so the check can read whose it is`)
       } else if (kind === 'graft' || kind === 'plugin') {
         out.push(
-          `${at}: ${slice}, a ${kind}, mints the collection ${m.name} from its name; a ${kind} owns no collection: import its handle from the bindings of the feat that declares it (architecture.md, "IV. Composition")`,
+          `${at}: ${slice}, a ${kind}, mints the collection ${m.name} from its name; a ${kind} owns no collection: import its handle from the bindings of the feat that declares it (architecture/axioms.md, "IV. Composition")`,
         )
       } else if (kind === 'feat') {
         owners.set(m.name, [...(owners.get(m.name) ?? []), slice].filter((v, i, all) => all.indexOf(v) === i))
@@ -260,7 +260,7 @@ export function mints(sources) {
     const others = owners.get(name).filter((o) => o !== slice)
     if (others.length) {
       out.push(
-        `${at}: ${slice} declares the collection ${name}, which ${others.join(' and ')} declares too; a collection is the one feat's that owns it, declared once: import its handle from its owner's bindings (architecture.md, "IV. Composition")`,
+        `${at}: ${slice} declares the collection ${name}, which ${others.join(' and ')} declares too; a collection is the one feat's that owns it, declared once: import its handle from its owner's bindings (architecture/axioms.md, "IV. Composition")`,
       )
     }
   }

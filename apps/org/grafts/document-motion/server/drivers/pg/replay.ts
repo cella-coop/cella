@@ -1,7 +1,7 @@
 import type { Db } from '@cella/org-db'
 import type { Moved } from '../../../shared/models/evolve.ts'
 
-// Replay equality (architecture.md, "Replay equality"): each way what
+// Replay equality (architecture/getting-there.md, "Replay equality"): each way what
 // `document_motion.adoption` reads in `db`, a folded scope, differs from
 // `state`, evolved from its log: a motion moving to adopt a version more
 // or fewer times on one side than on the other. The view names no

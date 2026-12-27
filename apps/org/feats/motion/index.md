@@ -3,13 +3,13 @@ title = "Motion"
 updated = 2026-12-27
 +++
 
-How a circle acts as a whole: motions, proposed, voted on and closed, each carrying the actions it decides beyond its text, or none. A passed motion is a decision in plain speech, a passed motion of two or more options the option it carried ([the count](#the-count)); the code keeps no row and no name called decision. An outcome is computed from the signed votes, never claimed; each member's latest vote counts once. Each action a passed motion carries is an effect in the close's transaction, citing it, its actor whoever closed it, judged by its own guards, and what follows it, such as the capital a departure moves, is the reaction of the graft that knows it ([trust](../../../../_corpus/doc/trust.md#three-kinds-of-action)). A motion may adopt a policy, a sentence its circle binds itself by, which the register in org's core keeps ([policies](../../../../_corpus/doc/architecture.md#policies)). A motion of a circle holding `install-feats` may install feats, or a whole category, in the coop, an `install-feat` action carried out by core's `circle:circle:install`, and retire one, a `retire-feat` action carried out by core's `circle:circle:retire`; a coop installs or retires a feat no other way ([installing](../../core/feats/circle/index.md#installing)).
+How a circle acts as a whole: motions, proposed, voted on and closed, each carrying the actions it decides beyond its text, or none. A passed motion is a decision in plain speech, a passed motion of two or more options the option it carried ([the count](#the-count)); the code keeps no row and no name called decision. An outcome is computed from the signed votes, never claimed; each member's latest vote counts once. Each action a passed motion carries is an effect in the close's transaction, citing it, its actor whoever closed it, judged by its own guards, and what follows it, such as the capital a departure moves, is the reaction of the graft that knows it ([trust](../../../../_corpus/doc/trust.md#three-kinds-of-action)). A motion may adopt a policy, a sentence its circle binds itself by, which the register in org's core keeps ([policies](../../../../_corpus/doc/architecture/policies.md)). A motion of a circle holding `install-feats` may install feats, or a whole category, in the coop, an `install-feat` action carried out by core's `circle:circle:install`, and retire one, a `retire-feat` action carried out by core's `circle:circle:retire`; a coop installs or retires a feat no other way ([installing](../../core/feats/circle/index.md#installing)).
 
 Which actions a form offers together as one motion, a role with its mandates, a circle with its enables, an install with its place in the layout, and what a refusal at the close does to the rest, is a design, proposed: [motions offered together](../../../../_corpus/doc/26-12-23-motions-offered-together.md).
 
 That this feat becomes `decision`, a record decided by a circle's procedure or by one holder under a mandate, is a design, proposed: [becoming decision](#becoming-decision).
 
-A motion's page is laid out as `body` ([record page layout](../../../../_corpus/doc/architecture.md#record-page-layout)), its body its own text: it reads as its body, in its proposer's words, drawn as prose by its `Text` block, since it is fixed as it is proposed and has no live document for core's `Body` to edit, then one Vote panel (`Panel`, [the UI core](../../core/libs/ui/index.md#panels)): its state's pill and deadline at its head, the tally of the roll, where it stands by its procedure, and what it decides: its options, each its number and its one line, its file a chip opening its bytes, and its actions under it, its document among the page's properties, which `document-motion` draws as the reader reads it: by its title and the version pinned, opening the document's versions, never its latest, or Restricted where the reader reads no document of its circle; then each action of the motion's own with its arguments as chips, by their labels as they read, a day as a date, a policy linking to the motion that made it, and a policy's legal wording as a sentence of its own below them, each value marked in it a chip (`Wording`, [the UI core](../../core/libs/ui/index.md#components)); a motion of two or more options shows its ballot under them, the options and None of these in the reader's order, their latest ballot's or else as offered with None of these last, each dragged into place by its grip (`Ordered`, [the UI core](../../core/libs/ui/index.md#dragging)), and its footer Cast ballot, or Cast again once they have cast one, which gives their stance ([ranked ballots](#ranked-ballots)), and once its close stands, the count under its options ([the count](#the-count)): Ranked Pairs' head-to-head table, each option and None of these a row, its column for each other the ballots ranking it above that one, and its Locked over column each it beat in a pair locked in, marked by order where that turns on the order of equal margins, or instant runoff's rounds, each candidate's count in each round and the round it went in, and under it the outcome, the option carried, the option chosen and not carried, None of these, or the tied (`Table`, [the UI core](../../core/libs/ui/index.md#components)); any other's footer holds the stances its method takes as one run at its right end, the negative first and the positive last (the operator, 19 Nov): Object or Against `danger` with a raised hand, Abstain `quiet`, then Consent or For `positive` with a check, those but the reader's own stepping back to quiet once they have given one, and on its left the reader's stance or why they may not vote. The title is not repeated. Its turnout is the Vote's, never a property of the drawer.
+A motion's page is laid out as `body` ([record page layout](../../../../_corpus/doc/architecture/the-shell.md#record-page-layout)), its body its own text: it reads as its body, in its proposer's words, drawn as prose by its `Text` block, since it is fixed as it is proposed and has no live document for core's `Body` to edit, then one Vote panel (`Panel`, [the UI core](../../core/libs/ui/index.md#panels)): its state's pill and deadline at its head, the tally of the roll, where it stands by its procedure, and what it decides: its options, each its number and its one line, its file a chip opening its bytes, and its actions under it, its document among the page's properties, which `document-motion` draws as the reader reads it: by its title and the version pinned, opening the document's versions, never its latest, or Restricted where the reader reads no document of its circle; then each action of the motion's own with its arguments as chips, by their labels as they read, a day as a date, a policy linking to the motion that made it, and a policy's legal wording as a sentence of its own below them, each value marked in it a chip (`Wording`, [the UI core](../../core/libs/ui/index.md#components)); a motion of two or more options shows its ballot under them, the options and None of these in the reader's order, their latest ballot's or else as offered with None of these last, each dragged into place by its grip (`Ordered`, [the UI core](../../core/libs/ui/index.md#dragging)), and its footer Cast ballot, or Cast again once they have cast one, which gives their stance ([ranked ballots](#ranked-ballots)), and once its close stands, the count under its options ([the count](#the-count)): Ranked Pairs' head-to-head table, each option and None of these a row, its column for each other the ballots ranking it above that one, and its Locked over column each it beat in a pair locked in, marked by order where that turns on the order of equal margins, or instant runoff's rounds, each candidate's count in each round and the round it went in, and under it the outcome, the option carried, the option chosen and not carried, None of these, or the tied (`Table`, [the UI core](../../core/libs/ui/index.md#components)); any other's footer holds the stances its method takes as one run at its right end, the negative first and the positive last (the operator, 19 Nov): Object or Against `danger` with a raised hand, Abstain `quiet`, then Consent or For `positive` with a check, those but the reader's own stepping back to quiet once they have given one, and on its left the reader's stance or why they may not vote. The title is not repeated. Its turnout is the Vote's, never a property of the drawer.
 
 ## Commands
 
@@ -25,7 +25,7 @@ A motion's page is laid out as `body` ([record page layout](../../../../_corpus/
 | `motion:motion:found`, from the founding | ordered, `first` | all or nothing | the founding motion, once, in the log's first entry |
 
 Every command takes a list of items and answers one shape, `Called`
-([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
+([plural calls](../../../../_corpus/doc/architecture/record-changes.md#plural-calls)):
 what applied, the items' values in the call's order; what was refused,
 each item by its place with its reason and fix; and the one entry
 that logged the call. Its label in `shared/models/commands.ts` declares
@@ -46,7 +46,7 @@ signs, saying what its command declares.
 
 Its forms declare their fields beside their readers, in
 `server/api/forms.ts`, and a command's flags, and its body in the
-description, are those fields ([rest](../../../../_corpus/doc/architecture.md#rest)): a proposal's `circle`,
+description, are those fields ([rest](../../../../_corpus/doc/architecture/shells.md#rest)): a proposal's `circle`,
 `title` and `deadline` (a date), each required, `author`, `body`
 and `kind`, what it decides, and that kind's arguments, a family,
 `arg.*`, each `arg.<name>` its kind declares, `--arg.<name>` on the
@@ -102,7 +102,7 @@ every part wrote.
 
 Its request, `{ circle, proposer, title, body, procedure, actions: [{
 kind, args }], stances: [{ member, stance }] }`, is public
-([V. Evolution](../../../../_corpus/doc/architecture.md#v-evolution)):
+([V. Evolution](../../../../_corpus/doc/architecture/axioms.md#v-evolution)):
 the founding composes it, so it only expands, fingerprinted member by
 member in `apps/org/public.json`. It refuses, each naming what it read
 and what would fix it: a log that holds an entry; a procedure the coop
@@ -155,7 +155,7 @@ depth:
   `cella.lets_ref`, `server/drivers/pg/016-refs.sql`), so the
   document's Linked from names the motion, and a reader who reads no
   document of its circle sees the link as Restricted
-  ([references](../../../../_corpus/doc/architecture.md#references));
+  ([references](../../../../_corpus/doc/architecture/feats.md#references));
 - or a file: core's blob, attached to the motion as it is proposed,
   through the attachments socket this feat's models declare,
   `attachments('motions', 'propose', 'profile')`, plugged by
@@ -213,7 +213,7 @@ Who may vote on a motion, its roll, is what its procedure says ([procedures](#pr
 ### Procedures
 
 How a circle's motions are decided is a procedure policy, a sentence its
-circle adopted by motion ([policies](../../../../_corpus/doc/architecture.md#policies)),
+circle adopted by motion ([policies](../../../../_corpus/doc/architecture/policies.md)),
 whose values are its terms, each marked once by its name:
 
 ```text
@@ -302,7 +302,7 @@ procedure, is refused, naming Ranked Pairs as the fix.
 
 A motion names no procedure: what it is decided by is its requirements,
 never its proposer's choice
-([policies](../../../../_corpus/doc/architecture.md#policies)). A
+([policies](../../../../_corpus/doc/architecture/policies.md)). A
 procedure rides on a mandate and passes down its chain, and each action
 a motion carries acts under the collective mandate its circle holds for
 the action's power; so its requirements are what those chains ask, and
@@ -320,7 +320,7 @@ goes, puts the motion to the one they fix, whatever the proposal says.
 A policy may name the procedure by which alone it is replaced or ended,
 its adoption's `protected` argument, which the register keeps
 (`policy.policy.protected`,
-[policies](../../../../_corpus/doc/architecture.md#policies)). A motion
+[policies](../../../../_corpus/doc/architecture/policies.md)). A motion
 that replaces or ends a protected policy has that procedure among its
 requirements ([above](#requirements)), and is refused unless it is decided
 by that procedure or a stricter one, and the refusal names the procedure
@@ -393,7 +393,7 @@ capital and work share terms are its own.
 
 A coop's **template** is the list of actions its founding motion, or a
 later one, starts from, which this feat's generator builds
-(`shared/models/templates/`, [templates](../../../../_corpus/doc/architecture.md#templates)):
+(`shared/models/templates/`, [templates](../../../../_corpus/doc/architecture/policies.md#templates)):
 `generate(parameters, { defaults, catalogue })`, a pure function of
 four parameters, the form's defaults as the register keeps them and the
 catalogue's countries. Its tables, beside it as data, name kinds, feats
@@ -464,7 +464,7 @@ A motion is decided by open or secret ballot, fixed as it is proposed: its proce
 
 Every record names its owning circle, `circle`, a foreign key into
 core's circles ([owning
-circle](../../../../_corpus/doc/architecture.md#sql)): the root's, the
+circle](../../../../_corpus/doc/architecture/sql.md)): the root's, the
 assembly's, unless the write that makes it names another.
 `motion.motion.circle` is the circle that decides; its stances, actions,
 options and messages are in its circle, which `motion.in_its_circle` copies into
@@ -475,7 +475,7 @@ registries and name none.
 `motion:message:post` and `motion:motion:close` judge their power over
 the motion's own circle, read by `motion.owning(jsonb)`, never over a
 circle their payload names (`circle_person.register_owning`, [permission
-propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
+propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)).
 
 ### Ranked ballots
 
@@ -628,11 +628,11 @@ folding row for row.
 - `motion.adopts`, on `motion:policy:adopt`: the policy the register keeps is the one the cited motion's action carries: named by that action, of the motion's circle and the action's kind, its wordings hashing as the action holds them (`policy.hash`; a guard reads no wording back), adopted on the verdict date and applying from the day the action names or the verdict date, whichever is later, until the day it names, which is after that: a motion closed so late that its `until` falls on or before the day the policy would apply adopts nothing, and its action is refused with that reason, as a guard refuses any carried action, while the close stands; the policy it replaces is in force that day and replaced by no other, since another motion may have replaced it while this one was open, or the action is refused the same way, the reason naming the policy that replaces it and the day it applies, never broken by the register's unique `replaces` or by `policy.adopt`'s exception; it ends that day and is not protected from the motion; it is protected as the action names (`protected`) and takes the default it names (`takes`), worded as that default reads; the entry commits to its hash; and a procedure policy has made the procedure its values say, which names it in `motion.procedure`.
 - `motion.ends`, on `motion:policy:end`: the policy the cited motion's action names ended on the verdict date, by that action, was the motion's circle's, and is not protected from the motion. That a mandate policy's mandate is copied or revoked with it is core's circles' guard on both actions, which this feat attaches ([circles](#circles)).
 - `motion.founds`, on `motion:motion:found`: motion's part of a founding is never settled alone, whatever the log holds: `motion's part of a founding, the founding motion, is never a write of its own: it is written inside the founding's write, the log's first entry. Found the coop through membership-motion:scope:found.` What the motion holds, its roll, its stances and whether it carried, the founding's own guard judges ([founding](#founding)).
-- `motion.operated`, on `motion:motion:vote`, on every stance `motion.register_stance` lists and on every action in `motion.cites`, registered by `motion.register_cite_guard`: an agent's stance or cited action is bounded by its operator, as core bounds one with a power ([agents](../../../../_corpus/doc/architecture.md#every-agent-has-an-operator)), since neither is in `cella.power` and no mandate grants either; `motion.unoperated(actor, op, motion, day)` says why not. Its operator gives a stance's `vote` only where it votes on the motion itself: a person operating it on the motion's roll, with a seat that counts in its circle on the verdict date; a role of the motion's circle, or of every circle, whose seats the procedure calls to its roll; the motion's own circle. It gives a cited action's power, the collective mandate of the motion's circle, only where it answers in that circle: a person seated there on the verdict date, a role of it or of every circle, the circle itself. An agent with no operator uses neither. Its reasons name the role or circle that operates the agent, a person as "its operator, a person", and what would fix it, as `the actor is an agent operated by opw, and m-2031-001 is opc's: an agent holds no more than its operator gives it, and opw gives vote only in its own motions`. That the entry names its operator at all is core's agent check on every command, `circle_person.human` ([circle-person](../../core/grafts/circle-person/index.md#agents)).
+- `motion.operated`, on `motion:motion:vote`, on every stance `motion.register_stance` lists and on every action in `motion.cites`, registered by `motion.register_cite_guard`: an agent's stance or cited action is bounded by its operator, as core bounds one with a power ([agents](../../../../_corpus/doc/architecture/agents.md#every-agent-has-an-operator)), since neither is in `cella.power` and no mandate grants either; `motion.unoperated(actor, op, motion, day)` says why not. Its operator gives a stance's `vote` only where it votes on the motion itself: a person operating it on the motion's roll, with a seat that counts in its circle on the verdict date; a role of the motion's circle, or of every circle, whose seats the procedure calls to its roll; the motion's own circle. It gives a cited action's power, the collective mandate of the motion's circle, only where it answers in that circle: a person seated there on the verdict date, a role of it or of every circle, the circle itself. An agent with no operator uses neither. Its reasons name the role or circle that operates the agent, a person as "its operator, a person", and what would fix it, as `the actor is an agent operated by opw, and m-2031-001 is opc's: an agent holds no more than its operator gives it, and opw gives vote only in its own motions`. That the entry names its operator at all is core's agent check on every command, `circle_person.human` ([circle-person](../../core/grafts/circle-person/index.md#agents)).
 
 Each guard's conditions are motion's rules, declared once as data in
 `shared/models/rules.ts` ([guards from
-rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), guard
+rules](../../../../_corpus/doc/architecture/record-changes.md#guards-from-rules)), guard
 by guard, each the rules its guard names as its own, since several judge
 one command: whether the motion, its action, its policy and its message
 are there and as the write leaves them, by the payload, the actor and the verdict date; a motion proposed
@@ -658,7 +658,7 @@ preview and from the notary: `motion m-2026-012 is open until
 each guard's `WHEN`s equal to its rules compiled and its `THEN`s to
 their words, and refusing and allowing as `decide` does, in the same
 words, over generated states
-([conformance](../../../../_corpus/doc/architecture.md#conformance)).
+([conformance](../../../../_corpus/doc/architecture/record-changes.md#conformance)).
 
 The outcome is folded from the votes by `cella.consent`, `cella.majority` or `cella.share` over the roll, by the motion's procedure, its quorum and its vetoes (`motion.passes`, [the roll](#the-roll)).
 
@@ -745,7 +745,7 @@ and is judged by `motion.fixed` among a proposal's guards.
 ## Folds
 
 Every action that writes the feat's schema says how its entry applies to the state before it (`server/drivers/pg/014-folds.sql`,
-[folds](../../../../_corpus/doc/architecture.md#folds)), at version 1: a stance inserts the
+[folds](../../../../_corpus/doc/architecture/commands.md#folds)), at version 1: a stance inserts the
 stance by the receipt its entry carries, on the entry's day, as its
 commitment where the ballot is secret; a close sets the closed day to
 the entry's and the cutoff to the receipt it carries, and counts its roll (`motion.count`); an adoption runs
@@ -806,13 +806,13 @@ circles (`motion.elect`), which no evolve holds. It replays a
 log from the rows its founding carried, each event upcast from the
 version its entry was written at, as the notary stamped it (`$v`), to
 the latest before evolve sees it ([domain events over
-time](../../../../_corpus/doc/architecture.md#domain-events-over-time)),
+time](../../../../_corpus/doc/architecture/record-changes.md#domain-events-over-time)),
 and a motion another slice's
 entry proposes by the same fold, as membership-motion's application
 does, from the proposal that entry carries; every e2e scenario folded
 holds it equal to `motion.motion`, `motion.option`, `motion.action`,
 `motion.vote`, `motion.ballot` and `motion.message`, row for row, each commitment as the fold applied it
-([replay equality](../../../../_corpus/doc/architecture.md#replay-equality)).
+([replay equality](../../../../_corpus/doc/architecture/getting-there.md#replay-equality)).
 `_tests/evolve.test.ts` (`cella test slice motion`) folds a
 fixture log by these folds and replays it by evolve, and finds the same
 rows; `_tests/against.test.ts` holds that the comparison names a
@@ -836,7 +836,7 @@ form marked `creates`, so each shows once it settles.
 
 Each of motion's handlers (`server/handlers/`) is a load, a
 decide, an evolve and an append, as expense's are
-([handlers](../../../../_corpus/doc/architecture.md#handlers)): it loads
+([handlers](../../../../_corpus/doc/architecture/code.md#handlers)): it loads
 the motion the command names with its actions, the message a reply
 answers, the procedures and their methods, the write's receipt, who
 writes and the verdict date; evolves the command as its domain event by
@@ -883,7 +883,7 @@ stance and a close load their motion inside the transaction, item by
 item, so a second close of one motion in a call is refused as the
 motion closed: a founder votes on and closes the motions of a coop that
 has installed nothing, whose seats cover no read yet
-([handlers](../../../../_corpus/doc/architecture.md#handlers)). A
+([handlers](../../../../_corpus/doc/architecture/code.md#handlers)). A
 message, an adoption and an end load the motion they name as their
 reader, under their row-level policies: one they cannot read loads as
 none, refused in the words one not there is (`no motion m-2026-099`),
@@ -909,7 +909,7 @@ number of ids, and the defaults and effects motion by motion;
 The handlers, the circles' `adopt`, `end` and `putting` among them,
 reach the database only through one port, `Motions`
 (`server/ports/`, [ports and
-drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
+drivers](../../../../_corpus/doc/architecture/package.md#ports-and-drivers-laid-out)),
 opened on the reader's connection to load a motion as evolve holds it,
 as its reader reads it, and for `putting`, and on the write's
 transaction for the rest: to take the lock on the numbering and load a
@@ -1077,7 +1077,7 @@ concerns the whole coop.
   proposal alone.
 - `motion.required(circle, actions, day)`: the procedure a motion
   of `circle` carrying `actions` is decided by, its requirements
-  ([policies](../../../../_corpus/doc/architecture.md#policies)): for
+  ([policies](../../../../_corpus/doc/architecture/policies.md)): for
   each action, what the chain of the collective mandate its circle holds
   for the action's power on the day asks (`motion.asks_of`, the
   nearest procedure stated on `circle.chain`), the first standing by id;
@@ -1113,7 +1113,7 @@ procedure policy the fixture's motions carry; a motion's `amend-circle`
 action changes it to a procedure in force, judged by
 `membership-motion`'s guard on its action, not by a trigger on core's
 table
-([writes stay home](../../../../_corpus/doc/architecture.md#writes-stay-home)).
+([writes stay home](../../../../_corpus/doc/architecture/graft-placement.md#writes-stay-home)).
 A circle's procedure whose policy a later one replaced decides as the
 procedure the replacing policy makes, followed down the register's
 replacements, each from the day it applies, to the last
@@ -1379,7 +1379,7 @@ carried them, on Effects.
 
 A motion drawn inside a body is one card, the feat's plug into core's
 embed socket, its page's `embed` (`components/Card.svelte`;
-[embeds](../../../../_corpus/doc/architecture.md#embeds)), composed of the
+[embeds](../../../../_corpus/doc/architecture/shells.md#embeds)), composed of the
 UI core's own `Card`, `Chip`, `Value` and `Meta` ([the UI](../../core/libs/ui/index.md#components)):
 its title a `Chip` linking to its page, the circle it is put in and who put it, each by name (the circle's name or the role's name), method and where it stands, from
 the motion as its reader reads it. A document or a meeting's minutes
@@ -1398,7 +1398,7 @@ literal in a block's markup.
 
 ## Code
 
-Motion is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+Motion is laid out ([where code lives](../../../../_corpus/doc/architecture/code.md)):
 its folders are its layers. Its package sits at its own folder, its
 `package.json` beside this doc and its `feat.toml`, its code in
 `client/`, `server/` and `shared/`, each file in its layer, its
@@ -1422,19 +1422,19 @@ Ported from seedling's `specs/feat/06-motions.md` under this repo's labels and g
 
 ## Queries
 
-The grafts joining motion read it only through the queries its server api declares, `server/api/queries.ts`, never its tables: views in `server/drivers/pg/018-queries.sql`, each reading as its reader under the tables' own row-level policies, so a graft's read shows a motion only to whoever reads it ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)). `motion.docket` holds each motion, its procedure and its days; `motion.actions` what each decides, an action a row, with the option it belongs to and whether it runs should its motion carry (`runs`); `motion.options` the options each carries, an option a row, its link, version, hash and attachment; `motion.messages` each message posted on one; `motion.followed` each procedure a motion follows; `motion.votes` each stance received; and `motion.rolls` each motion's roll. A graft's guard reads them as `cella_guards`, whom every one of those policies lets read the whole, so motion publishes no guard query.
+The grafts joining motion read it only through the queries its server api declares, `server/api/queries.ts`, never its tables: views in `server/drivers/pg/018-queries.sql`, each reading as its reader under the tables' own row-level policies, so a graft's read shows a motion only to whoever reads it ([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)). `motion.docket` holds each motion, its procedure and its days; `motion.actions` what each decides, an action a row, with the option it belongs to and whether it runs should its motion carry (`runs`); `motion.options` the options each carries, an option a row, its link, version, hash and attachment; `motion.messages` each message posted on one; `motion.followed` each procedure a motion follows; `motion.votes` each stance received; and `motion.rolls` each motion's roll. A graft's guard reads them as `cella_guards`, whom every one of those policies lets read the whole, so motion publishes no guard query.
 
-The grafts joining motion call the functions it publishes as queries too, each commented `'query: …'` and reading as its caller, a graft's guard as `cella_guards` ([queries in SQL](../../../../_corpus/doc/architecture.md#queries-in-sql)): `motion.passes`, whether a motion passes, `motion.electorate`, who counts on it, `motion.secret`, whether it is taken by secret ballot, `motion.votes`, whether a seat in a role votes by a procedure and `motion.required`, the procedure a circle's actions require on a day; and its guards on a proposal and a vote, `motion.balloted`, `motion.decides_by`, `motion.empowers`, `motion.fixed`, `motion.on_roll`, `motion.proposes` and `motion.requires`, each the reason it refuses or null, which membership-motion and motion-proposal call in their own guards. A function of its own that reads its tables and is not published so, a graft is refused a call of.
+The grafts joining motion call the functions it publishes as queries too, each commented `'query: …'` and reading as its caller, a graft's guard as `cella_guards` ([queries in SQL](../../../../_corpus/doc/architecture/package.md#queries-in-sql)): `motion.passes`, whether a motion passes, `motion.electorate`, who counts on it, `motion.secret`, whether it is taken by secret ballot, `motion.votes`, whether a seat in a role votes by a procedure and `motion.required`, the procedure a circle's actions require on a day; and its guards on a proposal and a vote, `motion.balloted`, `motion.decides_by`, `motion.empowers`, `motion.fixed`, `motion.on_roll`, `motion.proposes` and `motion.requires`, each the reason it refuses or null, which membership-motion and motion-proposal call in their own guards. A function of its own that reads its tables and is not published so, a graft is refused a call of.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `motion.motions` and `motion.procedures` to the analytics shell: each motion, its procedure and its days. Stances are not shared: a secret ballot's roll is never shown, and an open one's is on the motion's page. `motion.motions` is scoped by `circle`, the circle that owns the motion, and `motion.procedures` is shared by `id`, as the legal form's. Each of its views is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture/sql.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `motion.motions` and `motion.procedures` to the analytics shell: each motion, its procedure and its days. Stances are not shared: a secret ballot's roll is never shown, and an open one's is on the motion's page. `motion.motions` is scoped by `circle`, the circle that owns the motion, and `motion.procedures` is shared by `id`, as the legal form's. Each of its views is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
 
-It declares one [query](../../../../_corpus/doc/architecture.md#queries-in-sql) of its own beside them, `motion.readable`, in `server/api/readable.ts`: each motion its reader reads, its id, its circle and its title, reading as its reader, by which a command that names a motion loads it as its reader ([handlers](../../../../_corpus/doc/architecture.md#handlers)), and a graft joining it reads it ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
+It declares one [query](../../../../_corpus/doc/architecture/package.md#queries-in-sql) of its own beside them, `motion.readable`, in `server/api/readable.ts`: each motion its reader reads, its id, its circle and its title, reading as its reader, by which a command that names a motion loads it as its reader ([handlers](../../../../_corpus/doc/architecture/code.md#handlers)), and a graft joining it reads it ([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)).
 
 ## Becoming decision
 
-**Label: proposed** ([labels](../../../../_corpus/doc/architecture.md#labels)): a design for the operator's approve of its intent, from their word of 25 December, and nothing here is built: "Im considering renaming motions to decisions. Reasoning: the feat can act as an interface to the notary, and include individual decisions too (ADR style)", and on its words: "You wouldnt say a decision was rejected. You would say there was a decision to reject a proposal." The rest of this doc, the glossary and [architecture](../../../../_corpus/doc/architecture.md) say what holds today. This section writes "org" for the subject cella serves and "coop" only of a cooperative as such, by the operator's org ruling.
+**Label: proposed** ([labels](../../../../_corpus/doc/architecture/labels.md)): a design for the operator's approve of its intent, from their word of 25 December, and nothing here is built: "Im considering renaming motions to decisions. Reasoning: the feat can act as an interface to the notary, and include individual decisions too (ADR style)", and on its words: "You wouldnt say a decision was rejected. You would say there was a decision to reject a proposal." The rest of this doc, the glossary and [architecture](../../../../_corpus/doc/architecture.md) say what holds today. This section writes "org" for the subject cella serves and "coop" only of a cooperative as such, by the operator's org ruling.
 
 **Why it reverses 1 November.** On 1 November the `decision` feat became `motion` (5d2e44a18): how a circle acts as a whole is a motion, a passed one is a decision in plain speech, and the code keeps no row and no name called decision. That holds while the feat only puts things to a circle. It stops holding on two new grounds. The feat would also keep the choices one holder makes alone under a mandate, which no one moves before a body and which are no motion in any sense. And the record outlives its outcome under a name that misreads it: a motion is "rejected" or "passed", where what happened is that there was a decision, to adopt a proposal or to reject it. So the record is named for what it is once made, and the word "decision" moves from plain speech into the code.
 
@@ -1453,7 +1453,7 @@ Its text, proposals, context and consequences are its writer's words, personal d
 
 ### The boundary
 
-Decision is no write path for other feats. Every slice still writes its own rows through the notary itself, by its own commands ([I. Sealing](../../../../_corpus/doc/architecture.md#i-sealing)), and a decision's actions are those slices' commands, carried out as a passed motion's are today. What makes the feat "an interface to the notary" is reading, never writing: it reads the log to show any entry as decided by whom under which mandate, its actor, its op's power and the mandates their tenures gave them over the record's circle on its verdict date, derived from core's circles and the log and never stored, with the decision record it cites where it cites one. A command a holder signs with no record behind it is shown so too, a decision with no record.
+Decision is no write path for other feats. Every slice still writes its own rows through the notary itself, by its own commands ([I. Sealing](../../../../_corpus/doc/architecture/axioms.md#i-sealing)), and a decision's actions are those slices' commands, carried out as a passed motion's are today. What makes the feat "an interface to the notary" is reading, never writing: it reads the log to show any entry as decided by whom under which mandate, its actor, its op's power and the mandates their tenures gave them over the record's circle on its verdict date, derived from core's circles and the log and never stored, with the decision record it cites where it cites one. A command a holder signs with no record behind it is shown so too, a decision with no record.
 
 The notary already says "decision" of something else: the one write in a transaction a member signed, which its effects follow ([effects](../../core/notary/index.md#effects)), in its docs, `core/libs/db` and `core/libs/guards`' log walk. The two meanings part where a circle decides, since a circle's decision is signed by no one and its close by whoever closes it.
 
@@ -1473,11 +1473,11 @@ The notary already says "decision" of something else: the one write in a transac
 | other slices | membership, returns, document, account, meeting, project, task, invoice, expense, employment and the grafts among them naming a motion they cite; core's circle (install and retire carried by a motion, the layout's `motion.motions`) | each names a decision it cites |
 | tools | `tools/guarded.mjs`, `owned.mjs`, `fixture/`, `seed/` listing motion's ops | the same lists, by decision's ops |
 | fixtures and seeds | Lanterne's `motion.toml`, `graft.document-motion.toml`, `circle.toml`, `scope.toml`, `meeting.toml` and `document.toml` (`m-2026-011` and the rest), Telar's and Arbor's `scope.toml`, Arbor's `app.toml` | `decision.toml`, `graft.decision-document.toml` and the rest renamed, Lanterne's ids by the numbering fork, one of its decisions a holder's |
-| contracts | `public.json`: the seven `motion:` ops and each graft's; `events.json`: `motion:proposed`, `voted`, `cast`, `closed`, `posted`, `adopted`, `erased`, and `motion-returns:approving` | expand: decision's ops and events recorded by `cella public` at version 1; migrate: every dependent graft moves to them; contract: motion's taken out of both by hand, as the proposal feat's were on 12 December ([V. Evolution](../../../../_corpus/doc/architecture.md#v-evolution)) |
+| contracts | `public.json`: the seven `motion:` ops and each graft's; `events.json`: `motion:proposed`, `voted`, `cast`, `closed`, `posted`, `adopted`, `erased`, and `motion-returns:approving` | expand: decision's ops and events recorded by `cella public` at version 1; migrate: every dependent graft moves to them; contract: motion's taken out of both by hand, as the proposal feat's were on 12 December ([V. Evolution](../../../../_corpus/doc/architecture/axioms.md#v-evolution)) |
 | docs | the glossary's motion, decision, proposal, procedure and requirement; architecture (344 lines name motion), trust, conflicts, enforcement, users, disclosure, forms, signatures, operations; cella's AGENTS.md; this doc and each renamed graft's `index.md`; the notary's `index.md` by the notary fork below | each says decision, the glossary's decision the record and its proposal one of its options |
 | members' guide | `deciding/motions.md` and 22 other pages naming motions | `deciding/decisions.md`, each page saying decision, written from what main holds once the rename lands |
 
-A feat's rename breaks every import of it at once, and a graft named by a feat it no longer joins is refused, so its dependents cannot migrate one lane each as [V. Evolution](../../../../_corpus/doc/architecture.md#v-evolution) plans a contract change: decision's contracts are recorded as an expansion, every dependent migrates in the same change, and motion's are contracted by hand, as the proposal feat's removal did on 12 December, while no org is live and migrations are rewritten in place.
+A feat's rename breaks every import of it at once, and a graft named by a feat it no longer joins is refused, so its dependents cannot migrate one lane each as [V. Evolution](../../../../_corpus/doc/architecture/axioms.md#v-evolution) plans a contract change: decision's contracts are recorded as an expansion, every dependent migrates in the same change, and motion's are contracted by hand, as the proposal feat's removal did on 12 December, while no org is live and migrations are rewritten in place.
 
 ### Where the choice forks
 

@@ -1,7 +1,7 @@
 import type { Upcasters, Versions } from '@cella/org-models'
 import { upcast } from '@cella/org-models'
 
-// Core's policy register evolved from its domain events (architecture.md,
+// Core's policy register evolved from its domain events (architecture/getting-there.md,
 // "Replay equality"): a policy registered, as an adopting motion's entry
 // carries it for policy, with its wordings and the values its legal
 // wording marks, a replacement ending the policy it replaces the day it
@@ -83,7 +83,7 @@ export type Event =
   | { type: 'registered'; n: number; policy: PolicyRow; wording: WordingRow; values: ValueRow[] }
   | { type: 'ended'; n: number; policy: string; ends: string; by: string }
 
-// Each domain event's version, frozen once written (architecture.md,
+// Each domain event's version, frozen once written (architecture/record-changes.md,
 // "Domain events over time").
 export const versions = { registered: 1, ended: 1 } as const satisfies Versions<Event>
 

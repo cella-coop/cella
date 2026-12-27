@@ -1,6 +1,6 @@
 import { rule, type Day } from '@cella/org-models'
 
-// Report's rules, declared once as data (architecture.md, "Rules,
+// Report's rules, declared once as data (architecture/record-changes.md, "Rules,
 // enforced twice"). Its guard in `server/drivers/pg/001-report.sql` is the
 // authority, run by the notary; its pg driver lists it and compiles each
 // rule to the `WHEN` its guard refuses under, and its conformance test
@@ -8,7 +8,7 @@ import { rule, type Day } from '@cella/org-models'
 // write as it leaves the report, so a rule reads that and who wrote it
 // when. Each rule refuses in the words its guard says, its reason and its
 // fix, a `{field}` in them the value read, and never names the owner
-// (architecture.md, "Conformance").
+// (architecture/record-changes.md, "Conformance").
 
 // What `report.saves` judges: the report the payload names, as the write
 // leaves it, every field of it but `named` null where there is none.

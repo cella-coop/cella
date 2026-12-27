@@ -1,4 +1,4 @@
-// Change flags (architecture.md, "Flags"): a feat declares each in its
+// Change flags (architecture/flags.md, "Flags"): a feat declares each in its
 // `feat.toml`, `flags = ["split"]`, a lowercase word or words joined by
 // hyphens; only the feat itself reads one, by `flagged(db, '<feat>',
 // '<name>')`, `useFlag('<feat>', '<name>')` or `cella.flagged('<feat>',
@@ -24,9 +24,9 @@ export default function flags(t) {
         for (const [, feat, name] of line.matchAll(flagRead)) {
           const own = [...feats.values()].find((d) => file.startsWith(`${d}/`) && !descendants(d).some((c) => file.startsWith(`${c}/`)))
           if (!own || basename(own) !== feat) {
-            fail(`${file}:${i + 1}: reads the change flag ${name} of ${feat}; only the feat declaring a flag reads it, never another slice, so read it in ${feats.get(feat) ?? `the feat ${feat}`} (architecture.md, "Flags")`)
+            fail(`${file}:${i + 1}: reads the change flag ${name} of ${feat}; only the feat declaring a flag reads it, never another slice, so read it in ${feats.get(feat) ?? `the feat ${feat}`} (architecture/flags.md, "Flags")`)
           } else if (!listed(own, 'flags').includes(name)) {
-            fail(`${file}:${i + 1}: reads the change flag ${name}, which ${own}/feat.toml does not declare; declare it there, flags = ["${name}"] (architecture.md, "Flags")`)
+            fail(`${file}:${i + 1}: reads the change flag ${name}, which ${own}/feat.toml does not declare; declare it there, flags = ["${name}"] (architecture/flags.md, "Flags")`)
           } else {
             read.get(feat).add(name)
           }
@@ -36,9 +36,9 @@ export default function flags(t) {
     for (const [feat, d] of feats) {
       for (const name of listed(d, 'flags')) {
         if (!/^[a-z]+(-[a-z]+)*$/.test(name)) {
-          fail(`${d}/feat.toml: declares the change flag "${name}"; a flag is a lowercase word, or words joined by hyphens (architecture.md, "Flags")`)
+          fail(`${d}/feat.toml: declares the change flag "${name}"; a flag is a lowercase word, or words joined by hyphens (architecture/flags.md, "Flags")`)
         } else if (!read.get(feat).has(name)) {
-          fail(`${d}/feat.toml: declares the change flag ${name}, which nothing of ${feat} reads; once its change is whole, remove the flag with the branch it chose between (architecture.md, "Flags")`)
+          fail(`${d}/feat.toml: declares the change flag ${name}, which nothing of ${feat} reads; once its change is whole, remove the flag with the branch it chose between (architecture/flags.md, "Flags")`)
         }
       }
     }

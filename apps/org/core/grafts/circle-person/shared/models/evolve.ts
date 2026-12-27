@@ -2,7 +2,7 @@ import type { Upcasters, Versions } from '@cella/org-models'
 import { upcast } from '@cella/org-models'
 
 // The agents' operators, the agents' mandates and the support mandates
-// evolved from circle-person's own domain events (architecture.md, "One
+// evolved from circle-person's own domain events (architecture/record-changes.md, "One
 // command"): an agent brought in, its mandate granted, renewed and
 // revoked, and a support mandate granted and ended, as its folds write
 // them (`server/drivers/pg/004-mandate.sql`, `005-support.sql`,
@@ -80,7 +80,7 @@ export type Event =
   | { type: 'supported'; n: number; person: string; circle: string; role: string; organisation: string; until: string; date: string }
   | { type: 'unsupported'; n: number; person: string; circle: string; role: string; date: string }
 
-// Each domain event's version, frozen once written (architecture.md,
+// Each domain event's version, frozen once written (architecture/record-changes.md,
 // "Domain events over time").
 export const versions = { added: 1, mandated: 1, renewed: 1, withdrawn: 1, supported: 1, unsupported: 1 } as const satisfies Versions<Event>
 

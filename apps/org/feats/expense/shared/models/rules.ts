@@ -1,7 +1,7 @@
 import { rule, type Day } from '@cella/org-models'
 import type { Status } from './expense.ts'
 
-// Expense's rules, declared once as data (architecture.md, "Rules,
+// Expense's rules, declared once as data (architecture/record-changes.md, "Rules,
 // enforced twice"). Its guards in `server/drivers/pg/001-expense.sql` are
 // the authority, run by the notary; the pg driver compiles each rule to the
 // `WHEN` its guard refuses under, and expense's tests hold the two equal,
@@ -10,7 +10,7 @@ import type { Status } from './expense.ts'
 // A guard judges a write as it leaves the expense, so a rule reads that:
 // the expense after the write, the write's payload and who wrote it when.
 // Each rule refuses in the words its guard says, its reason and its fix,
-// a `{field}` in them the value read (architecture.md, "Conformance").
+// a `{field}` in them the value read (architecture/record-changes.md, "Conformance").
 
 // What a guard judges.
 export interface Written {

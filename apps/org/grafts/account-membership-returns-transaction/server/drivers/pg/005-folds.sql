@@ -1,5 +1,5 @@
 -- How each action whose handler is this graft's applies to the state
--- before it (architecture.md, "Folds"): its own rows, the entry by the
+-- before it (architecture/commands.md, "Folds"): its own rows, the entry by the
 -- transaction feat's `transaction.fold_record` and what the member holds by
 -- the membership feat's `membership.fold_credit`, as its handler calls
 -- `record` and `crediting`.
@@ -30,7 +30,7 @@ SELECT cella.lets_fold('returns:part:employ', 1, 'account_membership_returns_tra
 
 -- The version of each domain event of the feats it joins that its
 -- folds make of an entry, which the notary stamps on each entry of the op
--- (architecture.md, "Domain events over time").
+-- (architecture/record-changes.md, "Domain events over time").
 SELECT cella.lets_version('returns:part:employ', 'posted', 1);
 -- And its own, which its evolve makes (shared/models/evolve.ts), a
 -- part's `employed`, and membership's `credited`, what the member holds

@@ -1,5 +1,5 @@
 // An invoice's Mark sent shows its result at once, in every browser, on a
-// seeded Lanterne through the dev server (architecture.md, "Immediate
+// seeded Lanterne through the dev server (architecture/code.md, "Immediate
 // intent"). Julien issues an invoice, and on its page presses Mark sent
 // while the page's posts are held back: the invoice reads sent at once,
 // on the coop's day the page read, its clock set apart from the

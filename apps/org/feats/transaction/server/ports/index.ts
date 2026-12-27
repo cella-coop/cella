@@ -14,8 +14,8 @@ export interface Head {
 }
 
 // What transaction's handlers need of storage, said by what the feat does
-// and never by how a system does it (architecture.md, "Ports and
-// drivers"). Its pg driver, `drivers/pg/entries.ts`, implements it.
+// and never by how a system does it (architecture/package.md, "Ports and
+// drivers, laid out"). Its pg driver, `drivers/pg/entries.ts`, implements it.
 export interface Entries {
   // Reads an entry as evolve holds it, with its lines, a person's figure
   // as an uncommitted commitment, as the connection it is opened on reads:

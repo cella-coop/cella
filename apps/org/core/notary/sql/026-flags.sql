@@ -1,4 +1,4 @@
--- Change flags (architecture.md, "Flags"): a change inside a feat, not
+-- Change flags (architecture/flags.md, "Flags"): a change inside a feat, not
 -- yet whole, sits behind a flag the feat declares in its `feat.toml`,
 -- `flags = ["…"]`, and the operator turns it on for one scope. A scope is
 -- its database, so its flags are rows here, beside the jurisdiction

@@ -27,7 +27,7 @@ the workers are the members the run's payslips name, each payslip's
 `payslip:run:generate`'s `figures` a member
 (`circle_person.register_unbound`): a worker is a person's standing, as
 a member is, and a person is no end ([permission
-propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
+propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)).
 Core's guard on the power judges `prepare-payroll` over the run's own
 circle, and `approve-time` over each circle whose months it reads,
 which payslip-timesheet registers, and over no worker's employment, so
@@ -37,11 +37,11 @@ Its guard reads every payslip of the run and every worker's last
 salary, several records, and is no `SELECT CASE`, so its conditions are
 no rule's: its driver, `server/drivers/pg/rules.ts`, lists it `sqlOnly`
 with why, and its rules, `shared/models/rules.ts`, are none ([guards
-from rules](../../../../_corpus/doc/architecture.md#guards-from-rules)).
+from rules](../../../../_corpus/doc/architecture/record-changes.md#guards-from-rules)).
 `_tests/conformance.test.ts` (`cella test conformance
 employment-payslip`) holds every guard it registers listed, and calls
 core db's `unsaid`, which a guard `sqlOnly` whole passes, its words
-its own ([conformance](../../../../_corpus/doc/architecture.md#conformance)).
+its own ([conformance](../../../../_corpus/doc/architecture/record-changes.md#conformance)).
 
 ## Tests
 
@@ -59,7 +59,7 @@ people list in its own currency, an ISK one beside a EUR one.
 
 `slip` reads as its reader, each worker's payslips as their pay does (`server/drivers/pg/002-reads.sql`).
 
-employment-payslip reads the feats it joins only through their published queries, never their tables ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): employment's `employment.staff` and payslip's `payslip.slips`, `payslip.salaries` and `payslip.schedule`, each reading as its reader, so a worker's payslip shows only to whoever reads both the worker and the payslip. Its guard reads them as `cella_guards`, whom the feats' row-level policies let read the whole, so a guard judging past what its reader reads needs no feat's guard query.
+employment-payslip reads the feats it joins only through their published queries, never their tables ([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)): employment's `employment.staff` and payslip's `payslip.slips`, `payslip.salaries` and `payslip.schedule`, each reading as its reader, so a worker's payslip shows only to whoever reads both the worker and the payslip. Its guard reads them as `cella_guards`, whom the feats' row-level policies let read the whole, so a guard judging past what its reader reads needs no feat's guard query.
 
 ## Calls
 
@@ -67,7 +67,7 @@ The graft declares no command. Its read of a worker's pay, `pay`, takes
 the workers it reads and answers each one's latest salary and payslips,
 in their order, in two queries for the call however many workers it is
 handed. It is held by `tools/calls.mjs` ([plural
-calls](../../../../_corpus/doc/architecture.md#plural-calls)).
+calls](../../../../_corpus/doc/architecture/record-changes.md#plural-calls)).
 
 ## Shell
 
@@ -80,7 +80,7 @@ Work tab, their payslips.
 
 ## Code
 
-Employment-payslip is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+Employment-payslip is laid out ([where code lives](../../../../_corpus/doc/architecture/code.md)):
 its folders are its layers: its package sits at its own folder, beside this doc, its code in `client/`, `server/` and `shared/`, each file in its
 layer, and no `src/`.
 

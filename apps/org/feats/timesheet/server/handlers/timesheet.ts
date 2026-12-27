@@ -14,7 +14,7 @@ type Asked = { atomic?: boolean }
 // write's transaction for the rest; the api hands it the pg driver. Each
 // command takes a list of items and runs them as one call, each log's,
 // correction's, submission's and approval's write a load, as its reader
-// but a log's, a decide, an evolve and an append (architecture.md, "Handlers", "Plural
+// but a log's, a decide, an evolve and an append (architecture/code.md, "Handlers", "Plural
 // calls"); the guards still judge each item as the notary settles it,
 // the authority.
 

@@ -1,6 +1,6 @@
 //! The log's fold: a database's log folded entry by entry into a fresh one
 //! migrated as the scope's, each entry applied by its actions' folds
-//! (`cella.fold_log`, architecture.md "Folds"), so the copy rebuilds the
+//! (`cella.fold_log`, architecture/commands.md "Folds"), so the copy rebuilds the
 //! scope's non-personal state. The log's rows are streamed between the two
 //! by `COPY`, never held, so the fold's memory is bounded whatever the
 //! log's length, and the copy keeps each state table's multiset hash as the

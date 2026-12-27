@@ -3,7 +3,7 @@ import { upcast } from '@cella/org-models'
 import { types, type Value } from './field.ts'
 import { inCircle, ofCoreType, onKind, withName } from './rules.ts'
 
-// Field's state evolved from its domain events (architecture.md, "Replay
+// Field's state evolved from its domain events (architecture/getting-there.md, "Replay
 // equality"): a field defined under the id its entry names, by the
 // entry's actor on its day, and each fill of a field on a record, under
 // the id its entry names, a value of null clearing it. A field never
@@ -56,7 +56,7 @@ export interface Evolved {
 // entry's date; a fill's value is null where its entry's is null.
 export type Event = { type: 'defined'; n: number; field: FieldRow } | { type: 'filled'; n: number; fill: ValueRow }
 
-// Each domain event's version, frozen once written (architecture.md,
+// Each domain event's version, frozen once written (architecture/record-changes.md,
 // "Domain events over time").
 export const versions = { defined: 1, filled: 1 } as const satisfies Versions<Event>
 

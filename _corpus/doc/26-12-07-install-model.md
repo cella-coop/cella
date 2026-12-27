@@ -10,8 +10,8 @@ updated = 2026-12-13
 > (`cella-install-per-coop-build`), answering the operator's question of
 > 7 Dec: "should app.toml even exist if installation is dynamic? This is
 > a bootstrapping problem, isn't it?" It weighs three models against
-> [IV. Composition](architecture.md#iv-composition),
-> [V. Evolution](architecture.md#v-evolution),
+> [IV. Composition](architecture/axioms.md#iv-composition),
+> [V. Evolution](architecture/axioms.md#v-evolution),
 > [installing](../../apps/org/core/feats/circle/index.md#installing) and
 > [operations](operations.md), and proposes a docs diff it does not
 > apply. Its reviewable page is
@@ -48,10 +48,10 @@ flowchart LR
 
 | Piece | What it does | Source |
 |---|---|---|
-| `apps/org/app.toml` | names the feats and grafts Lanterne's shell mounts, its name and its jurisdiction record | [IV](architecture.md#iv-composition) |
+| `apps/org/app.toml` | names the feats and grafts Lanterne's shell mounts, its name and its jurisdiction record | [IV](architecture/axioms.md#iv-composition) |
 | `cella registry` | writes the shell's two registries, the plugin barrels, `built.json` and the jurisdiction files from it | [the CLI](../../apps/org/core/shells/cli/index.md) |
 | `cella check registry` | refuses an `app.toml` naming what the tree lacks, a `builtin` left out, a graft without its feats or one left out; refuses a stale registry | [enforcement](enforcement.md) |
-| `cella migrate` | migrates **every** feat of the tree, writes `circle.catalogue` whole, refuses a database whose installs hold a feat `built.json` lacks | [IV](architecture.md#iv-composition) |
+| `cella migrate` | migrates **every** feat of the tree, writes `circle.catalogue` whole, refuses a database whose installs hold a feat `built.json` lacks | [IV](architecture/axioms.md#iv-composition) |
 | `circle:circle:install` | a passed motion installs a feat or a category, ordered, its entry naming `feats` and `was`, folded by `circle.fold_install` | [installing](../../apps/org/core/feats/circle/index.md#installing) |
 | the enabling guard | refuses a feature's write in a circle that has not enabled it; an available feat is enabled nowhere | [features](../../apps/org/core/feats/circle/index.md#features) |
 | `cella-org` | one derivation: the shell, its modules, the tree, the CLI; the module runs **every scope of a host** from its one `package` | [packaging](operations.md#packaging) |

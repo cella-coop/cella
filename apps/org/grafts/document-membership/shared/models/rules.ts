@@ -1,6 +1,6 @@
 import { rule, type Day } from '@cella/org-models'
 
-// Document-membership's rules, declared once as data (architecture.md,
+// Document-membership's rules, declared once as data (architecture/record-changes.md,
 // "Rules, enforced twice"). Its guard in
 // `server/drivers/pg/001-document-membership.sql` is the authority, run by the notary;
 // its pg driver lists it and compiles each rule to the `WHEN` its guard

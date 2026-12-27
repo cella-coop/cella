@@ -16,9 +16,9 @@ export { against } from '../drivers/pg/replay.ts'
 
 // The graft's write and the booking it wraps around another's, each
 // bound to the Bookings port's pg driver, so the shell, a graft and a
-// test call them by name and never see the port (architecture.md, "Ports
-// and drivers"). Its write takes a list of entries, each booked to its
-// project, and answers what applied and what was refused (architecture.md,
+// test call them by name and never see the port (architecture/package.md, "Ports
+// and drivers, laid out"). Its write takes a list of entries, each booked to its
+// project, and answers what applied and what was refused (architecture/record-changes.md,
 // "Plural calls"), named as the timesheet feat's command it serves.
 export const booking = (w: Write<Logged>, project: string) => books.booking(w, project, postgres)
 export const logEntry = (items: (Log & { project: string })[], deps: Deps, o: { atomic?: boolean } = {}) => books.book(items, deps, postgres, o)

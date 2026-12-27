@@ -1,7 +1,7 @@
 // owned: the ops with a power that register no owning resolver, each
 // judged over the circle its payload names, with why: each makes a
 // record, where the record will sit, or its record is a circle, or is
-// keyed by the circle it names (architecture.md, "Permission
+// keyed by the circle it names (architecture/grafts.md, "Permission
 // propagation"). An op on a record that exists is never one of them: it
 // registers how its record's circle is read from the record
 // (`circle_person.register_owning`), so a payload naming another circle

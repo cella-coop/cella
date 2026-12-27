@@ -27,13 +27,13 @@ The actions are the motion feat's rows, so the graft reads them and
 keeps no copy. The app role and the guards role may select.
 
 The graft keeps no table, so it holds no circle of its own ([link
-tables](../../../../_corpus/doc/architecture.md#link-tables)): a motion
+tables](../../../../_corpus/doc/architecture/grafts.md#link-tables)): a motion
 moving to approve a distribution reads where its action reads, in the
 motion's circle.
 
 ## Reads
 
-motion-returns reads the feats it joins only through their published queries, never their tables ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): motion's `motion.docket` and `motion.actions`, and returns' `returns.adopted_terms` and `returns.drafted`, each reading as its reader. `motion_returns.approval` reads as its reader too, so a reader sees a motion moving to approve a distribution only where they read the motion's action. Its guards read them too, run as `cella_guards`, whom the feats' row-level policies let read the whole, so a guard judging past what its reader reads needs no feat's guard query.
+motion-returns reads the feats it joins only through their published queries, never their tables ([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)): motion's `motion.docket` and `motion.actions`, and returns' `returns.adopted_terms` and `returns.drafted`, each reading as its reader. `motion_returns.approval` reads as its reader too, so a reader sees a motion moving to approve a distribution only where they read the motion's action. Its guards read them too, run as `cella_guards`, whom the feats' row-level policies let read the whole, so a guard judging past what its reader reads needs no feat's guard query.
 
 ## Guards
 
@@ -60,11 +60,11 @@ motion-returns reads the feats it joins only through their published queries, ne
   The motion is each op's whole authority: none holds a power of its
   own or binds an end, the policy `returns:terms:adopt`'s guards read
   among them, so `tools/guarded.mjs` lists each apart, in `unpowered`,
-  with why ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
+  with why ([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)).
 
 Each guard's conditions are motion-returns' rules, declared once as
 data in `shared/models/rules.ts` ([guards from
-rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), the
+rules](../../../../_corpus/doc/architecture/record-changes.md#guards-from-rules)), the
 list above in that order: the cited motion is there, and the rule the
 terms copy is one its policy action adopted. Which of the motion's
 actions moves to approve a distribution, and what a proposal asks of the
@@ -80,12 +80,12 @@ registers, and `_tests/conformance.test.ts` (`cella test conformance
 motion-returns`) holds each guard's `WHEN`s equal to its rules compiled
 and its `THEN`s to their words, and refusing and allowing as `decide`
 does, in the same words, over generated states
-([conformance](../../../../_corpus/doc/architecture.md#conformance)).
+([conformance](../../../../_corpus/doc/architecture/record-changes.md#conformance)).
 
 ## Folds
 
 A proposal folds by `server/drivers/pg/005-folds.sql`
-([folds](../../../../_corpus/doc/architecture.md#folds)), at version 1. What a motion asks to approve
+([folds](../../../../_corpus/doc/architecture/commands.md#folds)), at version 1. What a motion asks to approve
 is its action, which the motion feat's fold writes and `approval` reads,
 so this fold writes nothing: it checks each action to approve a
 distribution names a draft not yet approved, as
@@ -102,11 +102,11 @@ distribution, as the fold does, and leaves whether the draft is still
 unapproved, the returns feat's, to the fold's check. The entries of
 `motion:motion:propose` carry the version of `approving`, registered in
 `005-folds.sql` ([domain events over
-time](../../../../_corpus/doc/architecture.md#domain-events-over-time)),
+time](../../../../_corpus/doc/architecture/record-changes.md#domain-events-over-time)),
 and replay equality holds the evolve equal to `approval`, by each
 distribution's and motion's count, over every e2e scenario folded
 ([replay
-equality](../../../../_corpus/doc/architecture.md#replay-equality)).
+equality](../../../../_corpus/doc/architecture/getting-there.md#replay-equality)).
 The graft has no command of its own, so no handler loads, decides,
 evolves and appends: its reaction changes the returns feat only by
 calling its published write.
@@ -123,7 +123,7 @@ The graft declares no command of its own, so no label of its declares
 `atomic`. Its reads of approvals and of adoptions take the ids they
 read, of distributions, terms or motions, and answer one list for each,
 in their order, read in one query
-([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)).
+([plural calls](../../../../_corpus/doc/architecture/record-changes.md#plural-calls)).
 
 ## Tests
 
@@ -146,7 +146,7 @@ evolve.
 
 ## Code
 
-Motion-returns is laid out ([laid out](../../../../_corpus/doc/architecture.md#laid-out)):
+Motion-returns is laid out ([laid out](../../../../_corpus/doc/architecture/package.md#laid-out)):
 its folders are its layers: its package sits at its own folder, beside this doc, its code in `client/`, `server/` and `shared/`, each file in its layer,
 and no `src/`.
 
@@ -162,7 +162,7 @@ and no `src/`.
 
 Its reaction reaches the database only through the `Terms` port, opened
 on the connection it is handed
-([ports and drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)).
+([ports and drivers](../../../../_corpus/doc/architecture/package.md#ports-and-drivers-laid-out)).
 Its SQL sits in its pg driver, `server/drivers/pg/`, beside the TypeScript
 that queries it.
 
@@ -178,7 +178,7 @@ distribution's page, the returns feat's own command's evolve on the
 distribution it shows; the parts it fixes, which the server works out,
 and the approval's motion marked approved show once it settles, so its
 extension declares no `intends` ([immediate
-intent](../../../../_corpus/doc/architecture.md#immediate-intent)).
+intent](../../../../_corpus/doc/architecture/code.md#immediate-intent)).
 
 ## Lanterne
 

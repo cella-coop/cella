@@ -3,8 +3,8 @@ import type { Evolved } from '../../shared/models/evolve.ts'
 import type { Log, Period } from '../../shared/models/timesheet.ts'
 
 // What timesheet's handlers need of storage, said by what the feat does
-// and never by how a system does it (architecture.md, "Ports and
-// drivers"). Its pg driver, `drivers/pg/timesheets.ts`, implements it.
+// and never by how a system does it (architecture/package.md, "Ports and
+// drivers, laid out"). Its pg driver, `drivers/pg/timesheets.ts`, implements it.
 
 // Who writes, and the write's verdict date, as the notary reads them.
 export interface By {

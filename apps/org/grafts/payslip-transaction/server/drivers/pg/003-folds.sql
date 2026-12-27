@@ -1,5 +1,5 @@
 -- How each action that writes this graft's schema applies to the state
--- before it (architecture.md, "Folds"), once the payslip feat's fold has
+-- before it (architecture/commands.md, "Folds"), once the payslip feat's fold has
 -- moved the run.
 
 -- The entry a run's approval or payment posted, as its payload keeps it,
@@ -37,7 +37,7 @@ SELECT cella.lets_fold('payslip:run:pay', 1, 'payslip_transaction.fold_pay(jsonb
 
 -- The version of each domain event of the feats it joins that its
 -- folds make of an entry, which the notary stamps on each entry of the op
--- (architecture.md, "Domain events over time").
+-- (architecture/record-changes.md, "Domain events over time").
 SELECT cella.lets_version('payslip:run:approve', 'posted', 1);
 SELECT cella.lets_version('payslip:run:pay', 'posted', 1);
 -- And its own, `accrued` and `disbursed`, the entry its fold links to the

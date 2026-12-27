@@ -189,7 +189,7 @@ CREATE EVENT TRIGGER scoped ON ddl_command_end
   WHEN TAG IN ('CREATE TABLE', 'COMMENT')
   EXECUTE FUNCTION circle.scoped();
 
--- A link as a Ref resolves (architecture.md, "Permission propagation"):
+-- A link as a Ref resolves (architecture/grafts.md, "Permission propagation"):
 -- the rows of the link table `link`'s type names, `NULL::<schema>.<table>`,
 -- any end of which its reader reads. It runs as `cella_links`, whom
 -- every end's own row-level policies judge as the reader and the link's

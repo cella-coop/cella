@@ -10,7 +10,7 @@ its values tied to each record by its Ref. A feat whose records take
 custom fields declares a field socket in its models, the types its
 records accept and which of its own powers sets a value on them; field's
 own command sets it, and the engine draws every field of every socket
-the same way ([custom fields](../../../../../_corpus/doc/architecture.md#custom-fields)).
+the same way ([custom fields](../../../../../_corpus/doc/architecture/plugins.md#custom-fields)).
 
 ## Types
 
@@ -81,7 +81,7 @@ clears it. It declares no power of its own but the check `host`: it is
 allowed to whoever holds the power the record's feat names in its
 socket over the record's circle, as the feat's holder finds it, which
 circle-person's guard on every socket's command, `circle_person.hosted`,
-judges ([attachments](../../../../../_corpus/doc/architecture.md#attachments)).
+judges ([attachments](../../../../../_corpus/doc/architecture/plugins.md#attachments)).
 The feat keeping the record writes no fill command, guard or fold of
 its own. It is confluent: a value is a register, the last writer wins.
 Its guard, `field.fills`, refuses a fill on a record of a kind that
@@ -93,7 +93,7 @@ and of a value not of its type. The handler reads the record's circle from its f
 Each command takes a list of items and answers `Called`: what applied,
 each refused item by its place with its reason and fix, and the entry
 that logged the call
-([plural calls](../../../../../_corpus/doc/architecture.md#plural-calls)).
+([plural calls](../../../../../_corpus/doc/architecture/record-changes.md#plural-calls)).
 A define declares `atomic: false`, each field its own; a fill leaves it
 to its caller, `atomic: 'caller'`, so the fields a caller sets on
 records at once stand or fall together where it asks, and all or
@@ -107,7 +107,7 @@ function takes one item or answers one write's outcome.
 A fill's form, which a host feat's page posts and `filled` reads,
 declares its fields beside its reader, `filling`, which the host's
 fill action declares as its own
-([rest](../../../../../_corpus/doc/architecture.md#rest)): its `field`
+([rest](../../../../../_corpus/doc/architecture/shells.md#rest)): its `field`
 and its `type`, one of core's field types, each required, and the
 `value` typed. Field mounts no form of its own, and is held by
 `tools/forms.mjs` for what `filled` reads.
@@ -115,7 +115,7 @@ and its `type`, one of core's field types, each required, and the
 ## Handlers
 
 A define and a fill each write by load, decide, evolve and append
-([handlers](../../../../../_corpus/doc/architecture.md#handlers)),
+([handlers](../../../../../_corpus/doc/architecture/code.md#handlers)),
 inside the notary's transaction `write` opens
 (`server/handlers/field.ts`):
 
@@ -246,7 +246,7 @@ Field publishes one view of its values, `field.values`
 published query, `values` (`server/api/contract.ts`), which the
 analytics shell reads and the web shell serves through the port
 ([analytical
-contracts](../../../../../_corpus/doc/architecture.md#analytical-contracts)).
+contracts](../../../../../_corpus/doc/architecture/sql.md#analytical-contracts)).
 Each row is one field's value on one record, its newest fill's, a value
 cleared leaving no row:
 
@@ -274,7 +274,7 @@ circle takes its values with it, read by whoever reads it in its new
 circle and by no one who read it only in its old one, as a link binding
 a record that moves circle stands and each read is judged again as its
 reader ([permission
-propagation](../../../../../_corpus/doc/architecture.md#permission-propagation)).
+propagation](../../../../../_corpus/doc/architecture/grafts.md#permission-propagation)).
 A value of a record its feat no longer holds shows no row. A value
 moves with its record whichever circle defined its field, though the
 record's page and its collection draw only the fields of the circle it
@@ -287,7 +287,7 @@ app reads no value through the view: only `cella_analytics` is granted
 it, and the web shell serves it as a report for the session's reader.
 
 Neither write needs a page's `intends` ([immediate
-intent](../../../../../_corpus/doc/architecture.md#immediate-intent)): a
+intent](../../../../../_corpus/doc/architecture/code.md#immediate-intent)): a
 fill is a property's, whose popover holds the value it sets and shows
 it at once through the kit, back to the value last read where it is
 refused; and a define is a create, a field numbered by the server that
@@ -300,7 +300,7 @@ said beside it.
 `field.fold_define(entry)` folds a define as its entry names it, by the
 entry's actor and day, and `field.fold_fill(entry)` a fill, setting or
 clearing the value its entry names by `field.fold_filling(payload)`
-([folds](../../../../../_corpus/doc/architecture.md#folds)).
+([folds](../../../../../_corpus/doc/architecture/commands.md#folds)).
 
 Its evolve (`shared/models/evolve.ts`: `event`, `evolve`, `carried`,
 `replay`) makes the fields and fills from their domain events as these
@@ -318,10 +318,10 @@ from the version its entry was written at, as the notary stamped it
 are each at v1, registered by `cella.lets_version` in
 `002-fill.sql` and fingerprinted in `apps/org/events.json` ([domain
 events over
-time](../../../../../_corpus/doc/architecture.md#domain-events-over-time)),
+time](../../../../../_corpus/doc/architecture/record-changes.md#domain-events-over-time)),
 and every e2e scenario folded holds it equal to `field.field` and `field.value`, row
 for row, every column ([replay
-equality](../../../../../_corpus/doc/architecture.md#replay-equality)).
+equality](../../../../../_corpus/doc/architecture/getting-there.md#replay-equality)).
 
 ## Schema
 
@@ -333,7 +333,7 @@ equality](../../../../../_corpus/doc/architecture.md#replay-equality)).
 `field.fold_define`, `field.fold_filling`, `field.fold_fill`; and its
 analytical contract, `field.values`. A feat's
 and a graft's SQL may reference `field.*` as they reference `blob.*`
-([SQL](../../../../../_corpus/doc/architecture.md#sql)), a feat to plug
+([SQL](../../../../../_corpus/doc/architecture/sql.md)), a feat to plug
 its socket; only field's own code writes its tables.
 
 ## Tests

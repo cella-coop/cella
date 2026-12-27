@@ -10,7 +10,7 @@
 // check `first`, which SQL must back. And every power is one a coop can
 // grant: a mandate a fixture adopts names it. Every action folds, too:
 // a slice's SQL registers how its entry applies to the state before it
-// (architecture.md, "Folds").
+// (architecture/commands.md, "Folds").
 
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'

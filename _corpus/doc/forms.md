@@ -142,10 +142,10 @@ and by which motion ([generated documents](../../apps/org/feats/document/index.m
 The last seven are cella's practice beside the law, and a coop takes
 them as it takes any default: the five human-only rules keep agents out
 of what only a person decides
-([human-only commands](architecture.md#human-only-commands)), and open
+([human-only commands](architecture/agents.md#human-only-commands)), and open
 books and its disclosure rule open the coop's records to every member.
 The templates cella generates take those their parameters call for
-([templates](architecture.md#templates)); a coop founded without one
+([templates](architecture/policies.md#templates)); a coop founded without one
 takes them or not, as Lanterne's founding takes all seven.
 
 Every protected default is protected by `extraordinary`. The right to
@@ -272,7 +272,7 @@ or, for one of worker-members alone given in person, 48 hours (§12461(a));
 a capital account cooperative's accounts (§12317); and the ceiling on
 the distributions the capital earns in a year, 15 % of what was
 contributed to it (§12451), which is account's data for `US-CA` and
-not a policy ([account roles](architecture.md#account-roles)).
+not a policy ([account roles](architecture/locales.md#account-roles)).
 
 ## Co-operative society, Great Britain
 

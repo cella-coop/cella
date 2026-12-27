@@ -2,7 +2,7 @@ import type { Upcasters, Versions } from '@cella/org-models'
 import { upcast } from '@cella/org-models'
 
 // Membership-task's state evolved from its own domain events
-// (architecture.md, "One command"): who does each task, by the task its
+// (architecture/record-changes.md, "One command"): who does each task, by the task its
 // entry names, read by membership-task's own payload keys, `task` and
 // `member`, the last assignment of a task winning and one naming no
 // member taking the task from whoever had it. The task is the task feat's
@@ -33,7 +33,7 @@ export interface Assignee {
 // whoever had it where the member is null.
 export type Event = { type: 'assigned'; n: number; task: string; member: string | null }
 
-// Each domain event's version, frozen once written (architecture.md,
+// Each domain event's version, frozen once written (architecture/record-changes.md,
 // "Domain events over time").
 export const versions = { assigned: 1 } as const satisfies Versions<Event>
 

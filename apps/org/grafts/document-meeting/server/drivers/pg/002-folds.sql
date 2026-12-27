@@ -1,5 +1,5 @@
 -- How the writes on which document-meeting writes its schema apply to the
--- state before them (architecture.md, "Folds"), after the meeting feat's
+-- state before them (architecture/commands.md, "Folds"), after the meeting feat's
 -- fold of the same entry.
 
 -- meeting:meeting:minute: the first time, the document the minutes are
@@ -24,7 +24,7 @@ SELECT cella.lets_fold('meeting:meeting:minute', 1, 'document_meeting.fold_minut
 
 -- The version of each domain event of the feats it joins that its
 -- folds make of an entry, which the notary stamps on each entry of the op
--- (architecture.md, "Domain events over time").
+-- (architecture/record-changes.md, "Domain events over time").
 SELECT cella.lets_version('meeting:meeting:minute', 'started', 1);
 
 -- The version of its own domain event its fold makes of an entry,

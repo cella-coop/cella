@@ -146,7 +146,7 @@ export type Event =
   | { type: 'reimbursed'; expense: string; day: string }
   | { type: 'erased'; expense: string }
 
-// Each domain event's version, frozen once written (architecture.md,
+// Each domain event's version, frozen once written (architecture/record-changes.md,
 // "Domain events over time").
 export const versions = { captured: 1, updated: 1, submitted: 1, approved: 1, refused: 1, reimbursed: 1, erased: 1 } as const satisfies Versions<Event>
 

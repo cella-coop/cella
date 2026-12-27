@@ -1,8 +1,8 @@
--- The expense feat's published query (architecture.md, "Queries in
+-- The expense feat's published query (architecture/package.md, "Queries in
 -- SQL"): each expense as its claimant files it and as it was decided, as
 -- its reader reads it, under its row-level policies, which a graft
 -- joining the expense feat reads it through, never its table; a guard,
--- run as cella_guards, reads the whole through it (architecture.md,
+-- run as cella_guards, reads the whole through it (architecture/grafts.md,
 -- "Permission propagation").
 CREATE VIEW expense.claims WITH (security_invoker = true) AS
 SELECT e.id, e.circle, e.member, e.day, e.label, e.currency, expense.total(e) AS total, e.status, e.decider, e.decided, e.submitted

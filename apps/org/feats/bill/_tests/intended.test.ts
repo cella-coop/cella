@@ -1,5 +1,5 @@
 // What a bill's page shows at once as a form's write leaves it
-// (architecture.md, "Immediate intent"): `intended` makes the event the
+// (architecture/code.md, "Immediate intent"): `intended` makes the event the
 // write's command would log and evolves the bill shown by it, the same
 // `evolve` replay equality holds equal to the folds, and reads its
 // standing again; a record or a body's save it predicts none of, nor a

@@ -1,7 +1,7 @@
 import type { Db } from '@cella/org-db'
 import { fields, type Committed, type Credits } from '../../../shared/models/evolve.ts'
 
-// Replay equality (architecture.md, "Replay equality"): each way the
+// Replay equality (architecture/getting-there.md, "Replay equality"): each way the
 // credits `db`, a folded scope, holds differ from `state`, evolved from
 // its log: a credit on one side alone or one whose row is unlike its
 // other, every column but its circle, its shares and its amount; and a

@@ -20,6 +20,6 @@ END;
 SELECT cella.lets_fold('project:project:icon', 1, 'project.fold_icon(jsonb)', 'project');
 
 -- The version of the domain event project's icon command makes, which
--- the notary stamps on each of its entries (architecture.md, "Domain
+-- the notary stamps on each of its entries (architecture/record-changes.md, "Domain
 -- events over time").
 SELECT cella.lets_version('project:project:icon', 'iconed', 1);

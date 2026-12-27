@@ -3,7 +3,7 @@
 // registers no owning resolver and is not the root's by design, naming
 // it, but those `tools/owned.mjs` lists, each making a record or keyed by
 // a circle, with why; and a listed op that registers one, is the root's
-// or holds no power (architecture.md, "Permission propagation").
+// or holds no power (architecture/grafts.md, "Permission propagation").
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'

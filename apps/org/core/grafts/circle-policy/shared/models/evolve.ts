@@ -1,7 +1,7 @@
 import type { Upcasters, Versions } from '@cella/org-models'
 import { upcast } from '@cella/org-models'
 
-// Circle-policy's state evolved from its own domain events (architecture.md,
+// Circle-policy's state evolved from its own domain events (architecture/record-changes.md,
 // "One command"): what a policy grants as it is adopted and revokes as it
 // ends, the writes the motion feat extends with the graft, read from the
 // motion feat's entries by the graft's own payload keys, as its folds
@@ -93,7 +93,7 @@ export type Event =
   | { type: 'granted'; n: number; policy: string; terms: Terms; applies: string; mandate: number | null; revoked: number[] }
   | { type: 'revoked'; n: number; policy: string; ends: string; mandate: number | null; revoked: number[] }
 
-// Each domain event's version, frozen once written (architecture.md,
+// Each domain event's version, frozen once written (architecture/record-changes.md,
 // "Domain events over time").
 export const versions = { granted: 1, revoked: 1 } as const satisfies Versions<Event>
 

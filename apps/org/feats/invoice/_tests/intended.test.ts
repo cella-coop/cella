@@ -1,5 +1,5 @@
 // What an invoice's page shows at once as a form's write leaves it
-// (architecture.md, "Immediate intent"): `intended` makes the event the
+// (architecture/code.md, "Immediate intent"): `intended` makes the event the
 // write's command would log and evolves the invoice shown by it, the same
 // `evolve` replay equality holds equal to the folds: a send dates it sent,
 // a void, invoice-transaction's form, voided with the reason it sends; an

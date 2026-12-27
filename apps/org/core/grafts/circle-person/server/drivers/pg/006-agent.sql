@@ -41,7 +41,7 @@ END;
 INSERT INTO cella.guard (op, fn, owner) VALUES
   ('circle-person:agent:add', 'circle_person.adds(jsonb)', 'circle-person');
 
--- How it applies to the state before it (architecture.md, "Folds"), its
+-- How it applies to the state before it (architecture/commands.md, "Folds"), its
 -- day the entry's: person's fold enters the agent, by its name's
 -- commitment, then its operator is written, the person or the grantee
 -- its `operated` names, added on the entry's day.
@@ -63,7 +63,7 @@ $$;
 SELECT cella.lets_fold('circle-person:agent:add', 1, 'circle_person.fold_add(jsonb)', 'circle-person');
 
 -- The versions of the domain events it makes, which the notary stamps on
--- each of its entries (architecture.md, "Domain events over time"): its
+-- each of its entries (architecture/record-changes.md, "Domain events over time"): its
 -- own, which shared/models/evolve.ts evolves, and core person's
 -- `entered`, which person's evolve makes from what the entry carries.
 SELECT cella.lets_version('circle-person:agent:add', 'added', 1);

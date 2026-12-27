@@ -83,7 +83,7 @@ fn key_init_is_owner_only_and_never_overwrites() {
 }
 
 /// A slice whose name is a built-in command's hangs its calls under it,
-/// beside the built-in subcommands (architecture.md, "User commands"), so
+/// beside the built-in subcommands (architecture/shells.md, "User commands"), so
 /// no installed call, read from every slice's `models/commands.ts`, takes
 /// a built-in subcommand's name.
 #[test]

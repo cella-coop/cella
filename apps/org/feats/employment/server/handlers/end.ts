@@ -29,7 +29,7 @@ const happened = (input: End, by: By) =>
 // the day after it, so neither the roll nor the structure counts them
 // there from then, with no motion. A role a motion gave them there stands.
 //
-// It is a load, a decide, an evolve and an append (architecture.md,
+// It is a load, a decide, an evolve and an append (architecture/code.md,
 // "Handlers"): it loads the worker the address names, refused where there
 // is none or its reader cannot read them, where their contract ended
 // before the verdict date, and where the day named is after its last

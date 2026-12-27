@@ -516,14 +516,14 @@ test('a slice\'s SQL sits directly in its pg driver, an app\'s core SQL in its c
     put('apps/org/core/feats/circle/sql/001.sql')
     put('apps/org/core/grafts/circle-policy/sql/001.sql')
     assert.deepEqual(placed(repo, ['apps/org']).sort(), [
-      'apps/org/core/feats/circle/sql: a slice\'s folders are its layers, its SQL in its pg driver, server/drivers/pg/, and a sql/ directory sits only in an app\'s core/ or beside an extension\'s control file (architecture.md, "Laid out")',
-      'apps/org/core/grafts/circle-policy/sql: a slice\'s folders are its layers, its SQL in its pg driver, server/drivers/pg/, and a sql/ directory sits only in an app\'s core/ or beside an extension\'s control file (architecture.md, "Laid out")',
-      'apps/org/feats/invoice/core/sql: a slice\'s folders are its layers, its SQL in its pg driver, server/drivers/pg/, and a sql/ directory sits only in an app\'s core/ or beside an extension\'s control file (architecture.md, "Laid out")',
-      'apps/org/feats/invoice/server/drivers/001.sql: a slice\'s SQL sits in its pg driver, server/drivers/pg/, where the SQL check reads it (architecture.md, "Laid out")',
-      'apps/org/feats/invoice/server/drivers/pg/old/001.sql: a slice\'s SQL sits in its pg driver, server/drivers/pg/, where the SQL check reads it (architecture.md, "Laid out")',
-      'apps/org/feats/invoice/sql: a slice\'s folders are its layers, its SQL in its pg driver, server/drivers/pg/, and a sql/ directory sits only in an app\'s core/ or beside an extension\'s control file (architecture.md, "Laid out")',
-      'apps/org/feats/invoice/src/models/schema.sql: a slice\'s SQL sits in its pg driver, server/drivers/pg/, where the SQL check reads it (architecture.md, "Laid out")',
-      'apps/org/grafts/invoice-member/sql: a slice\'s folders are its layers, its SQL in its pg driver, server/drivers/pg/, and a sql/ directory sits only in an app\'s core/ or beside an extension\'s control file (architecture.md, "Laid out")',
+      'apps/org/core/feats/circle/sql: a slice\'s folders are its layers, its SQL in its pg driver, server/drivers/pg/, and a sql/ directory sits only in an app\'s core/ or beside an extension\'s control file (architecture/package.md, "Laid out")',
+      'apps/org/core/grafts/circle-policy/sql: a slice\'s folders are its layers, its SQL in its pg driver, server/drivers/pg/, and a sql/ directory sits only in an app\'s core/ or beside an extension\'s control file (architecture/package.md, "Laid out")',
+      'apps/org/feats/invoice/core/sql: a slice\'s folders are its layers, its SQL in its pg driver, server/drivers/pg/, and a sql/ directory sits only in an app\'s core/ or beside an extension\'s control file (architecture/package.md, "Laid out")',
+      'apps/org/feats/invoice/server/drivers/001.sql: a slice\'s SQL sits in its pg driver, server/drivers/pg/, where the SQL check reads it (architecture/package.md, "Laid out")',
+      'apps/org/feats/invoice/server/drivers/pg/old/001.sql: a slice\'s SQL sits in its pg driver, server/drivers/pg/, where the SQL check reads it (architecture/package.md, "Laid out")',
+      'apps/org/feats/invoice/sql: a slice\'s folders are its layers, its SQL in its pg driver, server/drivers/pg/, and a sql/ directory sits only in an app\'s core/ or beside an extension\'s control file (architecture/package.md, "Laid out")',
+      'apps/org/feats/invoice/src/models/schema.sql: a slice\'s SQL sits in its pg driver, server/drivers/pg/, where the SQL check reads it (architecture/package.md, "Laid out")',
+      'apps/org/grafts/invoice-member/sql: a slice\'s folders are its layers, its SQL in its pg driver, server/drivers/pg/, and a sql/ directory sits only in an app\'s core/ or beside an extension\'s control file (architecture/package.md, "Laid out")',
     ])
   } finally {
     rmSync(repo, { recursive: true, force: true })
@@ -546,8 +546,8 @@ test('a plugin holds no SQL, in a sql/ directory or anywhere else in it', () => 
     put('apps/org/plugins/task-event/sql/001.sql')
     put('apps/org/plugins/task-event/ts/src/seed.sql')
     assert.deepEqual(placed(repo, ['apps/org']).sort(), [
-      'apps/org/plugins/task-event/sql: a plugin holds no SQL; a tie that must remember is a graft, in grafts/ (architecture.md, "Graft or plugin")',
-      'apps/org/plugins/task-event/ts/src/seed.sql: a plugin holds no SQL; a tie that must remember is a graft, in grafts/ (architecture.md, "Graft or plugin")',
+      'apps/org/plugins/task-event/sql: a plugin holds no SQL; a tie that must remember is a graft, in grafts/ (architecture/grafts.md, "Graft or plugin")',
+      'apps/org/plugins/task-event/ts/src/seed.sql: a plugin holds no SQL; a tie that must remember is a graft, in grafts/ (architecture/grafts.md, "Graft or plugin")',
     ])
   } finally {
     rmSync(repo, { recursive: true, force: true })

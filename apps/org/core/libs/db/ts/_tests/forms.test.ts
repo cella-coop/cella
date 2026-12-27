@@ -1,7 +1,7 @@
 // A command's form declares its fields as data: the action carries the
 // declaration, and the form its reader is handed reads only the fields it
 // declares, each by its kind, so a read of another is refused naming it
-// (architecture.md, "Rest"). Run by `cella test slice db`.
+// (architecture/shells.md, "Rest"). Run by `cella test slice db`.
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'

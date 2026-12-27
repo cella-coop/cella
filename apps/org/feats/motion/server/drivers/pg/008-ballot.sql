@@ -99,6 +99,6 @@ INSERT INTO cella.guard (op, fn, owner) VALUES
   ('motion:motion:vote', 'motion.seals(jsonb)', 'motion');
 
 -- What the grafts joining motion call, published as its queries
--- (architecture.md, "Queries in SQL").
+-- (architecture/package.md, "Queries in SQL").
 COMMENT ON FUNCTION motion.balloted(jsonb) IS 'query: why a motion''s ballot is not the one its payload names, or null';
 COMMENT ON FUNCTION motion.secret(text) IS 'query: whether a motion is taken by secret ballot';

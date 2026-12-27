@@ -35,7 +35,7 @@ const evolved = (was: AgentMandate | null, agent: string, op: keyof typeof actio
   return evolve({ ...none(), agents: new Map(was ? [[agent, was]] : []) }, e).agents.get(agent)!
 }
 
-// Loads, evolves and appends (architecture.md, "Handlers") each of the
+// Loads, evolves and appends (architecture/code.md, "Handlers") each of the
 // three: the agent and its mandate loaded, an agent that is none refused
 // before anything is written; the write read as its domain event and
 // evolved on the mandate loaded; and the mandate evolve leaves appended.

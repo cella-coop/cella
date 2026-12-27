@@ -17,7 +17,7 @@ is not invalid; it still says what it bills in its label. Declared by
 The app role may select, insert and update; the guards role may select.
 
 `charge` is a link table ([link
-tables](../../../../_corpus/doc/architecture.md#link-tables)): its rows link
+tables](../../../../_corpus/doc/architecture/grafts.md#link-tables)): its rows link
 an invoice to the project it bills and are no records of their own, so
 it keeps no circle of its own and declares its ends, `invoice =
 invoice.invoice.id, project = project.project.id`. It takes core's
@@ -28,11 +28,11 @@ over. Its reads read it through core's `circle.linked` instead, the
 charges either of whose ends their reader reads
 ([reading](../../core/feats/circle/index.md#reading)), so a charge
 shows to a reader of either end, the other as Restricted
-([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
+([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)).
 
 ## Reads
 
-invoice-project reads the feats it joins only through their published queries, never their tables ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): invoice's `invoice.billing` and project's `project.portfolio`, each reading as its reader; its trigger reads them too. Its analytical contract reads invoice's, `invoice.invoices`, as its owner, `invoiced` among it ([analytics](#analytics)).
+invoice-project reads the feats it joins only through their published queries, never their tables ([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)): invoice's `invoice.billing` and project's `project.portfolio`, each reading as its reader; its trigger reads them too. Its analytical contract reads invoice's, `invoice.invoices`, as its owner, `invoiced` among it ([analytics](#analytics)).
 
 Its reads of a charge read it through `circle.linked`, so a charge shows to a reader of either end, the end they cannot read as Restricted, by its role's words alone, never its id or its title:
 
@@ -62,15 +62,15 @@ to the Brand project; a project member holds it over the project they
 hold the role for alone, and one who neither is a project member of the
 project nor holds the power over its circle is refused, naming the
 project's circle and what would fix it
-([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
+([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)).
 
 `invoice-project:invoice:link` judges its power over the invoice's own
 circle, read by `invoice_project.owning_invoice(jsonb)`, never over a
 circle its payload names (`circle_person.register_owning`, [permission
-propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
+propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)).
 
 Every command takes a list of items and answers one shape, `Called`
-([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
+([plural calls](../../../../_corpus/doc/architecture/record-changes.md#plural-calls)):
 what applied, the items' values in the call's order; what was refused,
 each item by its place with its reason and fix; and the one entry that
 logged the call. Its label in `shared/models/commands.ts` declares
@@ -86,29 +86,29 @@ read once for the call.
 Charging an invoice declares its fields beside its reader, in
 `server/api/index.ts`, and a command's flags, and its body in the
 description, are those fields
-([rest](../../../../_corpus/doc/architecture.md#rest)): `project`, the
+([rest](../../../../_corpus/doc/architecture/shells.md#rest)): `project`, the
 project it bills, required. So `cella invoice-project link --help`
 lists it, and a flag or a field none declares is refused before
 anything is signed.
 
 ## Folds
 
-A link folds by `server/drivers/pg/003-folds.sql` ([folds](../../../../_corpus/doc/architecture.md#folds)):
+A link folds by `server/drivers/pg/003-folds.sql` ([folds](../../../../_corpus/doc/architecture/commands.md#folds)):
 the invoice charged to the project its entry names, or moved to it.
 
 Its evolve, `shared/models/evolve.ts`, makes the same charges from its
 own domain event, `charged`, from the charges the founding carried, the
 last link of an invoice winning. Its op's entries carry the version of
 `charged`, registered in `003-folds.sql` ([domain events over
-time](../../../../_corpus/doc/architecture.md#domain-events-over-time)),
+time](../../../../_corpus/doc/architecture/record-changes.md#domain-events-over-time)),
 and replay equality holds the evolve equal to the fold over every e2e
 scenario folded and in its slice test ([replay
-equality](../../../../_corpus/doc/architecture.md#replay-equality)).
+equality](../../../../_corpus/doc/architecture/getting-there.md#replay-equality)).
 
 ## Handlers
 
 `link` loads, evolves and appends, as expense's grafts do
-([handlers](../../../../_corpus/doc/architecture.md#handlers)), in
+([handlers](../../../../_corpus/doc/architecture/code.md#handlers)), in
 `server/handlers/link.ts`. It loads the invoice and its charge, with the
 verdict date, an invoice not there refused there in its trigger's words,
 "no invoice F-2099-0404"; reads the command as its domain event,
@@ -153,7 +153,7 @@ is not checked in SQL; the fixture check holds Lanterne to it.
 
 ## Code
 
-Invoice-project is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+Invoice-project is laid out ([where code lives](../../../../_corpus/doc/architecture/code.md)):
 its folders are its layers: its package sits at its own folder, beside this doc, its code in `client/`, `server/` and `shared/`, each file in its layer,
 and no `src/`.
 
@@ -167,7 +167,7 @@ and no `src/`.
 | `client/components/` | components | `Invoices` and `Project` |
 | `client/api/views/` | app | its extension of the invoices and projects collections, which the shell mounts; `./app` |
 
-`link` reaches the database only through the `Charges` port, opened on the reader's connection for what a write loads, an end not there or one its actor cannot read refused there in the words a missing one's refusal gives ([handlers](../../../../_corpus/doc/architecture.md#handlers)), and on the write's transaction for the rest ([ports and drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)).
+`link` reaches the database only through the `Charges` port, opened on the reader's connection for what a write loads, an end not there or one its actor cannot read refused there in the words a missing one's refusal gives ([handlers](../../../../_corpus/doc/architecture/code.md#handlers)), and on the write's transaction for the rest ([ports and drivers](../../../../_corpus/doc/architecture/package.md#ports-and-drivers-laid-out)).
 Its SQL sits in its pg driver, `server/drivers/pg/`, beside the TypeScript
 that queries it.
 
@@ -184,7 +184,7 @@ the panel and as the invoice's Project, by its extension's `intends`,
 its own evolve over its own data on the invoice (`intended`); a
 refusal returns the invoice to the project last read and says why
 ([immediate
-intent](../../../../_corpus/doc/architecture.md#immediate-intent)).
+intent](../../../../_corpus/doc/architecture/code.md#immediate-intent)).
 
 ## Lanterne
 
@@ -194,4 +194,4 @@ Solidaire's voided invoice and its reissue at the solidarity rate.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `invoice_project.charges` to the analytics shell: which project each invoice charges; `invoice_project.totals`, what each project invoiced, net of VAT and of its voided invoices, in the base alone until foreign exchange is built; and `invoice_project.invoiced`, what each project invoiced, net of VAT and of its voided invoices, per currency, in its minor units, never one sum of unlike currencies, which a project's page reads through the port. `invoiced` reads invoice's contract, `invoice.invoices`, never its table, and is shared by `project` and `currency`: an invoice's net is no person's figure, so the sum is counted by no one, carries no floor and every reader reads it whole ([one release path](../../../../_corpus/doc/26-12-18-one-release-path.md)). `invoice_project.charges` shows each end's circle, `circle`, the invoice's, and `project_circle`, the project's, and is scoped by `circle`, so a charge shows in its invoice's circle, never always the assembly's; and `invoice_project.totals` is shared by `project`. Each of its views is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture/sql.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `invoice_project.charges` to the analytics shell: which project each invoice charges; `invoice_project.totals`, what each project invoiced, net of VAT and of its voided invoices, in the base alone until foreign exchange is built; and `invoice_project.invoiced`, what each project invoiced, net of VAT and of its voided invoices, per currency, in its minor units, never one sum of unlike currencies, which a project's page reads through the port. `invoiced` reads invoice's contract, `invoice.invoices`, never its table, and is shared by `project` and `currency`: an invoice's net is no person's figure, so the sum is counted by no one, carries no floor and every reader reads it whole ([one release path](../../../../_corpus/doc/26-12-18-one-release-path.md)). `invoice_project.charges` shows each end's circle, `circle`, the invoice's, and `project_circle`, the project's, and is scoped by `circle`, so a charge shows in its invoice's circle, never always the assembly's; and `invoice_project.totals` is shared by `project`. Each of its views is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

@@ -6,7 +6,7 @@
 //! 2048 bytes, read as 1024 little-endian 16-bit lanes, under a key of its
 //! own, so no other digest of cella's is ever an element's. The lanes add
 //! modulo 2^16: a sum here wraps by design, being a group's, never an
-//! amount's. The fold keeps one for each state table (architecture.md,
+//! amount's. The fold keeps one for each state table (architecture/commands.md,
 //! "Folds").
 
 /// How many 16-bit lanes a multiset hash has.

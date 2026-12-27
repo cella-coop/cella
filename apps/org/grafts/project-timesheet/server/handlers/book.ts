@@ -14,7 +14,7 @@ export interface Booked extends Logged {
 // logged the entry, by the timesheet feat's own load, decide, evolve and
 // append, it loads the entry's booking and the verdict date, reads the
 // log as its domain event, `booked`, by the actor on the verdict date,
-// evolves the booking by it and appends what evolve made (architecture.md,
+// evolves the booking by it and appends what evolve made (architecture/code.md,
 // "Handlers"). The feat's guards and triggers judge the entry; the
 // graft's trigger, that the project exists and is not archived, as the
 // notary settles it, the authority, project-timesheet declaring no rules.

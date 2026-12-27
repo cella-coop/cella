@@ -177,7 +177,7 @@ test('Chloé erases her own data, by her right and no motion: her name at once; 
 test('the sweep redacts what the law kept once its clock runs out: payroll after five years, receipts and books after ten', async () => {
   // A sweep is no write, and the log holds none: each runs on its day, in
   // a transaction rolled back after, so the log folds into the state the
-  // scenario leaves (architecture.md, "Folds").
+  // scenario leaves (architecture/commands.md, "Folds").
   const dated = async (day: string, sweep: () => Promise<void>) => {
     await su.query('BEGIN')
     try {

@@ -3,7 +3,7 @@ import { upcast } from '@cella/org-models'
 import type { Kind, Period } from './account.ts'
 
 // The account feat's state evolved from its domain events
-// (architecture.md, "Domain events over time"): the chart, its accounts
+// (architecture/record-changes.md, "Domain events over time"): the chart, its accounts
 // opened by a graft's write as `account.fold_opening` and
 // `account.fold_holding` open them and frozen by a freeze, a capital
 // account's label as the commitment the log keeps; the periods, opened
@@ -91,7 +91,7 @@ export type Event =
   | { type: 'frozen'; n: number; accounts: string[] }
   | { type: 'erased'; n: number; holder: string }
 
-// Each domain event's version, frozen once written (architecture.md,
+// Each domain event's version, frozen once written (architecture/record-changes.md,
 // "Domain events over time").
 export const versions = { opened: 1, held: 1, begun: 1, closed: 1, adopted: 1, frozen: 1, erased: 1 } as const satisfies Versions<Event>
 

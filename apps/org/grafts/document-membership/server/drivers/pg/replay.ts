@@ -2,7 +2,7 @@ import type { Db } from '@cella/org-db'
 import { reading } from '../../../shared/models/evolve.ts'
 import type { Marked } from '../../../shared/models/reading.ts'
 
-// Replay equality (architecture.md, "Replay equality"): each way the
+// Replay equality (architecture/getting-there.md, "Replay equality"): each way the
 // readings `db`, a folded scope, holds differ from `state`, evolved from
 // its log: a reading on one side alone, or on another day on its other.
 // Where `only` names versions, those alone.

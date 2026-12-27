@@ -7,7 +7,7 @@ GOBL, the Go Business Language, as cella reads and writes it
 (`@cella/org-gobl`): the shape of a GOBL invoice and the decimals GOBL
 writes, for a feat's codec to map its own document to and from. It is a
 core library so a standard's churn before its 1.0 stays inside one
-library and the codecs that use it ([standards](../../../../../_corpus/doc/architecture.md#standards)).
+library and the codecs that use it ([standards](../../../../../_corpus/doc/architecture/locales.md#standards)).
 It knows no feat, keeps no state and does no I/O, and depends on
 nothing but [db](../db/index.md)'s currencies and money.
 

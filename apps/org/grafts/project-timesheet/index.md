@@ -42,10 +42,10 @@ The app role may select and insert bookings; the guards role may select.
 The rate and the cost are records of their own, commented `'record:
 …'`: each names its owning circle, `circle`, a foreign key into core's
 circles ([owning
-circle](../../../../_corpus/doc/architecture.md#sql)), the root's, the
+circle](../../../../_corpus/doc/architecture/sql.md)), the root's, the
 assembly's, unless the write that makes it names another. `booking` is a
 link table ([link
-tables](../../../../_corpus/doc/architecture.md#link-tables)): its rows link an entry to
+tables](../../../../_corpus/doc/architecture/grafts.md#link-tables)): its rows link an entry to
 the project its time is for and are no records of their own, so it keeps
 no circle of its own and declares its ends, `entry = timesheet.entry.id,
 project = project.project.id`. It takes core's policy `ends`, so a
@@ -56,7 +56,7 @@ core's `circle.linked` instead, the bookings either of whose ends their
 reader reads ([reading](../../core/feats/circle/index.md#reading)), so a
 booking shows to a reader of either end, the other as Restricted
 ([permission
-propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
+propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)).
 
 ## Commands
 
@@ -75,7 +75,7 @@ it.
 Logging time on a project's page declares its fields beside its reader,
 in `server/api/index.ts`, and a command's flags, and its body in the
 description, are those fields
-([rest](../../../../_corpus/doc/architecture.md#rest)): the timesheet
+([rest](../../../../_corpus/doc/architecture/shells.md#rest)): the timesheet
 feat's entry's, its `logged`, which its api exports beside its reader,
 a `day`, a date, and `hours`, each required, `billable`, `note` and
 `circle`; the project is the page's. So `cella project-timesheet log
@@ -96,7 +96,7 @@ they have sat in, with the spans they sat in it, so the form offers the
 circles of whichever day it names. It
 is held by `tools/calls.mjs`, which holds its api for the command it
 serves ([plural
-calls](../../../../_corpus/doc/architecture.md#plural-calls)).
+calls](../../../../_corpus/doc/architecture/record-changes.md#plural-calls)).
 
 ## Invariants
 
@@ -105,7 +105,7 @@ calls](../../../../_corpus/doc/architecture.md#plural-calls)).
 ## Folds
 
 A booking folds by `project_timesheet.fold_log` (`server/drivers/pg/004-folds.sql`,
-[folds](../../../../_corpus/doc/architecture.md#folds)), on `timesheet:entry:log`, once
+[folds](../../../../_corpus/doc/architecture/commands.md#folds)), on `timesheet:entry:log`, once
 the timesheet feat's fold has logged the entry: the entry booked to the
 project its entry names, where it names one, the graft's trigger judging
 the project again, as it did. An entry that names none is the coop's
@@ -117,15 +117,15 @@ own domain event, `booked`, from the bookings the founding carried: a
 log's where it names a project, an entry booked once. The log's entries
 carry the version of `booked`, registered in `004-folds.sql` ([domain
 events over
-time](../../../../_corpus/doc/architecture.md#domain-events-over-time)),
+time](../../../../_corpus/doc/architecture/record-changes.md#domain-events-over-time)),
 and replay equality holds the evolve equal to the fold over every e2e
 scenario folded and in its slice test ([replay
-equality](../../../../_corpus/doc/architecture.md#replay-equality)).
+equality](../../../../_corpus/doc/architecture/getting-there.md#replay-equality)).
 
 ## Handlers
 
 `booking` loads, evolves and appends, as expense's grafts do
-([handlers](../../../../_corpus/doc/architecture.md#handlers)), in
+([handlers](../../../../_corpus/doc/architecture/code.md#handlers)), in
 `server/handlers/book.ts`. Once the write it wraps has logged the entry,
 by the timesheet feat's own load, decide, evolve and append, it loads
 the entry's booking, with the verdict date; reads the log as its domain
@@ -175,7 +175,7 @@ Its reads of a booking read it through `circle.linked`, so a booking shows to a 
 
 A project's time reads only bookings of a project its reader reads; its hours by member read `costed`, so they sum only the entries its reader reads; its hours, billable hours and spend read `burn` through the port. `_tests/reads.test.ts` (`cella test slice project-timesheet`) holds each as a reader of the project alone, of the entry alone and of both.
 
-project-timesheet reads the feats it joins only through what they publish, never their tables ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): project's `project.portfolio` and timesheet's `timesheet.logged`, each reading as its reader, so a booked entry shows only to whoever reads it, and its trigger judges a booking by them as its writer. Its analytical contract reads as its owner, through project's and timesheet's contracts, `project.projects`, `project.milestones` and `timesheet.entries`, and its contributions through timesheet's, `timesheet.entries_contributions`, which only the port reads, as it reads the graft's.
+project-timesheet reads the feats it joins only through what they publish, never their tables ([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)): project's `project.portfolio` and timesheet's `timesheet.logged`, each reading as its reader, so a booked entry shows only to whoever reads it, and its trigger judges a booking by them as its writer. Its analytical contract reads as its owner, through project's and timesheet's contracts, `project.projects`, `project.milestones` and `timesheet.entries`, and its contributions through timesheet's, `timesheet.entries_contributions`, which only the port reads, as it reads the graft's.
 
 ## Shell
 
@@ -201,11 +201,11 @@ circles seated then, never today's, and a day they sat in none offers
 no Circle, as for a member with no seat. Logging time is a create, an entry the server makes, so it
 shows once it settles and the extension declares no `intends`
 ([immediate
-intent](../../../../_corpus/doc/architecture.md#immediate-intent)).
+intent](../../../../_corpus/doc/architecture/code.md#immediate-intent)).
 
 ## Code
 
-Project-timesheet is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+Project-timesheet is laid out ([where code lives](../../../../_corpus/doc/architecture/code.md)):
 its folders are its layers: its package sits at its own folder, beside this doc, its code in `client/`, `server/` and `shared/`, each file in its
 layer, and no `src/`.
 
@@ -236,5 +236,5 @@ which would read it exact to the project's own members, is not yet built.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `project_timesheet.months`, `project_timesheet.rates` and `project_timesheet.costs` to the analytics shell: each project's time by month in minutes, summed over every member, with what its billable time spent at the billing rate and what all of it cost at the cost rate, in exact cents, which a report rounds once over the months it sums; and both rates by the day they apply from. An entry is its member's, so no row is one member's time. `project_timesheet.burn` is each project's time over its life, its hours and billable hours, what its billable time spent and what all of it cost, each summed by minutes before it is divided into hours and rounded by the coop's rounding mode, which a project's page reads through the port; every project has a row, one no one logged time on a row of no figure, which is no one's and reads, so a project its page finds no row of is withheld. `project_timesheet.forecasts` is each project's burn on the scope's day: what its billable time spent and all its time cost, the share of its budget spent, read only for a project budgeted in the
+Its [analytical contract](../../../../_corpus/doc/architecture/sql.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `project_timesheet.months`, `project_timesheet.rates` and `project_timesheet.costs` to the analytics shell: each project's time by month in minutes, summed over every member, with what its billable time spent at the billing rate and what all of it cost at the cost rate, in exact cents, which a report rounds once over the months it sums; and both rates by the day they apply from. An entry is its member's, so no row is one member's time. `project_timesheet.burn` is each project's time over its life, its hours and billable hours, what its billable time spent and what all of it cost, each summed by minutes before it is divided into hours and rounded by the coop's rounding mode, which a project's page reads through the port; every project has a row, one no one logged time on a row of no figure, which is no one's and reads, so a project its page finds no row of is withheld. `project_timesheet.forecasts` is each project's burn on the scope's day: what its billable time spent and all its time cost, the share of its budget spent, read only for a project budgeted in the
 base, how far through its span it is and its spend at completion, with the day. `project_timesheet.rates` and `project_timesheet.costs` are scoped by `circle`, the circle that owns each rate; `project_timesheet.months` is shared by `project` and `month`, and `project_timesheet.forecasts` and `project_timesheet.burn` by `project`. `project_timesheet.months`, `project_timesheet.forecasts` and `project_timesheet.burn` are counted: `project_timesheet.months_contributions`, `project_timesheet.forecasts_contributions` and `project_timesheet.burn_contributions` hold each person's part of each measure the view sums on each project, minutes, billable minutes, spend and cost by month, spend and cost over its life, and hours, billable hours, spend and cost over its life, read by timesheet's powers and only by the port, each under a default floor of 5 contributors, the largest at most 50 % and the two largest at most 80 %, and drawing on `timesheet.months_contributions`, which withholds a cell from a reader where open books does not share it, at the stricter of its values and timesheet's; a forecast's burn and spend at completion, computed from its spend, are withheld with its row ([what is withheld](../../core/feats/analytics/index.md#what-is-withheld)). Each of its views but the contributions is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

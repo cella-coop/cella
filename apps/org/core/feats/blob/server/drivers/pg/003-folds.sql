@@ -1,4 +1,4 @@
--- The folds of the writes blob publishes (architecture.md, "Folds"),
+-- The folds of the writes blob publishes (architecture/commands.md, "Folds"),
 -- which the fold of each command calling them calls, as its handler calls
 -- the write.
 

@@ -1141,7 +1141,7 @@ test('a ruled slice\'s conformance test holds its guards\' words, calling unsaid
   writeFileSync(join(repo, test), 'assert.deepEqual(unheld(sql, rules, guards), [])\n')
   try {
     assert.deepEqual(unruled(repo, [sql]).errors, [
-      `apps/org/feats/party/_tests/conformance.test.ts: party's test holds not its guards' words to its rules'; call unsaid, so a refusal reads the same in the preview and from the notary (architecture.md, "Conformance")`,
+      `apps/org/feats/party/_tests/conformance.test.ts: party's test holds not its guards' words to its rules'; call unsaid, so a refusal reads the same in the preview and from the notary (architecture/record-changes.md, "Conformance")`,
     ])
     writeFileSync(join(repo, test), 'assert.deepEqual(unsaid(sql, rules, guards), [])\n')
     assert.deepEqual(unruled(repo, [sql]).errors, [])
@@ -1162,7 +1162,7 @@ test('a slice whose collection names its records\' readers holds them equal to r
   writeFileSync(join(repo, 'apps/org/feats/party/server/api/index.ts'), 'export const slice = {\n  collection: {\n    readers,\n  },\n}\n')
   try {
     assert.deepEqual(unruled(repo, [sql]).errors, [
-      `apps/org/feats/party: party's collection names its records' readers, and its _tests/conformance.test.ts holds them not; call unread, so the preview names as readers those row-level security lets read (architecture.md, "Conformance")`,
+      `apps/org/feats/party: party's collection names its records' readers, and its _tests/conformance.test.ts holds them not; call unread, so the preview names as readers those row-level security lets read (architecture/record-changes.md, "Conformance")`,
     ])
     writeFileSync(join(repo, test), 'assert.deepEqual(unsaid(sql, rules, guards), [])\nassert.deepEqual(await unread(db, { table, make, readers }), [])\n')
     assert.deepEqual(unruled(repo, [sql]).errors, [])

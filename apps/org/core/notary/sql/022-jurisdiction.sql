@@ -1,4 +1,4 @@
--- The coop's jurisdiction record (architecture.md, "The jurisdiction
+-- The coop's jurisdiction record (architecture/locales.md, "The jurisdiction
 -- record"): the law its incorporation answers to, a hierarchy of a
 -- country, a state or province within it and a locality within that,
 -- with its base currency, its fiscal year and the mode it rounds money
@@ -8,7 +8,7 @@
 -- from the record `cella registry` makes of the coop's `app.toml`, so no
 -- entry carries it and a fold's database holds the same.
 
--- Rounding by a named mode (architecture.md, "Money"): every rounding of
+-- Rounding by a named mode (architecture/locales.md, "Money"): every rounding of
 -- money to a whole minor unit names its mode, and the coop's is its
 -- jurisdiction record's, never an implicit `round()`. The modes:
 -- `half-away-from-zero`, a half going away from zero, as `round()`
@@ -103,7 +103,7 @@ RETURN (SELECT j.rounding FROM cella.jurisdiction j);
 
 GRANT EXECUTE ON FUNCTION cella.base(), cella.fiscal_year(date), cella.rounding(), cella.round(numeric, text), cella.rounding_modes() TO cella_app, cella_guards;
 
--- Each installed slice's data for the coop's jurisdiction (architecture.md,
+-- Each installed slice's data for the coop's jurisdiction (architecture/locales.md,
 -- "Jurisdictions in the feats"): a JSON object in the shape the slice's
 -- models declare, from its `models/jurisdictions/<code>.ts`. It is a build
 -- input, as the record is: `cella migrate` writes every row in each run,

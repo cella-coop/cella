@@ -1,13 +1,13 @@
 import { rule } from '@cella/org-models'
 
-// Membership-timesheet's rules, declared once as data (architecture.md,
+// Membership-timesheet's rules, declared once as data (architecture/record-changes.md,
 // "Rules, enforced twice"). Its guard in `server/drivers/pg/002-whose.sql` is the
 // authority, run by the notary; its pg driver lists it and compiles each
 // rule to the `WHEN` its guard refuses under, and its conformance test
 // holds the two equal, and refusing and allowing alike. Each rule
 // refuses in the words its guard says, its reason and its fix, a
 // `{field}` in them the value read, and never names the member
-// (architecture.md, "Conformance").
+// (architecture/record-changes.md, "Conformance").
 
 // What `membership_timesheet.whose` judges: the member whose entry the
 // payload logs, their status null where they are no member.

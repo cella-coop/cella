@@ -24,8 +24,8 @@ export interface Rule {
 }
 
 // What account's handlers need of storage, said by what the feat does
-// and never by how a system does it (architecture.md, "Ports and
-// drivers"). Its pg driver, `drivers/pg/books.ts`, implements it. Each
+// and never by how a system does it (architecture/package.md, "Ports and
+// drivers, laid out"). Its pg driver, `drivers/pg/books.ts`, implements it. Each
 // load reads with who writes and the verdict date; each append writes
 // what evolve left only where it is as the load read it.
 export interface Books {

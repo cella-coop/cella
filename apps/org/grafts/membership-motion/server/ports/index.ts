@@ -30,8 +30,8 @@ export interface Carrying {
 }
 
 // What membership-motion's handlers need of storage, said by what the
-// graft does and never by how a system does it (architecture.md, "Ports
-// and drivers"). Its pg driver, `drivers/pg/motions.ts`, implements it.
+// graft does and never by how a system does it (architecture/package.md, "Ports
+// and drivers, laid out"). Its pg driver, `drivers/pg/motions.ts`, implements it.
 export interface Motions {
   // The procedure the motion's requirements fix on the verdict date,
   // null where no one procedure meets them all.

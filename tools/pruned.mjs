@@ -1,6 +1,6 @@
 // pruned: serves the org app of core alone, as tools/prune.mjs left it
 // and `cella check pruned` built it, on a database its own migrate made
-// with core's SQL alone, and signs in to it (architecture.md, "Removing a
+// with core's SQL alone, and signs in to it (architecture/dependencies.md, "Removing a
 // feat"). A scope of core alone has no founding, which is a graft's write,
 // so one person and their device are enrolled below the notary, as a
 // slice's tests write the rows they need: the root circle, the person,

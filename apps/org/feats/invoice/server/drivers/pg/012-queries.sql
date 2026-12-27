@@ -1,8 +1,8 @@
--- The invoice feat's published queries (architecture.md, "Queries in
+-- The invoice feat's published queries (architecture/package.md, "Queries in
 -- SQL"): each invoice and each payment as the books post them, as their
 -- reader reads them, under their row-level policies, which a graft
 -- joining the invoice feat reads it through, never its tables
--- (architecture.md, "Permission propagation").
+-- (architecture/grafts.md, "Permission propagation").
 CREATE VIEW invoice.booked WITH (security_invoker = true) AS
 SELECT i.id, i.net, i.vat, i.total, i.issued, i.voided, i.circle
 FROM invoice.invoice i;

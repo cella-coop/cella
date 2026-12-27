@@ -25,7 +25,7 @@ const evolved = (was: SupportMandate | null, op: keyof typeof actions, today: st
   return evolve({ ...none(), supports: new Map(was ? [[key, was]] : []) }, e).supports.get(key)!
 }
 
-// Loads, evolves and appends (architecture.md, "Handlers") each of the
+// Loads, evolves and appends (architecture/code.md, "Handlers") each of the
 // two: the support mandate of the person in the circle and role loaded; a
 // grant on terms the notary would refuse refused before anything is
 // written, by the same SQL (`circle_person.support_flaw`), and an end of

@@ -1,6 +1,6 @@
 import { rule, type Day, type Declared } from '@cella/org-models'
 
-// Account's rules, declared once as data (architecture.md, "Rules,
+// Account's rules, declared once as data (architecture/record-changes.md, "Rules,
 // enforced twice"). Its guards in `server/drivers/pg/` are the authority, run by
 // the notary; its pg driver lists them and compiles each rule to the
 // `WHEN` its guard refuses under, and its conformance test holds the two
@@ -87,7 +87,7 @@ export const kept = rule<Perioded>({
 
 // In the order each guard tries them: the first that refuses says why.
 // Each refuses in the words its guard says, its reason and its fix, a
-// `{field}` in them the value read (architecture.md, "Conformance").
+// `{field}` in them the value read (architecture/record-changes.md, "Conformance").
 // That a freeze or a withdrawal of capital is the actor's own is
 // `account.owns`', a second guard on the member's own freeze, which
 // names its own rule, `owns`; `account.freezes` names every other.

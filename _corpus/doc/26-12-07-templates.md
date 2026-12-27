@@ -16,10 +16,10 @@ updated = 2026-12-23
 > primary organization template, and maybe one or two other major params
 > and the system builds you a template. In other words, parametric design
 > templates." It weighs three shapes against
-> [policies](architecture.md#policies), [legal forms](forms.md),
+> [policies](architecture/policies.md), [legal forms](forms.md),
 > [installing](../../apps/org/core/feats/circle/index.md#installing),
-> [human-only commands](architecture.md#human-only-commands),
-> [who may run it](architecture.md#who-may-run-it),
+> [human-only commands](architecture/agents.md#human-only-commands),
+> [who may run it](architecture/shells.md#who-may-run-it),
 > [the first entry](trust.md#one-server) and the install memo
 > ([26-12-07-install-model](26-12-07-install-model.md)), and proposes a
 > docs diff it does not apply. Its reviewable page is
@@ -280,7 +280,7 @@ writing policy, circle and install rows breaks **writes stay home**
 unless it calls each slice's published write, and then it is A with an
 opaque wrapper; the guards of thirty actions run inside one; a replay
 needs every version of every template kept for good, as folds are; and
-listing, signing and vetting modules are still [open](architecture.md#open).
+listing, signing and vetting modules are still [open](architecture/open.md).
 
 ## Costs, leaks and refusals
 

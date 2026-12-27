@@ -2,7 +2,7 @@ import type { Upcasters, Versions } from '@cella/org-models'
 import { upcast } from '@cella/org-models'
 
 // Contact-project's state evolved from its own domain events
-// (architecture.md, "One command"): the contact each project is for, by
+// (architecture/record-changes.md, "One command"): the contact each project is for, by
 // the project its entry names, read by contact-project's own payload
 // keys, `project` and `contact`, the last link of a project winning. The
 // project is the project feat's evolve's to make and the contact
@@ -34,7 +34,7 @@ export interface Commission {
 // for, or moved to it.
 export type Event = { type: 'commissioned'; n: number; project: string; contact: string }
 
-// Each domain event's version, frozen once written (architecture.md,
+// Each domain event's version, frozen once written (architecture/record-changes.md,
 // "Domain events over time").
 export const versions = { commissioned: 1 } as const satisfies Versions<Event>
 

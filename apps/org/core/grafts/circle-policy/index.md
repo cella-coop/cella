@@ -5,7 +5,7 @@ updated = 2026-12-27
 
 Core's graft joining the circles to the policy register, two of org's
 core feats that know nothing of each other
-([core grafts](../../../../../_corpus/doc/architecture.md#core-grafts)).
+([core grafts](../../../../../_corpus/doc/architecture/feats.md#core-grafts)).
 A mandate, a right, open books' disclosure values, the publication and
 the coop's particulars are each a policy's: a sentence a circle adopted by motion, its values
 marked in it. The circles keep them in their own tables by the policy's
@@ -44,7 +44,7 @@ given by `circle.give`, open books' values set by `circle.disclose`, a
 publication made by `circle.publish`, the particulars set by
 `circle.particularise`, human-only commands made by `circle.reserve`, and what a policy granted revoked
 by `circle.withdraw`, each the circles' own write
-([writes stay home](../../../../../_corpus/doc/architecture.md#writes-stay-home)).
+([writes stay home](../../../../../_corpus/doc/architecture/graft-placement.md#writes-stay-home)).
 
 ## Copies
 
@@ -93,7 +93,7 @@ the root by `policy.in_force`.
 A rule of the assembly's marking `{human_only: …}` names the commands
 only a person makes, each by its op's id, apart by commas
 ([human-only
-commands](../../../../../_corpus/doc/architecture.md#human-only-commands)):
+commands](../../../../../_corpus/doc/architecture/agents.md#human-only-commands)):
 
 ```text
 Only a person, never an agent, votes: {human_only: motion:motion:vote}
@@ -125,7 +125,7 @@ The refusal of an agent is circle-person's
   the motion feat submits.
 
 Each loads, decides, evolves and appends, as expense's grafts' handlers
-do ([handlers](../../../../../_corpus/doc/architecture.md#handlers)), in
+do ([handlers](../../../../../_corpus/doc/architecture/code.md#handlers)), in
 `server/handlers/mandate.ts`. `granting` loads the policy's terms as the
 register holds them, its kind, circle, marks, days and the policy it
 replaces, and what that policy and this one granted, as evolve holds
@@ -152,7 +152,7 @@ notary settles it, the authority.
 
 Its package, `@cella/org-graft-circle-policy`, sits at its own folder, beside this doc, and is laid out as
 every feat's is ([laid
-out](../../../../../_corpus/doc/architecture.md#laid-out)): its
+out](../../../../../_corpus/doc/architecture/package.md#laid-out)): its
 handlers reach the database only through its `Mandates` port,
 `server/ports/`, whose pg driver, `server/drivers/pg/mandate.ts`, loads
 a policy's terms and what it granted, appends by the functions above
@@ -239,7 +239,7 @@ on `motion:policy:end`.
 
 Circle-policy's evolve, `shared/models/evolve.ts`, makes what an
 adoption grants and an end revokes from its own domain events alone
-([one command](../../../../../_corpus/doc/architecture.md#one-command)):
+([one command](../../../../../_corpus/doc/architecture/record-changes.md#one-command)):
 `granted`, read from a `motion:policy:adopt` entry by the graft's own
 keys, `policy`, `applies`, `mandate` and `revoked`, and `revoked`, from
 a `motion:policy:end` entry's `policy`, `ends`, `mandate` and
@@ -274,11 +274,11 @@ holds its guards' words to its rules' by core db's `unsaid`, over none:
 circle-policy registers no guard and declares no rule, since
 `circle_policy.grants`, `revokes` and `sovereign` are the motion feat's
 to attach, which its pg driver lists `sqlOnly`
-([conformance](../../../../../_corpus/doc/architecture.md#conformance));
+([conformance](../../../../../_corpus/doc/architecture/record-changes.md#conformance));
 and it replays a fixture log holding `granted` and `revoked` at every
 version through its upcaster chain into its evolve. Replay equality holds circle-policy's mandates and copies equal
 to their folds in every e2e scenario folded ([replay
-equality](../../../../../_corpus/doc/architecture.md#replay-equality)).
+equality](../../../../../_corpus/doc/architecture/getting-there.md#replay-equality)).
 
 ## Calls
 
@@ -288,7 +288,7 @@ policy, `worded`, takes the mandates it reads and answers one wording
 for each, in their order, null for one the reader cannot read, their
 sentences read once for the call. It is held by `tools/calls.mjs`
 ([plural
-calls](../../../../../_corpus/doc/architecture.md#plural-calls)).
+calls](../../../../../_corpus/doc/architecture/record-changes.md#plural-calls)).
 
 ## Shell
 

@@ -4,7 +4,7 @@ import { Handle, mint, minted } from './handle.ts'
 // A place a host's page offers for other feats to fill, declared in the
 // host's models: its feat, its name, and the props each plug is drawn
 // with. A plug is keyed by the socket itself, an import, never by a
-// string (architecture.md, "How a plugin acts"). Only `socket` makes one,
+// string (architecture/plugins.md, "How a plugin acts"). Only `socket` makes one,
 // and `plug` refuses one written by hand or copied (`./handle.ts`).
 class Socket<P extends Record<string, any> = Record<string, never>> extends Handle {
   static override readonly kind = 'socket'
@@ -28,7 +28,7 @@ export const socket = <P extends Record<string, any> = Record<string, never>>(fe
 // What fills a socket: the owner's component, drawn with the socket's
 // props, and what to call it where the host lists its plugs; and, once
 // the root holds it, the feat that owns it, whose own part of a record
-// the host passes it (architecture.md, "How a plugin acts").
+// the host passes it (architecture/plugins.md, "How a plugin acts").
 export interface Plug<P extends Record<string, any> = any> {
   socket: Socket<P>
   component: Component<P>
@@ -40,7 +40,7 @@ export interface Plug<P extends Record<string, any> = any> {
 // component, drawn with props in core's types and its own, and what to
 // call it. Another slice imports the offer, never the component, and a
 // plugin or a graft ties it to a host's socket that draws it with those
-// props, `plug(socket, offer)` (architecture.md, "The client's api").
+// props, `plug(socket, offer)` (architecture/code.md, "The client's api").
 export interface Offer<P extends Record<string, any> = any> {
   readonly offer: Component<P>
   readonly label?: string

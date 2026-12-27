@@ -15,10 +15,10 @@ import type { Put } from '../../shared/models/circles.ts'
 
 // The feat's writes, each handler bound to the Motions port's pg driver,
 // so the shell, a graft and a test call them by name and never see the
-// port (architecture.md, "Ports and drivers"). `proposing`, `closing`,
+// port (architecture/package.md, "Ports and drivers, laid out"). `proposing`, `closing`,
 // `adopting` and `ending` are the writes' specs, one item's write each,
 // which a graft extends. Each command takes a list of items and answers
-// what applied and what was refused (architecture.md, "Plural calls"),
+// what applied and what was refused (architecture/record-changes.md, "Plural calls"),
 // atomic as its label declares, a caller asking otherwise refused, and is
 // named by its op: its verb for a motion, its verb and entity for a
 // message and a policy.

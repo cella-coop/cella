@@ -1,6 +1,6 @@
 import type { Declared } from '@cella/org-models'
 
-// Payslip-timesheet's rules, declared once as data (architecture.md,
+// Payslip-timesheet's rules, declared once as data (architecture/record-changes.md,
 // "Rules, enforced twice"). Its one guard, `payslip_timesheet.timed` in
 // `server/drivers/pg/001-payslip-timesheet.sql`, reads every payslip of the month
 // against its member's months and their minutes, several records, so it

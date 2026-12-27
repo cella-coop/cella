@@ -4,7 +4,7 @@ import { termsTone, type Terms } from '../../shared/models/terms.ts'
 import type { Statement } from '../../shared/models/statement.ts'
 
 // The feat's collections that other slices extend or list, by their
-// handles, which its bindings share and its views mount (architecture.md,
+// handles, which its bindings share and its views mount (architecture/axioms.md,
 // "IV. Composition").
 
 const Draft = lazy(() => import('../components/Draft.svelte'))

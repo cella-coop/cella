@@ -1,7 +1,7 @@
 import { lifecycle } from '@cella/org-models'
 import type { Lifecycle } from '@cella/org-ui/models'
 
-// A membership's lifecycle (architecture.md, "Lifecycles"), each state
+// A membership's lifecycle (architecture/record-changes.md, "Lifecycles"), each state
 // under the word its chip says: invited, then a member, suspended a
 // while, a former member at the end. The house's tones stay: a member
 // positive, suspended wanting attention, a former member at rest, not a

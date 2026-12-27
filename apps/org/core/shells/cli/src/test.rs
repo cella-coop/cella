@@ -196,7 +196,7 @@ const SCALE: [&str; 2] = ["cella_scale", "cella_scale_fold"];
 /// from the run at full size (10 532 395 entries of ten thousand members
 /// over twenty years), and the bytes its two databases take an entry at
 /// their end, 4 208 in that run, with room for the write-ahead log
-/// (architecture.md, "Tests").
+/// (architecture/sql.md, "Tests").
 const ENTRIES_A_MEMBER_YEAR: u64 = 54;
 const BYTES_AN_ENTRY: u64 = 4_500;
 
@@ -400,7 +400,7 @@ enum Kind {
 }
 
 /// The file each ruled slice holds its conformance in, `_tests/conformance.test.ts`:
-/// its guards held to its rules and TypeScript to SQL (architecture.md, "Rules,
+/// its guards held to its rules and TypeScript to SQL (architecture/record-changes.md, "Rules,
 /// enforced twice").
 const CONFORMANCE: &str = "conformance";
 
@@ -431,7 +431,7 @@ fn slices(
     found.sort();
     // A slice that publishes a contract, and every graft holding SQL, is
     // migrated with its part of the tree alone even with no test file: a
-    // graft so with exactly its feats (architecture.md, "Removing a feat").
+    // graft so with exactly its feats (architecture/dependencies.md, "Removing a feat").
     let published = if file.is_some() {
         Vec::new()
     } else {
@@ -969,7 +969,7 @@ fn scenario(
     // What the scenario wrote, folded from its log into a fresh database,
     // matches it row for row, every slice folded, so a write whose entry
     // carries less than it changed fails the day it is written
-    // (architecture.md, "Folds"); unless the scenario stages, around the
+    // (architecture/commands.md, "Folds"); unless the scenario stages, around the
     // notary, state its logged writes then build on, which no log can
     // rebuild, and says so in an `// unfolded: <how>: <why>` line. Such a
     // scenario's log is still read for what needs no fold, every settled
@@ -1003,7 +1003,7 @@ fn scenario(
         if !matches!(folded, fold::Folded::Matches) {
             return Ok(folded);
         }
-        // Replay equality (architecture.md, "Replay equality"): expense's,
+        // Replay equality (architecture/getting-there.md, "Replay equality"): expense's,
         // bill's, membership's, task's, invoice's, timesheet's, payslip's, contact's, document's, project's, employment's, motion's, account's, returns', transaction's, file's, import's and report's state, each evolved from the
         // same log by its model, matches the fold row for row, in every
         // scenario folded.

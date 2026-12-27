@@ -2,7 +2,7 @@ import type { Db } from '@cella/org-db'
 import type { Evolved } from '../../shared/models/evolve.ts'
 
 // What report's handlers need of storage, said by what the feat does and
-// never by how a system does it (architecture.md, "Ports and drivers").
+// never by how a system does it (architecture/package.md, "Ports and drivers, laid out").
 // Its pg driver, `drivers/pg/reports.ts`, implements it.
 
 // A report as it was loaded, its version and its owning circle: what the

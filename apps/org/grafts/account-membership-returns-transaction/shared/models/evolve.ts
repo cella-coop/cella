@@ -3,7 +3,7 @@ import { upcast } from '@cella/org-models'
 import { erased } from '@cella/org-account/models'
 
 // Account-membership-returns-transaction's state evolved from its own
-// domain event (architecture.md, "One command"): the credit of an
+// domain event (architecture/record-changes.md, "One command"): the credit of an
 // associate's part of a distribution's work share employed in shares,
 // read by its own payload keys from the write whose handler is this
 // graft's. The entry is the transaction feat's evolve's to post and what
@@ -62,7 +62,7 @@ export type Event =
   | { type: 'employed'; n: number; distribution: string; member: string; account: string; currency: string; until: string; entry: string; shares: Committed | null; amount: Committed | null }
   | { type: 'erased'; n: number; member: string }
 
-// Each domain event's version, frozen once written (architecture.md,
+// Each domain event's version, frozen once written (architecture/record-changes.md,
 // "Domain events over time").
 export const versions = { employed: 1, erased: 1 } as const satisfies Versions<Event>
 

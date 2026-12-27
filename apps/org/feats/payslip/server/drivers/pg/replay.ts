@@ -32,7 +32,7 @@ function differ(held: Map<string, Record<string, unknown>>, want: Map<string, Re
   return found
 }
 
-// Replay equality (architecture.md, "Replay equality"): each way the
+// Replay equality (architecture/getting-there.md, "Replay equality"): each way the
 // runs and payslips `db`, a folded scope, holds differ from `state`,
 // evolved from its log: a run or a payslip on one side alone or one
 // whose row is unlike its other, and a figure's commitment the fold

@@ -8,7 +8,7 @@ import type { By, Circles } from '../ports/index.ts'
 type Command = keyof typeof actions
 
 // Each of circle's writes is a load, a decide, an evolve and an append
-// (architecture.md, "Handlers"): the handler loads what the command
+// (architecture/code.md, "Handlers"): the handler loads what the command
 // names through the port, and this reads the command as the domain event
 // its entry will be, by the actor on the verdict date, evolves what was
 // loaded by it, judges it by circle's rules, on the payload and what

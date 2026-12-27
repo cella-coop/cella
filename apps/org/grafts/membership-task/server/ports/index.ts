@@ -15,8 +15,8 @@ export interface Held {
 }
 
 // What membership-task's handler needs of storage, said by what the graft
-// does and never by how a system does it (architecture.md, "Ports and
-// drivers"). Its pg driver, `drivers/pg/assignments.ts`, implements it.
+// does and never by how a system does it (architecture/package.md, "Ports and
+// drivers, laid out"). Its pg driver, `drivers/pg/assignments.ts`, implements it.
 export interface Assignments {
   // Whether the connection it is opened on reads the task: opened on
   // the reader's, before the write's transaction, false where there is

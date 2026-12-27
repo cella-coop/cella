@@ -8,7 +8,7 @@ import type { Open } from '../ports/index.ts'
 
 const op = 'import:run:record' satisfies keyof typeof actions
 
-// A record is a load, a decide, an evolve and an append (architecture.md,
+// A record is a load, a decide, an evolve and an append (architecture/code.md,
 // "Handlers"); the guard still judges the write as the notary settles it,
 // the authority.
 

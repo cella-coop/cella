@@ -111,7 +111,7 @@
 //     and none that says whose a row is, or filters its rows by its
 //     reader's test; every other view is security_invoker (`unshared`),
 //     and so is every query, a view commented 'query: <what it reads>',
-//     whatever else it says (architecture.md, "Queries in SQL").
+//     whatever else it says (architecture/package.md, "Queries in SQL").
 //     A node's core keeps the same rule on the views its migrations make,
 //     since the app role reads them as it reads a slice's.
 //   What a declared share shows, a view's or a function's, is read through
@@ -312,7 +312,7 @@ function inspect(tree, o, s, known, fail, found) {
     if (s.peers?.has(schema)) {
       fail(o.joins
         ? `${what}: core ${o.lib} joins no ${schema}; a core graft names only the core feats it joins`
-        : `${what}: core ${o.lib} names no other core feat's schema, ${schema}; a core graft joins core feats (architecture.md, "Core grafts")`)
+        : `${what}: core ${o.lib} names no other core feat's schema, ${schema}; a core graft joins core feats (architecture/feats.md, "Core grafts")`)
     } else if (schema && !s.allowed.has(schema)) {
       fail(`${what}: ${schema} is outside ${[...s.allowed].filter((x) => !catalog.has(x)).join(', ')}`)
     }
@@ -686,7 +686,7 @@ export function folded(parse, trees, pl, param) {
 // currency, `currency`, which the fold reads from its entry and binds,
 // writing it into the `currency` of the row the amount goes onto, where
 // the table carries one, or of the document it reaches, or comparing it
-// with that document's in a refusal (architecture.md, "Money"). The fold
+// with that document's in a refusal (architecture/locales.md, "Money"). The fold
 // is read by its own body: what a function it calls writes is that
 // function's.
 export function uncarried(found) {
@@ -831,7 +831,7 @@ const END = /^([a-z_][a-z0-9_]*)\s*=\s*([a-z_][a-z0-9_]*)\.([a-z_][a-z0-9_]*)\.(
 export const ends = (said) => said.replace(/^link:/, '').split(',').map((e) => e.trim().match(END))
 
 // A graft's tables, each a link table, a record of its own or a registry
-// (architecture.md, "Link tables"). A link table declares its ends, each
+// (architecture/grafts.md, "Link tables"). A link table declares its ends, each
 // a column of its row and the table and key of a feat the graft joins;
 // it names no circle and reads by core's policy `ends` alone, never a
 // reading policy of its own. A record of its own names its circle and is
@@ -843,7 +843,7 @@ export const ends = (said) => said.replace(/^link:/, '').split(',').map((e) => e
 // (`circle_person.register_unbound`), with no exception, and a member
 // declared of an op that is neither its graft's op with a power nor a
 // feat's op with a power that a guard of its graft is on is refused
-// (architecture.md, "Permission propagation"). That an op registers
+// (architecture/grafts.md, "Permission propagation"). That an op registers
 // every end it binds, and no other, `cella check flows` holds
 // (tools/flows.mjs); that a declared member names a member, no tool sees.
 export function bindings(found) {
@@ -852,13 +852,13 @@ export function bindings(found) {
   const unbound = new Set((found.unbound ?? []).map((u) => u.op))
   const ops = (found.powers ?? []).filter((p) => p.graft)
   for (const p of ops.filter((p) => !bound.has(p.op) && !unbound.has(p.op))) {
-    out.push(`${p.path ?? p.owner}: ${p.op} registers a power and no end it binds: register the circle of each record its link binds, by circle_person.register_binding, with the power that end's feat names, or, where it binds nothing past its record but a member, which is no end, declare each payload member naming one by circle_person.register_unbound (architecture.md, "Permission propagation")`)
+    out.push(`${p.path ?? p.owner}: ${p.op} registers a power and no end it binds: register the circle of each record its link binds, by circle_person.register_binding, with the power that end's feat names, or, where it binds nothing past its record but a member, which is no end, declare each payload member naming one by circle_person.register_unbound (architecture/grafts.md, "Permission propagation")`)
   }
   const graftOps = new Set(ops.map((p) => p.op))
   const powered = new Set((found.powers ?? []).map((p) => p.op))
   const guarded = (u) => powered.has(u.op) && (found.guards ?? []).some((g) => g.op === u.op && g.owner === u.owner)
   for (const u of (found.unbound ?? []).filter((u) => !graftOps.has(u.op) && !guarded(u))) {
-    out.push(`${u.at ?? u.owner}: declares the member ${u.member} of ${u.op}, which is no graft's op with a power, nor a feat's op with a power its graft guards: declare a member only of an op its graft registers a power for, or of a feat's op its graft guards (architecture.md, "Permission propagation")`)
+    out.push(`${u.at ?? u.owner}: declares the member ${u.member} of ${u.op}, which is no graft's op with a power, nor a feat's op with a power its graft guards: declare a member only of an op its graft registers a power for, or of a feat's op its graft guards (architecture/grafts.md, "Permission propagation")`)
   }
   return out
 }
@@ -872,22 +872,22 @@ export function links(found) {
   for (const t of tables) {
     const link = linked.get(t.key)
     if (!link && !kept(t.key)) {
-      out.push(`${t.path}: ${t.key} is neither a link, a record of its own nor a registry: declare a link's ends, commented 'link: <column> = <schema>.<table>.<key>, …', and drop its circle, or comment a record of its own 'record: why' (architecture.md, "Link tables")`)
+      out.push(`${t.path}: ${t.key} is neither a link, a record of its own nor a registry: declare a link's ends, commented 'link: <column> = <schema>.<table>.<key>, …', and drop its circle, or comment a record of its own 'record: why' (architecture/grafts.md, "Link tables")`)
     }
     if (!link) {
       continue
     }
     if (columns(t.key).includes('circle')) {
-      out.push(`${t.path}: ${t.key} is a link and names a circle: a link keeps no circle of its own and reads where every end reads; drop its circle (architecture.md, "Link tables")`)
+      out.push(`${t.path}: ${t.key} is a link and names a circle: a link keeps no circle of its own and reads where every end reads; drop its circle (architecture/grafts.md, "Link tables")`)
     }
     for (const col of new Set(found.relations?.get(t.key)?.circled ?? [])) {
       if (col !== 'circle') {
-        out.push(`${t.path}: ${t.key} is a link and keeps a copy of a circle in ${col}, keyed into circle.circle: a link keeps no circle of its own and reads where every end reads; drop ${col} (architecture.md, "Link tables")`)
+        out.push(`${t.path}: ${t.key} is a link and keeps a copy of a circle in ${col}, keyed into circle.circle: a link keeps no circle of its own and reads where every end reads; drop ${col} (architecture/grafts.md, "Link tables")`)
       }
     }
     for (const p of found.policies?.get(t.key)?.values() ?? []) {
       if (p.reads && !p.guards) {
-        out.push(`${p.path}: the policy ${p.name} on ${t.key}, a link, reads by a policy of its own: a link reads where every end reads, by core's policy ends; drop it (architecture.md, "Link tables")`)
+        out.push(`${p.path}: the policy ${p.name} on ${t.key}, a link, reads by a policy of its own: a link reads where every end reads, by core's policy ends; drop it (architecture/grafts.md, "Link tables")`)
       }
     }
     for (const [i, end] of ends(link.said).entries()) {
@@ -931,7 +931,7 @@ function policy(b, s, found) {
   })
 }
 
-// Whether a policy's test is of a known pattern (architecture.md,
+// Whether a policy's test is of a known pattern (architecture/graft-placement.md,
 // "Reading"): an OR of the terms below, each opening no more than a
 // mandate, the reader's own row or a graft's reach does. An AND reads no
 // more than any of its parts, so it is known where one part is.
@@ -1072,7 +1072,7 @@ function pattern(qual, s, found, definer = false, table = null) {
 }
 
 // The tables of a feat or a graft that no reader reads by a policy of a
-// known pattern, and the policies that read by none (architecture.md,
+// known pattern, and the policies that read by none (architecture/graft-placement.md,
 // "Reading"). Core's circles put each table under row-level security,
 // forced, as it is made: a table naming its owning circle under the
 // policy `circle`, which a slice may drop for its own, and a registry
@@ -1091,7 +1091,7 @@ export function unread(found) {
       out.push(`${p.path}: the policy ${p.name} on ${t.key} reads by no known pattern: read by the owning circle, the reader's own row, a graft's reach or a row of its own table, or comment it 'shared: why'`)
     }
     if (t.owned && found.uncircled?.has(t.key) && own.length === 0) {
-      out.push(`${t.path}: ${t.key} drops core's policy circle and has no read policy of its own: give it the personal row's (architecture.md, "Reading")`)
+      out.push(`${t.path}: ${t.key} drops core's policy circle and has no read policy of its own: give it the personal row's (architecture/graft-placement.md, "Reading")`)
     }
   }
   return out
@@ -1247,7 +1247,7 @@ function granted(b, found, fail) {
 }
 
 // What each arm of a query shows, column by column, down to the tables
-// its columns come from (architecture.md, "Reading"): each column's name
+// its columns come from (architecture/graft-placement.md, "Reading"): each column's name
 // and the `schema.table.column`s it shows outside a sum or a count, of a
 // scalar subquery only what that returns; and how a column reference
 // resolves in the arm. A `*` shows every column of what it reads, and a
@@ -1409,7 +1409,7 @@ function guardsCall(found) {
 }
 
 // What a keyed arm shows that its digest does not key, or null
-// (architecture.md, "Reading"): keyed are the relations whose column the
+// (architecture/graft-placement.md, "Reading"): keyed are the relations whose column the
 // arm compares with sha256(<argument>), and each one an equality of their
 // columns, in a WHERE or in a join's ON or USING, ties to a keyed one.
 // A test keys and ties only the relations whose rows it narrows: a
@@ -1548,7 +1548,7 @@ function unkeyed(q, found, column, digest) {
 
 // The SECURITY DEFINER functions of a feat or a graft that return rows
 // and are not declared, or whose declaration their query does not keep
-// (architecture.md, "Reading"). Such a function reads as its owner, past
+// (architecture/graft-placement.md, "Reading"). Such a function reads as its owner, past
 // every policy, so it is declared in its comment:
 //   'audience: shared by <columns>: why', or 'audience: shared: why'
 //     it sums, showing outside a sum no column that says whose a row is
@@ -1573,7 +1573,7 @@ export function definers(found) {
     }
     const m = (f.comment ?? '').match(/^audience: (shared|keyed)(?: by ([^:]+))?: \S/)
     if (!m) {
-      out.push(`${f.path}: ${f.name} runs as its owner and returns rows, past every policy: make it SECURITY INVOKER, or comment it 'audience: shared by <columns>: why' or 'audience: keyed by <argument>: why' (architecture.md, "Reading")`)
+      out.push(`${f.path}: ${f.name} runs as its owner and returns rows, past every policy: make it SECURITY INVOKER, or comment it 'audience: shared by <columns>: why' or 'audience: keyed by <argument>: why' (architecture/graft-placement.md, "Reading")`)
       continue
     }
     const [, kind, by] = m
@@ -1618,7 +1618,7 @@ export function definers(found) {
         for (const q of arms(query)) {
           const loose = unkeyed(q, found, column, digest)
           if (loose) {
-            out.push(`${f.path}: ${f.name} is declared keyed by ${key}, but shows ${loose}: compare a column of each table it shows with sha256(${key}), or join it to the table that does by an equality of their columns in its WHERE or its ON (architecture.md, "Reading")`)
+            out.push(`${f.path}: ${f.name} is declared keyed by ${key}, but shows ${loose}: compare a column of each table it shows with sha256(${key}), or join it to the table that does by an equality of their columns in its WHERE or its ON (architecture/graft-placement.md, "Reading")`)
             break
           }
         }
@@ -1638,7 +1638,7 @@ export function definers(found) {
         ...(q.groupClause ?? []).flatMap((g) => refs(g)).flatMap(read[i].resolve),
       ].find((c) => found.readers?.has(c) || personal(c))
       if (whose) {
-        out.push(`${f.path}: ${f.name} is declared shared, but shows ${whose}, which says whose a row is or is personal, outside a sum: sum it, or keep only the rows its reader reads by a test of a known pattern in its WHERE, (SELECT circle.whole()) for cella.sees (architecture.md, "Reading")`)
+        out.push(`${f.path}: ${f.name} is declared shared, but shows ${whose}, which says whose a row is or is personal, outside a sum: sum it, or keep only the rows its reader reads by a test of a known pattern in its WHERE, (SELECT circle.whole()) for cella.sees (architecture/graft-placement.md, "Reading")`)
         break
       }
     }
@@ -1659,7 +1659,7 @@ function invoker(options) {
 
 // The views of a feat's, a graft's or a core's migrations that read as
 // their owner, past every row-level policy, and are not declared shared,
-// or whose declaration their query does not keep (architecture.md,
+// or whose declaration their query does not keep (architecture/sql.md,
 // "SQL"). A view
 // reads as its reader, WITH (security_invoker = true), unless its comment
 // declares it shared, 'audience: shared by <columns>: why' or 'audience:
@@ -1686,12 +1686,12 @@ export function unshared(found) {
       continue
     }
     if (/^query: /.test(v.comment ?? '')) {
-      out.push(`${v.path}: ${v.name} is a query and reads as its owner, past every row-level policy: a query reads as its reader, WITH (security_invoker = true) (architecture.md, "Queries in SQL")`)
+      out.push(`${v.path}: ${v.name} is a query and reads as its owner, past every row-level policy: a query reads as its reader, WITH (security_invoker = true) (architecture/package.md, "Queries in SQL")`)
       continue
     }
     const aud =/^audience: shared(?: by [^:]+)?: \S/.test(v.comment ?? '') ? audience(v.comment) : null
     if (!aud || aud.scoped) {
-      out.push(`${v.path}: ${v.name} reads as its owner, past every row-level policy: make it WITH (security_invoker = true), or comment it 'audience: shared by <columns>: why' where it sums the whole (architecture.md, "SQL")`)
+      out.push(`${v.path}: ${v.name} reads as its owner, past every row-level policy: make it WITH (security_invoker = true), or comment it 'audience: shared by <columns>: why' where it sums the whole (architecture/sql.md, "SQL")`)
       continue
     }
     const fail = (msg) => out.push(`${v.path}: ${msg}`)
@@ -1740,7 +1740,7 @@ function citing(b, o, found, into = found.cites) {
 
 // The motion feat's register functions, by how many arguments each takes:
 // a graft registers what it brings by calling them, never by inserting
-// the row (architecture.md, "Writes stay home"). Each call's arguments are
+// the row (architecture/graft-placement.md, "Writes stay home"). Each call's arguments are
 // literals, the last its caller's own name, so the check reads the action
 // a call lists in motion.cites, and its power, as it reads a literal row.
 const registerFns = { 'motion.register_carries': 5, 'motion.register_cite': 3, 'motion.register_cite_guard': 2, 'motion.register_put': 2, 'motion.register_ask_guard': 2, 'motion.register_stance': 2 }
@@ -1827,7 +1827,7 @@ function follows(call, o, fail, found) {
 // records store Refs in, declared under its own name, each argument a
 // literal, so the reference index ties a role to the slice whose writes
 // store it, and how a carried record's Refs in it are read, by a function
-// in its own schema (architecture.md, "References").
+// in its own schema (architecture/feats.md, "References").
 function refers(f, call, o, fail) {
   const args = (call.args ?? []).map((a) => a.A_Const?.sval?.sval)
   const arity = f === 'cella.lets_ref' ? [4, 5] : [2]
@@ -1850,9 +1850,9 @@ function refers(f, call, o, fail) {
 // `blob.lets_attach(kind, power, class, holder, owner)`: the attachments
 // socket plugged for a kind of record by the feat keeping it, naming a
 // power of its own and how a record is found, by a function in its own
-// schema (architecture.md, "Attachments"); and `field.lets_fields(kind,
+// schema (architecture/plugins.md, "Attachments"); and `field.lets_fields(kind,
 // types, power, holder, owner)`, the field socket plugged the same way,
-// its types an `ARRAY[…]` of literal words (architecture.md, "Custom
+// its types an `ARRAY[…]` of literal words (architecture/plugins.md, "Custom
 // fields"). Each argument is a literal, so feat-check sees every socket's
 // command and every plug.
 function sockets(f, call, o, fail, found) {
@@ -1893,7 +1893,7 @@ function sockets(f, call, o, fail, found) {
 // `cella.lets_fold(op, version, fn, owner)`: how an action's entry
 // applies to the state of the slice registering it, under its own name,
 // by a function in its own schema, each argument a literal, so feat-check
-// sees every action's fold (architecture.md, "Folds").
+// sees every action's fold (architecture/commands.md, "Folds").
 function folds(call, o, fail, found) {
   const args = call.args ?? []
   const [op, fn, owner] = [args[0], args[2], args[3]].map((a) => a?.A_Const?.sval?.sval)
@@ -1921,7 +1921,7 @@ function folds(call, o, fail, found) {
 // an end an op binds past the record it writes, registered by a graft
 // under its own name, by a function in its own schema, each argument a
 // literal, the end's kind among them where it names one, so the check
-// sees every op's ends (architecture.md, "Permission
+// sees every op's ends (architecture/grafts.md, "Permission
 // propagation").
 function registersEnd(call, o, fail, found) {
   const args = (call.args ?? []).map((a) => a?.A_Const?.sval?.sval)
@@ -1949,7 +1949,7 @@ function registersEnd(call, o, fail, found) {
 // by design, each registered under its owner's own name, its op a literal
 // or each word of the `unnest(ARRAY[…])` its SELECT reads it from, so
 // `cella check flows` sees how every op's circle is judged
-// (architecture.md, "Permission propagation").
+// (architecture/grafts.md, "Permission propagation").
 function registersOwning(f, call, o, fail, found) {
   const args = call.args ?? []
   const literal = (a) => a?.A_Const?.sval?.sval
@@ -1991,7 +1991,7 @@ function unnested(select) {
 // `circle_person.register_unbound(op, member, owner)`: a payload member
 // of an op naming a member of the coop, which is no end, declared by a
 // graft under its own name, each argument a literal, so the check sees
-// every op that binds only a member (architecture.md, "Permission
+// every op that binds only a member (architecture/grafts.md, "Permission
 // propagation").
 function registersMember(call, o, fail, found) {
   const args = (call.args ?? []).map((a) => a?.A_Const?.sval?.sval)
@@ -2196,14 +2196,14 @@ function statement(type, b, o, s, fail, owned, named, found) {
         if (o.kind === 'graft') {
           ;(found.links ??= new Map()).set(on.join('.'), { path: found.at, graft: o.name, joins: s.feats, said: b.comment })
         } else {
-          fail(`declares ${on.join('.')} a link: only a graft names two feats, so only a graft's table links their records (architecture.md, "Link tables")`)
+          fail(`declares ${on.join('.')} a link: only a graft names two feats, so only a graft's table links their records (architecture/grafts.md, "Link tables")`)
         }
       }
       if (b.objtype === 'OBJECT_TABLE' && /^record: ./.test(b.comment ?? '')) {
         if (o.kind === 'graft') {
           ;(found.records ??= new Set()).add(on.join('.'))
         } else {
-          fail(`comments ${on.join('.')} a record of its own: a feat's table is its record already, and only a graft says which of its tables keep records (architecture.md, "Link tables")`)
+          fail(`comments ${on.join('.')} a record of its own: a feat's table is its record already, and only a graft says which of its tables keep records (architecture/grafts.md, "Link tables")`)
         }
       }
       if (b.objtype === 'OBJECT_POLICY' && /^shared: ./.test(b.comment ?? '')) {
@@ -2515,7 +2515,7 @@ function registers(b, o, s, fail, found) {
 
 // The views a slice declares as published queries, each `view:
 // '<schema>.<view>', published: true` in a source of its server layer,
-// `server/api/` in its package, the slice whose pg driver holds its SQL: its analytical contract is its SQL queries (architecture.md,
+// `server/api/` in its package, the slice whose pg driver holds its SQL: its analytical contract is its SQL queries (architecture/sql.md,
 // "Analytical contracts").
 // The server api of the slice whose SQL an owner's is, from the repository.
 const apiOf = (repo, o) => {
@@ -2537,7 +2537,7 @@ function published(repo, o) {
 // The queries a feat declares among its calls, each `view:
 // '<feat>.<view>'` in a source of its server layer's api, published to its
 // analytical contract or not: what a graft joining it reads it through
-// (architecture.md, "Permission propagation").
+// (architecture/grafts.md, "Permission propagation").
 const QUERY = /\bview: '([a-z_][a-z0-9_]*\.[a-z_][a-z0-9_]*)'/g
 function queried(repo, o) {
   const api = apiOf(repo, o)
@@ -2739,7 +2739,7 @@ function named(lib, sql) {
 // through the feat's guard query, a view commented 'guard query: <what it
 // reads>', read in the body of a guard the graft registers and granted to
 // cella_guards alone, by name or by a schema's all made after it
-// (architecture.md, "Permission propagation"); and a graft's contributions view, a
+// (architecture/grafts.md, "Permission propagation"); and a graft's contributions view, a
 // feat's contributions view, which the feat's contract publishes for the
 // port alone, with no exception. A core graft, which puts the core feats it
 // joins under the circles' row-level policies, names their tables, and
@@ -2756,7 +2756,7 @@ export function joined(found) {
   // binds to no constant string is built at run time, which no check
   // reads, so it may be any feat's table or a function reading one.
   for (const r of found.unread ?? []) {
-    say(`${r.path}: ${r.graft} ${r.kind === 'function' ? 'calls' : 'reads'} ${r.relation}, a ${r.kind ?? 'relation'} its TypeScript builds at run time, which no check reads: name the ${r.kind ?? 'relation'} in the SQL, or bind it by const to a string in the same file, so the check reads it (architecture.md, "Permission propagation")`)
+    say(`${r.path}: ${r.graft} ${r.kind === 'function' ? 'calls' : 'reads'} ${r.relation}, a ${r.kind ?? 'relation'} its TypeScript builds at run time, which no check reads: name the ${r.kind ?? 'relation'} in the SQL, or bind it by const to a string in the same file, so the check reads it (architecture/grafts.md, "Permission propagation")`)
   }
   for (const r of found.joined ?? []) {
     const feat = r.table.split('.')[0]
@@ -2772,11 +2772,11 @@ export function joined(found) {
     }
     if (guardQueries.has(r.table)) {
       if (!r.fn || !guards.has(`${schemaOf(r.graft)}:${r.fn}`)) {
-        say(`${r.path}: ${r.graft} reads ${r.table}, ${feat}'s guard query, ${r.fn ? `in ${r.fn}, which it registers as no guard` : 'outside a function'}: only a guard reads a guard query, run as cella_guards; read ${feat}'s published queries instead (architecture.md, "Permission propagation")`)
+        say(`${r.path}: ${r.graft} reads ${r.table}, ${feat}'s guard query, ${r.fn ? `in ${r.fn}, which it registers as no guard` : 'outside a function'}: only a guard reads a guard query, run as cella_guards; read ${feat}'s published queries instead (architecture/grafts.md, "Permission propagation")`)
       }
       continue
     }
-    say(`${r.path}: ${r.graft} reads ${r.table}, a table of ${feat}, which it joins: a graft reads a feat only through its published queries, ${queries.length ? queries.join(', ') : `none of which ${feat} declares yet`}, and in a guard through its guard query${guardOf(feat) ? `, ${guardOf(feat)}` : ''} (architecture.md, "Permission propagation")`)
+    say(`${r.path}: ${r.graft} reads ${r.table}, a table of ${feat}, which it joins: a graft reads a feat only through its published queries, ${queries.length ? queries.join(', ') : `none of which ${feat} declares yet`}, and in a guard through its guard query${guardOf(feat) ? `, ${guardOf(feat)}` : ''} (architecture/grafts.md, "Permission propagation")`)
   }
   // A joined feat's function a graft calls is a read of the feat's tables
   // where it reads one, itself or through the feat's functions it calls,
@@ -2831,12 +2831,12 @@ export function joined(found) {
     const reads = new Set(reading.flatMap(([, d]) => [...d]))
     const queries = [...(found.queries?.get(feat) ?? [])]
     const sig = reading[0][0]
-    say(`${r.path}: ${r.graft} calls ${r.fn}, a function of ${feat}, which it joins, reading ${[...reads].sort().join(', ')}: a graft reads a feat only through its published queries, ${queries.length ? queries.join(', ') : `none of which ${feat} declares yet`}; read one, or publish the function as ${feat}'s query, COMMENT ON FUNCTION ${sig} IS 'query: <what it reads>', reading as its caller (architecture.md, "Permission propagation")`)
+    say(`${r.path}: ${r.graft} calls ${r.fn}, a function of ${feat}, which it joins, reading ${[...reads].sort().join(', ')}: a graft reads a feat only through its published queries, ${queries.length ? queries.join(', ') : `none of which ${feat} declares yet`}; read one, or publish the function as ${feat}'s query, COMMENT ON FUNCTION ${sig} IS 'query: <what it reads>', reading as its caller (architecture/grafts.md, "Permission propagation")`)
   }
   // A function published as a query reads as its caller, as a query does.
   for (const f of found.callable?.values() ?? []) {
     if (f.definer && /^query: /.test(f.comment ?? '')) {
-      say(`${f.path}: ${f.name} is a query and runs as its owner, past every row-level policy: a query reads as its caller, so make it SECURITY INVOKER, or declare what it shares, 'audience: …' (architecture.md, "Queries in SQL")`)
+      say(`${f.path}: ${f.name} is a query and runs as its owner, past every row-level policy: a query reads as its caller, so make it SECURITY INVOKER, or declare what it shares, 'audience: …' (architecture/package.md, "Queries in SQL")`)
     }
   }
   // Each guard query reads as its owner, and is read by cella_guards,
@@ -2844,20 +2844,20 @@ export function joined(found) {
   const reaches = (g, v) => g.on === v.name || (g.schema && v.name.startsWith(`${g.schema}.`) && g.made.has(v.name))
   for (const v of guardQueries.values()) {
     if (v.invoker) {
-      say(`${v.path}: ${v.name} is a guard query and reads as its reader, through every row-level policy: a guard query reads the whole a guard judges, as its owner, never WITH (security_invoker = true) (architecture.md, "Permission propagation")`)
+      say(`${v.path}: ${v.name} is a guard query and reads as its reader, through every row-level policy: a guard query reads the whole a guard judges, as its owner, never WITH (security_invoker = true) (architecture/grafts.md, "Permission propagation")`)
     }
     let read = false
     for (const g of (found.grants ?? []).filter((g) => reaches(g, v))) {
       const others = g.roles.filter((r) => r !== 'cella_guards')
       if (g.grant && others.length) {
-        say(`${g.path}: grants ${v.name}, a guard query, to ${others.join(', ')}: a guard query reads past every row-level policy, and only cella_guards may read it (architecture.md, "Permission propagation")`)
+        say(`${g.path}: grants ${v.name}, a guard query, to ${others.join(', ')}: a guard query reads past every row-level policy, and only cella_guards may read it (architecture/grafts.md, "Permission propagation")`)
       }
       if (g.roles.includes('cella_guards') && g.select) {
         read = g.grant
       }
     }
     if (!read) {
-      say(`${v.path}: ${v.name} is a guard query cella_guards cannot read, granted no SELECT or revoked since: grant SELECT on it to cella_guards, and to no one else (architecture.md, "Permission propagation")`)
+      say(`${v.path}: ${v.name} is a guard query cella_guards cannot read, granted no SELECT or revoked since: grant SELECT on it to cella_guards, and to no one else (architecture/grafts.md, "Permission propagation")`)
     }
   }
   return out
@@ -3186,7 +3186,7 @@ function contract(tree, o, fail, found, queries) {
     }
     const aud = audiences.get(view)
     if (!aud?.contributions && !PORT.test(o.dir) && !queries.has(view)) {
-      fail(`${view} is declared by no query: a slice's analytical contract is its SQL queries, so declare it in its server slice's queries, ts/src/api/contract.ts, as { view: '${view}', published: true, … } (architecture.md, "Analytical contracts")`)
+      fail(`${view} is declared by no query: a slice's analytical contract is its SQL queries, so declare it in its server slice's queries, ts/src/api/contract.ts, as { view: '${view}', published: true, … } (architecture/sql.md, "Analytical contracts")`)
     }
     if (!aud) {
       fail(`${view} declares no audience: comment it 'audience: scoped by <circle column>' or 'audience: shared by <columns>'`)
@@ -3326,7 +3326,7 @@ function contributions(view, aud, of, sums, names, selects, declared, fail) {
 function floor(view, aud, o, fail) {
   const f = aud.floor
   if (!f) {
-    fail(`${view} declares no floor: comment it 'audience: contributions to ${aud.contributions}, read by ${aud.feat}; floor <n> contributors, largest <p>%, two <q>%', the values its cells are released at where the coop's rule names none (architecture.md, "Analytical contracts")`)
+    fail(`${view} declares no floor: comment it 'audience: contributions to ${aud.contributions}, read by ${aud.feat}; floor <n> contributors, largest <p>%, two <q>%', the values its cells are released at where the coop's rule names none (architecture/sql.md, "Analytical contracts")`)
     return
   }
   if (!Number.isInteger(f.contributors) || f.contributors < 1 || f.contributors > 200) {
@@ -3715,18 +3715,18 @@ export function placed(repo, apps) {
   const dirs = new Set(owners(repo, apps).map((o) => o.dir))
   const errors = []
   // A plugin holds no memory, so no SQL sits anywhere in it, in a sql/
-  // directory or not (architecture.md, "Graft or plugin").
+  // directory or not (architecture/grafts.md, "Graft or plugin").
   const inPlugin = (path) => {
     const m = path.match(/^(.*)\/plugins\/[^/]+\//)
     return Boolean(m) && isNode(repo, m[1])
   }
-  const noSql = (path) => `${path}: a plugin holds no SQL; a tie that must remember is a graft, in grafts/ (architecture.md, "Graft or plugin")`
+  const noSql = (path) => `${path}: a plugin holds no SQL; a tie that must remember is a graft, in grafts/ (architecture/grafts.md, "Graft or plugin")`
   const visit = (dir) => {
     for (const name of entries(repo, dir)) {
       const path = join(dir, name)
       const folder = isFolder(repo, path)
       if (!folder && name.endsWith('.sql') && basename(dir) !== 'sql' && !dirs.has(dir)) {
-        errors.push(inPlugin(path) ? noSql(path) : `${path}: a slice's SQL sits in its pg driver, ${PG}/, where the SQL check reads it (architecture.md, "Laid out")`)
+        errors.push(inPlugin(path) ? noSql(path) : `${path}: a slice's SQL sits in its pg driver, ${PG}/, where the SQL check reads it (architecture/package.md, "Laid out")`)
       }
       if (!folder) {
         continue
@@ -3734,7 +3734,7 @@ export function placed(repo, apps) {
       if (name === 'sql' && inPlugin(`${path}/`)) {
         errors.push(noSql(path))
       } else if (name === 'sql' && !dirs.has(path) && !extension(repo, path)) {
-        errors.push(`${path}: a slice's folders are its layers, its SQL in its pg driver, ${PG}/, and a sql/ directory sits only in an app's core/ or beside an extension's control file (architecture.md, "Laid out")`)
+        errors.push(`${path}: a slice's folders are its layers, its SQL in its pg driver, ${PG}/, and a sql/ directory sits only in an app's core/ or beside an extension's control file (architecture/package.md, "Laid out")`)
       }
       visit(path)
     }

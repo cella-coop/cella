@@ -35,16 +35,16 @@ supplier's to correct with a credit note, which is not built. `overdue`
 is not a state: it is read from `due` on a bill not yet paid.
 
 Its statuses and moves are its lifecycle, declared once in its models
-(`shared/models/status.ts`, [lifecycles](../../../../_corpus/doc/architecture.md#lifecycles)):
+(`shared/models/status.ts`, [lifecycles](../../../../_corpus/doc/architecture/record-changes.md#lifecycles)):
 approve and pay each move it, on its day, and give the rule that the
 write leaves it in the status it moves to, among its rules. Its evolve
 (`shared/models/evolve.ts`) moves a bill by the lifecycle's step, and keeps
 who approved it; it replays a log from the bills its founding carried,
 each event upcast from the version its entry was written at, as the
 notary stamped it (`$v`), to the latest before evolve sees it ([domain
-events over time](../../../../_corpus/doc/architecture.md#domain-events-over-time)),
+events over time](../../../../_corpus/doc/architecture/record-changes.md#domain-events-over-time)),
 and every e2e scenario folded holds it equal to `bill.bill`, row for row
-([replay equality](../../../../_corpus/doc/architecture.md#replay-equality)). Its conformance test holds `bill.bill`'s CHECK and its
+([replay equality](../../../../_corpus/doc/architecture/getting-there.md#replay-equality)). Its conformance test holds `bill.bill`'s CHECK and its
 trigger's moves to the lifecycle's SQL as written, and `bill.bill` as
 installed to the lifecycle, every pair of statuses inserted and moved
 in Postgres. `cella check feats` holds its states equal to
@@ -70,7 +70,7 @@ overdue, a warning beside them.
 - **pay** pays an approved bill on the verdict date, for its total.
 
 Every command takes a list of items and answers one shape, `Called`
-([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
+([plural calls](../../../../_corpus/doc/architecture/record-changes.md#plural-calls)):
 what applied, the items' values in the call's order; what was refused,
 each item by its place with its reason and fix; and the one entry that
 logged the call. Its label in `shared/models/commands.ts` declares
@@ -142,7 +142,7 @@ guards role may select.
 
 Every record names its owning circle, `circle`, a foreign key into
 core's circles ([owning
-circle](../../../../_corpus/doc/architecture.md#sql)): the root's, the
+circle](../../../../_corpus/doc/architecture/sql.md)): the root's, the
 assembly's, unless the write that makes it names another.
 `bill.bill.circle` is the circle whose purchase the bill is, which its
 record names; its lines are in its circle, which `bill.in_its_circle`
@@ -153,7 +153,7 @@ makes its bill names it itself.
 bill's own circle, read by `bill.owning(jsonb)`, the one the body's
 save registers, never over a circle their payload names
 (`circle_person.register_owning`, [permission
-propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
+propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)).
 
 ## Body
 
@@ -179,7 +179,7 @@ a bill the coop holds.`
 
 Each guard's conditions are bill's rules, declared once as data in
 `shared/models/rules.ts` ([guards from
-rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), the
+rules](../../../../_corpus/doc/architecture/record-changes.md#guards-from-rules)), the
 list above in that order; a merge into a bill recorded before is a
 recording's rule's other way to hold, so its guard has no `WHEN` that
 lets the write stand. The driver, `server/drivers/pg/rules.ts`, lists
@@ -193,7 +193,7 @@ values it read, the bill by its id and its total and the amount named
 in minor units, a move's lifecycle rule in its lifecycle's words, so a
 refusal reads the same in the preview and from the notary: `bi-0001
 comes to 147287 in minor units, not 147000. Name its whole amount.`
-([conformance](../../../../_corpus/doc/architecture.md#conformance)).
+([conformance](../../../../_corpus/doc/architecture/record-changes.md#conformance)).
 
 That approving and paying post their entries is the `bill-transaction`
 graft's guard on the same ops.
@@ -201,7 +201,7 @@ graft's guard on the same ops.
 ## Folds
 
 Each action folds by `server/drivers/pg/005-folds.sql`
-([folds](../../../../_corpus/doc/architecture.md#folds)): a record
+([folds](../../../../_corpus/doc/architecture/commands.md#folds)): a record
 makes the bill under the id its entry names, in its circle, recorded on
 the entry's day by its actor, with its supplier, reference, days, label,
 category, amounts and lines as the entry keeps them, each quantity and
@@ -232,7 +232,7 @@ whose, so neither is registered personal, and the entries a bill posts
 name only its id (`Bill bi-0007`), so the log held neither before.
 
 Each item writes by load, decide, evolve and append
-([handlers](../../../../_corpus/doc/architecture.md#handlers)), as
+([handlers](../../../../_corpus/doc/architecture/code.md#handlers)), as
 expense's do, its load as its reader and the rest inside the notary's
 transaction `write` opens:
 
@@ -277,7 +277,7 @@ expense's does.
 
 They reach the database only through the `Bills` port
 (`server/ports/`, [ports and
-drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers)),
+drivers](../../../../_corpus/doc/architecture/package.md#ports-and-drivers-laid-out)),
 opened on the reader's connection for `load` and on the write's
 transaction for the rest: `claim` prices a record and reserves its
 number, circle and currency, or finds the bill it merges into, `load`
@@ -291,7 +291,7 @@ a form's post calls its command with one item and answers its write's
 outcome, and a post of `items`, over REST or by `send`, calls it once
 with them all, answering 200 where any applied and 422 where none did,
 each refused item by its place with its reason and fix ([plural
-calls](../../../../_corpus/doc/architecture.md#plural-calls)).
+calls](../../../../_corpus/doc/architecture/record-changes.md#plural-calls)).
 
 Its query by id, `bill(db, ids)`, takes the ids it reads and returns
 their bills, each with its lines and its VAT by rate, in the order
@@ -300,7 +300,7 @@ asked, one the reader cannot read or that is not there left out;
 
 ## Code
 
-Bill is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+Bill is laid out ([where code lives](../../../../_corpus/doc/architecture/code.md)):
 its folders are its layers. Its package sits at its own folder, its
 `package.json` beside this doc and its `feat.toml`, its code in
 `client/`, `server/` and `shared/`, each file in its layer, its
@@ -366,7 +366,7 @@ by none.
 Each form declares its fields beside its reader, in
 `server/api/forms.ts`, a body's save in `server/api/body.ts`, and a
 command's flags, and its body in the description, are those fields
-([rest](../../../../_corpus/doc/architecture.md#rest)): a bill recorded
+([rest](../../../../_corpus/doc/architecture/shells.md#rest)): a bill recorded
 its `supplier`, `reference`, `issued`, a date, `label` and `category`,
 one of the categories, each required, `due`, a date, and its lines, the
 VAT core library's `lined`, each of `description`, `quantity`,
@@ -388,7 +388,7 @@ page shows at once, predicted by its evolve (`intended`, [immediate
 intent](../../core/libs/ui/index.md#immediate-intent)) until the write's answer
 reads the bill again; refused, the bill returns as read. It is laid out as
 `panels` ([record page
-layout](../../../../_corpus/doc/architecture.md#record-page-layout)): it
+layout](../../../../_corpus/doc/architecture/the-shell.md#record-page-layout)): it
 opens on its Lines, its lines, its VAT by rate where it has several, and
 its totals ruled off, then its Notes, its body; its postings are its
 Postings tab.
@@ -407,8 +407,8 @@ rent for October, 900 € and 180 €.
 
 ## Queries
 
-Its published query ([queries in SQL](../../../../_corpus/doc/architecture.md#queries-in-sql)), `server/drivers/pg/007-queries.sql`, `bill.booked`, reads each bill as the books post it, its category, net, VAT and total and the days it was approved and paid, as its reader reads it, under its row-level policy. A graft joining the bill feat reads it only through it, never its table ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)). It is declared among its calls, in `server/api/queries.ts`, and the web shell serves it as any query.
+Its published query ([queries in SQL](../../../../_corpus/doc/architecture/package.md#queries-in-sql)), `server/drivers/pg/007-queries.sql`, `bill.booked`, reads each bill as the books post it, its category, net, VAT and total and the days it was approved and paid, as its reader reads it, under its row-level policy. A graft joining the bill feat reads it only through it, never its table ([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)). It is declared among its calls, in `server/api/queries.ts`, and the web shell serves it as any query.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `bill.bills` and `bill.taxes` to the analytics shell: each supplier's bill with its figures and lifecycle, and its VAT by rate. Both are scoped by `circle`, the circle that owns the bill. Each of its views is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture/sql.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `bill.bills` and `bill.taxes` to the analytics shell: each supplier's bill with its figures and lifecycle, and its VAT by rate. Both are scoped by `circle`, the circle that owns the bill. Each of its views is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

@@ -8,7 +8,7 @@ const [get, set, has] = createContext<{ refused: () => Record<string, string>; f
 // names them (`Detail`), and a form that is its one button asks for its
 // own, drawn unavailable with the reason as its tooltip. `refused` are
 // the writes whose power the reader lacks; `foreseen`, the verdicts whose
-// own guards refuse them on the record as read (architecture.md,
+// own guards refuse them on the record as read (architecture/code.md,
 // "Immediate intent").
 export function judging(refused: () => Record<string, string>, foreseen: () => Record<string, string> = () => ({})) {
   set({ refused, foreseen })

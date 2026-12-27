@@ -1,5 +1,5 @@
 -- How each action that writes the account feat's schema applies to the
--- state before it (architecture.md, "Folds"), and the folds of the
+-- state before it (architecture/commands.md, "Folds"), and the folds of the
 -- writes it publishes, which a graft's fold calls as its handler calls
 -- them.
 
@@ -77,7 +77,7 @@ SELECT cella.lets_fold('account:account:freeze', 1, 'account.fold_freeze(jsonb)'
 SELECT cella.lets_fold('account:own:freeze', 1, 'account.fold_freeze(jsonb)', 'account');
 
 -- The version of each domain event account's commands make, which the
--- notary stamps on each of their entries (architecture.md, "Domain
+-- notary stamps on each of their entries (architecture/record-changes.md, "Domain
 -- events over time").
 SELECT cella.lets_version('account:period:open', 'begun', 1);
 SELECT cella.lets_version('account:period:close', 'closed', 1);

@@ -1,5 +1,5 @@
 // guards: every guard comes from a rule, but those listed sqlOnly
-// (architecture.md, "Rules, enforced twice"). A slice whose SQL registers
+// (architecture/record-changes.md, "Rules, enforced twice"). A slice whose SQL registers
 // a guard in `cella.guard` holds a conformance test,
 // `_tests/conformance.test.ts`, which core db's suite drives: it refuses
 // a guard the slice registers and its pg driver does not list, and holds
@@ -93,15 +93,15 @@ export function unruled(repo, dirs = sqlDirs(repo)) {
   const errors = []
   const all = dirs.map((d) => slice(repo, d))
   for (const s of all.filter((s) => s.readers && !s.read)) {
-    errors.push(`${s.dir}: ${s.name}'s collection names its records' readers, and its _tests/conformance.test.ts holds them not; call unread, so the preview names as readers those row-level security lets read (architecture.md, "Conformance")`)
+    errors.push(`${s.dir}: ${s.name}'s collection names its records' readers, and its _tests/conformance.test.ts holds them not; call unread, so the preview names as readers those row-level security lets read (architecture/record-changes.md, "Conformance")`)
   }
   const slices = all.filter((s) => s.guarded || s.conformance)
   for (const s of slices) {
     if (s.guarded && !s.conformance) {
-      errors.push(`${s.dir}: ${s.name} registers a guard and holds no _tests/conformance.test.ts; every guard comes from a rule, but those its pg driver lists sqlOnly (architecture.md, "Rules, enforced twice")`)
+      errors.push(`${s.dir}: ${s.name} registers a guard and holds no _tests/conformance.test.ts; every guard comes from a rule, but those its pg driver lists sqlOnly (architecture/record-changes.md, "Rules, enforced twice")`)
     }
     if (s.conformance && !s.said) {
-      errors.push(`${s.dir}/_tests/conformance.test.ts: ${s.name}'s test holds not its guards' words to its rules'; call unsaid, so a refusal reads the same in the preview and from the notary (architecture.md, "Conformance")`)
+      errors.push(`${s.dir}/_tests/conformance.test.ts: ${s.name}'s test holds not its guards' words to its rules'; call unsaid, so a refusal reads the same in the preview and from the notary (architecture/record-changes.md, "Conformance")`)
     }
   }
   return { errors, ruled: slices.filter((s) => s.conformance) }

@@ -36,7 +36,7 @@ const written = (i: Evolved) => ({
   seller: canonical(i.seller),
 })
 
-// Replay equality (architecture.md, "Replay equality"): each way the
+// Replay equality (architecture/getting-there.md, "Replay equality"): each way the
 // invoices `db`, a folded scope, holds differ from `state`, evolved from
 // its log: an invoice on one side alone or one whose row, each amount in
 // its currency's minor units, is unlike its other, and a commitment the

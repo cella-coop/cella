@@ -95,7 +95,7 @@ and the settings above bind only the first.
   contract declares its floor beside its contributions, the values its
   cells are released at where the coop's rule names none for it, today
   this study's defaults for every one
-  ([analytical contracts](architecture.md#analytical-contracts),
+  ([analytical contracts](architecture/sql.md#analytical-contracts),
   [open books](../../apps/org/core/feats/circle/index.md#open-books)).
 - **The books' statements**: `account.totals`, `account.report`,
   `account.spans`, `account_transaction.statement` and

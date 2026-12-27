@@ -24,7 +24,7 @@ export interface Words {
 }
 
 // What expense's handlers need of storage, said by what the feat does and
-// never by how a system does it (architecture.md, "Ports and drivers").
+// never by how a system does it (architecture/package.md, "Ports and drivers, laid out").
 // Its pg driver, `drivers/pg/expenses.ts`, implements it.
 export interface Expenses {
   // Reserves a claim's number and names its circle and currency, with

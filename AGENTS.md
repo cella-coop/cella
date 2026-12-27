@@ -22,9 +22,9 @@ Read
 
 The org app is built on five axioms, Sealing, Grafting, Layering,
 Composition and Evolution, each with the checks that follow from it,
-as [architecture](_corpus/doc/architecture.md#the-axioms) states them.
+as [architecture](_corpus/doc/architecture/axioms.md) states them.
 Each rule below sits under its axiom with the label architecture gives
-it ([labels](_corpus/doc/architecture.md#labels)): *enforced*, naming
+it ([labels](_corpus/doc/architecture/labels.md)): *enforced*, naming
 the check that refuses a violation; *convention*, which review holds;
 *accepted*, ruled and not yet built; *proposed*, not yet ruled.
 `cella check feats` must pass; never route around a check with a
@@ -36,7 +36,7 @@ it.
 A **command** is a call that writes, declared in its slice's
 `shared/models/commands.ts`, its permission `cella:<feat>:<verb>`. The
 paths below are today's;
-[on disk](_corpus/doc/architecture.md#on-disk) maps
+[on disk](_corpus/doc/architecture/on-disk.md) maps
 each to where the axioms put it.
 
 ### I. Sealing
@@ -77,7 +77,7 @@ Only a slice's own commands write its data, each through the notary.**
   read shown as Restricted, and a command power over every circle it
   changes or binds; a link binding a record that moves circle stands,
   each read judged again as its reader
-  ([permission propagation](_corpus/doc/architecture.md#permission-propagation)).
+  ([permission propagation](_corpus/doc/architecture/grafts.md#permission-propagation)).
 - *enforced* (`sql-check`, `circle.scoped`): **A link table reads where
   every end it names reads.** A graft's table whose rows link records of
   the feats it joins names no circle and declares its ends, `'link:
@@ -86,7 +86,7 @@ Only a slice's own commands write its data, each through the notary.**
   it carries no reading policy of its own. A graft's record of its own
   names its circle, `'record: why'`. No link table keeps its circle,
   with no exception
-  ([link tables](_corpus/doc/architecture.md#link-tables)).
+  ([link tables](_corpus/doc/architecture/grafts.md#link-tables)).
 - *enforced* (`cella check flows`): **A command's binding is derived
   from what its guards read**, never declared, an op a motion carries
   out reading that motion as its authority and no end: `cella flows` writes
@@ -104,21 +104,21 @@ Only a slice's own commands write its data, each through the notary.**
   power never judges; it refuses a graft's own op on the feats' list,
   and one listed apart that holds a power or is a feat's op no motion
   carries out
-  ([permission propagation](_corpus/doc/architecture.md#permission-propagation)).
+  ([permission propagation](_corpus/doc/architecture/grafts.md#permission-propagation)).
 - *enforced* (`feat-check`, `tools/names.mjs`): **Only plugins and
   grafts name two feats.** A feat's TypeScript, outside its `_tests/`,
   names no other feat of its app by a string: neither its op,
   `<feat>:<noun>:<verb>` with or without `cella:`, nor its schema in a
   query it writes. What names both moves into the plugin or graft
   joining them. A name built at run time no tool sees
-  ([I. Sealing](_corpus/doc/architecture.md#i-sealing)).
+  ([I. Sealing](_corpus/doc/architecture/axioms.md#i-sealing)).
 - *enforced* (`feat-check`, `sql-check`, the shell's registry): **A
   core feat uses no other core feat.** A core feat, in `core/feats/`,
   uses only its core's libs, the notary among them, and its ancestors'
   cores; core feats that use one another are joined by a core graft in
   `core/grafts/`, as `circle-policy` joins the circles to the policy
   register, and a lib imports no feat
-  ([core grafts](_corpus/doc/architecture.md#core-grafts)). The shells
+  ([core grafts](_corpus/doc/architecture/feats.md#core-grafts)). The shells
   sit in `core/shells/`.
 - *enforced* (`sql-check`): **No foreign key crosses a feat.** The keys
   out of a slice's schema are its record's owning circle, a grantee and
@@ -133,32 +133,32 @@ Only a slice's own commands write its data, each through the notary.**
   its SQL in its pg driver, `server/drivers/pg/`; a package left at a
   feat's `core/ts/` or a slice's `ts/` is refused, naming the folder it
   belongs at, and so is a slice's SQL anywhere but its pg driver
-  ([laid out](_corpus/doc/architecture.md#laid-out)).
+  ([laid out](_corpus/doc/architecture/package.md#laid-out)).
 - *enforced* (`cella check pruned`): no core package depends on a
   non-core slice, checked by building, migrating and signing in with
   every optional slice pruned.
 - *convention*: who may act is core. **Circles, roles, tenures and
   mandates are core**, as groups are in standard RBAC:
   `apps/org/core/feats/circle`, a core feat, never one of `feats/`
-  ([circles are core](_corpus/doc/architecture.md#circles-are-core)).
+  ([circles are core](_corpus/doc/architecture/feats.md#circles-are-core)).
   **People are core** too: `apps/org/core/feats/person`, a core feat, never
   one of `feats/`; a membership, an employment or a comment names a
   core person as a feat's row names a circle ([people are
-  core](_corpus/doc/architecture.md#people-are-core)).
+  core](_corpus/doc/architecture/feats.md#people-are-core)).
 - *convention*: nest only for a removable subtree; an unlinked record
   is valid.
 - *enforced* (`feat-check`, `tools/rules.mjs`): a rule's body uses
   only the builder, `@cella/org-models`: no calls but the builder's,
   no free variables, no imports but the builder and the slice's own
   models ([rules, enforced
-  twice](_corpus/doc/architecture.md#rules-enforced-twice)).
+  twice](_corpus/doc/architecture/record-changes.md#rules-enforced-twice)).
 - *enforced* (`cella test conformance`; `feat-check`,
   `tools/guards.mjs`): **a refusal is its rule's reason and fix, the
   same words in the preview and from the notary.** Each guard's `THEN`s
   are its rules' words compiled, a `{field}` in them the value read, and
   Postgres and `decide` say them alike over generated states; a ruled
   slice's conformance test holds both
-  ([conformance](_corpus/doc/architecture.md#conformance)).
+  ([conformance](_corpus/doc/architecture/record-changes.md#conformance)).
 - *enforced* (`cella test conformance`; `feat-check`, `tools/guards.mjs`):
   **every guard comes from a rule, but those listed `sqlOnly`.** A
   slice's pg driver lists each guard it registers, from its rules or
@@ -166,13 +166,13 @@ Only a slice's own commands write its data, each through the notary.**
   equal to its rules compiled, and TypeScript and SQL agreeing on every
   generated state and command. A slice registering a guard holds that
   test; a rule or guard marked `sqlOnly` or `tsOnly` is listed
-  ([conformance](_corpus/doc/architecture.md#conformance)).
+  ([conformance](_corpus/doc/architecture/record-changes.md#conformance)).
 - *enforced* (`cella test conformance`; `feat-check`, `tools/guards.mjs`):
   **the preview's readers are row-level security's.** A slice whose
   collection names its records' readers, whom a mention may name, holds
   them in its conformance test, by core db's `unread`, equal over
   generated seats to those row-level security lets read each record
-  ([conformance](_corpus/doc/architecture.md#conformance)).
+  ([conformance](_corpus/doc/architecture/record-changes.md#conformance)).
 - *enforced* (`writes`, `sql-check`): **only `transaction` writes
   journal lines.** Writes stay home refuses any other slice's write of
   its tables; a slice posts by calling transaction's published write.
@@ -181,19 +181,19 @@ Only a slice's own commands write its data, each through the notary.**
   operator**, a person, a role or a circle, named in each of its
   entries, whatever command it makes, and uses no power its operator
   does not give it, by a mandate, a vote or a motion it carries out
-  ([agents](_corpus/doc/architecture.md#agents)).
+  ([agents](_corpus/doc/architecture/agents.md)).
 - *enforced* (the notary at run time, by `circle_person.human`): **a
   command the coop's rules make human-only refuses an agent**, with the
   rule and what would fix it; which commands is the coop's, a rule its
   assembly adopts by motion, and cella makes none so ([human-only
-  commands](_corpus/doc/architecture.md#human-only-commands)).
+  commands](_corpus/doc/architecture/agents.md#human-only-commands)).
 - *enforced* (the notary at run time, by `circle_person.supports`,
   `membership_motion.supports` and `circle_person.holds`; `cella test e2e
   support`): **a support mandate is time-limited and revocable.** A
   motion grants a named outside person one role in one circle until a
   day at most 30 days on, and a later motion ends it; from either day
   they hold nothing by it
-  ([support mandates](_corpus/doc/architecture.md#who-may-run-it)).
+  ([support mandates](_corpus/doc/architecture/shells.md#who-may-run-it)).
 
 #### Ownership
 
@@ -206,7 +206,7 @@ notary.**
   TypeScript that queries it. It creates, alters, renames, moves,
   gives away, indexes, comments on, drops and grants only in its own,
   by every form of DDL, and the check refuses a statement of a form it
-  does not read ([SQL](_corpus/doc/architecture.md#sql)).
+  does not read ([SQL](_corpus/doc/architecture/sql.md)).
 - *enforced* (`writes`, `sql-check`): **Writes stay home.** A feat's
   rows change only through its own code. A graft writes only its own
   schema: it changes a feat by calling that feat's published write from
@@ -215,7 +215,7 @@ notary.**
   lower-order graft's table. A nested feat writes its parent the same
   way; a feat its extenders fill publishes a register they call. The
   checks refuse every such write, with no list of exceptions ([writes
-  stay home](_corpus/doc/architecture.md#writes-stay-home)).
+  stay home](_corpus/doc/architecture/graft-placement.md#writes-stay-home)).
 - *enforced* (`writes`; the notary at run time): **The notary is the
   only path that appends to the log.** It is a layer, the `cella`
   extension in org's core, not a feat, and has no commands of its own.
@@ -246,7 +246,7 @@ notary.**
   resolves as the viewer: the app reads the index only through
   `cella.linking`, and a record the reader cannot read shows as
   Restricted
-  ([references](_corpus/doc/architecture.md#references)).
+  ([references](_corpus/doc/architecture/feats.md#references)).
 - *enforced* (`powers`): **Every command has a label, a permission, a
   power and a fold.** Its label and permission are in its feat's
   `models/commands.ts`; the power it needs its SQL registers, and a
@@ -254,12 +254,12 @@ notary.**
   Only the log's first entry declares a check, `first`, instead, and a
   socket's command `host`, the power the record's own feat names. A
   command not yet built is not declared
-  ([commands](_corpus/doc/architecture.md#commands)). Its slice's SQL
+  ([commands](_corpus/doc/architecture/commands.md)). Its slice's SQL
   registers how its entry applies to the state before it, by
   `cella.lets_fold`, and its entry carries all it changed, a personal
   value as its commitment; every e2e scenario's log folds into a fresh
   database that matches it row for row, but one whose file says why it
-  cannot (`// unfolded:`) ([folds](_corpus/doc/architecture.md#folds)).
+  cannot (`// unfolded:`) ([folds](_corpus/doc/architecture/commands.md#folds)).
 - *enforced* (`circle_person.empowered` at run time; `cella check
   flows`, `tools/owned.mjs`; `cella test e2e owned`): **A command on a
   record that exists judges its power over that record's own circle**,
@@ -274,10 +274,10 @@ notary.**
   `tools/owned.mjs` lists, each making a record or keyed by a circle,
   with why, and a listed op that registers one, is the root's or holds
   no power ([permission
-  propagation](_corpus/doc/architecture.md#permission-propagation)).
+  propagation](_corpus/doc/architecture/grafts.md#permission-propagation)).
 - *enforced* (`sql-check`, `cella migrate`, `cella test e2e denial`):
   who may read a row is held by row-level security, every table's
-  enabled and forced ([reading](_corpus/doc/architecture.md#reading)).
+  enabled and forced ([reading](_corpus/doc/architecture/graft-placement.md#reading)).
 - *enforced* (`sql-check`): **A function that runs as its owner and
   declares its audience is the app's to call.** A `SECURITY DEFINER`
   function commented `audience: …` reads past every row-level policy
@@ -293,7 +293,7 @@ notary.**
 - *enforced* (`sql-check`; the vault at run time, `cella test e2e
   personal-body`): migrations change schemas outside the notary, and are
   not entries: no migration calls a function that appends to the log or
-  writes it ([migrations](_corpus/doc/architecture.md#migrations));
+  writes it ([migrations](_corpus/doc/architecture/sql.md#migrations));
   erasure removes a personal value from the vault by the person's right,
   and the entry stays.
 
@@ -310,7 +310,7 @@ a node's core only when it spans everything below.
   sentence a circle adopted by motion, its values marked in it once;
   the feat that reads a kind of policy copies them into its own typed
   rows at adoption, and `sql-check` refuses a slice's SQL that reads
-  `policy.wording` ([policies](_corpus/doc/architecture.md#policies)).
+  `policy.wording` ([policies](_corpus/doc/architecture/policies.md)).
   Row-level policies are always called that, and are not policies.
 - *enforced* (`circle.enabling` at run time; `cella test e2e amend`):
   **A feature's write in a circle that has not enabled it is refused.**
@@ -323,7 +323,7 @@ a node's core only when it spans everything below.
   guard in TypeScript by hand. A rule written once as data runs in
   both, compiled to SQL for the notary and interpreted in TypeScript
   for the preview ([rules, enforced
-  twice](_corpus/doc/architecture.md#rules-enforced-twice)); a
+  twice](_corpus/doc/architecture/record-changes.md#rules-enforced-twice)); a
   slice's guards stay hand-written SQL, the authority, held equal to its
   rules compiled; expense's are the first.
 - *convention*: **A guard refuses as early as it can and says what
@@ -332,7 +332,7 @@ a node's core only when it spans everything below.
   when it is made; a refusal names what is wrong and what would fix it,
   with the values it read, and never a person in a reason the log keeps
   ([early and
-  actionable](_corpus/doc/architecture.md#early-and-actionable)).
+  actionable](_corpus/doc/architecture/guards.md#early-and-actionable)).
 
 ### II. Grafting
 
@@ -361,21 +361,21 @@ feats.**
   memory.** A tie from an owner feat to a host that only shows or
   reacts sits in `plugins/<owner>-<host>/` beside `grafts/` and holds
   no SQL, commands, handlers or state; one that must remember is a
-  graft ([graft or plugin](_corpus/doc/architecture.md#graft-or-plugin)).
+  graft ([graft or plugin](_corpus/doc/architecture/grafts.md#graft-or-plugin)).
 - *enforced* (the shell's registry as it loads): **A plugin hooks only
   its host's public domain events and plugs only into its host's
   sockets.** Its effects run after the write they hook, each call one
   of its owner's published writes, a write of its own naming the entry
   it follows ([how a plugin
-  acts](_corpus/doc/architecture.md#how-a-plugin-acts)).
+  acts](_corpus/doc/architecture/plugins.md#how-a-plugin-acts)).
 - *enforced* (the shell's registry as it loads): **No cycle among
   plugins' subscriptions.** Effects whose owners' published writes
   other plugins hook, and so on back to the first, are refused, naming
   each plugin, event and write on the cycle ([when a plugin
-  acts](_corpus/doc/architecture.md#when-a-plugin-acts)).
+  acts](_corpus/doc/architecture/plugins.md#when-a-plugin-acts)).
 - *enforced* (`feat-check`): **No graft only links a record to a
   file.** A record's files are its attachments, core's blob's, attached
-  by blob's own command ([attachments](_corpus/doc/architecture.md#attachments)).
+  by blob's own command ([attachments](_corpus/doc/architecture/plugins.md#attachments)).
 - *enforced* (`feat-check`): **An attachments socket names one of its
   own feat's powers**, and its SQL plugs the same socket: whoever holds
   that power over the record's circle attaches to it.
@@ -384,11 +384,11 @@ feats.**
   **one of its own feat's powers**, and its SQL plugs the same socket. A
   record's custom fields are core's field store's, their values set by
   field's own command, allowed to whoever holds that power over the
-  record's circle ([custom fields](_corpus/doc/architecture.md#custom-fields)).
+  record's circle ([custom fields](_corpus/doc/architecture/plugins.md#custom-fields)).
 - *enforced* (`ui-check`): **No graft joins the editor to what it
   embeds.** An embed plug is a feat's own, its collection page's
   `embed`, on core's one embed socket
-  ([embeds](_corpus/doc/architecture.md#embeds)).
+  ([embeds](_corpus/doc/architecture/shells.md#embeds)).
 
 #### Migration
 
@@ -402,7 +402,7 @@ of feats they join.**
   since edited or gone.
 - *accepted*: at launch they are squashed into one initial migration
   each and become append-only, locked by an app's `migrations.lock`
-  ([migrations](_corpus/doc/architecture.md#migrations)).
+  ([migrations](_corpus/doc/architecture/sql.md#migrations)).
 
 ### III. Layering
 
@@ -413,9 +413,9 @@ its public models and its api.**
   layer and the layers inside it, by the layer each path names; a
   laid-out package, expense's first, holds each file of its `client/`,
   `server/` and `shared/` in its layer's folder, and no `src/`
-  ([laid out](_corpus/doc/architecture.md#laid-out)), and its handlers
+  ([laid out](_corpus/doc/architecture/package.md#laid-out)), and its handlers
   reach the database only through its ports, their SQL in its drivers
-  ([ports and drivers, laid out](_corpus/doc/architecture.md#ports-and-drivers-laid-out)).
+  ([ports and drivers, laid out](_corpus/doc/architecture/package.md#ports-and-drivers-laid-out)).
   Every feat's and graft's package is laid out, a `src/` in one refused
   by its path.
 - *enforced* (`feat-check`, `tools/specs.mjs`): **the shell mounts a
@@ -424,7 +424,7 @@ its public models and its api.**
   handles as `views`, with what it extends, `extensions`, and its
   settings pages, `settings`, beside them, and no client app builds an
   `App`'s collections by hand, which `mounted` alone does
-  ([the client's api](_corpus/doc/architecture.md#the-clients-api)).
+  ([the client's api](_corpus/doc/architecture/code.md#the-clients-api)).
 - *enforced* (`feat-check`, `tools/specs.mjs`; the type check): **no
   string keys across slices.** A reference to another slice's view, a
   domain event or a socket is an import: a slice extends a collection
@@ -437,7 +437,7 @@ its public models and its api.**
   and no slice mints a handle from another's name: `domainEvent` is
   called only in the generated registry, `collection` only by the feat
   owning it, once (`tools/specs.mjs`)
-  ([IV. Composition](_corpus/doc/architecture.md#iv-composition)).
+  ([IV. Composition](_corpus/doc/architecture/axioms.md#iv-composition)).
 - *enforced* (`feat-check`'s exports): a slice's package exports only
   `./models`, `./api`, `./bindings` and `./app`, a core lib's `.`, each
   export's target inside the layer its key names.
@@ -454,7 +454,7 @@ its public models and its api.**
   a graft, a plugin or another feat imports only a view handle, a plug it offers (`offer` in
   `@cella/org-ui`) or a socket, never its component or hook, which
   stay its own ([the client's
-  api](_corpus/doc/architecture.md#the-clients-api)).
+  api](_corpus/doc/architecture/code.md#the-clients-api)).
 - *enforced* (`ui-check`, the shell's registry): **A slice's UI is its
   own.** A feat mounts its collections in the shell through its `./api`
   and `./app` slices; a graft extends only the collections of the feats
@@ -462,7 +462,7 @@ its public models and its api.**
   lives in a hook's state class; client code imports no server layer
   and keeps no module-level mutable state. The shell writes no SQL,
   which `writes` refuses in its TypeScript. See
-  [the shell](_corpus/doc/architecture.md#the-shell).
+  [the shell](_corpus/doc/architecture/the-shell.md).
 - *enforced* (`ui-check`): **A slice draws only the kit's components.**
   No raw HTML element and no `class=` in a slice's markup, past what a
   more specific rule already names; no native `<datalist>` anywhere in
@@ -482,19 +482,19 @@ its public models and its api.**
   a list first and answers `Called`, what applied and what was refused
   with its reason and fix. The check holds every slice of the tree, a
   new one from its first commit ([plural
-  calls](_corpus/doc/architecture.md#plural-calls)).
+  calls](_corpus/doc/architecture/record-changes.md#plural-calls)).
 - *enforced* (`feat-check`, `tools/forms.mjs`): **A command's form reads
   only the fields it declares.** Each action declares its form's fields
   as data beside its reader, each by its kind, which the description
   names and the cli lists as flags; the check refuses an action of any
   slice declaring none and a form read of a name none declares, a new
   slice from its first commit
-  ([rest](_corpus/doc/architecture.md#rest)).
+  ([rest](_corpus/doc/architecture/shells.md#rest)).
 - *enforced* (`ui-check`): **Nothing blocks while a write waits.**
   Every slice's write goes through the kit's write path, `WriteState`,
   and is `aria-busy` only past 100 ms and moves only past 400 ms, never
   under reduced motion ([immediate
-  intent](_corpus/doc/architecture.md#immediate-intent)). The check
+  intent](_corpus/doc/architecture/code.md#immediate-intent)). The check
   refuses an element `disabled` or `inert` by a write's waiting state,
   `aria-busy` set by it directly, never paced by the kit's `pending`,
   and a slice's own request by fetch, sendBeacon or XMLHttpRequest.
@@ -518,20 +518,20 @@ its public models and its api.**
   slice, the form and the evolve to predict it by, in every slice;
   and a verdict's form not marked `verdict`, and one marked so
   posting none ([immediate
-  intent](_corpus/doc/architecture.md#immediate-intent)).
+  intent](_corpus/doc/architecture/code.md#immediate-intent)).
 - *enforced* (`sql-check`, the shell's registry): a query may be written
   in SQL, as a view in its slice's own schema that reads as its reader,
   which the slice declares as a call and the web shell serves as any
-  query ([queries in SQL](_corpus/doc/architecture.md#queries-in-sql)).
+  query ([queries in SQL](_corpus/doc/architecture/package.md#queries-in-sql)).
 - *enforced* (`sql-check`; `cella test e2e analytics-shell`): **A
   slice's analytical contract is its SQL queries.** Each view it
   publishes, but a contributions view, is declared once as a published
   query, which the analytics shell reads and the web shell serves through
   the port ([analytical
-  contracts](_corpus/doc/architecture.md#analytical-contracts)).
+  contracts](_corpus/doc/architecture/sql.md#analytical-contracts)).
 - *enforced* (`feat-check`, `sql-check`): a slice's folders are its
   layers, its SQL following them, in its pg driver
-  ([laid out](_corpus/doc/architecture.md#laid-out)).
+  ([laid out](_corpus/doc/architecture/package.md#laid-out)).
 - *proposed*: a slice declares sockets in its bindings, which a graft
   or another module fills with a plug from its own app.
 - *enforced* (`feat-check`'s edges): the brand, the diagrams, the site
@@ -551,13 +551,13 @@ its public models and its api.**
   them; `cella registry` writes the shell's registry from it, refusing
   a feat or a graft the tree lacks, a `builtin` feat left out, a graft
   without its feats, or one whose feats are all installed left out
-  ([IV. Composition](_corpus/doc/architecture.md#iv-composition)).
+  ([IV. Composition](_corpus/doc/architecture/axioms.md#iv-composition)).
 - *enforced* (`cella check registry`, `tools/registry.mjs`): **An
   unmatched plug fails the build.** The registry refuses a plugin's
   plug whose socket its host's models do not export, a socket one
   plugin plugs twice, an app whose embeds it cannot read, and two feats
   offering one embed kind on core's embed socket, naming the plugin or
-  the feats, the plug and the socket ([IV. Composition](_corpus/doc/architecture.md#iv-composition)).
+  the feats, the plug and the socket ([IV. Composition](_corpus/doc/architecture/axioms.md#iv-composition)).
 - *enforced* (`circle.installs`, `membership_motion.installs`): **A coop
   installs a feat, or a whole category, by motion**, core's
   `circle:circle:install`, its entry in the log; core and a feat its
@@ -571,7 +571,7 @@ its public models and its api.**
   with none for its record's country, and `circle.install_flaw` an
   install by motion, or a category's, reading the countries `cella
   migrate` writes into the catalogue, each naming the feat and the
-  country ([IV. Composition](_corpus/doc/architecture.md#iv-composition)).
+  country ([IV. Composition](_corpus/doc/architecture/axioms.md#iv-composition)).
 - *accepted*: a module is a manifest and its contributions, named in
   reverse-DNS by its publisher's domain; its tables are private to it,
   reached from outside only through its calls and published keys; it is
@@ -599,7 +599,7 @@ its public models and its api.**
   each version's shape fingerprinted in `apps/org/events.json`; an
   event with no version, a version whose shape changed and one not yet
   recorded are refused, and `cella public` records a new one ([domain
-  events over time](_corpus/doc/architecture.md#domain-events-over-time)).
+  events over time](_corpus/doc/architecture/record-changes.md#domain-events-over-time)).
 - *enforced* (`cella test conformance`; `feat-check`, `tools/events.mjs`):
   **conformance replays a fixture log through every upcaster chain.** A
   slice declaring versions declares its `upcasters` beside them, and its
@@ -608,7 +608,7 @@ its public models and its api.**
   (`replays`), failing where a chain is broken or an old version no
   longer folds; a slice declaring versions whose conformance test calls
   no `replays` is refused ([domain events over
-  time](_corpus/doc/architecture.md#domain-events-over-time)).
+  time](_corpus/doc/architecture/record-changes.md#domain-events-over-time)).
 - *enforced* (`feat-check`; `cella.flagged` and `cella.turn` at run
   time): **a change not yet whole sits behind a flag its feat
   declares.** A feat declares it in its `feat.toml`, `flags = ["…"]`,
@@ -617,7 +617,7 @@ its public models and its api.**
   and never a motion; the check refuses a flag read by another slice or
   undeclared, and a declared flag nothing reads, so the commit that
   makes the change whole removes the flag with its branch
-  ([flags](_corpus/doc/architecture.md#flags)).
+  ([flags](_corpus/doc/architecture/flags.md)).
 
 #### Retirement
 
@@ -636,11 +636,11 @@ entries.**
   upcasters and evolve with it, and `cella migrate` refuses a build
   lacking a feat its log holds an entry of; its chain is replayed by
   its conformance test as an installed feat's is
-  ([V. Evolution](_corpus/doc/architecture.md#v-evolution)).
+  ([V. Evolution](_corpus/doc/architecture/axioms.md#v-evolution)).
 - *enforced* (`circle.retire_flaw`, `circle.retires` at run time;
   `cella test e2e install`): **retiring is refused while a feat that
   requires it stays installed**, naming the feat to retire with it or
-  first ([V. Evolution](_corpus/doc/architecture.md#v-evolution)).
+  first ([V. Evolution](_corpus/doc/architecture/axioms.md#v-evolution)).
 - *accepted*: folds are versioned per release.
 
 ### Beyond the axioms
@@ -653,7 +653,7 @@ entries.**
   amount SQL gives by `whole`; its TypeScript and Svelte, outside its
   `_tests/`, never read one by `parseFloat`, `Number` or a unary plus,
   which the check refuses by file and line, naming the parser to use
-  ([money](_corpus/doc/architecture.md#money)).
+  ([money](_corpus/doc/architecture/locales.md#money)).
 - *enforced* (`sql-check`, `feat-check`): **Every document row and
   payload carries one currency.** A table holding a `cella.amount`
   carries `currency char(3) NOT NULL DEFAULT cella.base()` or reaches
@@ -664,7 +664,7 @@ entries.**
   binds it, writing it into the row's `currency`, in an upsert's update
   too, or comparing it with its document's in a refusal. The checks
   refuse each by file and line
-  ([money](_corpus/doc/architecture.md#money)).
+  ([money](_corpus/doc/architecture/locales.md#money)).
 - **The site's text is the operator's.** No agent writes
   `apps/site/src/content/**`, by an edit, a script, a move or a rename:
   the operator writes every word of it by hand. An agent may draft text
@@ -707,9 +707,9 @@ entries.**
   ([enforcement](_corpus/doc/enforcement.md)).
 - *enforced* (`cella check cites`): **Every heading a check cites
   resolves.** A refusal a tool in `tools/` prints sends its reader to a
-  doc's heading, as `(architecture.md, "Reading")`: a bare name is
-  `_corpus/doc/`'s, or else the repository root's, and a path is read
-  from the root. The check refuses a cited doc no file holds and a
+  doc's heading, as `(architecture/graft-placement.md, "Reading")`: a name is
+  `_corpus/doc/`'s, or else the repository root's, so a page of
+  architecture is named by its path under `_corpus/doc/`. The check refuses a cited doc no file holds and a
   heading the doc lacks, by file and line
   ([enforcement](_corpus/doc/enforcement.md)).
 - **A write's label is mechanical.** Whether a write is confluent,

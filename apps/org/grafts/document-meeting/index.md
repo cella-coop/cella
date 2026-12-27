@@ -15,7 +15,7 @@ refuses either side not existing. The app role may select and insert;
 the guards role, `cella_guards`, may select.
 
 `minutes` is a link table ([link
-tables](../../../../_corpus/doc/architecture.md#link-tables)): its rows
+tables](../../../../_corpus/doc/architecture/grafts.md#link-tables)): its rows
 link a meeting to the document its minutes are and are no records of
 their own, so it keeps no circle of its own and declares its ends,
 `meeting = meeting.meeting.id, document = document.document.id`. It
@@ -25,11 +25,11 @@ policies, in its own circle. Its reads read it through core's
 `circle.linked` instead, the minutes either of whose ends their reader
 reads ([reading](../../core/feats/circle/index.md#reading)), so
 minutes show to a reader of either end, the other as Restricted
-([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
+([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)).
 
 ## Reads
 
-document-meeting reads the feats it joins only through their published queries, never their tables ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): meeting's `meeting.calendar`, and document's `document.written`, `document.versions` and `document.adopted`, each reading as its reader. Its guard reads only its own minutes.
+document-meeting reads the feats it joins only through their published queries, never their tables ([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)): meeting's `meeting.calendar`, and document's `document.written`, `document.versions` and `document.adopted`, each reading as its reader. Its guard reads only its own minutes.
 
 Its reads of minutes read them through `circle.linked`, so minutes show to a reader of either end, the end they cannot read as Restricted, by its role's words alone, never its id or its title:
 
@@ -51,7 +51,7 @@ any document is, live, by the `edit` write, and saved as versions.
 
 Beginning the minutes takes a list of items and answers one shape,
 `Called` ([plural
-calls](../../../../_corpus/doc/architecture.md#plural-calls)): what
+calls](../../../../_corpus/doc/architecture/record-changes.md#plural-calls)): what
 applied, the items' values in the call's order; what was refused, each
 item by its place with its reason and fix; and the one entry that logged
 the call. The graft has no label of its own: its command is the meeting
@@ -66,7 +66,7 @@ call.
 Beginning the minutes declares its form's fields beside its reader,
 none, its record the meeting, so the command takes no flag but its
 record's, and a field it names is refused before anything is signed
-([rest](../../../../_corpus/doc/architecture.md#rest)).
+([rest](../../../../_corpus/doc/architecture/shells.md#rest)).
 
 ## Guards
 
@@ -75,7 +75,7 @@ record's, and a field it names is refused before anything is signed
 
 The guard's condition is document-meeting's rule, declared once as data
 in `shared/models/rules.ts` ([guards from
-rules](../../../../_corpus/doc/architecture.md#guards-from-rules)). The
+rules](../../../../_corpus/doc/architecture/record-changes.md#guards-from-rules)). The
 driver, `server/drivers/pg/rules.ts`, lists the guard with the columns its
 rule reads, and `_tests/conformance.test.ts` (`cella test conformance
 document-meeting`) holds its `WHEN` equal to the rule compiled and its
@@ -84,7 +84,7 @@ the same words, over generated states. The guard says its rule's
 words, its reason and its fix with the document and the meeting the
 payload names, so a refusal reads the same in the preview and from the
 notary: `rate-card-2027 is not the minutes of ag-2026-06-20. Name the
-meeting's own minutes.` ([conformance](../../../../_corpus/doc/architecture.md#conformance)).
+meeting's own minutes.` ([conformance](../../../../_corpus/doc/architecture/record-changes.md#conformance)).
 
 Minutes bind as written unless their circle adopts them by motion
 (the meeting feat's setting); then they are adopted as any document is,
@@ -94,7 +94,7 @@ motion of the circle. This graft adds nothing to adoption.
 ## Folds
 
 A minute folds by `server/drivers/pg/002-folds.sql`
-([folds](../../../../_corpus/doc/architecture.md#folds)), at version 1, after the meeting feat's
+([folds](../../../../_corpus/doc/architecture/commands.md#folds)), at version 1, after the meeting feat's
 fold of the same entry: the first time, the document the minutes are
 kept in, started by the document feat's `document.fold_creating` from
 the creation the entry carries, and the minutes tied to the meeting;
@@ -107,15 +107,15 @@ starts, and from the minutes the founding carried; a second set of
 minutes for one meeting it refuses, as the table's key does. The
 minute's entries carry the version of `kept`, registered in
 `002-folds.sql` beside document's `started` ([domain events over
-time](../../../../_corpus/doc/architecture.md#domain-events-over-time)),
+time](../../../../_corpus/doc/architecture/record-changes.md#domain-events-over-time)),
 and replay equality holds the evolve equal to the fold over every e2e
 scenario folded and in its slice test ([replay
-equality](../../../../_corpus/doc/architecture.md#replay-equality)).
+equality](../../../../_corpus/doc/architecture/getting-there.md#replay-equality)).
 
 ## Handlers
 
 `minute` loads, decides, evolves and appends, as expense-file's
-handlers do ([handlers](../../../../_corpus/doc/architecture.md#handlers)),
+handlers do ([handlers](../../../../_corpus/doc/architecture/code.md#handlers)),
 in `server/handlers/minute.ts`. It runs the meeting feat's own minute,
 `minuting`, which loads, evolves and appends the meeting; then loads
 the minutes the meeting keeps, and where it keeps them already, the
@@ -128,7 +128,7 @@ again as the notary settles it, the authority.
 
 ## Code
 
-Document-meeting is laid out ([laid out](../../../../_corpus/doc/architecture.md#laid-out)):
+Document-meeting is laid out ([laid out](../../../../_corpus/doc/architecture/package.md#laid-out)):
 its folders are its layers: its package sits at its own folder, beside this doc, its code in `client/`, `server/` and `shared/`, each file in its layer,
 and no `src/`.
 
@@ -144,7 +144,7 @@ and no `src/`.
 
 Its write reaches the database only through the `Minuting` port,
 opened on the write's transaction
-([ports and drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)).
+([ports and drivers](../../../../_corpus/doc/architecture/package.md#ports-and-drivers-laid-out)).
 Its SQL sits in its pg driver, `server/drivers/pg/`, beside the TypeScript
 that queries it.
 
@@ -159,10 +159,10 @@ that queries it.
   document the server makes no page shows before it stands, so the
   minutes show once it settles and the extension declares no `intends`
   ([immediate
-  intent](../../../../_corpus/doc/architecture.md#immediate-intent)).
+  intent](../../../../_corpus/doc/architecture/code.md#immediate-intent)).
 - The minutes open on the meeting's card, an embed of its Ref,
   `meetings/<id>`, which the meeting feat plugs into core's embed socket
-  ([embeds](../../../../_corpus/doc/architecture.md#embeds)); this graft
+  ([embeds](../../../../_corpus/doc/architecture/shells.md#embeds)); this graft
   draws no embed. A document's page names the meeting it minutes, in
   its Related, or Restricted where its reader cannot read it.
 
@@ -186,4 +186,4 @@ meeting as Restricted, and as a reader of both show each whole.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `document_meeting.minuted` to the analytics shell: which document holds each meeting's minutes, and each end's circle, `circle`, the meeting's, and `document_circle`, the document's. It is scoped by `circle`, so a meeting's minutes show in its meeting's circle. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture/sql.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `document_meeting.minuted` to the analytics shell: which document holds each meeting's minutes, and each end's circle, `circle`, the meeting's, and `document_circle`, the document's. It is scoped by `circle`, so a meeting's minutes show in its meeting's circle. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

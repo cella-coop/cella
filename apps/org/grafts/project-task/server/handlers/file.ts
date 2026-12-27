@@ -8,7 +8,7 @@ import type { Filings, OpenFilings } from '../ports/index.ts'
 
 const op = 'project-task:task:file' satisfies keyof typeof actions
 
-// Each handler loads, evolves and appends (architecture.md, "Handlers"),
+// Each handler loads, evolves and appends (architecture/code.md, "Handlers"),
 // as expense's grafts do, its ends first loaded as its reader before the
 // write's transaction. Project-task declares no rules: the graft's
 // trigger, as the notary settles the write, refuses a project or a

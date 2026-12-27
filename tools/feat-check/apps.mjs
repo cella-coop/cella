@@ -15,11 +15,11 @@ export default function apps(t) {
   const fail = (msg) => errors.push(msg)
   for (const app of apps) {
     if (isFile(repo, join(app, 'feat.toml'))) {
-      fail(`${app}/feat.toml: an app's manifest is its app.toml alone; move its name and rung into ${app}/app.toml and remove it (architecture.md, "The tree")`)
+      fail(`${app}/feat.toml: an app's manifest is its app.toml alone; move its name and rung into ${app}/app.toml and remove it (architecture/tree.md, "The tree")`)
     }
     for (const d of descendants(app)) {
       if (!categories.includes(category(d))) {
-        fail(`${d}/feat.toml: names ${category(d) ? `the category ${category(d)}, none of ${categories.join(', ')}` : 'no category'}; each feat names the category a coop finds it in (architecture.md, "Feat flags")`)
+        fail(`${d}/feat.toml: names ${category(d) ? `the category ${category(d)}, none of ${categories.join(', ')}` : 'no category'}; each feat names the category a coop finds it in (architecture/feat-flags.md, "Feat flags")`)
       }
       for (const r of required(d)) {
         if (r === basename(d) || !descendants(app).some((x) => basename(x) === r)) {
@@ -28,7 +28,7 @@ export default function apps(t) {
       }
     }
     for (const d of descendants(app).filter((d) => parentOf(d) !== app)) {
-      fail(`${d}: a feat sits flat in its app's feats/, never in another feat's, ${parentOf(d)}: a feat imports only core (architecture.md, "Feats")`)
+      fail(`${d}: a feat sits flat in its app's feats/, never in another feat's, ${parentOf(d)}: a feat imports only core (architecture/feats.md, "Feats")`)
     }
     const seen = new Map()
     for (const d of descendants(app)) {
@@ -50,7 +50,7 @@ export default function apps(t) {
     // scenario that drives the shell, importing `./browser.ts` or
     // `./serve.ts` itself or through a helper beside it, has one, or a
     // `// walks:` line, since its imports do not say whose pages it drives
-    // (architecture.md, "Tests").
+    // (architecture/sql.md, "Tests").
     const e2e = join(app, 'core/shells/web/_e2e')
     const tied = [app, ...descendants(app)].flatMap((n) => slicesIn(join(n, 'plugins')))
     const slices = new Set([...held, ...tied, ...descendants(app).map((d) => basename(d)), 'all', 'core'])

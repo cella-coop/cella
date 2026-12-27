@@ -30,7 +30,7 @@ export async function draft(documents: Documents, document: string): Promise<Can
 
 // The draft's embeds as the document's Refs in the role `embeds`, each
 // once, as its entry restates them in core's reference index
-// (architecture.md, "Embeds"), and as its row keeps them, its `embeds`,
+// (architecture/shells.md, "Embeds"), and as its row keeps them, its `embeds`,
 // which evolve sets from them, so a founding carrying the document in
 // states them from its rows: an embed with no record chosen yet is none,
 // nor one of a kind no slice keeps, `kept`, its feat retired or pruned,

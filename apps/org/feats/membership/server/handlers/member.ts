@@ -8,7 +8,7 @@ import type { By, Members, Open } from '../ports/index.ts'
 type Command = keyof typeof actions
 
 // What membership's handlers share: each makes or moves a membership by a
-// load, an evolve and an append (architecture.md, "Handlers"), a move
+// load, an evolve and an append (architecture/code.md, "Handlers"), a move
 // loading as its reader, and the guards still judge the write as the
 // notary settles it, the authority.
 

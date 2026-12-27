@@ -17,7 +17,7 @@ const written = ({ commitments: _, ...c }: Evolved) => ({
   address: redacted(c.address),
 })
 
-// Replay equality (architecture.md, "Replay equality"): each way the
+// Replay equality (architecture/getting-there.md, "Replay equality"): each way the
 // contacts `db`, a folded scope, holds differ from `state`, evolved from
 // its log: a contact on one side alone or one whose row is unlike its
 // other, and a commitment the fold applied that evolve does not hold, or

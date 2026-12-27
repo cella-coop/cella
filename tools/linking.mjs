@@ -1,5 +1,5 @@
 // linking: the rule "No graft only links a record to a file" (AGENTS.md,
-// "Placement"; architecture.md, "Attachments"). A record's files are its
+// "Placement"; architecture/plugins.md, "Attachments"). A record's files are its
 // attachments, core blob's, which the feat keeping the record attaches by
 // its own command: a graft joining `file` whose every op attaches
 // (`…:attach`) and whose SQL makes no function but its guards and its
@@ -36,5 +36,5 @@ export function linksOnly({ name, ops, sql }) {
   const other = made.filter((f) => !registered.has(f) && !/\.fold_/.test(f))
   return other.length
     ? null
-    : `${name}: only links a record to a file, every op attaching and its SQL making no function but its guards and folds: attach it to the record instead, by its feat's own command through core blob's \`attaching\` (architecture.md, "Attachments")`
+    : `${name}: only links a record to a file, every op attaching and its SQL making no function but its guards and folds: attach it to the record instead, by its feat's own command through core blob's \`attaching\` (architecture/plugins.md, "Attachments")`
 }

@@ -106,7 +106,7 @@ INSERT INTO cella.guard (op, fn, owner) VALUES
   ('circle-person:mandate:renew', 'circle_person.renews(jsonb)', 'circle-person'),
   ('circle-person:mandate:revoke', 'circle_person.revokes(jsonb)', 'circle-person');
 
--- How each applies to the state before it (architecture.md, "Folds"),
+-- How each applies to the state before it (architecture/commands.md, "Folds"),
 -- its day the entry's: a grant replaces the agent's row, a past
 -- revocation with it; a renewal moves its end; a revocation marks its
 -- day, one revoked already staying as it was.
@@ -141,7 +141,7 @@ SELECT cella.lets_fold('circle-person:mandate:renew', 1, 'circle_person.fold_ren
 SELECT cella.lets_fold('circle-person:mandate:revoke', 1, 'circle_person.fold_revoke(jsonb)', 'circle-person');
 
 -- The version of each domain event its commands make, which the notary
--- stamps on each of their entries (architecture.md, "Domain events over
+-- stamps on each of their entries (architecture/record-changes.md, "Domain events over
 -- time"; shared/models/evolve.ts).
 SELECT cella.lets_version('circle-person:mandate:grant', 'mandated', 1);
 SELECT cella.lets_version('circle-person:mandate:renew', 'renewed', 1);

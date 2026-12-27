@@ -1,4 +1,4 @@
--- A write through a socket (architecture.md, "Attachments"): a core
+-- A write through a socket (architecture/plugins.md, "Attachments"): a core
 -- feat's command onto a record of any feat, as blob's attaches to one,
 -- needs the power the record's own feat, its host, names for it, over the
 -- record's owning circle, as the host finds them (`cella.host`). The

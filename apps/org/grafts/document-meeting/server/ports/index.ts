@@ -8,8 +8,8 @@ export interface By {
 }
 
 // What document-meeting's write needs of storage, said by what the graft
-// does and never by how a system does it (architecture.md, "Ports and
-// drivers"). Its pg driver, `drivers/pg/minuting.ts`, implements it.
+// does and never by how a system does it (architecture/package.md, "Ports and
+// drivers, laid out"). Its pg driver, `drivers/pg/minuting.ts`, implements it.
 export interface Minuting {
   // Reads the minutes a meeting keeps as evolve holds them, null before
   // they begin, and who writes on the verdict date.

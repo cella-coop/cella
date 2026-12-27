@@ -1,7 +1,7 @@
--- The file feat's published query (architecture.md, "Queries in SQL"):
+-- The file feat's published query (architecture/package.md, "Queries in SQL"):
 -- each file the coop keeps, its id, retention class and blob, as its reader
 -- reads it, under its row-level policy, which a graft joining the file
--- feat reads it through, never its table (architecture.md, "Permission
+-- feat reads it through, never its table (architecture/grafts.md, "Permission
 -- propagation").
 CREATE VIEW file.kept WITH (security_invoker = true) AS
 SELECT f.id, f.class, f.circle, f.blob

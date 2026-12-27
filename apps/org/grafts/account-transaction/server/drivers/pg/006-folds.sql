@@ -1,6 +1,6 @@
 -- How each action that writes the account-transaction graft's schema, or
 -- the feats' it joins through their published writes, applies to the
--- state before it (architecture.md, "Folds").
+-- state before it (architecture/commands.md, "Folds").
 
 -- account-transaction:entry:carry: the accounts the entry asks to open
 -- that the chart lacks, opened as `opening` opened them, then the entry
@@ -19,7 +19,7 @@ SELECT cella.lets_fold('account-transaction:entry:carry', 1, 'account_transactio
 
 -- The version of each domain event of the feats it joins that its
 -- folds make of an entry, which the notary stamps on each entry of the op
--- (architecture.md, "Domain events over time").
+-- (architecture/record-changes.md, "Domain events over time").
 SELECT cella.lets_version('account-transaction:entry:carry', 'opened', 1);
 SELECT cella.lets_version('account-transaction:entry:carry', 'posted', 1);
 -- And its own, `carried`, the entry carried over with the accounts it

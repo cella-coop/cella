@@ -9,7 +9,7 @@ import type { By, Open, Version } from '../ports/index.ts'
 // `open` opens on the reader's connection for its load and on the write's
 // transaction for the rest; the api hands it the pg driver. Each item of
 // an issue, send and void is a load, as its reader for a send and a void,
-// a decide, an evolve and an append (architecture.md, "Handlers", "Plural
+// a decide, an evolve and an append (architecture/code.md, "Handlers", "Plural
 // calls"), as expense's are; the guards still judge each item as the
 // notary settles it, the authority.
 

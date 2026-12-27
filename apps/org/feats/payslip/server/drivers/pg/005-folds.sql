@@ -1,5 +1,5 @@
 -- How each action that writes the payslip feat's schema applies to the
--- state before it (architecture.md, "Folds").
+-- state before it (architecture/commands.md, "Folds").
 
 -- payslip:run:generate: the run, prepared on the entry's day, and a
 -- payslip for each member its figures name, in the currency they name,
@@ -41,7 +41,7 @@ SELECT cella.lets_fold('payslip:run:approve', 1, 'payslip.fold_approve(jsonb)', 
 SELECT cella.lets_fold('payslip:run:pay', 1, 'payslip.fold_pay(jsonb)', 'payslip');
 
 -- The version of each domain event payslip's commands make, which the
--- notary stamps on each of their entries (architecture.md, "Domain
+-- notary stamps on each of their entries (architecture/record-changes.md, "Domain
 -- events over time").
 SELECT cella.lets_version('payslip:run:generate', 'generated', 1);
 SELECT cella.lets_version('payslip:run:approve', 'approved', 1);

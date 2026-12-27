@@ -71,7 +71,7 @@ distribution is approved.
 Each command takes a list of items and answers what applied and what
 was refused, each refused item by its place with its reason and fix,
 and its label declares whether a call's items stand or fall together
-([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
+([plural calls](../../../../_corpus/doc/architecture/record-changes.md#plural-calls)):
 terms adopted together bind together, and a call of approvals, of
 distributions or of a body's saves is whole or nothing, `atomic: true`;
 each year's draft stands alone, one approved since leaving the others
@@ -89,7 +89,7 @@ leaving the others credited, `atomic: false`.
   `returns_capital`, each a share in percent, and `returns_interest`,
   which a rule may leave out since the capital's terms hold the rate),
   which `motion-returns` carries once the adoption settles
-  ([policies](../../../../_corpus/doc/architecture.md#policies)); it
+  ([policies](../../../../_corpus/doc/architecture/policies.md)); it
   cites the motion that adopted the rule, settles only if that motion
   closed and passed, and never over a year whose distribution is
   approved. Terms divide the whole work share.
@@ -244,14 +244,14 @@ the guards role, `cella_guards`, may select.
 
 Every record names its owning circle, `circle`, a foreign key into
 core's circles ([owning
-circle](../../../../_corpus/doc/architecture.md#sql)): the root's, the
+circle](../../../../_corpus/doc/architecture/sql.md)): the root's, the
 assembly's, unless the write that makes it names another.
 
 `returns:distribution:draft` judges its power over the distribution's
 own circle, read by `returns.owning_distribution(jsonb)`, the one the
 body's save registers, never over a circle its payload names
 (`circle_person.register_owning`, [permission
-propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
+propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)).
 
 ## Personal data
 
@@ -289,7 +289,7 @@ Terms and a distribution each keep a body, its free-form discussion, a Loro snap
 
 Each guard's conditions are returns' rules, declared once as data in
 `shared/models/rules.ts` ([guards from
-rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), in
+rules](../../../../_corpus/doc/architecture/record-changes.md#guards-from-rules)), in
 the order its guards try them; `returns.drafts`' too, on
 `returns:distribution:draft`. What a split's shares and parts hold
 against its surplus and art. 33's floors, which terms govern a year,
@@ -314,11 +314,11 @@ test conformance returns`) holds each guard's `WHEN`s equal to its
 rules compiled and its `THEN`s to their words, and refusing and
 allowing as `decide` does over generated states, by the same rule and
 in the same words
-([conformance](../../../../_corpus/doc/architecture.md#conformance)).
+([conformance](../../../../_corpus/doc/architecture/record-changes.md#conformance)).
 
 ## Folds
 
-Each action folds by `server/drivers/pg/009-folds.sql` ([folds](../../../../_corpus/doc/architecture.md#folds)):
+Each action folds by `server/drivers/pg/009-folds.sql` ([folds](../../../../_corpus/doc/architecture/commands.md#folds)):
 terms adopted by the SQL the handler runs, `returns.terms_from`,
 which must make the terms the entry names; a split drafted from the
 surplus and the percents its entry keeps, as its handler drafts it,
@@ -356,18 +356,18 @@ apart, and its circle, the assembly's. It replays a log from the rows
 its founding carried, each event upcast from the version its entry was
 written at, as the notary stamped it (`$v`), to the latest before
 evolve sees it ([domain events over
-time](../../../../_corpus/doc/architecture.md#domain-events-over-time)),
+time](../../../../_corpus/doc/architecture/record-changes.md#domain-events-over-time)),
 and every e2e scenario folded holds it equal to
 `returns.terms`, `returns.distribution`, `returns.share` and
 `returns.part`, row for row, each commitment as the fold applied it
 (`server/drivers/pg/replay.ts`, [replay
-equality](../../../../_corpus/doc/architecture.md#replay-equality)).
+equality](../../../../_corpus/doc/architecture/getting-there.md#replay-equality)).
 The folds stay the authority.
 
 ## Handlers
 
 Returns' handlers load, decide, evolve and append, as expense's do
-([handlers](../../../../_corpus/doc/architecture.md#handlers)): each loads
+([handlers](../../../../_corpus/doc/architecture/code.md#handlers)): each loads
 what it decides on as its reader, before the notary's transaction
 `write` opens, one they cannot read loading as none, and reads the rest
 inside it. Each command maps every item of a call to the write it makes
@@ -449,7 +449,7 @@ since it was read`, and writes nothing.
 
 The handlers reach the database only through one port
 (`server/ports/`, [ports and
-drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
+drivers](../../../../_corpus/doc/architecture/package.md#ports-and-drivers-laid-out)),
 opened on the reader's connection for a load and on the write's
 transaction for the rest: `Returns`, to load what of a rule terms would
 copy, to read the terms copied from it with who writes and the verdict
@@ -520,12 +520,12 @@ its periods to its distribution with no fixture SQL.
 
 ## Reads
 
-A worker's parts of a work share, and so their statement, read for the worker and for whoever holds `distribute-surplus` (`server/drivers/pg/004-reads.sql`, [the pattern](../../../../_corpus/doc/architecture.md#sql)); distributions and their shares stay everyone's. `returns.statement` reads as its reader. A write's transaction reads every part.
+A worker's parts of a work share, and so their statement, read for the worker and for whoever holds `distribute-surplus` (`server/drivers/pg/004-reads.sql`, [the pattern](../../../../_corpus/doc/architecture/sql.md)); distributions and their shares stay everyone's. `returns.statement` reads as its reader. A write's transaction reads every part.
 
 Each form declares its fields beside its reader, in
 `server/api/forms.ts`, a body's save in its `server/api/body-*.ts`, and
 a command's flags, and its body in the description, are those fields
-([rest](../../../../_corpus/doc/architecture.md#rest)): a draft its
+([rest](../../../../_corpus/doc/architecture/shells.md#rest)): a draft its
 `year`, a number, and its `surplus`, money in the base currency, each
 required, and the percents `work`, `legal`, `development` and
 `interest`, each a number, `drafted`; an approval its `motion`,
@@ -562,7 +562,7 @@ them. Its related links name the motion that adopted the rule
 worker's part of each year's work share, a statement's page opening on
 its part basis by basis against each basis's portion and weight. Each
 page is laid out as `panels` ([record page
-layout](../../../../_corpus/doc/architecture.md#record-page-layout)),
+layout](../../../../_corpus/doc/architecture/the-shell.md#record-page-layout)),
 its Notes, its body, after its panels; a statement keeps no body. Approving is
 `motion-returns`'s form over this feat's write; distributing and
 employing follow the approval, and adopting terms a rule's adoption, with
@@ -594,7 +594,7 @@ markup.
 
 ## Code
 
-Returns is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+Returns is laid out ([where code lives](../../../../_corpus/doc/architecture/code.md)):
 its folders are its layers. Its package sits at its own folder, its
 `package.json` beside this doc and its `feat.toml`, its code in
 `client/`, `server/` and `shared/`, each file in its layer, its
@@ -630,12 +630,12 @@ its folders are its layers. Its package sits at its own folder, its
 
 ## Queries
 
-The grafts joining returns read it only through the queries its server api declares, `server/api/queries.ts`, never its tables: `returns.adopted_terms`, each returns terms adopted, the policy it copies and the day it applies from, `returns.drafted`, each year's distribution, drafted, approved and distributed, `returns.allotted`, each worker's part of a distribution's work share by its basis, `returns.booked`, each distribution as the books post it, its year, its currency, its surplus and the day it was distributed, `returns.split`, each share of its split, its kind and amount, `returns.adopted`, each of the statutes' terms adopted, the year they apply from, their weights and their highest rate of interest, and `returns.statement`, each worker's statement for a year, their part of the work share in all and by basis, views in `server/drivers/pg/013-queries.sql` reading as their reader under the tables' row-level policies ([queries in SQL](../../../../_corpus/doc/architecture.md#queries-in-sql)), beside its analytical contract's `returns.terms_adopted` and `returns.distributions`, which read as their owner ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)). account-membership-returns, account-membership-returns-transaction, account-returns, motion-returns, payslip-returns, returns-timesheet and returns-transaction read them, their guards as `cella_guards`, who reads the whole, and their divisions as their owner, which divide every worker's pay or time; their shares before an approval, payslip-returns' `work_shares` and returns-timesheet's `time_shares`, read `returns.drafted` as their owner too, functions declared `audience: shared` that keep each worker's part for the distribution's readers and the worker. The web shell serves each query as any query.
+The grafts joining returns read it only through the queries its server api declares, `server/api/queries.ts`, never its tables: `returns.adopted_terms`, each returns terms adopted, the policy it copies and the day it applies from, `returns.drafted`, each year's distribution, drafted, approved and distributed, `returns.allotted`, each worker's part of a distribution's work share by its basis, `returns.booked`, each distribution as the books post it, its year, its currency, its surplus and the day it was distributed, `returns.split`, each share of its split, its kind and amount, `returns.adopted`, each of the statutes' terms adopted, the year they apply from, their weights and their highest rate of interest, and `returns.statement`, each worker's statement for a year, their part of the work share in all and by basis, views in `server/drivers/pg/013-queries.sql` reading as their reader under the tables' row-level policies ([queries in SQL](../../../../_corpus/doc/architecture/package.md#queries-in-sql)), beside its analytical contract's `returns.terms_adopted` and `returns.distributions`, which read as their owner ([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)). account-membership-returns, account-membership-returns-transaction, account-returns, motion-returns, payslip-returns, returns-timesheet and returns-transaction read them, their guards as `cella_guards`, who reads the whole, and their divisions as their owner, which divide every worker's pay or time; their shares before an approval, payslip-returns' `work_shares` and returns-timesheet's `time_shares`, read `returns.drafted` as their owner too, functions declared `audience: shared` that keep each worker's part for the distribution's readers and the worker. The web shell serves each query as any query.
 
 Of each worker's part of a distribution, returns publishes `returns.allotted` once it is approved, as its reader reads it, and nothing before: what a worker's part would be before the approval is the dividing graft's, released by right to whoever reads the distribution and to the worker, never a total and never through the port ([one release path](../../../../_corpus/doc/26-12-18-one-release-path.md)).
 
-The grafts joining returns call the functions it publishes as queries too, each commented `'query: …'` and reading as its caller, a graft's guard as `cella_guards` ([queries in SQL](../../../../_corpus/doc/architecture.md#queries-in-sql)): `returns.terms_for`, the terms governing a year, `returns.share_of`, a share's amount in cents and `returns.portion`, the cents of a distribution's work share a basis divides. A function of its own that reads its tables and is not published so, a graft is refused a call of.
+The grafts joining returns call the functions it publishes as queries too, each commented `'query: …'` and reading as its caller, a graft's guard as `cella_guards` ([queries in SQL](../../../../_corpus/doc/architecture/package.md#queries-in-sql)): `returns.terms_for`, the terms governing a year, `returns.share_of`, a share's amount in cents and `returns.portion`, the cents of a distribution's work share a basis divides. A function of its own that reads its tables and is not published so, a graft is refused a call of.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `returns.distributions`, `returns.shares`, `returns.terms_adopted` and `returns.parts` to the analytics shell: each distribution and its split, the terms adopted, and each distribution's parts summed by basis. A worker's part is theirs, so no row is one worker's. `returns.distributions`, `returns.shares` and `returns.terms_adopted` are scoped by `circle`, the circle that owns each row, and `returns.parts` is shared by `distribution`, `basis`, `paid_in` and `currency`: each amount names the distribution's, `money: currency`, and each quantity by pay the currency it was paid in, `money: paid_in`, so no report adds pay in unlike currencies; minutes and equal parts name none. `returns.parts` is counted: `returns.parts_contributions` holds each worker's part by basis, its quantity and its amount, which only the port reads, to withhold a basis from a reader where open books does not share it ([what is withheld](../../core/feats/analytics/index.md#what-is-withheld)). Each of its views but the contributions is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture/sql.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `returns.distributions`, `returns.shares`, `returns.terms_adopted` and `returns.parts` to the analytics shell: each distribution and its split, the terms adopted, and each distribution's parts summed by basis. A worker's part is theirs, so no row is one worker's. `returns.distributions`, `returns.shares` and `returns.terms_adopted` are scoped by `circle`, the circle that owns each row, and `returns.parts` is shared by `distribution`, `basis`, `paid_in` and `currency`: each amount names the distribution's, `money: currency`, and each quantity by pay the currency it was paid in, `money: paid_in`, so no report adds pay in unlike currencies; minutes and equal parts name none. `returns.parts` is counted: `returns.parts_contributions` holds each worker's part by basis, its quantity and its amount, which only the port reads, to withhold a basis from a reader where open books does not share it ([what is withheld](../../core/feats/analytics/index.md#what-is-withheld)). Each of its views but the contributions is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

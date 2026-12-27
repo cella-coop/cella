@@ -9,10 +9,10 @@ verdict.
 
 Each line it posts names an account role, `customer` or `sales`, and
 takes its code in the jurisdiction's chart from `transaction.code`
-([account roles](../../../../_corpus/doc/architecture.md#account-roles)); the codes below are France's, Lanterne's.
+([account roles](../../../../_corpus/doc/architecture/locales.md#account-roles)); the codes below are France's, Lanterne's.
 
 Each entry it posts, for an issue, a payment or a void, is in the
-invoice's currency, which the entry and its payload name ([money](../../../../_corpus/doc/architecture.md#money)).
+invoice's currency, which the entry and its payload name ([money](../../../../_corpus/doc/architecture/locales.md#money)).
 
 ## Postings
 
@@ -43,7 +43,7 @@ The app role may select and insert postings; the guards role,
 `cella_guards`, may select.
 
 `posting` is a link table ([link
-tables](../../../../_corpus/doc/architecture.md#link-tables)): its rows
+tables](../../../../_corpus/doc/architecture/grafts.md#link-tables)): its rows
 link an entry in the journal to the invoice event it posts and are no
 records of their own, so it keeps no circle of its own and declares its
 ends, `entry = transaction.entry.id, invoice = invoice.invoice.id`. It
@@ -55,7 +55,7 @@ of an invoice's postings reads it through core's `circle.linked`
 instead, the postings either of whose ends their reader reads
 ([reading](../../core/feats/circle/index.md#reading)), so a posting
 shows to a reader of either end, the other as Restricted
-([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
+([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)).
 
 ## Guards
 
@@ -65,7 +65,7 @@ shows to a reader of either end, the other as Restricted
   or the void, whose lines are exactly the event's.
 
 Neither guard's condition is a rule ([guards from
-rules](../../../../_corpus/doc/architecture.md#guards-from-rules)):
+rules](../../../../_corpus/doc/architecture/record-changes.md#guards-from-rules)):
 each reads several records, the posting, its entry and its lines against
 the event's, and returns `invoice_transaction.unposted`, no `SELECT
 CASE`. So `shared/models/rules.ts` declares none, the driver,
@@ -86,7 +86,7 @@ open period is `account-transaction`'s trigger.
 
 Each guard reads the entry its event posted, so `invoice:invoice:issue` and `invoice:invoice:void`
 bind the transaction too ([permission
-propagation](../../../../_corpus/doc/architecture.md#permission-propagation)):
+propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)):
 the graft registers each op's `entry` end, the entry its payload names,
 by `circle_person.register_binding`, asked `post-approved`, the power to
 post on the assembly's behalf the entry a write carries.
@@ -116,7 +116,7 @@ reading policies name `record-entry`, `carry-books` and
 
 The graft has no action of its own; it folds the invoice feat's issue,
 payment and void, on which its handler writes its schema, by
-`server/drivers/pg/002-folds.sql` ([folds](../../../../_corpus/doc/architecture.md#folds)), once the
+`server/drivers/pg/002-folds.sql` ([folds](../../../../_corpus/doc/architecture/commands.md#folds)), once the
 invoice feat's fold has issued, paid or voided the invoice: the entry
 each posted, its date, label and lines as its payload keeps them,
 posted again by the transaction feat's `transaction.fold_record`, and
@@ -133,10 +133,10 @@ posting, and an entry, an invoice's issue or void, or a payment linked
 twice. The invoice feat's three ops' entries carry the version of each,
 registered in `002-folds.sql` beside the journal's `posted` ([domain
 events over
-time](../../../../_corpus/doc/architecture.md#domain-events-over-time)),
+time](../../../../_corpus/doc/architecture/record-changes.md#domain-events-over-time)),
 and replay equality holds the evolve equal to the fold over every e2e
 scenario folded and in its slice test ([replay
-equality](../../../../_corpus/doc/architecture.md#replay-equality)).
+equality](../../../../_corpus/doc/architecture/getting-there.md#replay-equality)).
 
 ## Tests
 
@@ -155,7 +155,7 @@ books alone, none; and as a reader of both, every line whole. From the entry's s
 ## Handlers
 
 Every command takes a list of items and answers one shape, `Called`
-([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
+([plural calls](../../../../_corpus/doc/architecture/record-changes.md#plural-calls)):
 what applied, the items' values in the call's order; what was refused,
 each item by its place with its reason and fix; and the one entry that
 logged the call. The graft has no label of its own: each
@@ -178,7 +178,7 @@ specs: the invoice moved by the invoice feat's own handler, then the
 posting, then `cella.submit` once, the payload carrying the entry as the
 journal shows it (`logged`). The posting loads, evolves and appends, as
 expense's handlers do
-([handlers](../../../../_corpus/doc/architecture.md#handlers)), in
+([handlers](../../../../_corpus/doc/architecture/code.md#handlers)), in
 `server/handlers/post.ts`: it loads the event's lines,
 `invoice_transaction.lines` or `.payment_lines`, the invoice's currency
 and its postings, with the verdict date, an event or a payment posted
@@ -194,13 +194,13 @@ credit note behind.
 
 ## Reads
 
-It reads the feats it joins only through their published queries ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)), never their tables: an invoice and a payment through invoice's `invoice.booked` and `invoice.received`, and an invoice's currency, which the Books port's `load` reads, through `invoice.billing`, and an entry and its lines through transaction's `transaction.entries` and `transaction.lines`, each reading as its reader, so `lines`, `payment_lines` and `unposted` answer for a reader only what they read. Its guards, `issued` and `voided`, ask `unposted`, run as `cella_guards`, which the journal's and the invoice's row-level policies let read every entry, line and invoice.
+It reads the feats it joins only through their published queries ([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)), never their tables: an invoice and a payment through invoice's `invoice.booked` and `invoice.received`, and an invoice's currency, which the Books port's `load` reads, through `invoice.billing`, and an entry and its lines through transaction's `transaction.entries` and `transaction.lines`, each reading as its reader, so `lines`, `payment_lines` and `unposted` answer for a reader only what they read. Its guards, `issued` and `voided`, ask `unposted`, run as `cella_guards`, which the journal's and the invoice's row-level policies let read every entry, line and invoice.
 
 Its read of an invoice's postings reads them through `circle.linked`, so a posting shows to a reader of either end, the end they cannot read as Restricted, by its role's words alone, never its id or its title: an invoice's postings, on its page, show an entry its reader cannot read as one Restricted row after those they read, its event alone, its id, day, account, side and amount null, drawn in its Postings tab as a Restricted row linking nowhere and in its Related as Restricted, its issue, a payment or its void; none of its amounts shows. It reads only the postings of an invoice its reader reads, through `invoice.booked`, and each entry and its lines through transaction's `transaction.entries` and `transaction.lines`, as their reader reads them. Its read of an entry's postings, `posts`, reads them from the entry's side through `circle.linked` too, each of an entry its reader reads, through `transaction.entries`, and the invoice each posts through `invoice.booked`, as its reader reads it: an entry's page shows, in its Related, the invoice it posts, linked to its page, and an invoice its reader cannot read as Restricted, linking nowhere, its issue, a payment or its void alone, its id null; no title, party or amount of it shows. So a reader of the books alone reads the invoice an entry posts as Restricted, and a reader of the invoice alone, who reads no posting of the invoice from the entry's side, since they cannot read the entry, reads its entry as Restricted on the invoice's page. `_tests/reads.test.ts` (`cella test slice invoice-transaction`) holds both sides as a reader of the invoice alone, of the books alone and of both.
 
 ## Code
 
-Invoice-transaction is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+Invoice-transaction is laid out ([where code lives](../../../../_corpus/doc/architecture/code.md)):
 its folders are its layers: its package sits at its own folder, beside this doc, its code in `client/`, `server/` and `shared/`, each file in its layer,
 and no `src/`.
 
@@ -215,14 +215,14 @@ and no `src/`.
 | `client/api/views/` | app | its extensions of the invoices collection and of the journal's transactions, which the shell mounts; `./app` |
 
 `issue`, `payment` and `annul` reach the database only through the `Books` port, opened on
-the write's transaction ([ports and drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)).
+the write's transaction ([ports and drivers](../../../../_corpus/doc/architecture/package.md#ports-and-drivers-laid-out)).
 Its SQL sits in its pg driver, `server/drivers/pg/`, beside the TypeScript
 that queries it.
 
 Its issue, payment and void declare their fields by invoice's own
 declarations, `forms.issued`, `forms.paid` and `forms.voided`, and a
 command's flags, and its body in the description, are those fields
-([rest](../../../../_corpus/doc/architecture.md#rest)). So `cella
+([rest](../../../../_corpus/doc/architecture/shells.md#rest)). So `cella
 invoice payment --help` lists them, and a flag or a field none declares
 is refused before anything is signed.
 
@@ -240,7 +240,7 @@ note's entry, which the server numbers, shows in the Postings tab once
 it settles, so its extension declares no `intends`. A payment is a
 create, a receipt and an entry the server numbers, and shows once it
 settles ([immediate
-intent](../../../../_corpus/doc/architecture.md#immediate-intent)).
+intent](../../../../_corpus/doc/architecture/code.md#immediate-intent)).
 
 Its Postings tab draws only the UI core's own `Table` and `Value`
 kinds; no raw element, no `class=` and no `Intl` of its own.
@@ -282,4 +282,4 @@ invoice never issues as less than the file said.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `invoice_transaction.postings` to the analytics shell: which entry posted which invoice or payment, and on what event. It shows the invoice's circle, `circle`, read from the invoice feat's own contract, `invoice.invoices`, never its table, and is scoped by it, so a posting shows in its invoice's circle, never always the assembly's; the entry's circle it leaves out, since the journal reads past its circle, by whose its accounts are, and a contract shows no row of it. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture/sql.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `invoice_transaction.postings` to the analytics shell: which entry posted which invoice or payment, and on what event. It shows the invoice's circle, `circle`, read from the invoice feat's own contract, `invoice.invoices`, never its table, and is scoped by it, so a posting shows in its invoice's circle, never always the assembly's; the entry's circle it leaves out, since the journal reads past its circle, by whose its accounts are, and a contract shows no row of it. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

@@ -12,7 +12,7 @@ type Asked = { atomic?: boolean }
 // A write named for its verb in -ing, as `amending`, is the write itself,
 // which a graft may extend in its transaction, as membership-motion keeps
 // what a change its motion carried out replaced; the verb writes it, a
-// call of items (architecture.md, "Plural calls"). Each loads the role it
+// call of items (architecture/record-changes.md, "Plural calls"). Each loads the role it
 // names, evolves it by the command's event, judges it and appends it
 // (`appending`).
 

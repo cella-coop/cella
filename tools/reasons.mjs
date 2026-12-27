@@ -1,4 +1,4 @@
-// Reasons: a reason the log keeps names no person (architecture.md,
+// Reasons: a reason the log keeps names no person (architecture/guards.md,
 // "Guards", Actionable). A guard's reason, and every other sentence the
 // tree's SQL builds by `||` from prose, shows a person's identifier, name
 // or contact details nowhere: it names the role, the holder, the member,
@@ -224,7 +224,7 @@ export function sqlReasons(parse, path, text) {
         continue
       }
       const line = bytes.subarray(0, base + at).toString().split('\n').length
-      out.push(`${path}:${line}: ${fname} builds a reason that shows ${name}, a person: name the role (the member, the holder, the approver) and the values it read that are not people's (architecture.md, "Guards")`)
+      out.push(`${path}:${line}: ${fname} builds a reason that shows ${name}, a person: name the role (the member, the holder, the approver) and the values it read that are not people's (architecture/guards.md, "Guards")`)
     }
   }
   // A trigger's RAISE is a reason too: a write it refuses is refused with
@@ -247,7 +247,7 @@ export function sqlReasons(parse, path, text) {
     for (const t of targets) {
       for (const name of new Set(shows(t.ResTarget?.val))) {
         if (!ASIDE.raise.includes(name)) {
-          out.push(`${path}:${line}: a RAISE shows ${name}, a person: name the role (the member, the holder, the approver) and the values it read that are not people's (architecture.md, "Guards")`)
+          out.push(`${path}:${line}: a RAISE shows ${name}, a person: name the role (the member, the holder, the approver) and the values it read that are not people's (architecture/guards.md, "Guards")`)
         }
       }
     }
@@ -262,7 +262,7 @@ export function tsReasons(path, text) {
     for (const e of m[1].matchAll(/\$\{([^}]*)\}/g)) {
       // Any name the expression reads: lower(input.member) shows one too.
       if ([...e[1].matchAll(/[A-Za-z_]\w*/g)].some(([w]) => PERSON.has(w))) {
-        out.push(`${path}:${lineOf(text, m.index)}: a refusal shows \${${e[1].trim()}}, a person: name the role and the values that are not people's (architecture.md, "Guards")`)
+        out.push(`${path}:${lineOf(text, m.index)}: a refusal shows \${${e[1].trim()}}, a person: name the role and the values that are not people's (architecture/guards.md, "Guards")`)
       }
     }
   }
@@ -430,14 +430,14 @@ export function rustReasons(path, text) {
     }
     for (const name of new Set(formatShows(fc.fmt, fc.args))) {
       if (RUST_PERSON.has(name)) {
-        out.push(`${path}:${lineOf(body, call.at)}: a refusal's reason shows ${name}, a person: name the role, keeping the receipt, the op and a device's fingerprint (architecture.md, "Guards")`)
+        out.push(`${path}:${lineOf(body, call.at)}: a refusal's reason shows ${name}, a person: name the role, keeping the receipt, the op and a device's fingerprint (architecture/guards.md, "Guards")`)
       }
     }
   }
   for (const m of body.matchAll(/#\[error\(\s*"((?:[^"\\]|\\.)*)"\s*\)\]/g)) {
     for (const name of new Set(formatShows(m[1], []))) {
       if (RUST_PERSON.has(name)) {
-        out.push(`${path}:${lineOf(body, m.index)}: an Error variant's #[error] shows ${name}, a person: name the role, keeping the receipt, the op and a device's fingerprint (architecture.md, "Guards")`)
+        out.push(`${path}:${lineOf(body, m.index)}: an Error variant's #[error] shows ${name}, a person: name the role, keeping the receipt, the op and a device's fingerprint (architecture/guards.md, "Guards")`)
       }
     }
   }

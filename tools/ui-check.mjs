@@ -483,7 +483,7 @@ export function unread(path, text) {
   return out
 }
 
-// A slice's hooks layer (architecture.md, "Hooks"): its modules export
+// A slice's hooks layer (architecture/code.md, "Hooks"): its modules export
 // only `use*` hooks as values, and the state classes those hooks make,
 // which a module outside the layer names only as types; a class in it
 // declares no method but its constructor and accessors, each other an
@@ -1210,7 +1210,7 @@ export function figures(path, text) {
 // beside it, a tag drawing money (`kind="money"`, `format="money"`)
 // or a `Sheet`, all money, with no `currency`, or the kit's `money(minor)` with no currency
 // argument. Each names its record's or document's currency, or the base
-// by name where it is base-only (architecture.md, "Money"), so none
+// by name where it is base-only (architecture/locales.md, "Money"), so none
 // shows an amount of another currency as the base. The UI core, which
 // threads the currency through, is exempt.
 export function moneyless(path, text, ui) {
@@ -1271,7 +1271,7 @@ export function moneyless(path, text, ui) {
 
 // An `embed` plug inside an app's `extends`: core's editor has one embed
 // socket, which a feat plugs into from its own collection's page, so no
-// graft joins the editor to what it embeds (architecture.md, "Embeds").
+// graft joins the editor to what it embeds (architecture/shells.md, "Embeds").
 export function plugs(path, text) {
   if (!/(^|\/)(src\/app|client\/api\/views)\/.*\.ts$/.test(path) || /\.(svelte|d)\.ts$/.test(path)) {
     return []
@@ -1298,7 +1298,7 @@ export function plugs(path, text) {
 // its handle, `<tabs>.<id>`, as `tabs({ … })` in the owner's bindings
 // makes it: a block's or a scoped collection's `tab: '<id>'`, and a page's
 // tabs declared as `{ id, label }` literals, each by its line
-// (architecture.md, "IV. Composition").
+// (architecture/axioms.md, "IV. Composition").
 export function tabKeys(path, text) {
   if (!/(^|\/)((src\/app|client\/api\/views)\/.*|client\/api\/collections)\.ts$/.test(path) || /\.(svelte|d)\.ts$/.test(path)) {
     return []
@@ -1307,14 +1307,14 @@ export function tabKeys(path, text) {
   const line = (at) => text.slice(0, at).split('\n').length
   for (const m of text.matchAll(/\btab:\s*(['"`])([^'"`]*)\1/g)) {
     out.push(
-      `${path}:${line(m.index)}: names the tab ${m[2]} by a string; name it by its handle, \`<tabs>.${m[2]}\`, imported from the bindings of the feat whose page declares it by \`tabs({ … })\` (architecture.md, "IV. Composition")`,
+      `${path}:${line(m.index)}: names the tab ${m[2]} by a string; name it by its handle, \`<tabs>.${m[2]}\`, imported from the bindings of the feat whose page declares it by \`tabs({ … })\` (architecture/axioms.md, "IV. Composition")`,
     )
   }
   for (const m of text.matchAll(/\btabs:\s*\[/g)) {
     const end = text.indexOf(']', m.index)
     for (const t of text.slice(m.index, end).matchAll(/\{\s*id:\s*(['"`])([^'"`]*)\1\s*,\s*label:\s*(['"`])([^'"`]*)\3/g)) {
       out.push(
-        `${path}:${line(m.index + t.index)}: declares the tab ${t[2]} as a literal; declare its page's tabs by their handles, \`tabs({ ${t[2]}: '${t[4]}', … })\` in the feat's bindings, and list them, \`tabs: [<tabs>.${t[2]}, …]\` (architecture.md, "IV. Composition")`,
+        `${path}:${line(m.index + t.index)}: declares the tab ${t[2]} as a literal; declare its page's tabs by their handles, \`tabs({ ${t[2]}: '${t[4]}', … })\` in the feat's bindings, and list them, \`tabs: [<tabs>.${t[2]}, …]\` (architecture/axioms.md, "IV. Composition")`,
       )
     }
   }

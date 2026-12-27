@@ -1,7 +1,7 @@
 import type { Db } from '@cella/org-db'
 import type { Kept } from '../../../shared/models/evolve.ts'
 
-// Replay equality (architecture.md, "Replay equality"): each way the
+// Replay equality (architecture/getting-there.md, "Replay equality"): each way the
 // minutes `db`, a folded scope, holds differ from `state`, evolved from
 // its log: minutes on one side alone, or kept in another document on its
 // other. Where `only` names meetings,

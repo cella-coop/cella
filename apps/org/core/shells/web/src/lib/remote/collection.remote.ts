@@ -53,7 +53,7 @@ export const write = form('unchecked', async (data: Record<string, unknown>) => 
 // card's move, an agenda's, a document's edit, or a body's own autosave,
 // named by its resolved action's permission, every feat's body save
 // labelled `<feat>:body:save…`; or a plural command's call, its items
-// each its fields and its record, run as one call (architecture.md,
+// each its fields and its record, run as one call (architecture/record-changes.md,
 // "Plural calls").
 export const send = command(sent, async (given) => {
   const name = given.write

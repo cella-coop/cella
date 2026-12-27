@@ -1,7 +1,7 @@
 import { whole, type Db } from '@cella/org-db'
 import type { Entry, Evolved } from '../../../shared/models/expense.ts'
 
-// Replay equality (architecture.md, "Replay equality"): a log's entries
+// Replay equality (architecture/getting-there.md, "Replay equality"): a log's entries
 // as a fold reads them, and how `expense.expense` and the commitments a
 // fold applied differ from the expenses evolve made of them.
 

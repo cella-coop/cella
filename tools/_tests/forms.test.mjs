@@ -1,5 +1,5 @@
 // forms.mjs: a command's form reads only the fields it declares, every
-// slice's and the web shell's root's (architecture.md, "Rest").
+// slice's and the web shell's root's (architecture/shells.md, "Rest").
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'

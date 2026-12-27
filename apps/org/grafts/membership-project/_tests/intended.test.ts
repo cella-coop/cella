@@ -1,5 +1,5 @@
 // What membership-project's People popover on a project's page shows at
-// once as a pick's write leaves it (architecture.md, "Immediate intent"):
+// once as a pick's write leaves it (architecture/code.md, "Immediate intent"):
 // `intended` makes the event ProjectMembers' command would log and evolves the
 // project members shown by it, the same `evolve` replay equality holds equal to the
 // fold; the read itself is untouched, for a refused write to return to;

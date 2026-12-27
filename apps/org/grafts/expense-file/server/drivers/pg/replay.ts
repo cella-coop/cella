@@ -1,7 +1,7 @@
 import type { Db } from '@cella/org-db'
 import type { Linked } from '../../../shared/models/evolve.ts'
 
-// Replay equality (architecture.md, "Replay equality"): each way the
+// Replay equality (architecture/getting-there.md, "Replay equality"): each way the
 // receipts `db`, a folded scope, links differ from `state`, evolved from
 // its log: a file linked on one side alone, or to another expense on its
 // other.

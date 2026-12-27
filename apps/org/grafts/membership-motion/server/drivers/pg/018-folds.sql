@@ -1,5 +1,5 @@
 -- How each action of membership-motion applies to the state before it
--- (architecture.md, "Folds").
+-- (architecture/commands.md, "Folds").
 
 -- membership-motion:scope:found: a founding from its terms carries each
 -- slice's part of it under `parts`, by the slice's name, which this fold
@@ -52,5 +52,5 @@ SELECT cella.lets_fold('membership:member:apply', 1, 'membership_motion.fold_app
 
 -- The version of each domain event of the feats it joins that its
 -- folds make of an entry, which the notary stamps on each entry of the op
--- (architecture.md, "Domain events over time").
+-- (architecture/record-changes.md, "Domain events over time").
 SELECT cella.lets_version('membership:member:apply', 'proposed', 1);

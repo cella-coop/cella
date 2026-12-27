@@ -1,4 +1,4 @@
-// Replay equality on a fixture log (architecture.md, "Replay equality"),
+// Replay equality on a fixture log (architecture/getting-there.md, "Replay equality"),
 // on a database holding the app's core, the document and motion feats and
 // this graft, in a transaction rolled back after: a log of proposals,
 // their motions and actions written as the motion feat's fold writes

@@ -1,7 +1,7 @@
 -- The notary at 0.12.0: the multiset hash, LtHash16, which the fold keeps
 -- of each state table as it writes, so a checkpoint's state hash costs
 -- what changed since the last one, never the state's size
--- (architecture.md, "Folds"). A database made before it is upgraded in
+-- (architecture/commands.md, "Folds"). A database made before it is upgraded in
 -- place; the rest is org core's, beside the folds.
 ALTER EXTENSION cella UPDATE;
 

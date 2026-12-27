@@ -1,7 +1,7 @@
 import type { Db } from '@cella/org-db'
 import { supportKey, type AgentMandate, type Operator, type SupportMandate } from '../../../shared/models/evolve.ts'
 
-// Replay equality (architecture.md, "Replay equality"): each way the
+// Replay equality (architecture/getting-there.md, "Replay equality"): each way the
 // agents' mandates `db`, a folded scope, holds differ from `state`,
 // evolved from its log, column by column. Where `only` names agents,
 // theirs alone.

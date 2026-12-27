@@ -44,7 +44,7 @@ archived project is hidden from lists, kept for the books and frozen.
 | `project:comment:react` | confluent | `discuss` | each item alone | a toggle per comment, person and emoji |
 
 Every command takes a list of items and answers one shape, `Called`
-([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
+([plural calls](../../../../_corpus/doc/architecture/record-changes.md#plural-calls)):
 what applied, the items' values in the call's order; what was refused,
 each item by its place with its reason and fix; and the one entry that
 logged the call. Its label in `shared/models/commands.ts` declares
@@ -66,7 +66,7 @@ left out; `projects(db)` returns every one.
 Each form on a project's page declares its fields beside its reader,
 in `server/api/forms.ts`, `body.ts` and `comments.ts`, and a command's
 flags, and its body in the description, are those fields
-([rest](../../../../_corpus/doc/architecture.md#rest)): a new project's
+([rest](../../../../_corpus/doc/architecture/shells.md#rest)): a new project's
 `title`, required, and its `circle`, `summary` and `due`, a date; a
 milestone's `title`, required, and `due`; a completion's `n`, a number,
 required; a budget's `amount`, money typed in the base currency,
@@ -92,7 +92,7 @@ membership feat checks it; `005-body.sql` and `006-comments.sql`
 register the body's and the threads'.
 
 Each of a project's handlers loads, decides, evolves and appends, as
-expense's do ([handlers](../../../../_corpus/doc/architecture.md#handlers)).
+expense's do ([handlers](../../../../_corpus/doc/architecture/code.md#handlers)).
 A milestone's add and completion, a budget, an archive and an icon load
 the project the command names, with its milestones, as their reader,
 before the write's transaction, under every row-level policy they read
@@ -135,7 +135,7 @@ alone.
 
 The handlers reach the database only through two ports
 (`server/ports/`, [ports and
-drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
+drivers](../../../../_corpus/doc/architecture/package.md#ports-and-drivers-laid-out)),
 each opened on the reader's connection for a load and on the write's
 transaction for the rest: `Projects`, to claim a new project's id,
 load a project as evolve holds it, as its reader reads it, lock it and
@@ -172,7 +172,7 @@ it: each graft registers the project its op binds with it
 (`circle_person.register_binding`, the end's kind `projects`), so core's
 guard on the power judges it over the project's circle beside the
 power over the record's own
-([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
+([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)).
 Who holds it is the coop's, granted by motion: a mandate scoped `held`
 on the project member role covers the one project its holder holds the
 role for and no other of the same circle
@@ -202,7 +202,7 @@ rows.
 
 Each guard's conditions are project's rules, declared once as data in
 `shared/models/rules.ts` ([guards from
-rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), in
+rules](../../../../_corpus/doc/architecture/record-changes.md#guards-from-rules)), in
 the order its guards try them; that a mention names someone the coop
 knows, that a comment's mentions are those its payload names, that its
 circle has reactions on and that a reaction is on or off as its payload
@@ -221,8 +221,8 @@ to their words, and refusing and allowing as `decide` does over
 generated states, by the same rule and in the same words; and the
 readers it names, whom a mention of a project may name, `readers`, equal
 to those row-level security lets read it (`unread`) ([guards from
-rules](../../../../_corpus/doc/architecture.md#guards-from-rules),
-[conformance](../../../../_corpus/doc/architecture.md#conformance)).
+rules](../../../../_corpus/doc/architecture/record-changes.md#guards-from-rules),
+[conformance](../../../../_corpus/doc/architecture/record-changes.md#conformance)).
 
 ## What it does not know
 
@@ -241,7 +241,7 @@ role may select. It reads as its reader.
 
 Every record names its owning circle, `circle`, a foreign key into
 core's circles ([owning
-circle](../../../../_corpus/doc/architecture.md#sql)): the root's, the
+circle](../../../../_corpus/doc/architecture/sql.md)): the root's, the
 assembly's, unless the write that makes it names another.
 `project.project.circle` is the circle that runs the project; its
 milestones are in its circle, which `project.in_its_circle` copies into
@@ -254,7 +254,7 @@ comment, mention and reaction.
 circle, read by `project.owning(jsonb)`, the one the body's save
 registers, never over a circle their payload names
 (`circle_person.register_owning`, [permission
-propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
+propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)).
 
 Each write on a project, a milestone, its budget or its archive names
 the project's circle in its payload, which core's guard on every power
@@ -268,7 +268,7 @@ tenure held for it names it
 
 ## Folds
 
-Each action folds by `server/drivers/pg/004-folds.sql` ([folds](../../../../_corpus/doc/architecture.md#folds)):
+Each action folds by `server/drivers/pg/004-folds.sql` ([folds](../../../../_corpus/doc/architecture/commands.md#folds)):
 a project under the id its entry names, in its circle, with the title,
 summary and due day it was started with and the day it started, which
 its entry carries; a milestone under the number its entry names, with
@@ -299,11 +299,11 @@ reactions, rows of their own, it leaves out. It replays a log from the
 projects and milestones its founding carried, each event upcast from
 the version its entry was written at, as the notary stamped it (`$v`),
 to the latest before evolve sees it ([domain events over
-time](../../../../_corpus/doc/architecture.md#domain-events-over-time)),
+time](../../../../_corpus/doc/architecture/record-changes.md#domain-events-over-time)),
 and every e2e scenario
 folded holds it equal to `project.project` and `project.milestone`, row
 for row, the budget in its currency's minor units
-([replay equality](../../../../_corpus/doc/architecture.md#replay-equality)).
+([replay equality](../../../../_corpus/doc/architecture/getting-there.md#replay-equality)).
 Its handlers run it to make each creation, milestone, completion,
 budget, archive and icon they append; the folds stay the replay's
 engine. `_tests/evolve.test.ts` (`cella test slice project`) folds a
@@ -370,7 +370,7 @@ presses Archive on a project of Brand's while its post is held back,
 and it reads archived at once, on the coop's day the page read, not the
 browser's, before anything reaches the log; let through, it settles on
 that day, with no mark. Its page is laid out as `body` ([record page
-layout](../../../../_corpus/doc/architecture.md#record-page-layout)): its
+layout](../../../../_corpus/doc/architecture/the-shell.md#record-page-layout)): its
 Overview opens on its body, edited live over core
 body's session and saved by each editor's browser, and its threads sit
 under its Activity, a mention of a person waiting in their Inbox until
@@ -385,7 +385,7 @@ line a `project:project:create` as the importing member
 
 ## Code
 
-Project is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+Project is laid out ([where code lives](../../../../_corpus/doc/architecture/code.md)):
 its folders are its layers. Its package sits at its own folder, its
 `package.json` beside this doc and its `feat.toml`, its code in
 `client/`, `server/` and `shared/`, each file in its layer, its
@@ -423,12 +423,12 @@ commissioned, and three of the circles' own, for no client:
 
 ## Queries
 
-Its published queries ([queries in SQL](../../../../_corpus/doc/architecture.md#queries-in-sql)), `server/drivers/pg/008-queries.sql`, read as their reader reads them, under the tables' own row-level policies: `project.portfolio`, each project, its circle, its days, its budget and currency, and the day it was archived, `project.phases`, each milestone of a project by its number, and `project.progress`, `001-project.sql`'s, how many of a project's milestones are complete and the next one open. A graft joining the project feat reads it only through them, never its tables ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): contact-project, expense-invoice-project-timesheet, expense-project, invoice-project, membership-project, project-task and project-timesheet, their guards as `cella_guards`, who reads the whole, so project publishes no guard query. A write that must count against a project's budget one after another, as a share of it does, reads the project by `project.pinned(id)`, the project as `project.portfolio` shows it, its row read FOR UPDATE as its reader, since a row is locked through a view only by a role that may update the view. They are declared among its calls, in `server/api/queries.ts`, and the web shell serves each as any query.
+Its published queries ([queries in SQL](../../../../_corpus/doc/architecture/package.md#queries-in-sql)), `server/drivers/pg/008-queries.sql`, read as their reader reads them, under the tables' own row-level policies: `project.portfolio`, each project, its circle, its days, its budget and currency, and the day it was archived, `project.phases`, each milestone of a project by its number, and `project.progress`, `001-project.sql`'s, how many of a project's milestones are complete and the next one open. A graft joining the project feat reads it only through them, never its tables ([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)): contact-project, expense-invoice-project-timesheet, expense-project, invoice-project, membership-project, project-task and project-timesheet, their guards as `cella_guards`, who reads the whole, so project publishes no guard query. A write that must count against a project's budget one after another, as a share of it does, reads the project by `project.pinned(id)`, the project as `project.portfolio` shows it, its row read FOR UPDATE as its reader, since a row is locked through a view only by a role that may update the view. They are declared among its calls, in `server/api/queries.ts`, and the web shell serves each as any query.
 
-The grafts joining project call the functions it publishes as queries too, each commented `'query: …'` and reading as its caller, a graft's guard as `cella_guards` ([queries in SQL](../../../../_corpus/doc/architecture.md#queries-in-sql)): `project.pinned`, the project read FOR SHARE. A function of its own that reads its tables and is not published so, a graft is refused a call of.
+The grafts joining project call the functions it publishes as queries too, each commented `'query: …'` and reading as its caller, a graft's guard as `cella_guards` ([queries in SQL](../../../../_corpus/doc/architecture/package.md#queries-in-sql)): `project.pinned`, the project read FOR SHARE. A function of its own that reads its tables and is not published so, a graft is refused a call of.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `project.projects` and `project.milestones` to the analytics shell: each project with its circle, days and budget, and its milestones. Both are scoped by `circle`, the circle that owns the project or the milestone. Each of its views is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture/sql.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `project.projects` and `project.milestones` to the analytics shell: each project with its circle, days and budget, and its milestones. Both are scoped by `circle`, the circle that owns the project or the milestone. Each of its views is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
 
-It declares one [query](../../../../_corpus/doc/architecture.md#queries-in-sql) of its own beside them, `project.readable`, in `server/api/readable.ts`: each project its reader reads, its id, its circle and the day it was archived, reading as its reader, by which a command that names a project loads it as its reader ([handlers](../../../../_corpus/doc/architecture.md#handlers)), and a graft joining it reads it ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
+It declares one [query](../../../../_corpus/doc/architecture/package.md#queries-in-sql) of its own beside them, `project.readable`, in `server/api/readable.ts`: each project its reader reads, its id, its circle and the day it was archived, reading as its reader, by which a command that names a project loads it as its reader ([handlers](../../../../_corpus/doc/architecture/code.md#handlers)), and a graft joining it reads it ([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)).

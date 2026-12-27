@@ -1,5 +1,5 @@
 -- How each action that writes the report feat's schema applies to the
--- state before it (architecture.md, "Folds").
+-- state before it (architecture/commands.md, "Folds").
 
 -- report:report:save: the actor's report as the entry keeps it, saved on
 -- the entry's day, or saved again over their own; another's keeps its
@@ -18,6 +18,6 @@ END;
 SELECT cella.lets_fold('report:report:save', 1, 'report.fold_save(jsonb)', 'report');
 
 -- The version of each domain event report's commands make, which the
--- notary stamps on each of their entries (architecture.md, "Domain
+-- notary stamps on each of their entries (architecture/record-changes.md, "Domain
 -- events over time").
 SELECT cella.lets_version('report:report:save', 'saved', 1);

@@ -1,7 +1,7 @@
 import type { Upcasters, Versions } from '@cella/org-models'
 import { upcast } from '@cella/org-models'
 
-// Timesheet's state evolved from its domain events (architecture.md,
+// Timesheet's state evolved from its domain events (architecture/getting-there.md,
 // "Replay equality"): an entry logged, opening its member's month in its
 // circle, its minutes as the fold writes them and each commitment to them
 // the log keeps; a correction keeping its commitment; a month submitted,
@@ -91,7 +91,7 @@ export type Event =
   | { type: 'approved'; n: number; member: string; month: string; circle: string; day: string; approver: string }
   | { type: 'erased'; n: number; member: string }
 
-// Each domain event's version, frozen once written (architecture.md,
+// Each domain event's version, frozen once written (architecture/record-changes.md,
 // "Domain events over time").
 export const versions = { logged: 1, corrected: 1, submitted: 1, approved: 1, erased: 1 } as const satisfies Versions<Event>
 

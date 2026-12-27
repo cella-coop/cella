@@ -149,5 +149,5 @@ GRANT SELECT ON account.rubric, account.report TO cella_app, cella_guards;
 COMMENT ON TABLE account.rubric IS 'registry: the rubrics of the statements, the legal form''s';
 
 -- What the grafts joining account call, published as its queries
--- (architecture.md, "Queries in SQL").
+-- (architecture/package.md, "Queries in SQL").
 COMMENT ON FUNCTION account.rubric_of(text, text) IS 'query: the rubric of a sheet an account is presented in';

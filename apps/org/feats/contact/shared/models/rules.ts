@@ -1,6 +1,6 @@
 import { rule } from '@cella/org-models'
 
-// Contact's rules, declared once as data (architecture.md, "Rules,
+// Contact's rules, declared once as data (architecture/record-changes.md, "Rules,
 // enforced twice"). Its guard in `server/drivers/pg/003-personal.sql` is the
 // authority, run by the notary; its pg driver lists it and compiles each
 // rule to the `WHEN` its guard refuses under, and its conformance test

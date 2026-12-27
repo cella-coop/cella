@@ -2,7 +2,7 @@ import { isDeepStrictEqual } from 'node:util'
 import type { Db } from '@cella/org-db'
 import { kept, type Replaced } from '../../../shared/models/evolve.ts'
 
-// Replay equality (architecture.md, "Replay equality"): each way the rows
+// Replay equality (architecture/getting-there.md, "Replay equality"): each way the rows
 // of what a change replaced `db`, a folded scope, holds differ from
 // `state`, evolved from its log: a row on one side alone, or replacing
 // another value on its other. Where `only` names motions, theirs

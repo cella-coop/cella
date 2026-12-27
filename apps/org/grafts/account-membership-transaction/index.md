@@ -13,7 +13,7 @@ it builds on `account-membership` and `account-transaction`. Declared by
 Each line it posts names an account role, its code in the
 jurisdiction's chart from `transaction.code`, and the parent of the
 members' capital accounts its own, `paid-capital`, from `account.code`
-([account roles](../../../../_corpus/doc/architecture.md#account-roles)); the codes below are France's, Lanterne's.
+([account roles](../../../../_corpus/doc/architecture/locales.md#account-roles)); the codes below are France's, Lanterne's.
 
 ## Schema
 
@@ -63,12 +63,12 @@ its member has left, perhaps after their erasure, which refuses any
 later value of their class, and the exit drew it up from the books.
 
 The graft keeps no link table ([link
-tables](../../../../_corpus/doc/architecture.md#link-tables)): a
+tables](../../../../_corpus/doc/architecture/grafts.md#link-tables)): a
 subscription, a payment in, a draw, a withdrawal and a repayment are
 each a capital line, a record of its own commented `'record: …'`, and
 no row of them only links a member to an account or an entry. So each
 names its owning circle, `circle`, a foreign key into core's circles ([owning
-circle](../../../../_corpus/doc/architecture.md#sql)): the root's, the
+circle](../../../../_corpus/doc/architecture/sql.md)): the root's, the
 assembly's, unless the write that makes it names another.
 
 ## Commands
@@ -134,7 +134,7 @@ is on, read by `account_membership_transaction.owning_call(jsonb)`; and
 the member's capital accounts, read by
 `account_membership_transaction.owning_capital(jsonb)`; none over a
 circle its payload names (`circle_person.register_owning`, [permission
-propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
+propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)).
 
 ## Reactions
 
@@ -201,7 +201,7 @@ trigger on `membership.member` does it.
 `pays` and `repays` read the entry their write posted, so
 `account:capital:pay` and `account:capital:repay` bind the transaction
 too ([permission
-propagation](../../../../_corpus/doc/architecture.md#permission-propagation)):
+propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)):
 the graft registers each op's `entry` end, the entry its payload names,
 by `circle_person.register_binding`, its circle read through
 transaction's published query, `transaction.entries`, by
@@ -221,7 +221,7 @@ both stay listed in `tools/guarded.mjs`.
 
 Each guard's conditions are account-membership-transaction's rules,
 declared once as data in `shared/models/rules.ts` ([guards from
-rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), the
+rules](../../../../_corpus/doc/architecture/record-changes.md#guards-from-rules)), the
 list above in that order: over the member, their capital and the
 subscription, repayment, withdrawal or draw the write leaves, the
 payload, the actor, the command and the day. Those over several records
@@ -245,7 +245,7 @@ conformance account-membership-transaction`) holds each guard's
 `WHEN`s equal to its rules compiled and its `THEN`s to their words,
 refusing and allowing as `decide` does over generated states, by the
 same rule and in the same words
-([conformance](../../../../_corpus/doc/architecture.md#conformance)).
+([conformance](../../../../_corpus/doc/architecture/record-changes.md#conformance)).
 
 At rung 1 the guard runs under the log's head lock, so two draws of one
 member are judged one after the other. At rung 2 a device holds the limit
@@ -254,7 +254,7 @@ offline.
 ## Folds
 
 Each action whose handler is this graft's folds by
-`server/drivers/pg/006-folds.sql` ([folds](../../../../_corpus/doc/architecture.md#folds)): its own rows,
+`server/drivers/pg/006-folds.sql` ([folds](../../../../_corpus/doc/architecture/commands.md#folds)): its own rows,
 the entry it posts by `transaction.fold_record` and a subscription's
 capital account by `account.fold_holding`, as its handler calls
 `record` and `holding`; each payload keeps the entry it posts as
@@ -292,16 +292,16 @@ being account's and policy's. A payment withheld from pay, which
 graft's to evolve, and left out. Each of its commands' entries carries
 the version of its event, registered in `006-folds.sql` beside
 account's `held` and the journal's `posted` ([domain events over
-time](../../../../_corpus/doc/architecture.md#domain-events-over-time)),
+time](../../../../_corpus/doc/architecture/record-changes.md#domain-events-over-time)),
 and replay equality holds the evolve equal to the fold over every e2e
 scenario folded and in its slice test, every column but each row's
 circle, a personal amount by the commitments the fold applied ([replay
-equality](../../../../_corpus/doc/architecture.md#replay-equality)).
+equality](../../../../_corpus/doc/architecture/getting-there.md#replay-equality)).
 
 ## Handlers
 
 Every command takes a list of items and answers one shape, `Called`
-([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
+([plural calls](../../../../_corpus/doc/architecture/record-changes.md#plural-calls)):
 what applied, the items' values in the call's order; what was refused,
 each item by its place with its reason and fix; and the one entry that
 logged the call. The graft has no label of its own: each command is
@@ -321,7 +321,7 @@ the call's items. Its reads of a member's account and of their capital
 take the ids they read and answer one value for each, in their order.
 
 Each command loads, decides, evolves and appends
-([handlers](../../../../_corpus/doc/architecture.md#handlers)): it loads
+([handlers](../../../../_corpus/doc/architecture/code.md#handlers)): it loads
 the member's rows its event changes, as evolve holds them, with what
 the write reads and the verdict date; opens a subscription's capital
 account by the account feat's `holding` and records the entry in the
@@ -332,7 +332,7 @@ made, a payment in's and a draw's amount as the write knows it. Every
 amount it loads, and every amount replay reads back, is a whole number
 of minor units, `cella.minor(amount)`, read through `whole` (core db's
 `money.ts`), never cast to a float nor read by `Number()`, as
-[architecture](../../../../_corpus/doc/architecture.md#money) holds all
+[architecture](../../../../_corpus/doc/architecture/locales.md#money) holds all
 money. An append is refused where another write appended its rows since
 the load: a subscription or a withdrawal of the member's, a payment's
 entry, or a repayment paid. A draw appends the row of the entry it has
@@ -392,13 +392,13 @@ member they name.
 
 ## Reads
 
-Subscriptions, payments in, draws, withdrawals and repayments read as the member's capital account does, for the member and capital's readers (`server/drivers/pg/003-reads.sql`, [the pattern](../../../../_corpus/doc/architecture.md#sql)); `drawn`, `called` and `owed` read as their reader.
+Subscriptions, payments in, draws, withdrawals and repayments read as the member's capital account does, for the member and capital's readers (`server/drivers/pg/003-reads.sql`, [the pattern](../../../../_corpus/doc/architecture/sql.md)); `drawn`, `called` and `owed` read as their reader.
 
-It reads the feats it joins only through their published queries ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)), never their tables: the members through membership's `membership.roster`, the capital accounts and the capital terms through account's `account.accounts` and `account.adopted`, and the journal through transaction's `transaction.entries` and `transaction.lines`, each reading as its reader, so what a member holds, drew and paid in shows only to whoever reads their account and its lines. `holds` reads them as its owner and says only whether; its guards, `draws`, `pays`, `repays`, `subscribes` and `withdraws`, read them as `cella_guards`, who reads every member, account, term and line, so they need no guard query. Its analytical contract's capital months read each entry's day through transaction's contract, `transaction.postings`, never the journal's table, as a contract reads as its owner and Postgres reads a reader's query nested in it as `cella_analytics` ([analytical contracts](../../../../_corpus/doc/architecture.md#analytical-contracts)); `_tests/contract.test.ts` holds its rows and its contributions equal to the moves summed by their entries' months, as it read them before. `_tests/capital.test.ts` holds that, read whole, a member's capital account and what it holds are there, and one in no circle reads none of it.
+It reads the feats it joins only through their published queries ([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)), never their tables: the members through membership's `membership.roster`, the capital accounts and the capital terms through account's `account.accounts` and `account.adopted`, and the journal through transaction's `transaction.entries` and `transaction.lines`, each reading as its reader, so what a member holds, drew and paid in shows only to whoever reads their account and its lines. `holds` reads them as its owner and says only whether; its guards, `draws`, `pays`, `repays`, `subscribes` and `withdraws`, read them as `cella_guards`, who reads every member, account, term and line, so they need no guard query. Its analytical contract's capital months read each entry's day through transaction's contract, `transaction.postings`, never the journal's table, as a contract reads as its owner and Postgres reads a reader's query nested in it as `cella_analytics` ([analytical contracts](../../../../_corpus/doc/architecture/sql.md#analytical-contracts)); `_tests/contract.test.ts` holds its rows and its contributions equal to the moves summed by their entries' months, as it read them before. `_tests/capital.test.ts` holds that, read whole, a member's capital account and what it holds are there, and one in no circle reads none of it.
 
 ## Code
 
-Account-membership-transaction is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+Account-membership-transaction is laid out ([where code lives](../../../../_corpus/doc/architecture/code.md)):
 its folders are its layers: its package sits at its own folder, beside this doc, its code in `client/`, `server/` and `shared/`, each file in its layer,
 and no `src/`.
 
@@ -415,7 +415,7 @@ and no `src/`.
 Its handlers reach the database only through the `Holdings` port,
 opened on the write's transaction, and the exit's reactions on the
 connection they are handed to ask whether the member holds or owes
-capital ([ports and drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out));
+capital ([ports and drivers](../../../../_corpus/doc/architecture/package.md#ports-and-drivers-laid-out));
 the api binds each to the pg driver, so `paying`, as a run's or an
 invoice's payment composes it, takes no port. Its SQL sits in its pg driver, `server/drivers/pg/`, beside the TypeScript
 that queries it.
@@ -423,7 +423,7 @@ that queries it.
 Each form declares its fields beside its reader, in
 `server/api/index.ts`, and a command's flags, and its body in the
 description, are those fields
-([rest](../../../../_corpus/doc/architecture.md#rest)): a draw and a
+([rest](../../../../_corpus/doc/architecture/shells.md#rest)): a draw and a
 payment of capital their `amount`, money in the base currency, required;
 a repayment none, the member's next one repaid. So `cella account draw
 --help` lists them, and a flag or a field none declares is refused
@@ -443,7 +443,7 @@ extension's `intends`, its own evolve over its own data on the person
 and its entry, which the server numbers, shows once it settles; a
 refusal, as before its day, returns the repayments last read and says
 why ([immediate
-intent](../../../../_corpus/doc/architecture.md#immediate-intent)). A
+intent](../../../../_corpus/doc/architecture/code.md#immediate-intent)). A
 payment in and a draw are creates, each a row keyed by the entry the
 server numbers, its amount personal and kept by the log only as its
 commitment, so each shows once it settles.
@@ -464,4 +464,4 @@ Paul left on 30 November 2025: his 1 500 € is owed him in `4567`, repaid
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `account_membership_transaction.capital_months` to the analytics shell: what the members subscribed, paid in, drew and were repaid, summed over every member, by month of the entry that posted it. It is shared by `month`. Each month is counted: `account_membership_transaction.capital_months_contributions` holds each member's capital moves in it, subscribed, paid in, drawn and repaid each apart, read by account's powers, which only the port reads, to withhold a month from a reader where open books does not share it ([what is withheld](../../core/feats/analytics/index.md#what-is-withheld)). Each of its views but the contributions is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture/sql.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `account_membership_transaction.capital_months` to the analytics shell: what the members subscribed, paid in, drew and were repaid, summed over every member, by month of the entry that posted it. It is shared by `month`. Each month is counted: `account_membership_transaction.capital_months_contributions` holds each member's capital moves in it, subscribed, paid in, drawn and repaid each apart, read by account's powers, which only the port reads, to withhold a month from a reader where open books does not share it ([what is withheld](../../core/feats/analytics/index.md#what-is-withheld)). Each of its views but the contributions is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

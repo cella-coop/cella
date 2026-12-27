@@ -1,5 +1,5 @@
 // A terminal's key, end to end on a seeded Lanterne through the dev
-// server, in each browser (architecture.md, "User commands"): Thomas
+// server, in each browser (architecture/shells.md, "User commands"): Thomas
 // adds the scope to a terminal, `cella scope add`, which asks the server
 // which scope it serves and refuses an address of another; `cella device
 // enrol` makes the terminal's key in its keystore and prints the link to

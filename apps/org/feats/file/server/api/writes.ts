@@ -9,10 +9,10 @@ export { committed, request } from '../handlers/upload.ts'
 
 // The feat's writes, each handler bound to the Files port's pg driver, so
 // the shell, a graft and a test call them by name and never see the port
-// (architecture.md, "Ports and drivers"); and `storing`, the spec a graft
+// (architecture/package.md, "Ports and drivers, laid out"); and `storing`, the spec a graft
 // composes to store a file in its own write, bound to it on the
 // transaction it is handed. Each command takes a list of items and
-// answers what applied and what was refused (architecture.md, "Plural
+// answers what applied and what was refused (architecture/record-changes.md, "Plural
 // calls"), atomic as its label declares.
 
 type Asked = { atomic?: boolean }

@@ -8,7 +8,7 @@ the [analytics port](../../core/feats/analytics/index.md) and drawn with core/ui
 sheets, tables and charts. A report only describes: it reads the views the
 slices publish in their analytical contracts, joined in the analytics
 shell, on one snapshot stamped with the log's head, and no write waits on
-it ([architecture](../../../../_corpus/doc/architecture.md#the-analytics-shell)).
+it ([architecture](../../../../_corpus/doc/architecture/analytics-shell.md)).
 It imports no feat: what it knows of the books, the projects and a year's
 distribution is what their contracts share.
 
@@ -145,7 +145,7 @@ report is saved, and saved again under its id by its owner.
 | `report:body:save-body`, its notes | confluent, `discuss` | all or nothing | each save carries the whole merged snapshot, so the later receipt holds every edit before it |
 
 Every command takes a list of items and answers one shape, `Called`
-([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
+([plural calls](../../../../_corpus/doc/architecture/record-changes.md#plural-calls)):
 what applied, the items' values in the call's order; what was refused,
 each item by its place with its reason and fix; and the one entry that
 logged the call. Its label in `shared/models/commands.ts` declares
@@ -160,7 +160,7 @@ beside the report's own `save`.
 Each form declares its fields beside its reader, a report's save's in
 `server/api/index.ts` and a body's save's in `server/api/body.ts`, and
 a command's flags, and its body in the description, are those fields
-([rest](../../../../_corpus/doc/architecture.md#rest)): a report's
+([rest](../../../../_corpus/doc/architecture/shells.md#rest)): a report's
 `title`, required, its id made from it, its `caption`, and its
 `definition`, required, JSON; and a body's save core body's fields,
 `saved`: its `snapshot`, required, the `base` it was edited from and
@@ -186,7 +186,7 @@ member's is never saved over.
 
 Its conditions are report's rules, declared once as data in
 `shared/models/rules.ts` ([guards from
-rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), in
+rules](../../../../_corpus/doc/architecture/record-changes.md#guards-from-rules)), in
 that order: the report is none the feat draws, it is there, it is the
 actor's, the write saved it, and its definition reads a view: from an
 object, and no empty one. That last compares JSON as `jsonb`, which
@@ -203,12 +203,12 @@ body's three `sqlOnly`, and `_tests/conformance.test.ts` (`cella
 test conformance report`) holds the guard's `WHEN`s equal to its rules
 compiled and its `THEN`s to their words, and refusing and allowing as
 `decide` does over generated states, by the same rule and in the same
-words ([conformance](../../../../_corpus/doc/architecture.md#conformance)).
+words ([conformance](../../../../_corpus/doc/architecture/record-changes.md#conformance)).
 
 ## Folds
 
 A save folds by `report.fold_save` (`server/drivers/pg/002-folds.sql`,
-[folds](../../../../_corpus/doc/architecture.md#folds)): the actor's report as its entry
+[folds](../../../../_corpus/doc/architecture/commands.md#folds)): the actor's report as its entry
 keeps it, its title, caption and definition, saved on the entry's day,
 or saved again over their own; another's keeps its row, as it did when
 the guard refused the write.
@@ -231,12 +231,12 @@ Only report's own save writes `report.report`. It replays a log from the
 reports its founding carried, each event upcast from the version its
 entry was written at, as the notary stamped it (`$v`), to the latest
 before evolve sees it ([domain events over
-time](../../../../_corpus/doc/architecture.md#domain-events-over-time)),
+time](../../../../_corpus/doc/architecture/record-changes.md#domain-events-over-time)),
 their definitions carried as their text,
 and every e2e scenario folded holds it equal to `report.report`, row for
 row, a definition compared as JSON whose keys' order is jsonb's, which
 the fold keeps it in ([replay
-equality](../../../../_corpus/doc/architecture.md#replay-equality)).
+equality](../../../../_corpus/doc/architecture/getting-there.md#replay-equality)).
 `_tests/evolve.test.ts` (`cella test slice report`) folds a
 fixture log by this fold and replays it by evolve, and finds the same
 rows; `_tests/against.test.ts` holds that the comparison names a
@@ -255,7 +255,7 @@ list of body saves, all or nothing.
 
 Each save (`server/handlers/save.ts`) loads, decides, evolves and
 appends, as expense's claim does
-([handlers](../../../../_corpus/doc/architecture.md#handlers)). The load
+([handlers](../../../../_corpus/doc/architecture/code.md#handlers)). The load
 reads the report the command names as its reader, before the write's
 transaction, one they cannot read loading as none; inside the
 transaction the save reads whether the feat draws one under that id
@@ -286,7 +286,7 @@ refused as one not there, in the same words, `no report <id>`.
 
 The handlers reach the database only through one port, `Reports`
 (`server/ports/`, [ports and
-drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
+drivers](../../../../_corpus/doc/architecture/package.md#ports-and-drivers-laid-out)),
 opened on the reader's connection for a load and on the write's
 transaction for the rest: to load a report as evolve holds it, with its
 version and its circle, to read whether the feat draws one under an id
@@ -314,7 +314,7 @@ guards role reads the tables.
 
 Every record names its owning circle, `circle`, a foreign key into
 core's circles ([owning
-circle](../../../../_corpus/doc/architecture.md#sql)): the root's, the
+circle](../../../../_corpus/doc/architecture/sql.md)): the root's, the
 assembly's, unless the write that makes it names another.
 `report.drawn`, the four reports the feat draws itself, is a registry
 and names none; `report.listed` lists them with the members' own.
@@ -323,7 +323,7 @@ and names none; `report.listed` lists them with the members' own.
 read by `report.owning(jsonb)`, the one the body's save registers,
 never over a circle its payload names (`circle_person.register_owning`,
 [permission
-propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
+propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)).
 
 ## Tests
 
@@ -355,7 +355,7 @@ with its kind, the built-in ones first. A report's page, its header's
 crumb its id, opens on what it is about and the log's entry it read, or
 why it drew nothing, and then what it draws, in panels, laid out as
 `panels` with no tab ([record page
-layout](../../../../_corpus/doc/architecture.md#record-page-layout)): the
+layout](../../../../_corpus/doc/architecture/the-shell.md#record-page-layout)): the
 statements as a panel of two `Sheet` columns, the span's figure and the
 span before's, its spans listed in the drawer's Related to move between
 (`span`); the margins as one panel, a table over a summary of the
@@ -373,7 +373,7 @@ command with one item and answers its write's outcome, and a post of
 `items`, over REST or by `send`, calls it once with them all, answering
 200 where any applied and 422 where none did, each refused item by its
 place with its reason ([plural
-calls](../../../../_corpus/doc/architecture.md#plural-calls)).
+calls](../../../../_corpus/doc/architecture/record-changes.md#plural-calls)).
 
 Its pages and blocks draw only the UI core's own components: no raw
 element, no `class=`, no `phosphor-svelte` and no `Intl` of its own.
@@ -384,7 +384,7 @@ markup.
 
 ## Code
 
-Report is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+Report is laid out ([where code lives](../../../../_corpus/doc/architecture/code.md)):
 its folders are its layers. Its package sits at its own folder, its
 `package.json` beside this doc and its `feat.toml`, its code in
 `client/`, `server/` and `shared/`, each file in its layer, its
@@ -412,6 +412,6 @@ invoiced less 172 hours at 23,64 €.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts),
+Its [analytical contract](../../../../_corpus/doc/architecture/sql.md#analytical-contracts),
 `server/drivers/pg/analytics.sql`, publishes the thresholds as `report.thresholds`,
 which the margins read. It is scoped by `circle`, the circle that owns the threshold. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

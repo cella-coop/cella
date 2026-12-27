@@ -8,7 +8,7 @@ const written = (e: Evolved) => ({
   lines: e.lines.map((l) => ({ ...l, amount: typeof l.amount === 'number' ? l.amount : null })),
 })
 
-// Replay equality (architecture.md, "Replay equality"): each way the
+// Replay equality (architecture/getting-there.md, "Replay equality"): each way the
 // journal `db`, a folded scope, holds differs from `state`, evolved from
 // its log: an entry on one side alone or one whose row or lines are
 // unlike its other, the journal's counter at another number, and a

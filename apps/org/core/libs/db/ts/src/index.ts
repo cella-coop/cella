@@ -98,7 +98,7 @@ export interface Deps {
   // owner's writes in a transaction of its own: `write` names it in the
   // request the actor signs and in the payload the log commits to,
   // `$cause`, which the notary holds equal to the signed request's, so the
-  // entry's form says what caused it (architecture.md, "How a plugin
+  // entry's form says what caused it (architecture/plugins.md, "How a plugin
   // acts").
   cause?: number
   // Hears each entry a write settles, the decision's and each effect's in
@@ -109,10 +109,10 @@ export interface Deps {
   // The operator of an actor who is an agent, `person:<address>`,
   // `role:<id>` or `circle:<id>`: every payload the write logs names it,
   // `operator`, the decision's and each effect's, and the notary refuses
-  // an agent's that names none or another (architecture.md, "Every agent
+  // an agent's that names none or another (architecture/agents.md, "Every agent
   // has an operator"). Left out for a person.
   operator?: string
-  // Set for a dry run (architecture.md, "User commands"): each write
+  // Set for a dry run (architecture/shells.md, "User commands"): each write
   // loads as its reader, as a real write does, then runs its state in a
   // transaction `cella.begin` opens as `device`, the session's, and rolls
   // it back before `cella.submit`, so nothing is signed or appended and
@@ -121,7 +121,7 @@ export interface Deps {
   // `cella.item` and judged by `cella.judge` after its state, so every
   // guard of the notary's runs on what it would leave before the
   // rollback, as a record's page judges a verdict before it draws it
-  // (architecture.md, "Immediate intent").
+  // (architecture/code.md, "Immediate intent").
   dry?: { device: string; judged?: boolean }
 }
 
@@ -144,7 +144,7 @@ export interface Write<T, L = void> {
   // What the member asks for, which their device signs.
   request: unknown
   // What the write decides on, loaded as its reader before its
-  // transaction (architecture.md, "Handlers"): on `Deps.db`, under every
+  // transaction (architecture/code.md, "Handlers"): on `Deps.db`, under every
   // row-level policy the actor reads by, never on the write's transaction,
   // which reads the whole. A record its reader cannot read loads as none,
   // and the load refuses it as a missing one, in the same words. It runs
@@ -438,7 +438,7 @@ async function transact<T, L>(db: Db, deps: Deps, w: Write<T, L>, l: Loaded<L>, 
   return settled
 }
 
-// What a call of items did (architecture.md, "Plural calls"): the values
+// What a call of items did (architecture/record-changes.md, "Plural calls"): the values
 // of the items that applied, in the call's order; each refused item by
 // its place, with its reason and fix; and the entry that logged the call,
 // null where nothing applied.
@@ -674,7 +674,7 @@ export function single<I, T, A extends unknown[]>(command: (items: I[], deps: De
   }
 }
 
-// A plural command's action (architecture.md, "Plural calls"): a form's
+// A plural command's action (architecture/record-changes.md, "Plural calls"): a form's
 // post read into one item and called as a call of one, the write it
 // always was (`single`); and a client's call of several, each item's
 // form read by the same reader and the command called once with them

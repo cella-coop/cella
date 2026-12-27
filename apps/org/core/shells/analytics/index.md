@@ -6,7 +6,7 @@ updated = 2026-12-19
 The analytics shell (`apps/org/core/shells/analytics`, package
 `cella-analytics`) is what runs a scope's DuckDB 2.0 server, which reads
 the views the slices publish and joins them
-([the analytics shell](../../../../../_corpus/doc/architecture.md#the-analytics-shell)).
+([the analytics shell](../../../../../_corpus/doc/architecture/analytics-shell.md)).
 It is a Rust library of the workspace beside the cli shell, which starts
 it ([`cella analytics`](../cli/index.md#commands)), and it depends on no
 slice and on nothing of the CLI: DuckDB does the reads and the joins.

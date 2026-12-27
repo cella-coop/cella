@@ -226,7 +226,7 @@ GRANT SELECT ON account.terms TO cella_app, cella_guards;
 GRANT INSERT ON account.terms TO cella_app;
 
 -- What the grafts joining account call, published as its queries
--- (architecture.md, "Queries in SQL").
+-- (architecture/package.md, "Queries in SQL").
 COMMENT ON FUNCTION account.capital_for(date) IS 'query: the terms whose capital clauses govern a day';
 COMMENT ON FUNCTION account.repayments(text, date) IS 'query: the day each of a capital''s repayments falls due by its terms';
 COMMENT ON FUNCTION account.subscribe_flaw(integer, date) IS 'query: why the capital''s terms refuse a subscription of shares on a day, or null';

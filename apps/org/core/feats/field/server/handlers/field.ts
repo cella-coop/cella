@@ -10,7 +10,7 @@ type Command = keyof typeof actions
 type Asked = { atomic?: boolean }
 
 // A define and a fill are each a load, a decide, an evolve and an append
-// (architecture.md, "Handlers"); the guards still judge the write as the
+// (architecture/code.md, "Handlers"); the guards still judge the write as the
 // notary settles it, the authority.
 
 // Field's state before a write: neither loads a field or a fill, since a

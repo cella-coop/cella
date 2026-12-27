@@ -3,7 +3,7 @@ import { status } from '../../shared/models/status.ts'
 import { priorities, type Task } from '../../shared/models/task.ts'
 
 // The feat's collections that other slices extend or list, by their
-// handles, which its bindings share and its views mount (architecture.md,
+// handles, which its bindings share and its views mount (architecture/axioms.md,
 // "IV. Composition").
 
 const Create = lazy(() => import('../components/Create.svelte'))

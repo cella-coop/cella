@@ -9,7 +9,7 @@
 // upcaster chain into its evolve (core models' `replays`); and over
 // generated states, close's check before showing, the dry run the notary
 // judges, answers as the notary does when the close is made, refusals and
-// passes alike, in the same reason and fix (architecture.md, "Immediate
+// passes alike, in the same reason and fix (architecture/code.md, "Immediate
 // intent"). Run by `cella test conformance motion`.
 
 import { after, before, test } from 'node:test'
@@ -308,7 +308,7 @@ test('its fixture log replays through every upcaster chain into evolve', () => {
 // no seat. In each, close is made first as the page's dry run the notary
 // judges (`dry` with `judged`), then signed and submitted on a motion
 // alike, and the two answer alike: applied by both, or refused by both
-// with the same reason and fix (architecture.md, "Immediate intent").
+// with the same reason and fix (architecture/code.md, "Immediate intent").
 const scope = 'verdicts.example'
 const chair = 'chair@verdicts.example'
 const seated = 'seated@verdicts.example'

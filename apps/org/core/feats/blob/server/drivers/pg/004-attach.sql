@@ -1,4 +1,4 @@
--- Every record's attachments socket (architecture.md, "Attachments"): a
+-- Every record's attachments socket (architecture/plugins.md, "Attachments"): a
 -- feat whose records take attachments plugs it for their kind, naming
 -- which of its own powers covers attaching to them and the retention
 -- class its attachments ride on, and blob's own command attaches, allowed
@@ -81,7 +81,7 @@ END;
 SELECT cella.lets_fold('blob:attachment:attach', 1, 'blob.fold_attach(jsonb)', 'blob');
 
 -- The version of the domain event blob's own command makes, which the
--- notary stamps on each of its entries (architecture.md, "Domain events
+-- notary stamps on each of its entries (architecture/record-changes.md, "Domain events
 -- over time"); a blob a host's write stores, `hosted`, the host's slice
 -- registers for its op, since its fold makes it.
 SELECT cella.lets_version('blob:attachment:attach', 'attached', 1);

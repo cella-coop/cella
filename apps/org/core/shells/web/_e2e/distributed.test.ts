@@ -1,6 +1,6 @@
 // A distribution's Approve and Distribute show their result at once, in
 // every browser, on a seeded Lanterne through the dev server
-// (architecture.md, "Immediate intent"), the coop's day 5 January 2027.
+// (architecture/code.md, "Immediate intent"), the coop's day 5 January 2027.
 // Camille opens the 2025 distribution, a draft, and presses Approve while
 // the page's posts are held back: its state reads approved at once,
 // before anything reaches the log. With a month of 2025 staged open, let

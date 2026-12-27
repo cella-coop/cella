@@ -224,7 +224,7 @@ test('a command on an invoice its actor cannot read is refused as one on an invo
   settledOf(await once(send, { invoice: made.invoice }, as(clerk), open))
 })
 
-// A call of several items is one entry, signed once (architecture.md,
+// A call of several items is one entry, signed once (architecture/record-changes.md,
 // "Plural calls"): an issue of several stands item by item, a void of
 // several whole, and its refusals are named by place with their reasons
 // and fixes.

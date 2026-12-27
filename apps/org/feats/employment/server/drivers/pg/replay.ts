@@ -7,7 +7,7 @@ const field = 'employment.worker.name'
 // `redacted` where a commitment stands and null where none does.
 const written = (w: Evolved) => ({ ...w, name: w.name ? 'redacted' : null })
 
-// Replay equality (architecture.md, "Replay equality"): each way the
+// Replay equality (architecture/getting-there.md, "Replay equality"): each way the
 // workers `db`, a folded scope, holds differ from `state`, evolved from
 // its log: a worker on one side alone or one whose row is unlike its
 // other, and a name's commitment the fold applied that evolve does not

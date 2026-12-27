@@ -1,5 +1,5 @@
 -- How each action that writes the timesheet feat's schema applies to the
--- state before it (architecture.md, "Folds").
+-- state before it (architecture/commands.md, "Folds").
 
 -- timesheet:entry:log: the entry under the id the entry names, its note
 -- as written and its minutes as their commitment. An entry is logged
@@ -59,7 +59,7 @@ SELECT cella.lets_fold('timesheet:period:submit', 1, 'timesheet.fold_submit(json
 SELECT cella.lets_fold('timesheet:period:approve', 1, 'timesheet.fold_approve(jsonb)', 'timesheet');
 
 -- The version of each domain event timesheet's commands make, which the
--- notary stamps on each of their entries (architecture.md, "Domain
+-- notary stamps on each of their entries (architecture/record-changes.md, "Domain
 -- events over time").
 SELECT cella.lets_version('timesheet:entry:log', 'logged', 1);
 SELECT cella.lets_version('timesheet:entry:correct', 'corrected', 1);

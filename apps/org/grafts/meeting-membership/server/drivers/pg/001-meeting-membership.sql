@@ -74,7 +74,7 @@ INSERT INTO cella.power (op, power, amount, owner) VALUES
 -- A mark is this graft's own record, in the circle of the meeting it is
 -- at, judged there by mark-attendance or keep-minutes, and binds nothing
 -- past it but its member, which is no end, as a person is: neither op
--- registers an end (architecture.md, "Permission propagation").
+-- registers an end (architecture/grafts.md, "Permission propagation").
 SELECT circle_person.register_unbound('meeting-membership:attendance:mark', 'member', 'meeting-membership');
 SELECT circle_person.register_unbound('meeting-membership:attendance:record', 'member', 'meeting-membership');
 

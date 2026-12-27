@@ -1,5 +1,5 @@
 // What invoice-project's panel on an invoice's page shows at once as its
-// form's write leaves it (architecture.md, "Immediate intent"):
+// form's write leaves it (architecture/code.md, "Immediate intent"):
 // `intended` makes the event Charge's command would log and evolves the
 // charge shown by it, the same `evolve` replay equality holds equal to
 // the fold; the read itself is untouched, for a refused write to return

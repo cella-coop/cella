@@ -3,7 +3,7 @@ import { stateTone, type Entry, type Listed } from '../../shared/models/timeshee
 import { people } from '@cella/org-person/bindings'
 
 // The feat's collections that other slices extend or list, by their
-// handles, which its bindings share and its views mount (architecture.md,
+// handles, which its bindings share and its views mount (architecture/axioms.md,
 // "IV. Composition").
 
 // Its components, each fetched only by a route that draws it.

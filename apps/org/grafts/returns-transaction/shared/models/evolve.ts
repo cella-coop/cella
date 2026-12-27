@@ -2,7 +2,7 @@ import type { Upcasters, Versions } from '@cella/org-models'
 import { upcast } from '@cella/org-models'
 
 // Returns-transaction's state evolved from its own domain events
-// (architecture.md, "One command"): which entry posted each
+// (architecture/record-changes.md, "One command"): which entry posted each
 // distribution, read by returns-transaction's own payload keys,
 // `distribution` and `entry`, from the returns feat's distribution. The
 // distribution is the returns feat's evolve's to mark and the entry the
@@ -34,7 +34,7 @@ export interface Link {
 // entry that posted its split.
 export type Event = { type: 'booked'; n: number; distribution: string; entry: string }
 
-// Each domain event's version, frozen once written (architecture.md,
+// Each domain event's version, frozen once written (architecture/record-changes.md,
 // "Domain events over time").
 export const versions = { booked: 1 } as const satisfies Versions<Event>
 

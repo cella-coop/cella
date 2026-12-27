@@ -1,6 +1,6 @@
 import { rule, type Day } from '@cella/org-models'
 
-// Returns' rules, declared once as data (architecture.md, "Rules,
+// Returns' rules, declared once as data (architecture/record-changes.md, "Rules,
 // enforced twice"). Its guards in `server/drivers/pg/` are the authority, run by
 // the notary; its pg driver lists them and compiles each rule to the
 // `WHEN` its guard refuses under, and its conformance test holds the two
@@ -12,7 +12,7 @@ import { rule, type Day } from '@cella/org-models'
 // hundredths, never whole: those rules are SQL's alone. Each rule
 // refuses in the words its guard says, its reason and its fix, a
 // `{field}` in them the value read, and never names a member
-// (architecture.md, "Conformance").
+// (architecture/record-changes.md, "Conformance").
 
 // What a distribution's guards judge: the distribution the payload
 // names, as the write leaves it, every field of it null where there is

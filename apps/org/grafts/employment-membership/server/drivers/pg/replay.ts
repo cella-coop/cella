@@ -1,7 +1,7 @@
 import type { Db } from '@cella/org-db'
 import type { Opened } from '../../../shared/models/path.ts'
 
-// Replay equality (architecture.md, "Replay equality"): each way the
+// Replay equality (architecture/getting-there.md, "Replay equality"): each way the
 // candidacies `db`, a folded scope, holds differ from `state`, evolved
 // from its log: a worker's candidacy on one side alone, or another on its
 // other, by its span, shares or day opened. Every column but a

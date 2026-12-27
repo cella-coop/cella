@@ -78,7 +78,7 @@ export interface Delivery {
 }
 
 // What invoice's handlers need of storage, said by what the feat does and
-// never by how a system does it (architecture.md, "Ports and drivers").
+// never by how a system does it (architecture/package.md, "Ports and drivers, laid out").
 // Its pg driver, `drivers/pg/invoices.ts`, implements it.
 export interface Invoices {
   // The rate service the build's data names, by its driver's name, null

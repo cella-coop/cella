@@ -37,7 +37,7 @@ export function model(repo, { sql = true } = {}) {
 
   // A node: an app, apps/<app> with its manifest, an app.toml, and nothing
   // else there, or a feat, a directory below it with a feat.toml
-  // (architecture.md, "The tree"), each read through tools/repo.mjs.
+  // (architecture/tree.md, "The tree"), each read through tools/repo.mjs.
   const isNode = (dir) => isNodeIn(repo, dir)
   // A list a feat.toml names, by its key: `grafts = ["a-b"]`.
   const listed = (dir, key) => list(repo, dir, key)
@@ -158,7 +158,7 @@ export function model(repo, { sql = true } = {}) {
 
   // The plugin barrels, an app's `core/registry/ts`, which `cella registry`
   // generates per build: each plugin's two, from its owner's and host's
-  // contracts (architecture.md, "How a plugin acts").
+  // contracts (architecture/plugins.md, "How a plugin acts").
   const barrels = (p) => p?.kind === 'core' && p.lib === 'registry' && !p.feat && ancestors(p.node).length === 0
 
   const allowed = (from, to) => {

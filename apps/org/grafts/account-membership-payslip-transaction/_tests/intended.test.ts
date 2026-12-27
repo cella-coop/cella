@@ -1,5 +1,5 @@
 // What this graft's block on a member's page shows at once as its form's
-// write leaves it (architecture.md, "Immediate intent"): `intended` makes
+// write leaves it (architecture/code.md, "Immediate intent"): `intended` makes
 // the event Spread from my pay's command would log and evolves the plan
 // shown by it, the same `evolve` replay equality holds equal to the
 // folds: that many instalments since the day, its instalment left to the

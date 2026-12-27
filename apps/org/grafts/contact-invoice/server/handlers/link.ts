@@ -20,7 +20,7 @@ const loading = (input: Link, open: Open) => async (db: Db): Promise<void> => {
 }
 
 // One invoice's link to the contact it bills; linking again moves it. It
-// loads, evolves and appends (architecture.md, "Handlers"), as expense's
+// loads, evolves and appends (architecture/code.md, "Handlers"), as expense's
 // grafts do: the invoice and its billing loaded, an invoice not there
 // refused before anything is written, in the words of the graft's
 // trigger; the command read as its domain event, `billed`, by the actor

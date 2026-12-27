@@ -3,7 +3,7 @@ import { hundredths, whole } from '@cella/org-db'
 import { upcast } from '@cella/org-models'
 
 // The returns feat's state evolved from its domain events
-// (architecture.md, "Domain events over time"): the terms each adoption
+// (architecture/record-changes.md, "Domain events over time"): the terms each adoption
 // copied, by the id, rule and day its entry names; each year's
 // distribution drafted from the surplus and percents its entry keeps,
 // drafted again while it is not approved, approved and distributed on
@@ -114,7 +114,7 @@ export type Event =
   | { type: 'distributed'; n: number; distribution: string; date: string }
   | { type: 'erased'; n: number; worker: string }
 
-// Each domain event's version, frozen once written (architecture.md,
+// Each domain event's version, frozen once written (architecture/record-changes.md,
 // "Domain events over time").
 export const versions = { adopted: 1, drafted: 1, approved: 1, distributed: 1, erased: 1 } as const satisfies Versions<Event>
 

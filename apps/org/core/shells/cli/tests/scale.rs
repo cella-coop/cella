@@ -1,4 +1,4 @@
-//! The fold's scale tier (architecture.md, "Tests"): a generated scope,
+//! The fold's scale tier (architecture/sql.md, "Tests"): a generated scope,
 //! Lanterne grown to ten thousand members over twenty years, about ten
 //! million entries, folded into a fresh database, measured, and failed on
 //! memory that grows with the log, a re-fold from the latest checkpoint
@@ -45,7 +45,7 @@ const EVERY: i64 = 10_000;
 /// How many entries the generator signs and copies at a time.
 const CHUNK: usize = 50_000;
 
-/// The bounds the tier holds (architecture.md, "Tests"): the fold's peak
+/// The bounds the tier holds (architecture/sql.md, "Tests"): the fold's peak
 /// memory by the end of the log is no more than this over its peak a tenth
 /// of the way; a re-fold from the latest checkpoint takes no longer than
 /// this; and the fold goes no slower than this, four fifths of the 1 661
@@ -140,7 +140,7 @@ fn free(data: &str) -> Option<u64> {
 }
 
 /// Watches the tier's disk, which the lanes share, every [`WATCH`] while
-/// it runs (architecture.md, "Tests"): where the cluster's disk has under
+/// it runs (architecture/sql.md, "Tests"): where the cluster's disk has under
 /// `CELLA_SCALE_FLOOR` bytes free, 10 GB unset, or its two databases,
 /// temporary tables among them, take over `CELLA_SCALE_LIMIT`, unbounded
 /// unset, it drops both, which ends every session on them, the fold's and

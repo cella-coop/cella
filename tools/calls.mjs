@@ -1,4 +1,4 @@
-// calls: every slice's calls take and return arrays (architecture.md,
+// calls: every slice's calls take and return arrays (architecture/record-changes.md,
 // "Plural calls"), core's feats and grafts, feats and grafts. Each command its models/commands.ts declares
 // names `atomic` on its label, `true`, `false` or `'caller'`, and its
 // api's function of that verb, `<verb>` for its own entity and
@@ -88,7 +88,7 @@ export function written(repo, root, owner, ops) {
 
 // Each label naming no `atomic`, or one of another value.
 export function unatomic(labels) {
-  return labels.filter((l) => !ATOMIC.includes(l.atomic)).map((l) => `${l.file}: ${l.op} declares ${l.atomic === undefined ? 'no atomic' : `atomic ${JSON.stringify(l.atomic)}`}: a slice's command declares atomic true, false or 'caller' on its label (architecture.md, "Plural calls")`)
+  return labels.filter((l) => !ATOMIC.includes(l.atomic)).map((l) => `${l.file}: ${l.op} declares ${l.atomic === undefined ? 'no atomic' : `atomic ${JSON.stringify(l.atomic)}`}: a slice's command declares atomic true, false or 'caller' on its label (architecture/record-changes.md, "Plural calls")`)
 }
 
 // Each command whose api function is missing, takes one item first, or
@@ -121,7 +121,7 @@ export function unplural(repo, api, ops, where = api) {
       const first = s.getParameters()[0]
       const taken = first && checker.getTypeOfSymbolAtLocation(first, source)
       if (!taken || !(checker.isArrayType(taken) || checker.isTupleType(taken))) {
-        out.push(`${where}: ${name}, ${op}'s, takes ${taken ? checker.typeToString(taken) : 'nothing'} first, not a list of items: a slice's calls take arrays (architecture.md, "Plural calls")`)
+        out.push(`${where}: ${name}, ${op}'s, takes ${taken ? checker.typeToString(taken) : 'nothing'} first, not a list of items: a slice's calls take arrays (architecture/record-changes.md, "Plural calls")`)
       }
       const answered = checker.getAwaitedType(s.getReturnType()) ?? s.getReturnType()
       const props = new Set(checker.getPropertiesOfType(answered).map((p) => p.getName()))
@@ -132,7 +132,7 @@ export function unplural(repo, api, ops, where = api) {
         return t && checker.isArrayType(t)
       })
       if (missing.length || !listed) {
-        out.push(`${where}: ${name}, ${op}'s, answers ${checker.typeToString(answered)}, not a call's result, { applied, refused, entry }, its applied and refused lists: a slice's calls return arrays (architecture.md, "Plural calls")`)
+        out.push(`${where}: ${name}, ${op}'s, answers ${checker.typeToString(answered)}, not a call's result, { applied, refused, entry }, its applied and refused lists: a slice's calls return arrays (architecture/record-changes.md, "Plural calls")`)
       }
     }
   }

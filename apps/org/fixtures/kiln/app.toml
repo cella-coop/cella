@@ -3,7 +3,7 @@
 # installs the feats and grafts the tree's coop installs, so it runs on
 # the tree's shell; its jurisdiction record is the UK's, which `cella db
 # reset --seed kiln` migrates its database under, the slices' data the
-# UK's (_corpus/doc/architecture.md, "The jurisdiction record"; its
+# UK's (_corpus/doc/architecture/locales.md, "The jurisdiction record"; its
 # index.md).
 coop = "Kiln"
 

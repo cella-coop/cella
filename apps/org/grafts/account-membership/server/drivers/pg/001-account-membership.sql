@@ -64,7 +64,7 @@ INSERT INTO cella.guard (op, fn, owner) VALUES
 
 -- freezes_own reads the holder through membership's published query, and
 -- the holder is the member the op names, so the op binds no end there
--- (architecture.md, "Permission propagation"): a member is no end, as a
+-- (architecture/grafts.md, "Permission propagation"): a member is no end, as a
 -- person is, and core's guard on the power judges withdraw-membership
 -- over the account's circle alone.
 SELECT circle_person.register_unbound('account:own:freeze', 'holder', 'account-membership');

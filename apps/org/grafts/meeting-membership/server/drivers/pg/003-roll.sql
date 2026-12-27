@@ -80,7 +80,7 @@ INSERT INTO cella.guard (op, fn, owner) VALUES
 GRANT USAGE ON SCHEMA meeting_membership TO cella_app, cella_guards;
 GRANT SELECT ON meeting_membership.roll, meeting_membership.quorum TO cella_app, cella_guards;
 
--- Its record's own feat is an end too (architecture.md, "Permission
+-- Its record's own feat is an end too (architecture/grafts.md, "Permission
 -- propagation"): the meeting's circle, read from the meeting by the id the payload's `meeting`
 -- names through meeting's published query, `meeting.calendar`, never its table, null
 -- where there is none, so circle-person's guard judges keep-minutes over the

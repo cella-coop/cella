@@ -1,7 +1,7 @@
 import { confluent, ordered, type Commands } from '@cella/org-commands'
 
 // Each command's label, and whether a call of several items stands or
-// falls together (architecture.md, "Plural calls").
+// falls together (architecture/record-changes.md, "Plural calls").
 export const actions = {
   // a fact; two invitations do no harm; each item of a call stands alone
   'membership:member:invite': confluent({ power: 'invite-member', atomic: false }),

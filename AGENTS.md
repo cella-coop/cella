@@ -643,8 +643,11 @@ entries.**
   lacking a feat its log holds an entry of; its chain is replayed by
   its conformance test as an installed feat's is
   ([V. Evolution](_corpus/doc/architecture.md#v-evolution)).
-- *accepted*: retiring is refused while a hard requirement depends on
-  it; folds are versioned per release.
+- *enforced* (`circle.retire_flaw`, `circle.retires` at run time;
+  `cella test e2e install`): **retiring is refused while a feat that
+  requires it stays installed**, naming the feat to retire with it or
+  first ([V. Evolution](_corpus/doc/architecture.md#v-evolution)).
+- *accepted*: folds are versioned per release.
 
 ### Beyond the axioms
 

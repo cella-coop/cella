@@ -193,6 +193,18 @@ Composition and Evolution ([the axioms](_corpus/doc/architecture/axioms.md)).
 - Authority is RBAC in cella's own terms, never seedling's, sociocracy's or Holacracy's ([authority](_corpus/doc/conventions.md#authority)).
 - A unit of build work is an increment, never a slice; a slice is a feat or a graft ([words](_corpus/doc/conventions.md#words)).
 
+## Skills
+
+Load the skill before the work it names. Each says the procedure in
+steps and links the pages it rests on, stating no rule of its own; they
+sit in `.agents/skills/`, which `.claude/skills` links to.
+
+| Skill | When |
+|---|---|
+| `cella-slice` | Making or changing a feat, graft, plugin or core feat: placement, layout, imports, calls, forms |
+| `cella-sql` | A slice's SQL: schema, row-level policies, guards, folds, Refs, money, migrations |
+| `cella-contracts` | A public op, a domain event, a flag, an install or a retirement |
+
 ## Workflow
 
 - `cella` is the one entry point for every development and production

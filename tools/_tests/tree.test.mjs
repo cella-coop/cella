@@ -8,6 +8,8 @@
 // stay inside it and point inward through its layers, and it exports only
 // its surface, each export's target in its layer; nothing re-exports
 // another package of the tree, and only a shell imports a slice's app.
+// Each tree is checked in this process, by the feat check's rules over
+// its model (tools/feat-check/index.mjs), never by spawning the script.
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -16,9 +18,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 
+import { check } from '../feat-check/index.mjs'
 import { unruled } from '../guards.mjs'
-
-const checker = new URL('../feat-check.mjs', import.meta.url).pathname
 
 // A throwaway tree: org with motion, party, membership and employment, flat
 // in its feats/, and a core library, kin; each package named by its slice,
@@ -27,8 +28,9 @@ const checker = new URL('../feat-check.mjs', import.meta.url).pathname
 // names what it declares and depends on; `plugins` places each plugin by
 // its node and names what it depends on; `extra` adds feats; `files` writes
 // each file by its path; `ignore`, where given, makes the tree a git
-// repository with it as its .gitignore.
-function tree({ grafts = {}, plugins = {}, deps = {}, extra = [], files = {}, requires = {}, categories = {}, ignore }) {
+// repository with it as its .gitignore. What the check refuses, as the
+// script prints it, each line ended.
+async function tree({ grafts = {}, plugins = {}, deps = {}, extra = [], files = {}, requires = {}, categories = {}, ignore }) {
   const repo = mkdtempSync(join(tmpdir(), 'cella-tree-'))
   mkdirSync(join(repo, 'tools'), { recursive: true })
   const pkg = (dir, name, needs = []) => {
@@ -67,8 +69,8 @@ function tree({ grafts = {}, plugins = {}, deps = {}, extra = [], files = {}, re
     spawnSync('git', ['init', '-q'], { cwd: repo })
   }
   try {
-    const run = spawnSync(process.execPath, [checker, repo, '--no-sql'], { encoding: 'utf8' })
-    return run.stderr
+    const { errors } = await check(repo, { sql: false })
+    return errors.map((e) => `feat check: ${e}\n`).join('')
   } finally {
     rmSync(repo, { recursive: true, force: true })
   }
@@ -76,8 +78,8 @@ function tree({ grafts = {}, plugins = {}, deps = {}, extra = [], files = {}, re
 
 const org = 'apps/org'
 
-test('a feat builds on core, and a graft reads the feats it joins and the lower grafts', () => {
-  const errors = tree({
+test('a feat builds on core, and a graft reads the feats it joins and the lower grafts', async () => {
+  const errors = await tree({
     deps: { membership: ['kin'], employment: ['kin'] },
     grafts: {
       'membership-motion': { at: org, by: 'membership', deps: ['motion', 'membership', 'kin'] },
@@ -88,14 +90,14 @@ test('a feat builds on core, and a graft reads the feats it joins and the lower 
   assert.equal(errors, '')
 })
 
-test('a feat imports only core, never another feat', () => {
-  const errors = tree({ deps: { party: ['membership'] } })
+test('a feat imports only core, never another feat', async () => {
+  const errors = await tree({ deps: { party: ['membership'] } })
   assert.match(errors, /apps\/org\/feats\/party: depends on apps\/org\/feats\/membership, of the feat membership; a feat imports only core: a graft joins feats/)
 })
 
-test('a feat\'s code names no other feat, by its op or its schema in a query; a graft names both of its feats', () => {
+test('a feat\'s code names no other feat, by its op or its schema in a query; a graft names both of its feats', async () => {
   const party = 'apps/org/feats/party'
-  const errors = tree({
+  const errors = await tree({
     files: {
       [`${party}/server/handlers/join.ts`]: "export const join = (call) => call('membership:member:admit', {})\n",
       [`${party}/server/drivers/pg/members.ts`]: "export const members = (tx, id) =>\n  tx.query(`SELECT m.id FROM membership.member m WHERE m.party = ${id}`)\n",
@@ -107,7 +109,7 @@ test('a feat\'s code names no other feat, by its op or its schema in a query; a 
   assert.match(errors, /party\/server\/drivers\/pg\/members\.ts:2: names membership, another feat, by its schema, membership\.\*, in a query/)
   assert.match(errors, /party\/server\/drivers\/pg\/vote\.ts:2: names motion, another feat, by its schema, motion\.\*, in a query; .*motion-party/)
   assert.match(errors, /party\/client\/hooks\/Join\.svelte:3: names employment, another feat, by its op 'cella:employment:contract:sign'/)
-  const ok = tree({
+  const ok = await tree({
     grafts: { 'membership-party': { at: org, by: 'party', deps: ['membership', 'party'] } },
     files: {
       [`${party}/server/handlers/join.ts`]: "export const join = (call) => call('party:party:join', {})\nexport const say = 'see membership.member, as prose'\n",
@@ -119,28 +121,37 @@ test('a feat\'s code names no other feat, by its op or its schema in a query; a 
   assert.doesNotMatch(ok, /another feat/)
 })
 
-test('a feat sits flat in its app\'s feats/, never in another feat\'s', () => {
-  const errors = tree({ deps: { tenure: ['party'] }, extra: [['apps/org/feats/party/feats/tenure', 'tenure']] })
+test('a feat sits flat in its app\'s feats/, never in another feat\'s', async () => {
+  const errors = await tree({ deps: { tenure: ['party'] }, extra: [['apps/org/feats/party/feats/tenure', 'tenure']] })
   assert.match(errors, /apps\/org\/feats\/party\/feats\/tenure: a feat sits flat in its app's feats\/, never in another feat's, apps\/org\/feats\/party: a feat imports only core/)
 })
 
-test('each feat names its category, and requires only its app\'s other feats', () => {
-  assert.equal(tree({ requires: { motion: ['party', 'membership'] } }), '')
-  const errors = tree({ categories: { party: '', employment: 'finanse' }, requires: { motion: ['motion', 'ledger'] } })
+test('each feat names its category, and requires only its app\'s other feats', async () => {
+  assert.equal(await tree({ requires: { motion: ['party', 'membership'] } }), '')
+  const errors = await tree({ categories: { party: '', employment: 'finanse' }, requires: { motion: ['motion', 'ledger'] } })
   assert.match(errors, /apps\/org\/feats\/party\/feat\.toml: names no category; each feat names the category a coop finds it in/)
   assert.match(errors, /apps\/org\/feats\/employment\/feat\.toml: names the category finanse, none of governance, business, operations, people, finance, office/)
   assert.match(errors, /apps\/org\/feats\/motion\/feat\.toml: requires motion, which is no other feat of apps\/org/)
   assert.match(errors, /apps\/org\/feats\/motion\/feat\.toml: requires ledger, which is no other feat of apps\/org/)
 })
 
-test('a requirement is never an import', () => {
-  const errors = tree({ requires: { motion: ['party'] }, deps: { motion: ['party'] } })
+test('a feat.toml is read as TOML: a list over several lines names each of its feats, and a manifest smol-toml cannot read is refused by its path', async () => {
+  const across = { 'apps/org/feats/motion/feat.toml': 'name = "motion"\ncategory = "office"\nrequires = [\n  "party",\n  "ledger", # gone\n]\ngrafts = []\n' }
+  const errors = await tree({ files: across })
+  assert.match(errors, /apps\/org\/feats\/motion\/feat\.toml: requires ledger, which is no other feat of apps\/org/)
+  assert.doesNotMatch(errors, /requires party/)
+  const broken = { 'apps/org/feats/motion/feat.toml': 'name = "motion"\ncategory = "office\n' }
+  assert.match(await tree({ files: broken }), /apps\/org\/feats\/motion\/feat\.toml: smol-toml cannot read it/)
+})
+
+test('a requirement is never an import', async () => {
+  const errors = await tree({ requires: { motion: ['party'] }, deps: { motion: ['party'] } })
   assert.match(errors, /apps\/org\/feats\/motion: depends on apps\/org\/feats\/party, of the feat party it requires; a requirement is checked at install, never an import/)
   assert.doesNotMatch(errors, /a feat imports only core: a graft joins feats/)
 })
 
-test('a graft never joins a core feat, which every feat reads already', () => {
-  const errors = tree({
+test('a graft never joins a core feat, which every feat reads already', async () => {
+  const errors = await tree({
     grafts: { 'motion-person': { at: org, by: 'motion' } },
     files: { 'apps/org/core/feats/person/package.json': JSON.stringify({ name: '@t/person' }), 'apps/org/core/feats/person/server/drivers/pg/001.sql': '' },
   })
@@ -148,8 +159,8 @@ test('a graft never joins a core feat, which every feat reads already', () => {
   assert.doesNotMatch(errors, /joins person, which is not a feat below/)
 })
 
-test('a graft reads no core of a feat it does not join, nor a graft joining a feat it does not', () => {
-  const errors = tree({
+test('a graft reads no core of a feat it does not join, nor a graft joining a feat it does not', async () => {
+  const errors = await tree({
     grafts: {
       'membership-motion': { at: org, by: 'membership' },
       'employment-membership': { at: org, by: 'employment', deps: ['motion', 'membership-motion'] },
@@ -159,8 +170,8 @@ test('a graft reads no core of a feat it does not join, nor a graft joining a fe
   assert.match(errors, /graft employment-membership .* may not depend on graft membership-motion/)
 })
 
-test('a graft finds its smaller grafts by name, not by the folder holding them', () => {
-  const errors = tree({
+test('a graft finds its smaller grafts by name, not by the folder holding them', async () => {
+  const errors = await tree({
     extra: [['apps/org/feats/tenure', 'tenure']],
     grafts: {
       'employment-membership': { at: 'apps/org/feats/party', by: 'employment' },
@@ -170,18 +181,18 @@ test('a graft finds its smaller grafts by name, not by the folder holding them',
   assert.match(errors, /apps\/org\/feats\/party\/grafts\/employment-membership: joins employment, which is not a feat below apps\/org\/feats\/party/)
   assert.doesNotMatch(errors, /graft employment-membership-tenure .* may not depend on graft employment-membership/)
 })
-test("an app's manifest is its app.toml alone: a feat.toml at its root is refused", () => {
-  const errors = tree({ files: { 'apps/org/feat.toml': 'name = "org"\n' } })
+test("an app's manifest is its app.toml alone: a feat.toml at its root is refused", async () => {
+  const errors = await tree({ files: { 'apps/org/feat.toml': 'name = "org"\n' } })
   assert.match(errors, /apps\/org\/feat\.toml: an app's manifest is its app\.toml alone; move its name and rung into apps\/org\/app\.toml and remove it/)
-  assert.doesNotMatch(tree({}), /an app's manifest/)
+  assert.doesNotMatch(await tree({}), /an app's manifest/)
 })
-test('an app is found by its app.toml alone: a directory of apps/ holding only a feat.toml is none', () => {
+test('an app is found by its app.toml alone: a directory of apps/ holding only a feat.toml is none', async () => {
   const graft = { 'employment-membership': { at: 'apps/hub', by: 'employment', deps: [] } }
-  assert.match(tree({ grafts: graft, files: { 'apps/hub/app.toml': 'name = "hub"\n' } }), /apps\/hub\/grafts\/employment-membership: joins employment, which is not a feat below apps\/hub/)
-  assert.doesNotMatch(tree({ grafts: graft, files: { 'apps/hub/feat.toml': 'name = "hub"\n' } }), /apps\/hub/)
+  assert.match(await tree({ grafts: graft, files: { 'apps/hub/app.toml': 'name = "hub"\n' } }), /apps\/hub\/grafts\/employment-membership: joins employment, which is not a feat below apps\/hub/)
+  assert.doesNotMatch(await tree({ grafts: graft, files: { 'apps/hub/feat.toml': 'name = "hub"\n' } }), /apps\/hub/)
 })
-test('a graft finds its smaller grafts in its own app alone', () => {
-  const errors = tree({
+test('a graft finds its smaller grafts in its own app alone', async () => {
+  const errors = await tree({
     grafts: { 'employment-membership-motion': { at: org, by: 'employment', deps: ['employment', 'membership', 'motion', 'hub-employment-membership'] } },
     files: {
       'apps/hub/app.toml': 'name = "hub"\n',
@@ -196,7 +207,7 @@ test('a graft finds its smaller grafts in its own app alone', () => {
 // with SQL and no feat, and the web shell in its shells/; each package
 // depending on those `deps` names, and core's graft joining the circles
 // to the register on `graft`'s.
-function core(deps = {}, graft = ['circle', 'policy', 'db']) {
+async function core(deps = {}, graft = ['circle', 'policy', 'db']) {
   const pkg = (dir, name) => ({ [`${dir}/package.json`]: JSON.stringify({ name: `@t/${name}`, dependencies: Object.fromEntries((deps[name] ?? []).map((d) => [`@t/${d}`, 'workspace:*'])) }) })
   const files = { ...pkg('apps/org/core/libs/db/ts', 'db'), ...pkg('apps/org/core/notary/ts', 'notary'), 'apps/org/core/notary/sql/001.sql': '' }
   for (const f of ['circle', 'policy', 'ledger']) {
@@ -205,77 +216,81 @@ function core(deps = {}, graft = ['circle', 'policy', 'db']) {
   Object.assign(files, pkg('apps/org/core/shells/web', 'web'))
   deps['circle-policy'] = graft
   Object.assign(files, pkg('apps/org/core/grafts/circle-policy', 'circle-policy'))
-  return tree({ files })
+  return await tree({ files })
 }
 
-test('a core feat builds on its core\'s libraries and the notary, a core graft on the core feats it joins, and a shell on them all', () => {
-  assert.equal(core({ circle: ['db', 'notary'], policy: ['db'], db: ['notary'], web: ['circle', 'circle-policy', 'db', 'motion'] }), '')
+test('a core feat builds on its core\'s libraries and the notary, a core graft on the core feats it joins, and a shell on them all', async () => {
+  assert.equal(await core({ circle: ['db', 'notary'], policy: ['db'], db: ['notary'], web: ['circle', 'circle-policy', 'db', 'motion'] }), '')
 })
 
-test('a library in a core\'s libs/ is that core\'s: a feat builds on it, and it imports no feat', () => {
+test('a library in a core\'s libs/ is that core\'s: a feat builds on it, and it imports no feat', async () => {
   const lib = (needs) => ({ 'apps/org/core/libs/money/ts/package.json': JSON.stringify({ name: '@t/money', dependencies: Object.fromEntries(needs.map((d) => [`@t/${d}`, 'workspace:*'])) }) })
-  assert.equal(tree({ deps: { membership: ['money', 'kin'] }, files: lib(['kin']) }), '')
-  assert.match(tree({ files: lib(['membership']) }), /core apps\/org \(apps\/org\/core\/libs\/money\/ts\) may not depend on core apps\/org\/feats\/membership/)
+  assert.equal(await tree({ deps: { membership: ['money', 'kin'] }, files: lib(['kin']) }), '')
+  assert.match(await tree({ files: lib(['membership']) }), /core apps\/org \(apps\/org\/core\/libs\/money\/ts\) may not depend on core apps\/org\/feats\/membership/)
 })
 
-test('a core library sits in core/libs/: one at core/<lib>/ts or core/<lib>/rs is refused, naming where it goes', () => {
+test('a core library sits in core/libs/: one at core/<lib>/ts or core/<lib>/rs is refused, naming where it goes', async () => {
   const ts = { 'apps/org/core/money/ts/package.json': JSON.stringify({ name: '@t/money' }) }
-  assert.match(tree({ files: ts }), /apps\/org\/core\/money\/ts: a core library sits in core\/libs\/; move it to apps\/org\/core\/libs\/money\/ts/)
+  assert.match(await tree({ files: ts }), /apps\/org\/core\/money\/ts: a core library sits in core\/libs\/; move it to apps\/org\/core\/libs\/money\/ts/)
   const rs = { 'apps/org/core/money/rs/Cargo.toml': '[package]\nname = "money"\n' }
-  assert.match(tree({ files: rs }), /apps\/org\/core\/money\/rs: a core library sits in core\/libs\/; move it to apps\/org\/core\/libs\/money\/rs/)
+  assert.match(await tree({ files: rs }), /apps\/org\/core\/money\/rs: a core library sits in core\/libs\/; move it to apps\/org\/core\/libs\/money\/rs/)
   const nested = { 'apps/org/feats/motion/core/tally/ts/package.json': JSON.stringify({ name: '@t/tally' }) }
-  assert.match(tree({ files: nested }), /apps\/org\/feats\/motion\/core\/tally\/ts: a core library sits in core\/libs\/; move it to apps\/org\/feats\/motion\/core\/libs\/tally\/ts/)
-  assert.equal(tree({ files: { 'apps/org/core/libs/money/rs/Cargo.toml': '[package]\nname = "money"\n' } }), '')
+  assert.match(await tree({ files: nested }), /apps\/org\/feats\/motion\/core\/tally\/ts: a core library sits in core\/libs\/; move it to apps\/org\/feats\/motion\/core\/libs\/tally\/ts/)
+  assert.equal(await tree({ files: { 'apps/org/core/libs/money/rs/Cargo.toml': '[package]\nname = "money"\n' } }), '')
 })
 
-test('a shell builds on another shell of its node, as the cli shell starts the analytics shell; no slice builds on one, and a package elsewhere under core is refused', () => {
+test('a shell builds on another shell of its node, as the cli shell starts the analytics shell; no slice builds on one, and a package elsewhere under core is refused', async () => {
   const shell = (name, needs = []) => ({ [`apps/org/core/shells/${name}/package.json`]: JSON.stringify({ name: `@t/${name}`, dependencies: Object.fromEntries(needs.map((d) => [`@t/${d}`, 'workspace:*'])) }) })
-  assert.equal(tree({ files: { ...shell('cli', ['analytics']), ...shell('analytics') } }), '')
-  assert.match(tree({ deps: { membership: ['analytics'] }, files: shell('analytics') }), /apps\/org\/feats\/membership\) may not depend on root apps\/org \(apps\/org\/core\/shells\/analytics\)/)
+  assert.equal(await tree({ files: { ...shell('cli', ['analytics']), ...shell('analytics') } }), '')
+  assert.match(await tree({ deps: { membership: ['analytics'] }, files: shell('analytics') }), /apps\/org\/feats\/membership\) may not depend on root apps\/org \(apps\/org\/core\/shells\/analytics\)/)
   const stray = { 'apps/org/core/analytics/rs/Cargo.toml': '[package]\nname = "analytics"\n' }
-  assert.match(tree({ files: stray }), /apps\/org\/core\/analytics\/rs: a core library sits in core\/libs\/; move it to apps\/org\/core\/libs\/analytics\/rs/)
+  assert.match(await tree({ files: stray }), /apps\/org\/core\/analytics\/rs: a core library sits in core\/libs\/; move it to apps\/org\/core\/libs\/analytics\/rs/)
   const nested = { 'apps/org/core/shells/analytics/rs/Cargo.toml': '[package]\nname = "analytics"\n' }
-  assert.match(tree({ files: nested }), /apps\/org\/core\/shells\/analytics\/rs: not on the tree/)
+  assert.match(await tree({ files: nested }), /apps\/org\/core\/shells\/analytics\/rs: not on the tree/)
 })
 
-test('the tree is read only where git does not ignore it: a core/<lib>/ts left holding ignored files is no package', () => {
+test('the tree is read only where git does not ignore it: a core/<lib>/ts left holding ignored files is no package', async () => {
   const left = { 'apps/org/core/money/ts/node_modules/x/package.json': '{}', 'apps/org/core/money/ts/build/index.js': '' }
-  assert.equal(tree({ files: left, ignore: 'node_modules/\nbuild/\n' }), '')
+  assert.equal(await tree({ files: left, ignore: 'node_modules/\nbuild/\n' }), '')
   const stray = { ...left, 'apps/org/core/money/ts/package.json': JSON.stringify({ name: '@t/money' }) }
-  assert.match(tree({ files: stray, ignore: 'node_modules/\nbuild/\n' }), /apps\/org\/core\/money\/ts: a core library sits in core\/libs\//)
+  assert.match(await tree({ files: stray, ignore: 'node_modules/\nbuild/\n' }), /apps\/org\/core\/money\/ts: a core library sits in core\/libs\//)
+  // Git decides what a work tree holds: a dist/ it keeps is read, one it
+  // ignores is not; outside git, a dist/ is what a build leaves, as the
+  // registry reads it (tools/repo.mjs).
   const dist = { 'apps/org/core/money/ts/dist/index.js': '' }
-  assert.match(tree({ files: dist }), /apps\/org\/core\/money\/ts: a core library sits in core\/libs\//)
-  assert.equal(tree({ files: dist, ignore: 'dist/\n' }), '')
+  assert.match(await tree({ files: dist, ignore: '' }), /apps\/org\/core\/money\/ts: a core library sits in core\/libs\//)
+  assert.equal(await tree({ files: dist, ignore: 'dist/\n' }), '')
+  assert.equal(await tree({ files: dist }), '')
 })
 
-test('a core feat never builds on another core feat, its package depending on it', () => {
-  const errors = core({ circle: ['policy'] })
+test('a core feat never builds on another core feat, its package depending on it', async () => {
+  const errors = await core({ circle: ['policy'] })
   assert.match(errors, /apps\/org\/core\/feats\/circle: depends on apps\/org\/core\/feats\/policy, the core feat policy; a core feat uses only core's libraries and the notary: a core graft joins core feats/)
 })
 
-test('a core feat builds on no core graft, nor on a shell', () => {
-  const errors = core({ ledger: ['circle-policy', 'web'] })
+test('a core feat builds on no core graft, nor on a shell', async () => {
+  const errors = await core({ ledger: ['circle-policy', 'web'] })
   assert.match(errors, /apps\/org\/core\/feats\/ledger: depends on apps\/org\/core\/grafts\/circle-policy, the core graft circle-policy; a core feat uses only core's libraries and the notary/)
   assert.match(errors, /core apps\/org \(apps\/org\/core\/feats\/ledger\) may not depend on root apps\/org \(apps\/org\/core\/shells\/web\)/)
 })
 
-test('a core library imports no feat: no core feat, no core graft and no feat of the app', () => {
-  const errors = core({ db: ['circle-policy', 'motion'] })
+test('a core library imports no feat: no core feat, no core graft and no feat of the app', async () => {
+  const errors = await core({ db: ['circle-policy', 'motion'] })
   assert.match(errors, /apps\/org\/core\/libs\/db\/ts: depends on apps\/org\/core\/grafts\/circle-policy, the core graft circle-policy; a core library imports no feat/)
   assert.match(errors, /core apps\/org \(apps\/org\/core\/libs\/db\/ts\) may not depend on core apps\/org\/feats\/motion \(apps\/org\/feats\/motion\)/)
 })
 
-test('core holds its feats in feats/, so the notary, a package of core/notary/ with SQL, is a library and no feat', () => {
-  const errors = core({ circle: ['notary'] })
+test('core holds its feats in feats/, so the notary, a package of core/notary/ with SQL, is a library and no feat', async () => {
+  const errors = await core({ circle: ['notary'] })
   assert.doesNotMatch(errors, /the core feat notary/)
 })
 
-test('a core library builds on no core feat, so none routes one core feat to another', () => {
-  const errors = core({ circle: ['db'], db: ['policy'] })
+test('a core library builds on no core feat, so none routes one core feat to another', async () => {
+  const errors = await core({ circle: ['db'], db: ['policy'] })
   assert.match(errors, /apps\/org\/core\/libs\/db\/ts: depends on apps\/org\/core\/feats\/policy, the core feat policy; a core library imports no feat/)
 })
 
-test('a core feat and a core graft are laid out as every feat is, holding no src/ and no file outside a layer', () => {
+test('a core feat and a core graft are laid out as every feat is, holding no src/ and no file outside a layer', async () => {
   const laidCore = (extra) =>
     tree({
       files: {
@@ -288,8 +303,8 @@ test('a core feat and a core graft are laid out as every feat is, holding no src
         ...extra,
       },
     })
-  assert.equal(laidCore({}), '')
-  const errors = laidCore({
+  assert.equal(await laidCore({}), '')
+  const errors = await laidCore({
     'apps/org/core/feats/policy/src/index.ts': "export type Kind = 'rule'\n",
     'apps/org/core/grafts/circle-policy/src/handlers/index.ts': 'export const granting = 1\n',
     'apps/org/core/feats/analytics/package.json': JSON.stringify({ name: '@t/analytics' }),
@@ -301,7 +316,7 @@ test('a core feat and a core graft are laid out as every feat is, holding no src
   assert.doesNotMatch(errors, /policy\/src\/index\.ts: sits in no layer/)
 })
 
-test('every feat and graft is laid out, holding no src/', () => {
+test('every feat and graft is laid out, holding no src/', async () => {
   const laidFeat = {
     'apps/org/feats/party/shared/models/index.ts': "export type Party = 'party'\n",
     'apps/org/feats/party/_tests/party.test.ts': "import type { Party } from '../shared/models/index.ts'\n",
@@ -311,8 +326,8 @@ test('every feat and graft is laid out, holding no src/', () => {
     'membership-motion': { at: org, by: 'membership', deps: ['motion', 'membership'] },
     'employment-membership': { at: org, by: 'employment', deps: ['employment', 'membership'] },
   }
-  assert.equal(tree({ grafts, files: { ...laidFeat, 'apps/org/grafts/employment-membership/server/api/index.ts': 'export const hire = 1\n' } }), '')
-  const errors = tree({
+  assert.equal(await tree({ grafts, files: { ...laidFeat, 'apps/org/grafts/employment-membership/server/api/index.ts': 'export const hire = 1\n' } }), '')
+  const errors = await tree({
     grafts,
     files: {
       ...laidFeat,
@@ -327,26 +342,26 @@ test('every feat and graft is laid out, holding no src/', () => {
   assert.doesNotMatch(errors, /employment-membership|party\/_tests/)
 })
 
-test('a core graft builds on no core feat it does not join', () => {
-  const errors = core({}, ['circle', 'policy', 'ledger'])
+test('a core graft builds on no core feat it does not join', async () => {
+  const errors = await core({}, ['circle', 'policy', 'ledger'])
   assert.match(errors, /apps\/org\/core\/grafts\/circle-policy: depends on apps\/org\/core\/feats\/ledger, the core feat ledger; core graft circle-policy joins no ledger/)
 })
 
-test('any package may depend on one outside the tree, the brand, which depends on none of the tree', () => {
+test('any package may depend on one outside the tree, the brand, which depends on none of the tree', async () => {
   const brand = (deps) => JSON.stringify({ name: '@t/brand', exports: { '.': './src/index.ts', './tokens.css': './tokens.css' }, dependencies: deps })
-  const ok = tree({ deps: { motion: ['brand'] }, files: { 'packages/brand/package.json': brand({}), 'packages/brand/tokens.css': ':root {}\n' } })
+  const ok = await tree({ deps: { motion: ['brand'] }, files: { 'packages/brand/package.json': brand({}), 'packages/brand/tokens.css': ':root {}\n' } })
   assert.equal(ok, '')
-  const errors = tree({ files: { 'packages/brand/package.json': brand({ '@t/motion': 'workspace:*' }) } })
+  const errors = await tree({ files: { 'packages/brand/package.json': brand({ '@t/motion': 'workspace:*' }) } })
   assert.match(errors, /packages\/brand: depends on apps\/org\/feats\/motion; a package outside the tree depends on no package of the repository/)
 })
 
-test('the site depends on the brand alone, and no package depends on the site', () => {
+test('the site depends on the brand alone, and no package depends on the site', async () => {
   const brand = JSON.stringify({ name: '@t/brand', exports: { '.': './src/index.ts' } })
   const site = (deps) => JSON.stringify({ name: '@t/site', dependencies: deps })
   const kit = JSON.stringify({ name: '@t/kit', exports: { '.': './src/index.ts' } })
-  const ok = tree({ files: { 'packages/brand/package.json': brand, 'apps/site/package.json': site({ '@t/brand': 'workspace:*' }) } })
+  const ok = await tree({ files: { 'packages/brand/package.json': brand, 'apps/site/package.json': site({ '@t/brand': 'workspace:*' }) } })
   assert.equal(ok, '')
-  const errors = tree({
+  const errors = await tree({
     deps: { party: ['site'] },
     files: { 'packages/brand/package.json': brand, 'packages/kit/package.json': kit, 'apps/site/package.json': site({ '@t/motion': 'workspace:*', '@t/kit': 'workspace:*' }) },
   })
@@ -355,56 +370,56 @@ test('the site depends on the brand alone, and no package depends on the site', 
   assert.match(errors, /apps\/org\/feats\/party: depends on apps\/site; no package depends on the site/)
 })
 
-test('the docs shell depends on the brand alone, and no package depends on it', () => {
+test('the docs shell depends on the brand alone, and no package depends on it', async () => {
   const brand = JSON.stringify({ name: '@t/brand', exports: { '.': './src/index.ts' } })
   const diagrams = JSON.stringify({ name: '@t/diagrams', dependencies: { '@t/brand': 'workspace:*' } })
   const docs = (deps) => JSON.stringify({ name: '@t/docs', dependencies: deps })
   const kit = JSON.stringify({ name: '@t/kit', exports: { '.': './src/index.ts' } })
   const files = (deps) => ({ 'packages/brand/package.json': brand, 'packages/diagrams/package.json': diagrams, 'packages/kit/package.json': kit, 'apps/docs/package.json': docs(deps) })
-  assert.equal(tree({ files: files({ '@t/brand': 'workspace:*' }) }), '')
-  const errors = tree({ deps: { party: ['docs'] }, files: files({ '@t/diagrams': 'workspace:*', '@t/kit': 'workspace:*', '@t/motion': 'workspace:*' }) })
+  assert.equal(await tree({ files: files({ '@t/brand': 'workspace:*' }) }), '')
+  const errors = await tree({ deps: { party: ['docs'] }, files: files({ '@t/diagrams': 'workspace:*', '@t/kit': 'workspace:*', '@t/motion': 'workspace:*' }) })
   assert.match(errors, /apps\/docs: depends on packages\/diagrams; only the site depends on the diagrams, and the docs shell on the brand alone/)
   assert.match(errors, /apps\/docs: depends on packages\/kit; the docs shell depends on the brand alone among the packages outside the tree/)
   assert.match(errors, /apps\/docs: depends on apps\/org\/feats\/motion; the docs shell depends on no package of the repository but one outside the tree/)
   assert.match(errors, /apps\/org\/feats\/party: depends on apps\/docs; no package depends on the docs shell/)
 })
 
-test('a feat\'s name is unique in its app', () => {
-  const errors = tree({ extra: [['apps/org/feats/motion/feats/membership', 'membership']] })
+test('a feat\'s name is unique in its app', async () => {
+  const errors = await tree({ extra: [['apps/org/feats/motion/feats/membership', 'membership']] })
   assert.match(errors, /a feat's name is unique in its app/)
 })
 
 const src = 'apps/org/feats/motion/src'
 const declaring = "import { confluent, type Commands } from '@cella/org-commands'\n\nexport const actions = {\n  'motion:motion:propose': confluent({ power: 'propose' }),\n} satisfies Commands\n"
 
-test('a feat declares its commands in its models/commands.ts', () => {
-  const errors = tree({ files: { [`${src}/models/commands.ts`]: declaring, [`${src}/handlers/propose.ts`]: "import type { Outcome } from '@cella/org-commands'\n" } })
+test('a feat declares its commands in its models/commands.ts', async () => {
+  const errors = await tree({ files: { [`${src}/models/commands.ts`]: declaring, [`${src}/handlers/propose.ts`]: "import type { Outcome } from '@cella/org-commands'\n" } })
   assert.doesNotMatch(errors, /declares a command|commands are declared|is not a command of/)
 })
 
-test('a command declared outside models/commands.ts is refused, as is a models/ops.ts', () => {
-  const errors = tree({ files: { [`${src}/handlers/propose.ts`]: declaring, [`${src}/models/ops.ts`]: declaring } })
+test('a command declared outside models/commands.ts is refused, as is a models/ops.ts', async () => {
+  const errors = await tree({ files: { [`${src}/handlers/propose.ts`]: declaring, [`${src}/models/ops.ts`]: declaring } })
   assert.match(errors, /handlers\/propose\.ts: declares a command outside .*models\/commands\.ts/)
   assert.match(errors, /models\/ops\.ts: commands are declared in models\/commands\.ts/)
 })
 
-test('a command is its feat\'s own', () => {
-  const errors = tree({ files: { [`${src}/models/commands.ts`]: declaring.replace('motion:motion', 'party:motion') } })
+test('a command is its feat\'s own', async () => {
+  const errors = await tree({ files: { [`${src}/models/commands.ts`]: declaring.replace('motion:motion', 'party:motion') } })
   assert.match(errors, /party:motion:propose is not a command of motion/)
 })
 
-test('a package\'s relative imports stay inside it', () => {
-  const ok = tree({ files: { [`${src}/handlers/propose.ts`]: "import { actions } from '../models/commands.ts'\n" } })
+test('a package\'s relative imports stay inside it', async () => {
+  const ok = await tree({ files: { [`${src}/handlers/propose.ts`]: "import { actions } from '../models/commands.ts'\n" } })
   assert.doesNotMatch(ok, /outside its package/)
-  const errors = tree({ files: { [`${src}/handlers/propose.ts`]: "import { party } from '../../../party/src/index.ts'\n" } })
+  const errors = await tree({ files: { [`${src}/handlers/propose.ts`]: "import { party } from '../../../party/src/index.ts'\n" } })
   assert.match(errors, /handlers\/propose\.ts: imports \.\.\/\.\.\/\.\.\/party\/src\/index\.ts, outside its package apps\/org\/feats\/motion; depend on the package instead/)
 })
 
 // A laid-out package, its code in client/, server/ and shared/.
 const laid = 'apps/org/feats/motion'
 
-test('a laid-out package\'s layers import only the layers inside them, and each of its files sits in one', () => {
-  const ok = tree({
+test('a laid-out package\'s layers import only the layers inside them, and each of its files sits in one', async () => {
+  const ok = await tree({
     files: {
       [`${laid}/shared/models/motion.ts`]: "export const status = ['open']\n",
       [`${laid}/server/handlers/propose.ts`]: "import { status } from '../../shared/models/motion.ts'\n",
@@ -415,7 +430,7 @@ test('a laid-out package\'s layers import only the layers inside them, and each 
     },
   })
   assert.doesNotMatch(ok, /a layer outside its own|sits in no layer|no src\//)
-  const errors = tree({
+  const errors = await tree({
     files: {
       [`${laid}/shared/models/motion.ts`]: "import { propose } from '../../server/handlers/propose.ts'\n",
       [`${laid}/server/handlers/propose.ts`]: "import { motions } from '../drivers/pg/motions.ts'\n",
@@ -439,8 +454,8 @@ const ledger = (dependencies = {}) => ({
   [`${folder}/package.json`]: JSON.stringify({ name: '@t/ledger', dependencies }),
 })
 
-test('a feat at its own folder is on the tree, its folders its layers, and imports only core', () => {
-  const ok = tree({
+test('a feat at its own folder is on the tree, its folders its layers, and imports only core', async () => {
+  const ok = await tree({
     files: {
       ...ledger({ '@t/kin': 'workspace:*' }),
       [`${folder}/shared/models/ledger.ts`]: "export const status = ['open']\n",
@@ -449,7 +464,7 @@ test('a feat at its own folder is on the tree, its folders its layers, and impor
     },
   })
   assert.doesNotMatch(ok, /ledger/)
-  const errors = tree({
+  const errors = await tree({
     files: {
       ...ledger({ '@t/motion': 'workspace:*' }),
       [`${folder}/shared/models/ledger.ts`]: "import { post } from '../../server/handlers/post.ts'\n",
@@ -462,9 +477,9 @@ test('a feat at its own folder is on the tree, its folders its layers, and impor
   assert.match(errors, /ledger\/server\/util\.ts: sits in no layer/)
 })
 
-test('a slice\'s package anywhere but its own folder is refused, naming the folder it belongs at', () => {
+test('a slice\'s package anywhere but its own folder is refused, naming the folder it belongs at', async () => {
   const left = (name) => JSON.stringify({ name: `@t/${name}-left` })
-  const errors = tree({
+  const errors = await tree({
     files: {
       'apps/org/feats/motion/core/ts/package.json': left('motion'),
       'apps/org/feats/party/ts/package.json': left('party'),
@@ -485,8 +500,8 @@ test('a slice\'s package anywhere but its own folder is refused, naming the fold
   assert.doesNotMatch(errors, /core\/libs\/kin\/ts: a slice's folders/)
 })
 
-test('a laid-out package\'s handlers reach the database only through its ports', () => {
-  const ok = tree({
+test('a laid-out package\'s handlers reach the database only through its ports', async () => {
+  const ok = await tree({
     files: {
       [`${laid}/server/ports/index.ts`]: 'export interface Motions { open(id: string): Promise<void> }\n',
       [`${laid}/server/handlers/propose.ts`]: "import type { Motions } from '../ports/index.ts'\nexport const propose = (m: Motions) => m.open('m-1')\n",
@@ -494,7 +509,7 @@ test('a laid-out package\'s handlers reach the database only through its ports',
     },
   })
   assert.doesNotMatch(ok, /calls a query of its own/)
-  const errors = tree({
+  const errors = await tree({
     files: {
       [`${laid}/server/handlers/propose.ts`]: "export const propose = (tx) => tx.query<{ id: string }>('SELECT 1')\n",
       'apps/org/feats/task/src/handlers/task.ts': "export const make = (tx) => tx.query('SELECT 1')\n",
@@ -504,9 +519,9 @@ test('a laid-out package\'s handlers reach the database only through its ports',
   assert.doesNotMatch(errors, /src\/handlers\/task\.ts: a handler calls a query/)
 })
 
-test('a rule\'s body uses only the builder: the state, its methods and literals', () => {
+test('a rule\'s body uses only the builder: the state, its methods and literals', async () => {
   const rules = (text) => tree({ files: { [`${laid}/shared/models/rules.ts`]: text } })
-  const ok = rules(`import { rule, day } from '@cella/org-models'
+  const ok = await rules(`import { rule, day } from '@cella/org-models'
 import * as models from '@cella/org-models'
 import type { Status } from './motion.ts'
 export const rules = [
@@ -515,7 +530,7 @@ export const rules = [
 ]
 `)
   assert.doesNotMatch(ok, /rules\.ts/)
-  const errors = rules(`import { rule } from '@cella/org-models'
+  const errors = await rules(`import { rule } from '@cella/org-models'
 import { today } from '@cella/org-db'
 const limit = 3
 export const rules = [
@@ -530,7 +545,7 @@ export const rules = [
   assert.match(errors, /rules\.ts:6: today\(\), a call of a function, in a rule's when/)
   assert.match(errors, /rules\.ts:7: s\['day'\] in a rule's when/)
   assert.match(errors, /rules\.ts:8: a rule's when is an arrow over the state, returning its condition/)
-  const aliased = rules(`import { rule as define } from '@cella/org-models'
+  const aliased = await rules(`import { rule as define } from '@cella/org-models'
 import * as models from '@cella/org-models'
 export const rules = [
   define({ on: 'a', when: (s) => s.day.eq(new Date().toISOString()), refuse: { reason: 'r', fix: 'f' } }),
@@ -539,7 +554,7 @@ export const rules = [
 `)
   assert.match(aliased, /rules\.ts:4: toISOString\(\), no method of the builder, in a rule's when/)
   assert.match(aliased, /rules\.ts:5: limit, a name not the state's, in a rule's when/)
-  const kept = rules(`import { rule } from '@cella/org-models'
+  const kept = await rules(`import { rule } from '@cella/org-models'
 import * as models from '@cella/org-models'
 const define = rule
 const also = models.rule
@@ -554,7 +569,7 @@ export const rules = [
   assert.match(kept, /rules\.ts:7: call\(\), no method of the builder, in a rule's when/)
   assert.match(kept, /rules\.ts:8: s\.amount\.value in a rule's when; a field is the state's own/)
   // The builder's day is called of one literal alone.
-  const dated = rules(`import { rule, day } from '@cella/org-models'
+  const dated = await rules(`import { rule, day } from '@cella/org-models'
 export const rules = [
   rule({ on: 'a', when: (s) => s.opened.le(day(s.today)), refuse: { reason: 'r', fix: 'f' } }),
   rule({ on: 'a', when: (s) => s.opened.le(day('2026-10-24', 'x')), refuse: { reason: 'r', fix: 'f' } }),
@@ -564,7 +579,7 @@ export const rules = [
   assert.match(dated, /rules\.ts:4: day\('2026-10-24', 'x'\), a day of no literal, in a rule's when/)
   // A rule marked sqlOnly has no when and says why; one marked tsOnly
   // keeps its when and says why; never both.
-  const marked = rules(`import { rule } from '@cella/org-models'
+  const marked = await rules(`import { rule } from '@cella/org-models'
 const why = 'several records'
 export const rules = [
   rule({ on: 'a', sqlOnly: 'several records: its lines', refuse: { reason: 'r', fix: 'f' } }),
@@ -582,28 +597,28 @@ export const rules = [
   assert.match(marked, /rules\.ts:9: a rule marked tsOnly says why, as a literal/)
 })
 
-test('a laid-out package\'s export sits in the folder of the layer its key names', () => {
+test('a laid-out package\'s export sits in the folder of the layer its key names', async () => {
   const pkg = (exports) => ({ [`${laid}/package.json`]: JSON.stringify({ name: '@t/motion', exports }), [`${laid}/shared/models/index.ts`]: '' })
-  assert.equal(tree({ files: pkg({ './models': './shared/models/index.ts', './api': './server/api/index.ts', './bindings': './client/api/index.ts', './app': './client/api/views/index.ts' }) }), '')
-  const errors = tree({ files: pkg({ './models': './src/models/index.ts', './bindings': './client/api/views/index.ts' }) })
+  assert.equal(await tree({ files: pkg({ './models': './shared/models/index.ts', './api': './server/api/index.ts', './bindings': './client/api/index.ts', './app': './client/api/views/index.ts' }) }), '')
+  const errors = await tree({ files: pkg({ './models': './src/models/index.ts', './bindings': './client/api/views/index.ts' }) })
   assert.match(errors, /exports \.\/models as \.\/src\/models\/index\.ts, outside shared\/models\//)
   assert.match(errors, /exports \.\/bindings as \.\/client\/api\/views\/index\.ts, outside client\/api\//)
 })
 
-test('a package exports only its surface', () => {
+test('a package exports only its surface', async () => {
   const pkg = (exports) => ({ 'apps/org/feats/motion/package.json': JSON.stringify({ name: '@t/motion', exports }) })
-  assert.equal(tree({ files: pkg({ './models': './src/models/index.ts', './api': './src/api/index.ts', './bindings': './src/bindings/index.ts', './app': './src/app/index.ts' }) }), '')
-  const errors = tree({ files: pkg({ './models': './src/models/index.ts', './internal': './src/internal.ts' }) })
+  assert.equal(await tree({ files: pkg({ './models': './src/models/index.ts', './api': './src/api/index.ts', './bindings': './src/bindings/index.ts', './app': './src/app/index.ts' }) }), '')
+  const errors = await tree({ files: pkg({ './models': './src/models/index.ts', './internal': './src/internal.ts' }) })
   assert.match(errors, /apps\/org\/feats\/motion\/package\.json: exports \.\/internal; a package exports only \., \.\/models, \.\/api, \.\/bindings, \.\/app/)
 })
 
-test('a graft is named by the feats it joins, in alphabetical order', () => {
-  const errors = tree({ grafts: { 'motion-membership': { at: org, by: 'membership' } } })
+test('a graft is named by the feats it joins, in alphabetical order', async () => {
+  const errors = await tree({ grafts: { 'motion-membership': { at: org, by: 'membership' } } })
   assert.match(errors, /apps\/org\/grafts\/motion-membership: a graft is named by two or more distinct feats, in alphabetical order/)
 })
 
-test('a folder holding only installed modules and build output is no graft nor plugin, as a checkout keeps of one folded away', () => {
-  const errors = tree({
+test('a folder holding only installed modules and build output is no graft nor plugin, as a checkout keeps of one folded away', async () => {
+  const errors = await tree({
     files: {
       'apps/org/grafts/membership-motion/node_modules/x/index.js': '',
       'apps/org/grafts/membership-motion/.svelte-kit/x.js': '',
@@ -613,31 +628,31 @@ test('a folder holding only installed modules and build output is no graft nor p
   assert.equal(errors, '')
 })
 
-test('a graft is declared by a feat it joins, and a feat declares only the grafts that join it', () => {
-  const errors = tree({ grafts: { 'membership-motion': { at: org } } })
+test('a graft is declared by a feat it joins, and a feat declares only the grafts that join it', async () => {
+  const errors = await tree({ grafts: { 'membership-motion': { at: org } } })
   assert.match(errors, /apps\/org\/grafts\/membership-motion: no feat it joins declares it in its feat\.toml/)
-  const stray = tree({ grafts: { 'membership-motion': { at: org, by: 'party' } } })
+  const stray = await tree({ grafts: { 'membership-motion': { at: org, by: 'party' } } })
   assert.match(stray, /apps\/org\/feats\/party: declares membership-motion, which does not join it; the feat that extends declares a graft/)
 })
 
-test('a feat\'s name has no hyphen', () => {
-  const errors = tree({ extra: [['apps/org/feats/motion-plan', 'motion-plan']] })
+test('a feat\'s name has no hyphen', async () => {
+  const errors = await tree({ extra: [['apps/org/feats/motion-plan', 'motion-plan']] })
   assert.match(errors, /apps\/org\/feats\/motion-plan: a feat's name has no hyphen; hyphens join feats in a graft's name/)
 })
 
 const membership = 'apps/org/feats/membership'
 const manifest = (name, deps = {}, more = {}) => JSON.stringify({ name: `@t/${name}`, dependencies: Object.fromEntries(Object.entries(deps).map(([k, v]) => [k, v])), ...more })
 
-test('an export\'s target sits in the layer its key names', () => {
+test('an export\'s target sits in the layer its key names', async () => {
   const pkg = (exports) => ({ 'apps/org/feats/motion/package.json': JSON.stringify({ name: '@t/motion', exports }) })
-  const errors = tree({ files: pkg({ './models': './src/models/index.ts', './api': './src/app/index.ts', './bindings': '../party/src/app/index.ts' }) })
+  const errors = await tree({ files: pkg({ './models': './src/models/index.ts', './api': './src/app/index.ts', './bindings': '../party/src/app/index.ts' }) })
   assert.match(errors, /motion\/package\.json: exports \.\/api as \.\/src\/app\/index\.ts, outside src\/api\/; an export's target sits in the layer its key names/)
   assert.match(errors, /exports \.\/bindings as \.\.\/party\/src\/app\/index\.ts, outside src\/bindings\//)
   assert.doesNotMatch(errors, /exports \.\/models as/)
 })
 
-test('nothing re-exports another package of the tree, by export from or by exporting a name it imported', () => {
-  const ok = tree({
+test('nothing re-exports another package of the tree, by export from or by exporting a name it imported', async () => {
+  const ok = await tree({
     deps: { membership: ['kin'] },
     files: {
       [`${membership}/shared/models/index.ts`]: "export * from './member.ts'\nexport { brand } from '@t/brand'\n",
@@ -646,7 +661,7 @@ test('nothing re-exports another package of the tree, by export from or by expor
     },
   })
   assert.equal(ok, '')
-  const errors = tree({
+  const errors = await tree({
     deps: { membership: ['party'] },
     files: {
       [`${membership}/shared/models/index.ts`]: "export * from '@t/party/models'\nexport type { Party as P } from '@t/party/models'\n",
@@ -658,8 +673,8 @@ test('nothing re-exports another package of the tree, by export from or by expor
   assert.match(errors, /membership\/server\/api\/index\.ts: re-exports Party, imported from @t\/party\/api/)
 })
 
-test('a re-export through an aliased dependency is refused as any', () => {
-  const errors = tree({
+test('a re-export through an aliased dependency is refused as any', async () => {
+  const errors = await tree({
     files: {
       [`${membership}/package.json`]: manifest('membership', { p: 'workspace:@t/party@*' }),
       [`${membership}/src/models/index.ts`]: "export { party } from 'p/models'\n",
@@ -669,8 +684,8 @@ test('a re-export through an aliased dependency is refused as any', () => {
   assert.doesNotMatch(errors, /not in the workspace/)
 })
 
-test('only a shell imports a slice\'s app; a graft uses a feat\'s contract, and a library\'s app is open', () => {
-  const ok = tree({
+test('only a shell imports a slice\'s app; a graft uses a feat\'s contract, and a library\'s app is open', async () => {
+  const ok = await tree({
     deps: { membership: ['body'] },
     files: {
       'apps/org/core/shells/web/package.json': manifest('org', { '@t/motion': 'workspace:*', '@t/membership-motion': 'workspace:*' }),
@@ -682,7 +697,7 @@ test('only a shell imports a slice\'s app; a graft uses a feat\'s contract, and 
     grafts: { 'membership-motion': { at: org, by: 'membership', deps: ['motion', 'membership'] } },
   })
   assert.equal(ok, '')
-  const errors = tree({
+  const errors = await tree({
     deps: { membership: ['party'] },
     grafts: { 'membership-motion': { at: org, by: 'membership', deps: ['motion', 'membership'] } },
     files: {
@@ -695,9 +710,9 @@ test('only a shell imports a slice\'s app; a graft uses a feat\'s contract, and 
   assert.match(errors, /membership-motion\/client\/api\/views\/index\.ts: imports #motion, the app of @t\/motion; only a shell imports a slice's app/)
 })
 
-test('a graft imports only the contracts of its feats and of its smaller grafts', () => {
+test('a graft imports only the contracts of its feats and of its smaller grafts', async () => {
   const g = 'apps/org/grafts/employment-membership-motion/server/api/index.ts'
-  const ok = tree({
+  const ok = await tree({
     grafts: {
       'membership-motion': { at: org, by: 'membership' },
       'employment-membership-motion': { at: org, by: 'employment', deps: ['employment', 'membership', 'motion', 'membership-motion'] },
@@ -705,7 +720,7 @@ test('a graft imports only the contracts of its feats and of its smaller grafts'
     files: { [g]: "import { m } from '@t/motion/models'\nimport { a } from '@t/membership/api'\nimport { b } from '@t/employment/bindings'\nimport { j } from '@t/membership-motion/api'\n" },
   })
   assert.equal(ok, '')
-  const errors = tree({
+  const errors = await tree({
     grafts: {
       'membership-motion': { at: org, by: 'membership' },
       'employment-membership-motion': { at: org, by: 'employment', deps: ['employment', 'membership', 'motion', 'membership-motion'] },
@@ -718,8 +733,8 @@ test('a graft imports only the contracts of its feats and of its smaller grafts'
   assert.match(errors, /imports @t\/motion\/application\/private, past the contract of @t\/motion/)
 })
 
-test('a feat\'s root export is no contract a graft may import', () => {
-  const errors = tree({
+test('a feat\'s root export is no contract a graft may import', async () => {
+  const errors = await tree({
     grafts: { 'membership-motion': { at: org, by: 'membership', deps: ['motion', 'membership'] } },
     files: {
       'apps/org/feats/motion/package.json': JSON.stringify({ name: '@t/motion', exports: { '.': './src/index.ts', './models': './src/models/index.ts' } }),
@@ -729,7 +744,7 @@ test('a feat\'s root export is no contract a graft may import', () => {
   assert.match(errors, /membership-motion\/src\/api\/index\.ts: imports @t\/motion, past the contract of @t\/motion; .* here \.\/models/)
 })
 
-test('a core graft imports only the contracts of the core feats it joins, a library-shaped one\'s `.`', () => {
+test('a core graft imports only the contracts of the core feats it joins, a library-shaped one\'s `.`', async () => {
   const files = (imports) => ({
     'apps/org/core/feats/circle/package.json': JSON.stringify({ name: '@t/circle', exports: { './models': './shared/models/index.ts', './app': './client/api/views/index.ts' } }),
     'apps/org/core/feats/circle/shared/models/index.ts': '',
@@ -738,14 +753,14 @@ test('a core graft imports only the contracts of the core feats it joins, a libr
     'apps/org/core/grafts/circle-policy/package.json': JSON.stringify({ name: '@t/circle-policy', dependencies: { '@t/circle': 'workspace:*', '@t/policy': 'workspace:*' } }),
     'apps/org/core/grafts/circle-policy/server/drivers/pg/mandate.ts': imports,
   })
-  assert.equal(tree({ files: files("import { c } from '@t/circle/models'\nimport { p } from '@t/policy'\nimport { s } from '@t/policy/api'\n") }), '')
-  const errors = tree({ files: files("import { c } from '@t/circle'\nimport { p } from '@t/policy/shared/models/index.ts'\n") })
+  assert.equal(await tree({ files: files("import { c } from '@t/circle/models'\nimport { p } from '@t/policy'\nimport { s } from '@t/policy/api'\n") }), '')
+  const errors = await tree({ files: files("import { c } from '@t/circle'\nimport { p } from '@t/policy/shared/models/index.ts'\n") })
   assert.match(errors, /circle-policy\/server\/drivers\/pg\/mandate\.ts: imports @t\/circle, past the contract of @t\/circle; .* here \.\/models/)
   assert.match(errors, /circle-policy\/server\/drivers\/pg\/mandate\.ts: imports @t\/policy\/shared\/models\/index\.ts, past the contract of @t\/policy; .* here \./)
 })
-test('a conditional `#` import is resolved through every target it names', () => {
+test('a conditional `#` import is resolved through every target it names', async () => {
   const conditional = { '#motion': { types: './shared/models/types.ts', default: '@t/motion/app' } }
-  const errors = tree({
+  const errors = await tree({
     files: {
       [`${membership}/package.json`]: manifest('membership', { '@t/motion': 'workspace:*' }, { imports: conditional }),
       [`${membership}/shared/models/types.ts`]: 'export type Card = unknown\n',
@@ -755,7 +770,7 @@ test('a conditional `#` import is resolved through every target it names', () =>
   })
   assert.match(errors, /membership\/client\/api\/views\/index\.ts: imports #motion, the app of @t\/motion; only a shell imports a slice's app/)
   assert.match(errors, /membership\/shared\/models\/index\.ts: re-exports #motion, of @t\/motion; nothing re-exports another package of the tree/)
-  const ok = tree({
+  const ok = await tree({
     files: {
       [`${membership}/package.json`]: manifest('membership', {}, { imports: { '#own/*': { types: './shared/models/*.d.ts', default: './shared/models/*.ts' } } }),
       [`${membership}/shared/models/index.ts`]: "export { member } from '#own/member'\n",
@@ -765,8 +780,8 @@ test('a conditional `#` import is resolved through every target it names', () =>
   assert.equal(ok, '')
 })
 
-test('a package\'s imports stay inside it', () => {
-  const errors = tree({ files: { [`${membership}/package.json`]: manifest('membership', {}, { imports: { '#party/*': '../../../../core/ts/src/*' } }) } })
+test('a package\'s imports stay inside it', async () => {
+  const errors = await tree({ files: { [`${membership}/package.json`]: manifest('membership', {}, { imports: { '#party/*': '../../../../core/ts/src/*' } }) } })
   assert.match(errors, /membership\/package\.json: imports #party\/\* as \.\.\/\.\.\/\.\.\/\.\.\/core\/ts\/src\/\*, outside its package/)
 })
 
@@ -784,8 +799,8 @@ const barrels = (needs, text = "export * from '@t/motion/models'\n") => ({
   'apps/org/core/registry/ts/src/motion-membership/client.ts': text,
 })
 
-test('a plugin depends on its app\'s core, its barrels among it, and imports only its own two barrels, core and its own files; a shell depends on the plugin; a plugin sits beside the graft of its feats in the other order', () => {
-  const errors = tree({
+test('a plugin depends on its app\'s core, its barrels among it, and imports only its own two barrels, core and its own files; a shell depends on the plugin; a plugin sits beside the graft of its feats in the other order', async () => {
+  const errors = await tree({
     plugins: { 'motion-membership': { at: org, deps: ['plugin', 'kin'] } },
     grafts: { 'membership-motion': { at: org, by: 'membership', deps: ['membership', 'motion'] } },
     files: {
@@ -810,8 +825,8 @@ const employed = (models = ['panels']) => ({
   'apps/org/feats/employment/shared/models/index.ts': models.map((m) => `export * from './${m}.ts'\n`).join(''),
 })
 
-test('a feat\'s socket is named for it and typed by core\'s and its own types, and passes', () => {
-  const errors = tree({
+test('a feat\'s socket is named for it and typed by core\'s and its own types, and passes', async () => {
+  const errors = await tree({
     deps: { employment: ['kin'] },
     files: {
       ...employed(),
@@ -839,36 +854,36 @@ const panels = (joint = {}) =>
     files: { ...employed(), 'apps/org/feats/employment/shared/models/panels.ts': "import { socket } from '@t/kin'\nexport const panels = socket<{ person: string }>('employment', 'panels')\n", ...joint.files },
   })
 
-test('a socket no plugin or graft plugs is refused by name', () => {
-  assert.match(panels(), /shared\/models\/panels\.ts: declares the socket panels, panels, which no plugin of plugins\/ and no graft joining employment plugs; a feat adds a socket only when a joint fills it/)
+test('a socket no plugin or graft plugs is refused by name', async () => {
+  assert.match(await panels(), /shared\/models\/panels\.ts: declares the socket panels, panels, which no plugin of plugins\/ and no graft joining employment plugs; a feat adds a socket only when a joint fills it/)
 })
 
-test('a socket plugged only by a joint of other feats is refused, and one a graft joining it plugs, under another name, passes', () => {
-  const stranger = panels({
+test('a socket plugged only by a joint of other feats is refused, and one a graft joining it plugs, under another name, passes', async () => {
+  const stranger = await panels({
     plugins: { 'motion-party': { at: org, deps: ['plugin', 'kin'] } },
     files: { 'apps/org/plugins/motion-party/ts/src/app/index.ts': "import { plug } from '@t/kin'\nconst panels = {}\nexport const tie = { name: 'motion-party', plugs: [plug(panels, null)] }\n" },
   })
   assert.match(stranger, /declares the socket panels, panels, which no plugin of plugins\/ and no graft joining employment plugs/)
-  const grafted = panels({
+  const grafted = await panels({
     grafts: { 'employment-membership': { at: org, by: 'employment', deps: ['employment', 'membership', 'kin'] } },
     files: { 'apps/org/grafts/employment-membership/src/app/index.ts': "import { plug } from '@t/kin'\nimport { panels as work } from '@t/employment/models'\nexport const plugs = [plug(work, null)]\n" },
   })
   assert.doesNotMatch(grafted, /declares the socket/)
 })
 
-test('a socket an employment joint plugs only by a local or an import of the same name from elsewhere is refused, and one through its barrel passes', () => {
+test('a socket an employment joint plugs only by a local or an import of the same name from elsewhere is refused, and one through its barrel passes', async () => {
   const plugin = { 'employment-party': { at: org, deps: ['plugin', 'party', 'kin'] } }
-  const own = panels({
+  const own = await panels({
     plugins: plugin,
     files: { 'apps/org/plugins/employment-party/ts/src/app/index.ts': "import { plug } from '@t/kin'\nconst panels = {}\nexport const tie = { name: 'employment-party', plugs: [plug(panels, null)] }\n" },
   })
   assert.match(own, /declares the socket panels, panels, which no plugin of plugins\/ and no graft joining employment plugs/)
-  const elsewhere = panels({
+  const elsewhere = await panels({
     plugins: plugin,
     files: { 'apps/org/plugins/employment-party/ts/src/app/index.ts': "import { plug } from '@t/kin'\nimport { panels } from '@t/party/models'\nexport const tie = { name: 'employment-party', plugs: [plug(panels, null)] }\n" },
   })
   assert.match(elsewhere, /declares the socket panels, panels, which no plugin of plugins\/ and no graft joining employment plugs/)
-  const barrel = panels({
+  const barrel = await panels({
     plugins: plugin,
     files: {
       'apps/org/core/registry/ts/package.json': JSON.stringify({
@@ -883,10 +898,10 @@ test('a socket an employment joint plugs only by a local or an import of the sam
   assert.doesNotMatch(barrel, /declares the socket/)
 })
 
-test('a socket an employment joint plugs only by another export of employment of the same name is refused, and the socket itself, renamed on the way, passes', () => {
+test('a socket an employment joint plugs only by another export of employment of the same name is refused, and the socket itself, renamed on the way, passes', async () => {
   const plugin = { 'employment-party': { at: org, deps: ['employment', 'party', 'kin'] } }
   const tie = (spec) => `import { plug } from '@t/kin'\nimport { panels } from '${spec}'\nexport const tie = { name: 'employment-party', plugs: [plug(panels, null)] }\n`
-  const other = panels({
+  const other = await panels({
     plugins: plugin,
     files: {
       'apps/org/feats/employment/client/api/index.ts': 'export const panels = {}\n',
@@ -894,7 +909,7 @@ test('a socket an employment joint plugs only by another export of employment of
     },
   })
   assert.match(other, /declares the socket panels, panels, which no plugin of plugins\/ and no graft joining employment plugs/)
-  const sibling = panels({
+  const sibling = await panels({
     plugins: plugin,
     files: {
       ...employed(['panels', 'other']),
@@ -904,7 +919,7 @@ test('a socket an employment joint plugs only by another export of employment of
     },
   })
   assert.match(sibling, /declares the socket panels, panels, which no plugin of plugins\/ and no graft joining employment plugs/)
-  const renamed = panels({
+  const renamed = await panels({
     plugins: plugin,
     files: {
       'apps/org/feats/employment/shared/models/index.ts': "export { panels as hours } from './panels.ts'\n",
@@ -914,16 +929,16 @@ test('a socket an employment joint plugs only by another export of employment of
   assert.doesNotMatch(renamed, /declares the socket/)
 })
 
-test('a feat\'s socket named for another feat is refused', () => {
-  const errors = tree({
+test('a feat\'s socket named for another feat is refused', async () => {
+  const errors = await tree({
     deps: { employment: ['kin'] },
     files: { 'apps/org/feats/employment/shared/models/panels.ts': "import { socket } from '@t/kin'\nexport const panels = socket<{ person: string }>('membership', 'panels')\n" },
   })
   assert.match(errors, /shared\/models\/panels\.ts: declares the socket panels under membership's name; a feat declares its sockets under its own, socket\('employment', 'panels'\)/)
 })
 
-test('a socket whose props import another feat\'s model is refused, with no dependency declared', () => {
-  const errors = tree({
+test('a socket whose props import another feat\'s model is refused, with no dependency declared', async () => {
+  const errors = await tree({
     deps: { employment: ['kin'] },
     files: {
       'apps/org/feats/employment/shared/models/panels.ts':
@@ -933,8 +948,8 @@ test('a socket whose props import another feat\'s model is refused, with no depe
   assert.match(errors, /shared\/models\/panels\.ts: declares a socket and imports @t\/membership\/models, of @t\/membership; a feat's sockets and plugs name only core's types and its own/)
 })
 
-test('a plug in a feat\'s ./bindings typed by a peer\'s model is refused', () => {
-  const errors = tree({
+test('a plug in a feat\'s ./bindings typed by a peer\'s model is refused', async () => {
+  const errors = await tree({
     deps: { employment: ['kin'] },
     files: {
       'apps/org/feats/employment/package.json': JSON.stringify({ name: '@t/employment', imports: { '#peer': '@t/motion/models' }, dependencies: { '@t/kin': 'workspace:*' } }),
@@ -944,8 +959,8 @@ test('a plug in a feat\'s ./bindings typed by a peer\'s model is refused', () =>
   assert.match(errors, /client\/api\/index\.ts: is of its \.\/bindings, where its plugs are, and imports #peer, of @t\/motion/)
 })
 
-test('a plugin is named by two distinct feats of its app, owner first', () => {
-  const errors = tree({
+test('a plugin is named by two distinct feats of its app, owner first', async () => {
+  const errors = await tree({
     plugins: {
       motion: { at: org },
       'motion-motion': { at: org },
@@ -957,16 +972,16 @@ test('a plugin is named by two distinct feats of its app, owner first', () => {
   assert.match(errors, /apps\/org\/plugins\/motion-ghost: ties ghost, which is not a feat below apps\/org/)
 })
 
-test('a plugin shares no graft\'s name: the graft holds that tie', () => {
-  const errors = tree({
+test('a plugin shares no graft\'s name: the graft holds that tie', async () => {
+  const errors = await tree({
     plugins: { 'membership-motion': { at: org } },
     grafts: { 'membership-motion': { at: org, by: 'membership' } },
   })
   assert.match(errors, /apps\/org\/plugins\/membership-motion: the graft membership-motion holds this tie/)
 })
 
-test('a plugin depends on no feat and no graft, and no feat depends on it nor on the barrels', () => {
-  const errors = tree({
+test('a plugin depends on no feat and no graft, and no feat depends on it nor on the barrels', async () => {
+  const errors = await tree({
     deps: { motion: ['membership-motion'], party: ['plugin'] },
     plugins: { 'membership-motion': { at: org, deps: ['motion', 'employment-membership'] } },
     grafts: { 'employment-membership': { at: org, by: 'employment' } },
@@ -978,8 +993,8 @@ test('a plugin depends on no feat and no graft, and no feat depends on it nor on
   assert.match(errors, /core apps\/org\/feats\/party \(apps\/org\/feats\/party\) may not depend on core apps\/org/)
 })
 
-test('a plugin imports nothing but its own two barrels, its app\'s core and its own files: not its feats\' contracts, another plugin\'s barrels, nor a package off the tree', () => {
-  const errors = tree({
+test('a plugin imports nothing but its own two barrels, its app\'s core and its own files: not its feats\' contracts, another plugin\'s barrels, nor a package off the tree', async () => {
+  const errors = await tree({
     plugins: { 'motion-membership': { at: org, deps: ['plugin', 'motion', 'kin'] } },
     files: {
       ...barrels(['motion', 'membership']),
@@ -994,8 +1009,8 @@ test('a plugin imports nothing but its own two barrels, its app\'s core and its 
   assert.doesNotMatch(errors, /imports @t\/plugin\/motion-membership\/server;/)
 })
 
-test('a plugin\'s `#` import is held under every condition it maps', () => {
-  const errors = tree({
+test('a plugin\'s `#` import is held under every condition it maps', async () => {
+  const errors = await tree({
     plugins: { 'motion-membership': { at: org, deps: ['kin', 'motion'] } },
     files: {
       'apps/org/plugins/motion-membership/ts/package.json': JSON.stringify({
@@ -1011,8 +1026,8 @@ test('a plugin\'s `#` import is held under every condition it maps', () => {
   assert.doesNotMatch(errors, /imports #z;/)
 })
 
-test('a plugin\'s client side imports no server barrel, by its name, a `#` import or an alias', () => {
-  const errors = tree({
+test('a plugin\'s client side imports no server barrel, by its name, a `#` import or an alias', async () => {
+  const errors = await tree({
     plugins: { 'motion-membership': { at: org } },
     files: {
       ...barrels(['motion']),
@@ -1034,8 +1049,8 @@ test('a plugin\'s client side imports no server barrel, by its name, a `#` impor
   assert.doesNotMatch(errors, /effects\.ts/)
 })
 
-test('a plugin imports no slice\'s app, a core feat\'s neither', () => {
-  const errors = tree({
+test('a plugin imports no slice\'s app, a core feat\'s neither', async () => {
+  const errors = await tree({
     plugins: { 'motion-membership': { at: org, deps: ['circle'] } },
     files: {
       'apps/org/core/feats/circle/package.json': JSON.stringify({ name: '@t/circle', exports: { './app': './src/app/index.ts' } }),
@@ -1045,24 +1060,24 @@ test('a plugin imports no slice\'s app, a core feat\'s neither', () => {
   assert.match(errors, /plugins\/motion-membership\/ts\/src\/index\.ts: imports @t\/circle\/app, the app of @t\/circle; only a shell imports a slice's app/)
 })
 
-test('the barrels export each plugin\'s two and re-export the contracts of the feats their plugins tie, which no other package may', () => {
-  assert.equal(tree({ files: barrels(['motion']) }), '')
+test('the barrels export each plugin\'s two and re-export the contracts of the feats their plugins tie, which no other package may', async () => {
+  assert.equal(await tree({ files: barrels(['motion']) }), '')
   const stray = barrels(['motion'])
   stray['apps/org/core/registry/ts/package.json'] = JSON.stringify({ name: '@t/plugin', exports: { './models': './src/models/index.ts', './motion-membership/client': './src/elsewhere.ts' } })
-  const refused = tree({ files: stray })
+  const refused = await tree({ files: stray })
   assert.match(refused, /core\/registry\/ts\/package\.json: exports \.\/models; the barrels export only \.\/<owner>-<host>\/client and \/server/)
   assert.match(refused, /core\/registry\/ts\/package\.json: exports \.\/motion-membership\/client; the barrels export only/)
-  assert.match(tree({ deps: { kin: ['motion'] }, files: { 'apps/org/core/libs/kin/ts/src/index.ts': "export * from '@t/motion/models'\n" } }), /re-exports @t\/motion\/models/)
+  assert.match(await tree({ deps: { kin: ['motion'] }, files: { 'apps/org/core/libs/kin/ts/src/index.ts': "export * from '@t/motion/models'\n" } }), /re-exports @t\/motion\/models/)
 })
 
-test('a plugin holds no commands, handlers or state', () => {
+test('a plugin holds no commands, handlers or state', async () => {
   const at = 'apps/org/plugins/motion-party/ts/src'
-  const ok = tree({
+  const ok = await tree({
     plugins: { 'motion-party': { at: org } },
     files: { [`${at}/index.ts`]: "const label = 'agenda'\n\nexport const tie = () => label\n", [`${at}/models/plugs.ts`]: 'export const plugs = () => []\n' },
   })
   assert.doesNotMatch(ok, /plugin holds no/)
-  const errors = tree({
+  const errors = await tree({
     plugins: { 'motion-party': { at: org } },
     files: {
       [`${at}/models/commands.ts`]: 'export const actions = {}\n',
@@ -1082,9 +1097,9 @@ test('a plugin holds no commands, handlers or state', () => {
   assert.match(errors, new RegExp(`${at}/index\\.ts: keeps module-level mutable state`))
 })
 
-test('an e2e scenario covers slices the tree holds, and one driving the shell names them or walks them', () => {
+test('an e2e scenario covers slices the tree holds, and one driving the shell names them or walks them', async () => {
   const e2e = 'apps/org/core/shells/web/_e2e'
-  const errors = tree({
+  const errors = await tree({
     grafts: { 'membership-motion': { at: org, by: 'membership', deps: ['motion', 'membership'] } },
     files: {
       [`${e2e}/browser.ts`]: '// the browsers\n',
@@ -1108,15 +1123,15 @@ test('an e2e scenario covers slices the tree holds, and one driving the shell na
   ])
 })
 
-test('a slice that registers a guard holds a conformance test', () => {
+test('a slice that registers a guard holds a conformance test', async () => {
   const guard = "INSERT INTO cella.guard (op, fn, owner) VALUES ('party:party:hold', 'party.holds(jsonb)', 'party');\n"
-  const unheld = tree({ files: { 'apps/org/feats/party/server/drivers/pg/001-party.sql': guard } })
+  const unheld = await tree({ files: { 'apps/org/feats/party/server/drivers/pg/001-party.sql': guard } })
   assert.match(unheld, /party registers a guard and holds no _tests\/conformance\.test\.ts; every guard comes from a rule/)
-  const held = tree({ files: { 'apps/org/feats/party/server/drivers/pg/001-party.sql': guard, 'apps/org/feats/party/_tests/conformance.test.ts': 'unsaid(sql, rules, guards)\n' } })
+  const held = await tree({ files: { 'apps/org/feats/party/server/drivers/pg/001-party.sql': guard, 'apps/org/feats/party/_tests/conformance.test.ts': 'unsaid(sql, rules, guards)\n' } })
   assert.doesNotMatch(held, /conformance/)
 })
 
-test('a ruled slice\'s conformance test holds its guards\' words, calling unsaid', () => {
+test('a ruled slice\'s conformance test holds its guards\' words, calling unsaid', async () => {
   const repo = mkdtempSync(join(tmpdir(), 'cella-unsaid-'))
   const sql = 'apps/org/feats/party/server/drivers/pg'
   const test = 'apps/org/feats/party/_tests/conformance.test.ts'
@@ -1135,7 +1150,7 @@ test('a ruled slice\'s conformance test holds its guards\' words, calling unsaid
   }
 })
 
-test('a slice whose collection names its records\' readers holds them equal to row-level security\'s, calling unread', () => {
+test('a slice whose collection names its records\' readers holds them equal to row-level security\'s, calling unread', async () => {
   const repo = mkdtempSync(join(tmpdir(), 'cella-unread-'))
   const sql = 'apps/org/feats/party/server/drivers/pg'
   const test = 'apps/org/feats/party/_tests/conformance.test.ts'
@@ -1156,11 +1171,11 @@ test('a slice whose collection names its records\' readers holds them equal to r
   }
 })
 
-test('a feat declares each change flag it reads, reads only its own, and none stands that nothing reads', () => {
+test('a feat declares each change flag it reads, reads only its own, and none stands that nothing reads', async () => {
   const party = 'apps/org/feats/party'
   const toml = (flags) => `name = "party"\ncategory = "office"\nrequires = []\ngrafts = []\nflags = ${JSON.stringify(flags)}\n`
   assert.equal(
-    tree({
+    await tree({
       files: {
         [`${party}/feat.toml`]: toml(['split', 'quick-join']),
         [`${party}/server/handlers/join.ts`]: "export const join = async (db) => (await flagged(db, 'party', 'split')) ? 1 : 0\n",
@@ -1169,7 +1184,7 @@ test('a feat declares each change flag it reads, reads only its own, and none st
     }),
     '',
   )
-  const errors = tree({
+  const errors = await tree({
     files: {
       [`${party}/feat.toml`]: toml(['split', 'gone', 'Bad_Name']),
       [`${party}/server/handlers/join.ts`]: "export const join = (db) => flagged(db, 'party', 'split')\nexport const late = (db) => flagged(db, 'party', 'later')\n",

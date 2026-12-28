@@ -14,12 +14,13 @@
 // it, as bill-transaction's `approve` replaces bill's. A new slice is
 // held from its first commit.
 
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { basename, dirname, join } from 'node:path'
+import { basename, dirname, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { home } from './layers.mjs'
 import { slices } from './slices.mjs'
+import { folders, under } from './repo.mjs'
 
 // Where a node keeps its slices: its core's feats and grafts, its feats
 // and grafts.
@@ -27,7 +28,7 @@ const KINDS = ['core/feats', 'core/grafts', 'feats', 'grafts']
 
 // Every slice of each app's tree, by its path from the repository.
 export const tree = (repo) =>
-  slices(join(repo, 'apps')).flatMap((app) => KINDS.flatMap((kind) => slices(join(repo, 'apps', app, kind)).map((s) => `apps/${app}/${kind}/${s}`)))
+  slices('apps', repo).flatMap((app) => KINDS.flatMap((kind) => slices(join('apps', app, kind), repo).map((s) => `apps/${app}/${kind}/${s}`)))
 
 // The values `atomic` takes.
 const ATOMIC = [true, false, 'caller']
@@ -44,19 +45,12 @@ export const fn = (op) => {
   return first + [...(own ? [] : [entity]), ...later.filter((w) => own || w !== entity)].map(upper).join('')
 }
 
-// The TypeScript under `dir`, each file's text, but its tests'.
-function sources(dir) {
-  if (!existsSync(dir)) {
-    return []
-  }
-  return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
-    const path = join(dir, e.name)
-    if (e.isDirectory()) {
-      return e.name === 'node_modules' || e.name === '_tests' ? [] : sources(path)
-    }
-    return e.name.endsWith('.ts') ? [readFileSync(path, 'utf8')] : []
-  })
-}
+// The TypeScript under `dir`, a folder of `repo`, each file's text, but
+// its tests'.
+const sources = (repo, dir) =>
+  under(repo, dir, ['_tests'])
+    .filter((f) => f.endsWith('.ts'))
+    .map((f) => readFileSync(join(repo, f), 'utf8'))
 
 // Whether any of `texts` names `op` as a string.
 const naming = (texts, op) => texts.some((t) => t.includes(`'${op}'`))
@@ -64,23 +58,21 @@ const naming = (texts, op) => texts.some((t) => t.includes(`'${op}'`))
 // The ops of `ops` a graft writes: the slice's own handlers, under
 // `handlers`, name none, and a handler of a graft under `grafts` names
 // each.
-export function grafted(handlers, grafts, ops) {
-  const own = sources(handlers)
-  const theirs = existsSync(grafts)
-    ? readdirSync(grafts, { withFileTypes: true }).filter((e) => e.isDirectory()).flatMap((e) => {
-      const dir = join(grafts, e.name)
-      return sources(join(dir, home(dir, 'handlers')))
-    })
-    : []
+export function grafted(repo, handlers, grafts, ops) {
+  const own = sources(repo, handlers)
+  const theirs = folders(repo, grafts).flatMap((name) => {
+    const dir = resolve(repo, grafts, name)
+    return sources(repo, join(dir, home(dir, 'handlers')))
+  })
   return ops.filter((op) => !naming(own, op) && naming(theirs, op))
 }
 
 // The ops of `ops`, a feat's the graft at `root` joins, that the graft
 // serves in the feat's place: its slice's api names each as the action it
 // serves, `plural('<op>'` or `command('<op>'`, and its handlers write it.
-export function replaced(root, ops) {
-  const api = sources(join(root, home(root, 'api')))
-  const own = sources(join(root, home(root, 'handlers')))
+export function replaced(repo, root, ops) {
+  const api = sources(repo, join(root, home(root, 'api')))
+  const own = sources(repo, join(root, home(root, 'handlers')))
   return ops.filter((op) => naming(own, op) && api.some((t) => t.includes(`plural('${op}'`) || t.includes(`command('${op}'`)))
 }
 
@@ -88,9 +80,9 @@ export function replaced(root, ops) {
 // are the graft's call: the feat's own handlers name none, and the
 // graft's handlers name each, a reaction's write among them, as
 // account-membership-transaction's subscription follows an admission.
-export function written(root, owner, ops) {
-  const theirs = sources(join(owner, home(owner, 'handlers')))
-  const own = sources(join(root, home(root, 'handlers')))
+export function written(repo, root, owner, ops) {
+  const theirs = sources(repo, join(owner, home(owner, 'handlers')))
+  const own = sources(repo, join(root, home(root, 'handlers')))
   return ops.filter((op) => !naming(theirs, op) && naming(own, op))
 }
 
@@ -174,7 +166,7 @@ export async function plural(repo, held) {
       continue
     }
     // A command a graft writes is its call, held as the graft's.
-    const theirs = grafted(join(root, home(root, 'handlers')), join(dirname(dirname(root)), 'grafts'), labels.map((l) => l.op))
+    const theirs = grafted(repo, join(root, home(root, 'handlers')), join(dirname(dirname(root)), 'grafts'), labels.map((l) => l.op))
     // A graft's api answers for the commands of the feats it joins that
     // it serves in their place, each atomic as its feat's label declares.
     const served = []
@@ -184,7 +176,7 @@ export async function plural(repo, held) {
         const declared = join(owner, home(owner, 'models'), 'commands.ts')
         if (existsSync(declared)) {
           const ops = Object.keys((await import(pathToFileURL(declared).href)).actions ?? {})
-          served.push(...replaced(root, ops), ...written(root, owner, ops))
+          served.push(...replaced(repo, root, ops), ...written(repo, root, owner, ops))
         }
       }
     }

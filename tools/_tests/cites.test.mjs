@@ -2,7 +2,8 @@
 // lacks, a doc no file holds and a heading only a code fence holds are
 // refused by file and line; a heading in another case or with its inline
 // code, a path from the root, a bare name of the root and a cite wrapped
-// over a comment's two lines pass. Each case is a checkout of its own.
+// over a comment's two lines pass; a tool in a folder of tools/ is read,
+// and a test is not. Each case is a checkout of its own.
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -72,4 +73,11 @@ test('a heading in another case, with its inline code, by path, of the root or w
 
 test('a heading is read case aside, its marks dropped, never inside a fence', () => {
   assert.deepEqual([...headings('# A `b` *c*\n```\n# Not\n```\n## D ##\n')], ['a b c', 'd'])
+})
+
+test('a tool in a folder of tools/ is read, and a tool\'s test is not', () => {
+  const out = run({ 'feat-check/x.mjs': 'fail(`refused (architecture.md, "Permissions")`)\n', '_tests/x.test.mjs': '// (architecture.md, "Permissions")\n' })
+  assert.equal(out.status, 1)
+  assert.match(out.stderr, /tools\/feat-check\/x\.mjs:1: cites architecture\.md, "Permissions"/)
+  assert.doesNotMatch(out.stderr, /_tests/)
 })

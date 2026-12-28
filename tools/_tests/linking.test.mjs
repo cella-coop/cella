@@ -30,6 +30,12 @@ test('a graft whose SQL makes a function of its own beyond its guards and folds 
   assert.equal(linksOnly({ name: 'file-membership', ops: opsOf(actions('file-membership:member:attach')), sql }), null)
 })
 
+test('the ops a graft carries are read from its parsed SQL: one in a comment is none', () => {
+  const hidden = "\n/* INSERT INTO cella.guard (op, fn, owner) VALUES ('expense:expense:capture', 'employment_file.files(jsonb)', 'x'); */"
+  const reason = linksOnly({ name: 'employment-file', ops: opsOf(actions('employment-file:worker:attach')), sql: [guard('employment_file'), fold('employment_file') + hidden] })
+  assert.match(reason ?? '', /^employment-file: only links a record to a file/)
+})
+
 test('a graft not joining file is no concern of the rule', () => {
   assert.equal(linksOnly({ name: 'expense-project', ops: ['expense-project:expense:attach'], sql: '' }), null)
 })

@@ -49,6 +49,7 @@ import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import { parse as parseToml } from 'smol-toml'
 import { slices } from './slices.mjs'
+import { bare as bareOf, files, isFile, isNode, list, manifest as nodeManifest, under } from './repo.mjs'
 
 export const CLIENT = 'apps/org/core/shells/web/src/lib/feats/registry.ts'
 export const SERVER = 'apps/org/core/shells/web/src/lib/server/feats/registry.ts'
@@ -119,14 +120,17 @@ export function contract(index, own) {
 // A plugin's package, where it has one: its name, its tie, its effects
 // and the sockets it plugs, read from every source of the package, its
 // scripts of every kind and its components' scripts, its tests left out.
-function plugin(dir, name) {
+function plugin(repo, at, name) {
+  const dir = join(repo, at)
   const file = join(dir, 'package.json')
-  if (!existsSync(file)) {
+  if (!isFile(repo, join(at, 'package.json'))) {
     return null
   }
   const manifest = JSON.parse(readFileSync(file, 'utf8'))
   const layer = (key, own) => (typeof manifest.exports?.[key] === 'string' ? contract(join(dir, manifest.exports[key]), own)?.main === 'const' : false)
-  const sources = files(dir).filter((f) => SOURCE.test(f) && !/\.d\.[cm]?ts$/.test(f) && !/\/_tests\//.test(f.slice(dir.length)))
+  const sources = under(repo, at, ['_tests'])
+    .filter((f) => SOURCE.test(f) && !/\.d\.[cm]?ts$/.test(f))
+    .map((f) => join(repo, f))
   const plugs = sources.flatMap((f) => plugsOf(f, `@cella/plugin/${name}/client`))
   return { name: manifest.name, app: layer('./app', 'tie'), api: layer('./api', 'plugin'), plugs }
 }
@@ -149,7 +153,7 @@ export function plugsOf(file, barrel) {
 }
 
 function plugsIn(ts, sf, barrel) {
-  const bare = (n) => (n && (ts.isAsExpression(n) || ts.isSatisfiesExpression(n) || ts.isParenthesizedExpression(n) || ts.isNonNullExpression(n) || ts.isTypeAssertionExpression(n)) ? bare(n.expression) : n)
+  const bare = (n) => bareOf(ts, n)
   const named = (n) => (ts.isIdentifier(n) || ts.isStringLiteral(n) ? n.text : null)
   // The names the module binds to core's plug and ui, and to its barrel's
   // sockets and the barrel itself.
@@ -298,7 +302,7 @@ export function embedsOf(file) {
   const ts = createRequire(import.meta.url)('typescript')
   const parsed = new Map()
   const source = (f) => parsed.get(f) ?? parsed.set(f, scripts(ts, f)[0] ?? ts.createSourceFile(f, '', ts.ScriptTarget.Latest, true)).get(f)
-  const bare = (n) => (n && (ts.isAsExpression(n) || ts.isSatisfiesExpression(n) || ts.isParenthesizedExpression(n) || ts.isNonNullExpression(n)) ? bare(n.expression) : n)
+  const bare = (n) => bareOf(ts, n)
   const key = (p) => (p.name && (ts.isIdentifier(p.name) || ts.isStringLiteral(p.name) || ts.isNumericLiteral(p.name)) ? p.name.text : null)
   const shown = (at) => (at ? bare(at.node).getText(at.sf).replace(/\s+/g, ' ').slice(0, 60) : 'a method')
   // The expression a module binds a name to, by its own declaration or
@@ -539,33 +543,22 @@ export function socketsOf(file, seen = new Set()) {
   return out
 }
 
-// Every file below a directory, its own packages' modules left out.
-const files = (dir) =>
-  existsSync(dir)
-    ? readdirSync(dir, { withFileTypes: true })
-        .filter((d) => d.name !== 'node_modules')
-        .flatMap((d) => (d.isDirectory() ? files(join(dir, d.name)) : [join(dir, d.name)]))
-        .sort()
-    : []
-
 // The org app's feats and grafts above core, as the tree holds them: a
 // folder of installed modules alone, as a slice folded away leaves, is
 // none (slices.mjs).
 export function read(repo) {
   const root = join(repo, 'apps/org')
   const feats = new Map()
-  for (const name of slices(join(root, 'feats'))) {
-    const toml = join(root, 'feats', name, 'feat.toml')
-    if (existsSync(toml)) {
-      const text = readFileSync(toml, 'utf8')
-      const builtin = /^builtin\s*=\s*true\s*$/m.test(text)
-      const requires = [...(text.match(/^requires\s*=\s*\[([^\]]*)\]/m)?.[1] ?? '').matchAll(/"([^"]*)"/g)].map((r) => r[1])
-      feats.set(name, { builtin, requires, pkg: pkg(join(root, 'feats', name)) })
+  for (const name of slices('apps/org/feats', repo)) {
+    const dir = join('apps/org/feats', name)
+    if (isNode(repo, dir)) {
+      const builtin = nodeManifest(repo, dir).builtin === true
+      feats.set(name, { builtin, requires: list(repo, dir, 'requires'), pkg: pkg(join(root, 'feats', name)) })
     }
   }
-  const grafts = new Map(slices(join(root, 'grafts')).map((name) => [name, { pkg: pkg(join(root, 'grafts', name)) }]))
-  const plugins = slices(join(root, 'plugins'))
-  const ties = new Map(plugins.map((name) => [name, plugin(join(root, 'plugins', name, 'ts'), name)]))
+  const grafts = new Map(slices('apps/org/grafts', repo).map((name) => [name, { pkg: pkg(join(root, 'grafts', name)) }]))
+  const plugins = slices('apps/org/plugins', repo)
+  const ties = new Map(plugins.map((name) => [name, plugin(repo, join('apps/org/plugins', name, 'ts'), name)]))
   // The public ops, the domain events a host lets a plugin hook.
   const file = join(repo, 'apps/org/public.json')
   const events = existsSync(file) ? Object.keys(JSON.parse(readFileSync(file, 'utf8'))).sort() : []
@@ -866,9 +859,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     [BUILT, builtOf(app.feats)],
   ]
   // A barrel no plugin it builds makes any more.
-  const gone = files(join(repo, BARRELS))
-    .map((f) => relative(repo, f))
-    .filter((rel) => !made_.some(([r]) => r === rel))
+  const gone = files(repo, BARRELS).filter((rel) => !made_.some(([r]) => r === rel))
   if (check) {
     const stale = made_.filter(([rel, text]) => !existsSync(join(repo, rel)) || readFileSync(join(repo, rel), 'utf8') !== text)
     for (const [rel] of stale) {
@@ -1125,9 +1116,7 @@ export function literal(shown, text) {
 
 // A literal expression's value, or the node that is none.
 function valueOf(ts, node) {
-  if (ts.isAsExpression(node) || ts.isSatisfiesExpression(node) || ts.isParenthesizedExpression(node)) {
-    return valueOf(ts, node.expression)
-  }
+  node = bareOf(ts, node)
   if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
     return { value: node.text }
   }

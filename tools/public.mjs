@@ -15,11 +15,12 @@
 //   node tools/public.mjs [--check] [--no-sql] [<repo>]
 
 import { createHash } from 'node:crypto'
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createRequire } from 'node:module'
-import { checkSql } from './sql-check.mjs'
+import { facts } from './sql-check.mjs'
+import { bare, files } from './repo.mjs'
 
 export const FILE = 'apps/org/public.json'
 
@@ -32,23 +33,11 @@ export function owner(path) {
 
 const feat = (op) => op.split(':')[0]
 
-function walk(dir, pick, out = []) {
-  if (!existsSync(dir)) {
-    return out
-  }
-  for (const e of readdirSync(dir, { withFileTypes: true })) {
-    if (e.name === 'node_modules' || e.name.startsWith('.')) {
-      continue
-    }
-    const p = join(dir, e.name)
-    if (e.isDirectory()) {
-      walk(p, pick, out)
-    } else if (pick(p)) {
-      out.push(p)
-    }
-  }
-  return out
-}
+// The files under `dir` `pick` takes, each by its whole path.
+const walk = (repo, dir, pick) =>
+  files(repo, dir)
+    .map((f) => join(repo, f))
+    .filter(pick)
 
 // The ops other slices guard on, as the SQL check reads their
 // registrations, which it holds to literal rows of `cella.guard` and
@@ -57,16 +46,9 @@ function walk(dir, pick, out = []) {
 // `register_put` or `register_stance`, which motion's guards, and the
 // guards others register over those lists, judge.
 export async function guarded(repo) {
-  const known = new Set(['cella'])
-  for (const dir of ['apps/org/feats', 'apps/org/grafts', 'apps/org/core/feats', 'apps/org/core/grafts', 'apps/org/core']) {
-    for (const e of existsSync(join(repo, dir)) ? readdirSync(join(repo, dir)) : []) {
-      known.add(e.replaceAll('-', '_'))
-    }
-  }
-  const found = { powers: [], guards: [], cites: [], stances: [], puts: [], personal: [], impersonal: [], columns: [], foreign: [], follows: [] }
   // A tree the SQL check refuses is one whose guards it may not have
   // read whole, so its refusals are this check's too.
-  const errors = await checkSql(repo, ['apps/org'], known, found)
+  const { errors, found } = await facts(repo)
   const out = []
   const reach = (op, by) => {
     if (by && feat(op) !== by) {
@@ -151,7 +133,7 @@ export const hash = (text) => createHash('sha256').update(text).digest('hex').sl
 // in its feat's own slices.
 export function read(repo) {
   const ts = compiler()
-  const files = walk(join(repo, 'apps/org'), (p) => /(\/ts\/src|\/(feats|grafts)\/[^/]+\/server)\/api\/.*\.ts$/.test(p.split(sep).join('/')))
+  const files = walk(repo, 'apps/org', (p) => /(\/ts\/src|\/(feats|grafts)\/[^/]+\/server)\/api\/.*\.ts$/.test(p.split(sep).join('/')))
   const config = ts.readConfigFile(join(repo, 'tsconfig.json'), ts.sys.readFile)
   const options = ts.parseJsonConfigFileContent(config.config ?? {}, ts.sys, repo).options
   const program = ts.createProgram(files, { ...options, noEmit: true })
@@ -291,7 +273,7 @@ export function read(repo) {
       }
     }
   }
-  for (const manifest of walk(join(repo, 'apps/org'), (p) => p.endsWith('package.json'))) {
+  for (const manifest of walk(repo, 'apps/org', (p) => p.endsWith('package.json'))) {
     // Its `./api`, or each target a conditional one names.
     const leaves = (v) => (typeof v === 'string' ? [v] : v && typeof v === 'object' ? Object.values(v).flatMap(leaves) : [])
     for (const api of leaves(JSON.parse(readFileSync(manifest, 'utf8')).exports?.['./api'])) {
@@ -315,9 +297,7 @@ export function read(repo) {
   // its import followed; `a.b` through `a`'s object literal, its shorthand
   // properties followed too.
   const initial = (e, depth = 0) => {
-    while (ts.isNonNullExpression(e) || ts.isParenthesizedExpression(e) || ts.isAsExpression(e) || ts.isSatisfiesExpression(e)) {
-      e = e.expression
-    }
+    e = bare(ts, e)
     if (depth > 16) {
       return e
     }

@@ -56,7 +56,7 @@ before(async () => {
   await admin.query(`CREATE DATABASE ${DB}`)
   await admin.end()
   mkdirSync(join(tree, 'tools'))
-  for (const tool of ['migrate.mjs', 'migrations.mjs', 'slices.mjs']) {
+  for (const tool of ['migrate.mjs', 'migrations.mjs', 'slices.mjs', 'repo.mjs']) {
     copyFileSync(join(repo, 'tools', tool), join(tree, 'tools', tool))
   }
   symlinkSync(join(repo, 'node_modules'), join(tree, 'node_modules'))

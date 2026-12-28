@@ -15,11 +15,12 @@
 // does it a read of a field another action of the slice declares. A new
 // slice is held from its first commit.
 
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { tree } from './calls.mjs'
 import { home } from './layers.mjs'
+import { folders, isFile, under } from './repo.mjs'
 import { FIELD_KINDS } from '../apps/org/core/libs/db/ts/src/slice.ts'
 
 // The kinds a field takes, as `@cella/org-db` declares them.
@@ -102,19 +103,7 @@ export function reads(file, text) {
 
 // The TypeScript under `dir`, each file by its path from `repo`, but its
 // tests'.
-function sources(repo, dir) {
-  const at = join(repo, dir)
-  if (!existsSync(at)) {
-    return []
-  }
-  return readdirSync(at, { withFileTypes: true }).flatMap((e) => {
-    const path = join(dir, e.name)
-    if (e.isDirectory()) {
-      return e.name === 'node_modules' || e.name === '_tests' ? [] : sources(repo, path)
-    }
-    return e.name.endsWith('.ts') ? [path] : []
-  })
-}
+const sources = (repo, dir) => under(repo, dir, ['_tests']).filter((f) => f.endsWith('.ts'))
 
 // Each of `read` naming a field no action of `actions` declares, or a
 // file read of a text field and a text read of a file; a name its
@@ -188,7 +177,7 @@ export async function rooted(repo, app) {
 // app's web shell's root: answers the refusals and how many are held.
 export async function check(repo) {
   const held = tree(repo)
-  const roots = readdirSync(join(repo, 'apps'), { withFileTypes: true }).filter((e) => e.isDirectory() && existsSync(join(repo, 'apps', e.name, ROOT.shell, ROOT.server, 'feats/index.ts'))).map((e) => join('apps', e.name))
+  const roots = folders(repo, 'apps').filter((a) => isFile(repo, join('apps', a, ROOT.shell, ROOT.server, 'feats/index.ts'))).map((a) => join('apps', a))
   const errors = []
   for (const dir of held) {
     errors.push(...(await forms(repo, dir)))

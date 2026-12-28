@@ -8,11 +8,12 @@
 // the notary's write functions outside `write`. `refuse` refuses every
 // one: there are no exceptions.
 
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import ts from 'typescript'
-import * as pg from 'libpg-query'
+import { lib, parse } from './sql.mjs'
 import { code } from './layers.mjs'
+import { bare, under } from './repo.mjs'
 
 // Visit statements and data-modifying CTEs. Only a qualified target can
 // be checked without knowing the connection's search path.
@@ -129,7 +130,7 @@ export function literals(text, file, { bound = false } = {}) {
 // initializer of the property it reads of an object literal; none where
 // that scope binds the name otherwise, by a parameter, a `let`, a
 // destructuring, a function or an import.
-const unwrapped = (e) => (e && (ts.isParenthesizedExpression(e) || ts.isAsExpression(e) || ts.isSatisfiesExpression(e)) ? unwrapped(e.expression) : e)
+const unwrapped = (e) => bare(ts, e)
 function constantOf(part) {
   if (ts.isIdentifier(part)) {
     return unwrapped(boundAt(part, part.text))
@@ -191,12 +192,12 @@ function scannedTargets(sql) {
   if (!sql.trim()) return []
   let tokens
   try {
-    tokens = pg.scanSync(sql).tokens
+    tokens = lib.scanSync(sql).tokens
   } catch {
     // `$${n}` in TypeScript constructs a parameter marker; its
     // standalone `$` is not itself valid SQL for Postgres's scanner.
     try {
-      tokens = pg.scanSync(sql.replace(/\$\$\d+/g, ' $1 ')).tokens
+      tokens = lib.scanSync(sql.replace(/\$\$\d+/g, ' $1 ')).tokens
     } catch {
       // An isolated prose fragment (including an unmatched apostrophe)
       // has no complete statement for the SQL lexer to scan.
@@ -272,21 +273,11 @@ function scannedTargets(sql) {
   return out
 }
 
-const sources = (dir) => {
-  const out = []
-  for (const name of existsSync(dir) ? readdirSync(dir) : []) {
-    const path = join(dir, name)
-    if (['_tests', '_e2e', 'node_modules'].includes(name)) {
-      continue
-    }
-    if (statSync(path).isDirectory()) {
-      out.push(...sources(path))
-    } else if (/\.(ts|svelte)$/.test(name) && !/\.test\.ts$/.test(name)) {
-      out.push(path)
-    }
-  }
-  return out
-}
+// A package layer's TypeScript and Svelte, but its tests', each whole.
+const sources = (repo, dir) =>
+  under(repo, dir, ['_tests', '_e2e'])
+    .filter((f) => /\.(ts|svelte)$/.test(f) && !/\.test\.ts$/.test(f))
+    .map((f) => join(repo, f))
 
 // Each foreign write or trigger in the TypeScript of a slice's, a core
 // library's or the shell's package, and each call of the notary's write
@@ -295,16 +286,15 @@ const sources = (dir) => {
 // whose `write` is the one path a handler writes by, calls `cella.begin`,
 // `cella.rehearse`, `cella.submit`, `cella.follow` or an import's (`writer`).
 export async function scanTs(repo, dir, owner, own, { notary = false, writer = false } = {}) {
-  await pg.loadModule?.()
   const out = []
-  for (const file of code(join(repo, dir)).flatMap((c) => sources(join(repo, dir, c)))) {
+  for (const file of code(join(repo, dir)).flatMap((c) => sources(repo, join(dir, c)))) {
     const at = relative(repo, file)
     const where = relative(join(repo, dir), file)
     for (const { text: sql } of literals(readFileSync(file, 'utf8'), file)) {
       let found
       let tree = null
       try {
-        tree = pg.parseSync(sql)
+        tree = parse(sql)
         found = targets(tree)
       } catch {
         // Do not pass a literal merely because its SET, VALUES or column
@@ -354,7 +344,7 @@ function calls(tree, sql) {
   }
   let tokens
   try {
-    tokens = pg.scanSync(sql.replace(/\$\$\d+/g, ' $1 ')).tokens
+    tokens = lib.scanSync(sql.replace(/\$\$\d+/g, ' $1 ')).tokens
   } catch {
     return []
   }

@@ -189,9 +189,11 @@ Only a slice's own commands write its data, each through the notary.**
   `registry/` and `shells/`, and a package anywhere else under it, as
   one at `core/<lib>/ts` or `core/<lib>/rs`, is refused, naming it and
   saying to move it into `core/libs/` ([the tree](#the-tree)). The
-  check reads only what git does not ignore: a directory holding no file
-  but ignored ones, as a move leaves its old path's `node_modules/` and
-  build output behind, is no package.
+  check reads only what git does not ignore, as every check reads the
+  tree ([how the checks read the
+  tree](enforcement.md#how-the-checks-read-the-tree)): a directory
+  holding no file but ignored ones, as a move leaves its old path's
+  `node_modules/` and build output behind, is no package.
 - *enforced* (`feat-check`): a core feat has a feat's anatomy and
   layers: its package, and a core graft's, is laid out, each file but
   its `_tests/` in its layer's folder and no `src/` ([laid
@@ -6561,7 +6563,9 @@ migrations' names and order, and so their ids, those it had in `sql/`.
 Every tool reads a slice from one place, `tools/slices.mjs`
 (`packageOf`, `sqlOf`): the feat check, the SQL check, writes, the UI
 check, guards, the registry, the scaffold, `cella migrate` and `cella
-test`. `cella check feats` refuses a slice's package anywhere else, a
+test`; it reads the tree as every check does, through `tools/repo.mjs`
+([how the checks read the
+tree](enforcement.md#how-the-checks-read-the-tree)). `cella check feats` refuses a slice's package anywhere else, a
 feat's `core/ts/` or `ts/`, a graft's, a core feat's or a core graft's
 `ts/`, naming the folder it belongs at (`tree.test.mjs`), and a slice's
 SQL anywhere but its pg driver, a `sql/` directory in it among it

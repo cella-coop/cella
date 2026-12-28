@@ -44,9 +44,9 @@
 //
 // node tools/prune.mjs <repo> <into> [--keep <feat>|<joint>]
 
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync, copyFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync, copyFileSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
-import { spawnSync } from 'node:child_process'
+import { files as filesIn, folders, isNode, named } from './repo.mjs'
 
 const args = process.argv.slice(2)
 const at = args.indexOf('--keep')
@@ -60,8 +60,6 @@ if (!repo || !into || (at >= 0 && !keep)) {
 // What the org app is built from, and what of it is above core.
 const KEPT = ['apps/org', 'packages/brand', 'tools']
 const PRUNED = ['apps/org/feats', 'apps/org/grafts', 'apps/org/plugins', 'apps/org/core/registry', 'apps/org/core/shells/web/_e2e', 'apps/org/core/shells/web/src/lib/server/feats', 'apps/org/core/shells/web/src/lib/feats']
-// What no build reads: installs, builds and the dev cluster's data.
-const SKIPPED = new Set(['node_modules', 'target', '.data', '.git', '.svelte-kit', 'build', 'dist'])
 const SOURCE = /\.(ts|mts|js|mjs|svelte)$/
 
 // The composition root's halves above core, emptied.
@@ -116,15 +114,7 @@ const isDir = (p) => existsSync(p) && statSync(p).isDirectory()
 // yet added: a folder a removed joint left holding only ignored files, its
 // `node_modules`, is none, as git leaves one behind in a checkout that
 // held it built.
-function joints(dir) {
-  const ls = spawnSync('git', ['-C', repo, 'ls-files', '--cached', '--others', '--exclude-standard', '-z', '--', dir], { encoding: 'utf8', maxBuffer: 1 << 28 })
-  if (ls.status !== 0) {
-    console.error(`prune: git ls-files ${dir} failed: ${(ls.stderr || String(ls.error)).trim()}`)
-    process.exit(2)
-  }
-  const inside = ls.stdout.split('\0').filter((f) => f.startsWith(`${dir}/`)).map((f) => f.slice(dir.length + 1))
-  return [...new Set(inside.filter((f) => f.includes('/')).map((f) => f.split('/')[0]))].sort()
-}
+const joints = (dir) => folders(repo, dir)
 
 // What `--keep` keeps of what the pruned tree leaves out: a feat; or a
 // joint, the feats it joins, and the grafts and plugins joining some of
@@ -133,7 +123,7 @@ function keeping(name) {
   if (!name) {
     return []
   }
-  if (existsSync(join(repo, 'apps/org/feats', name, 'feat.toml'))) {
+  if (isNode(repo, join('apps/org/feats', name))) {
     return [`apps/org/feats/${name}`]
   }
   const joint = ['apps/org/grafts', 'apps/org/plugins'].filter((d) => joints(d).includes(name)).map((d) => `${d}/${name}`)[0]
@@ -142,7 +132,7 @@ function keeping(name) {
     process.exit(2)
   }
   const feats = name.split('-')
-  const missing = feats.filter((f) => !existsSync(join(repo, 'apps/org/feats', f, 'feat.toml')))
+  const missing = feats.filter((f) => !isNode(repo, join('apps/org/feats', f)))
   if (missing.length) {
     console.error(`prune: ${joint} joins ${missing.join(', ')}, no feat of apps/org/feats`)
     process.exit(2)
@@ -179,27 +169,19 @@ function installs(text, kept) {
 const kept = keeping(keep)
 const pruned = (rel) => !kept.some((k) => rel === k || rel.startsWith(`${k}/`)) && PRUNED.some((p) => rel === p || rel.startsWith(`${p}/`))
 
-function walk(dir, out, keep) {
-  for (const name of readdirSync(dir).sort()) {
-    if (SKIPPED.has(name)) {
-      continue
-    }
-    const path = join(dir, name)
-    if (isDir(path)) {
-      walk(path, out, keep)
-    } else if (keep(path)) {
-      out.push(path)
-    }
-  }
-  return out
-}
+// The files under `dir`, a folder of the tree at `root`, that `keep`
+// takes, each by its whole path, as tools/repo.mjs reads the tree.
+const walk = (root, dir, keep) =>
+  filesIn(root, dir)
+    .map((f) => join(root, f))
+    .filter(keep)
 
 // Every package's manifest under `root`, by the package's name.
 function packages(root) {
   const found = new Map()
   for (const top of ['apps', 'packages']) {
     if (isDir(join(root, top))) {
-      for (const file of walk(join(root, top), [], (p) => p.endsWith('/package.json'))) {
+      for (const file of walk(root, top, (p) => p.endsWith('/package.json'))) {
         found.set(JSON.parse(readFileSync(file, 'utf8')).name, dirname(file))
       }
     }
@@ -209,10 +191,10 @@ function packages(root) {
 
 rmSync(into, { recursive: true, force: true })
 mkdirSync(into, { recursive: true })
-const top = readdirSync(repo).filter((n) => !isDir(join(repo, n)) && !n.startsWith('.'))
+const top = named(repo).filter((n) => !n.startsWith('.'))
 const files = [
   ...top.map((n) => join(repo, n)),
-  ...KEPT.filter((k) => isDir(join(repo, k))).flatMap((k) => walk(join(repo, k), [], (p) => !pruned(relative(repo, p)))),
+  ...KEPT.flatMap((k) => walk(repo, k, (p) => !pruned(relative(repo, p)))),
 ]
 for (const file of files) {
   const to = join(into, relative(repo, file))
@@ -246,7 +228,7 @@ for (const [name, dir] of after) {
     }
   }
   writeFileSync(file, `${JSON.stringify(manifest, null, 2)}\n`)
-  for (const source of walk(dir, [], (p) => SOURCE.test(p))) {
+  for (const source of walk(into, dir, (p) => SOURCE.test(p))) {
     const text = readFileSync(source, 'utf8')
     for (const m of text.matchAll(/(?:\bfrom|\bimport)\s*\(?\s*['"](@[\w.-]+\/[\w.-]+)[^'"]*['"]/g)) {
       if (gone.has(m[1])) {

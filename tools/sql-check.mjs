@@ -158,11 +158,17 @@
 // PL/pgSQL bodies are parsed statement by statement; LANGUAGE sql bodies,
 // atomic or quoted, are parsed whole.
 
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { basename, dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { deserialize, serialize } from 'node:v8'
 import { home } from './layers.mjs'
-import { besideSql, PG, sqlOf } from './slices.mjs'
+import { besideSql, PG, slices, sqlOf } from './slices.mjs'
+import { childrenOf, entries, files, isFolder, isNode, kept, named as namedIn, tree, under } from './repo.mjs'
 import { literals } from './writes.mjs'
+import { block, lib, plpgsql, strings, walk } from './sql.mjs'
 
 const catalog = new Set(['pg_catalog', 'pg_temp', 'information_schema'])
 const clock = new Set([
@@ -172,7 +178,6 @@ const clock = new Set([
 const regtypes = new Set(['regclass', 'regproc', 'regprocedure', 'regtype', 'regnamespace', 'regoper', 'regoperator'])
 
 const schemaOf = (name) => name.replaceAll('-', '_')
-const strings = (list) => (list ?? []).map((n) => n.String?.sval).filter((s) => s !== undefined)
 
 // Every SQL directory on the tree and whose it is: each slice's pg driver,
 // an app's core/sql/ and its libraries', the notary's. A feat carries the
@@ -181,7 +186,7 @@ const strings = (list) => (list ?? []).map((n) => n.String?.sval).filter((s) => 
 // each nests in.
 export function owners(repo, apps) {
   const out = []
-  const list = (dir) => (existsSync(join(repo, dir)) ? readdirSync(join(repo, dir)) : [])
+  const list = (dir) => entries(repo, dir)
   // An app's core SQL is the core's; a feat's SQL, in its pg driver, is the
   // feat's own.
   // `cored`, the schemas of the grafts of the cores on the way down.
@@ -192,7 +197,7 @@ export function owners(repo, apps) {
     const joins = list(join(core, 'grafts')).filter((g) => sqlOf(join(core, 'grafts', g), repo))
     cored = [...cored, ...joins.map(schemaOf)]
     const owner = feat ? { kind: 'feat', node: dirname(dirname(node)), name: feat, lineage, cored } : { kind: 'core', node }
-    if (!feat && existsSync(join(repo, core, 'sql'))) {
+    if (!feat && isFolder(repo, join(core, 'sql'))) {
       out.push({ dir: join(core, 'sql'), ...owner })
     }
     if (feat && sqlOf(node, repo)) {
@@ -200,8 +205,8 @@ export function owners(repo, apps) {
     }
     // Its libraries' SQL, the notary's, then its feats', each in its pg
     // driver, `core/feats/<feat>/server/drivers/pg`.
-    for (const lib of !feat && existsSync(join(repo, core)) ? readdirSync(join(repo, core)) : []) {
-      if (existsSync(join(repo, core, lib, 'sql'))) {
+    for (const lib of feat ? [] : entries(repo, core)) {
+      if (isFolder(repo, join(core, lib, 'sql'))) {
         out.push({ dir: join(core, lib, 'sql'), ...owner, lib, peers: lib === NOTARY ? [] : peers(repo, core).filter((f) => f !== lib) })
       }
     }
@@ -230,9 +235,7 @@ export function owners(repo, apps) {
 // its pg driver. None
 // reads another; a core graft joins them.
 function peers(repo, core) {
-  return existsSync(join(repo, core, 'feats'))
-    ? readdirSync(join(repo, core, 'feats')).filter((d) => sqlOf(join(core, 'feats', d), repo))
-    : []
+  return entries(repo, join(core, 'feats')).filter((d) => sqlOf(join(core, 'feats', d), repo))
 }
 
 // The ops of the core grafts on the way down, by the name their ops carry
@@ -301,17 +304,6 @@ const BLOBS = 'blob'
 // guard calls `field.unfit`, a fold `field.fold_filling`; only field's
 // own code writes its tables.
 const FIELDS = 'field'
-
-const walk = (node, visit, key = null) => {
-  if (Array.isArray(node)) {
-    node.forEach((n) => walk(n, visit, key))
-  } else if (node && typeof node === 'object') {
-    visit(key, node)
-    for (const [k, v] of Object.entries(node)) {
-      walk(v, visit, k)
-    }
-  }
-}
 
 // One parsed tree's references and the statements that need more than a
 // reference check.
@@ -2525,13 +2517,17 @@ function registers(b, o, s, fail, found) {
 // '<schema>.<view>', published: true` in a source of its server layer,
 // `server/api/` in its package, the slice whose pg driver holds its SQL: its analytical contract is its SQL queries (architecture.md,
 // "Analytical contracts").
+// The server api of the slice whose SQL an owner's is, from the repository.
+const apiOf = (repo, o) => {
+  const pkg = besideSql(o.dir)
+  return join(pkg, home(join(repo, pkg), 'api'))
+}
 const DECLARED = /\bview: '([a-z_][a-z0-9_]*\.[a-z_][a-z0-9_]*)',\s*published: true\b/g
 function published(repo, o) {
-  const pkg = join(repo, besideSql(o.dir))
-  const api = join(pkg, home(pkg, 'api'))
+  const api = apiOf(repo, o)
   const views = new Set()
-  for (const f of existsSync(api) ? readdirSync(api).filter((f) => f.endsWith('.ts')) : []) {
-    for (const m of readFileSync(join(api, f), 'utf8').matchAll(DECLARED)) {
+  for (const f of namedIn(repo, api, '.ts')) {
+    for (const m of readFileSync(join(repo, api, f), 'utf8').matchAll(DECLARED)) {
       views.add(m[1])
     }
   }
@@ -2544,11 +2540,10 @@ function published(repo, o) {
 // (architecture.md, "Permission propagation").
 const QUERY = /\bview: '([a-z_][a-z0-9_]*\.[a-z_][a-z0-9_]*)'/g
 function queried(repo, o) {
-  const pkg = join(repo, besideSql(o.dir))
-  const api = join(pkg, home(pkg, 'api'))
+  const api = apiOf(repo, o)
   const views = new Set()
-  for (const f of existsSync(api) ? readdirSync(api).filter((f) => f.endsWith('.ts')) : []) {
-    for (const m of readFileSync(join(api, f), 'utf8').matchAll(QUERY)) {
+  for (const f of namedIn(repo, api, '.ts')) {
+    for (const m of readFileSync(join(repo, api, f), 'utf8').matchAll(QUERY)) {
       if (m[1].split('.')[0] === o.name) {
         views.add(m[1])
       }
@@ -2640,22 +2635,16 @@ function readsIn(tree, bodies, sigs, o, found) {
 // Postgres's own lexer for each relation it names after a FROM or a JOIN.
 // A relation whose schema or name a span stands in for, of no schema but
 // a feat's, is built at run time, which no check reads (`found.unread`).
-const tested = (name) => name === '_tests' || name.endsWith('.test.ts')
-function sources(dir) {
-  return (existsSync(dir) ? readdirSync(dir) : []).filter((n) => !tested(n)).flatMap((n) => {
-    const path = join(dir, n)
-    return statSync(path).isDirectory() ? sources(path) : n.endsWith('.ts') ? [path] : []
-  })
+function sources(repo, dir) {
+  return under(repo, dir, ['_tests']).filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts'))
 }
 const SPAN = /__span_(\d+)__/
 const spanned = (sql) => sql.replace(/\$\$?(\d+)/g, '__span_$1__')
 const shown = (name) => name.replace(/__span_(\d+)__/g, '$$$1')
 function driven(repo, lib, o, s, found) {
   const feats = new Set(s.feats)
-  const pkg = join(repo, besideSql(o.dir))
-  for (const path of sources(join(pkg, 'server'))) {
-    const file = path.slice(repo.length + 1)
-    for (const { text, line } of literals(readFileSync(path, 'utf8'), file, { bound: true })) {
+  for (const file of sources(repo, join(besideSql(o.dir), 'server'))) {
+    for (const { text, line } of literals(readFileSync(join(repo, file), 'utf8'), file, { bound: true })) {
       const add = (schema, relname) => feats.has(schema) && found.joined.push({ graft: o.name, table: `${schema}.${relname}`, fn: null, view: null, path: `${file}:${line}` })
       const unread = (schema, name, kind = 'relation') => (!schema || feats.has(schema)) && found.unread.push({ graft: o.name, relation: name, kind, path: `${file}:${line}` })
       const call = (schema, fn) => feats.has(schema) && found.called.push({ graft: o.name, fn: `${schema}.${fn}`, in: null, path: `${file}:${line}` })
@@ -3424,64 +3413,11 @@ export function appended(tree) {
   return found
 }
 
-// A DO block's body, read as PL/pgSQL statement by statement.
-function block(lib, b) {
-  const body = b.args?.find((a) => a.DefElem.defname === 'as')?.DefElem.arg?.String?.sval ?? ''
-  return plpgsql(lib, `CREATE FUNCTION pg_temp.block() RETURNS void LANGUAGE plpgsql AS $cella_block$${body}$cella_block$`)
-}
-
-// PL/pgSQL keeps its statements as text: each is parsed in the mode it
-// was written in. `fn` is one CREATE FUNCTION statement's text. A
-// statement running SQL it is given, EXECUTE, RETURN QUERY EXECUTE, FOR
-// … IN EXECUTE or OPEN … FOR EXECUTE, runs its string: one written whole
-// as a literal is parsed as the SQL it is, and one built at run time, by
-// format or ||, or a literal that does not parse, no check reads, so its
-// tree says so, `{ dynamic: <its text> }`, for what a joined feat's
-// function reads (`joined`).
-function plpgsql(lib, fn) {
-  const trees = []
-  const queries = []
-  const dynamic = new Set()
-  walk(lib.parsePlPgSQLSync(fn), (key, n) => {
-    if (n.PLpgSQL_expr) {
-      queries.push(n.PLpgSQL_expr)
-    }
-    if (key === 'PLpgSQL_stmt_dynexecute' || key === 'PLpgSQL_stmt_dynfors') {
-      dynamic.add(n.query?.PLpgSQL_expr)
-    }
-    if ((key === 'PLpgSQL_stmt_return_query' || key === 'PLpgSQL_stmt_open') && n.dynquery) {
-      dynamic.add(n.dynquery.PLpgSQL_expr)
-    }
-  })
-  for (const expr of queries) {
-    const { query, parseMode } = expr
-    const text = parseMode === 0 || parseMode === undefined
-      ? query
-      : `SELECT ${parseMode >= 3 ? query.replace(/^[^:]*:=/, '') : query}`
-    const tree = lib.parseSync(text)
-    trees.push(tree)
-    if (dynamic.has(expr)) {
-      const targets = tree.stmts[0]?.stmt?.SelectStmt?.targetList ?? []
-      const sql = targets.length === 1 ? targets[0].ResTarget?.val?.A_Const?.sval?.sval : undefined
-      let run = null
-      try {
-        run = sql === undefined ? null : lib.parseSync(sql)
-      } catch {
-        run = null
-      }
-      trees.push(run ?? { dynamic: query })
-    }
-  }
-  return trees
-}
-
 // Collects what the SQL registers as literal rows, for feat-check to
 // compare with each op's label: the powers in cella.power, the guards in
 // cella.guard, the ops that cite a motion in motion.cites, and the power a
 // stance needs in motion.stance_power.
 export async function checkSql(repo, apps, known, found = { powers: [], guards: [], cites: [], stances: [], personal: [], impersonal: [], columns: [], foreign: [] }) {
-  const lib = await import('libpg-query')
-  await lib.loadModule?.()
   found.parse = lib.parseSync
   const errors = []
   found.foreign ??= []
@@ -3532,7 +3468,7 @@ export async function checkSql(repo, apps, known, found = { powers: [], guards: 
     for (const { stmt, stmt_location: at = 0, stmt_len: len = 0 } of tree.stmts) {
       if (stmt.DoStmt) {
         try {
-          runs.push(...block(lib, stmt.DoStmt).flatMap(appended))
+          runs.push(...block(stmt.DoStmt).flatMap(appended))
         } catch (e) {
           fail(`holds a DO block that does not parse: ${e.message}`)
         }
@@ -3549,7 +3485,7 @@ export async function checkSql(repo, apps, known, found = { powers: [], guards: 
       if (lang === 'sql' && as) {
         made.push(lib.parseSync(as))
       } else if (lang === 'plpgsql') {
-        made.push(...plpgsql(lib, bytes.subarray(at, len ? at + len : undefined).toString()))
+        made.push(...plpgsql(bytes.subarray(at, len ? at + len : undefined).toString()))
       } else if (lang !== 'sql') {
         fail(`${strings(fn.funcname).join('.')} is LANGUAGE ${lang}; a feat's SQL is sql or plpgsql`)
       }
@@ -3603,7 +3539,7 @@ export async function checkSql(repo, apps, known, found = { powers: [], guards: 
     // replacement takes a trigger or a function away.
     const foreign = new Map()
     s.triggers = new Set()
-    for (const file of readdirSync(join(repo, o.dir)).filter((f) => f.endsWith('.sql')).sort()) {
+    for (const file of namedIn(repo, o.dir, '.sql')) {
       file === CONTRACT ? contracts.push({ o, s }) : one(o, s, file, foreign)
     }
     if (o.kind === 'graft') {
@@ -3617,6 +3553,89 @@ export async function checkSql(repo, apps, known, found = { powers: [], guards: 
     found.foreign.push(...foreign.values())
   }
   return errors
+}
+
+// The schemas a string in the SQL of `apps` may name, `'x.y(jsonb)'`,
+// for the check to judge as a reference: the notary's, and at each node
+// its feats', its grafts', its core feats' and its core grafts'.
+export function knownOf(repo, apps) {
+  const known = new Set(['cella'])
+  for (const node of tree(repo).nodes.keys()) {
+    if (!apps.some((a) => node === a || node.startsWith(`${a}/`))) {
+      continue
+    }
+    childrenOf(repo, node).forEach((k) => known.add(basename(k)))
+    slices(join(node, 'grafts'), repo).forEach((g) => known.add(schemaOf(g)))
+    slices(join(node, 'core', 'feats'), repo).forEach((f) => known.add(f))
+    slices(join(node, 'core', 'grafts'), repo).forEach((g) => known.add(schemaOf(g)))
+  }
+  return known
+}
+
+// What the SQL check reads beside the SQL, a slice's TypeScript among it,
+// by its file's ending: the key of its facts holds these files' text, and
+// every other file's path alone.
+const READ = /\.(sql|ts|toml|json)$/
+const TOOLS = dirname(fileURLToPath(import.meta.url))
+const PARSER = createRequire(import.meta.url)('libpg-query/package.json').version
+
+// The facts' key: the hash of the tools, the parser's version, `apps`, and
+// every file of theirs the repository holds, by its path and, where the
+// check reads it, its text.
+function keyOf(repo, apps) {
+  const h = createHash('sha256')
+  for (const f of readdirSync(TOOLS).filter((f) => f.endsWith('.mjs')).sort()) {
+    h.update(`${f}\0`).update(readFileSync(join(TOOLS, f))).update('\0')
+  }
+  h.update(`${PARSER}\0${apps.join('\0')}\0`)
+  for (const app of apps) {
+    for (const f of files(repo, app)) {
+      h.update(`${f}\0`)
+      if (READ.test(f)) {
+        h.update(readFileSync(join(repo, f))).update('\0')
+      }
+    }
+  }
+  return h.digest('hex')
+}
+
+// The one run of the SQL check over `apps` a run of the checks takes, its
+// refusals and the facts it found: the feat check, `cella check public` and
+// `cella check flows` each read these, and none parses the SQL again. In a
+// work tree it is kept under the ignored `.data/`, by its key, so the next
+// process to ask for the same tree reads it back; any other tree, as a
+// tool's test builds, is checked again each time its files differ. Each
+// caller gets its own copy, so what one adds to it no other sees.
+const runs = new Map()
+export async function facts(repo, apps = ['apps/org']) {
+  const key = keyOf(repo, apps)
+  if (!runs.has(key)) {
+    const file = join(repo, '.data', 'sql-facts.v8')
+    let saved = null
+    if (kept(repo) && existsSync(file)) {
+      try {
+        const buffer = readFileSync(file)
+        saved = deserialize(buffer).key === key ? buffer : null
+      } catch {
+        saved = null
+      }
+    }
+    if (!saved) {
+      const found = { powers: [], guards: [], cites: [], stances: [], puts: [], personal: [], impersonal: [], columns: [], foreign: [], follows: [] }
+      const errors = await checkSql(repo, apps, knownOf(repo, apps), found)
+      delete found.parse
+      saved = serialize({ key, errors, found })
+      if (kept(repo)) {
+        mkdirSync(dirname(file), { recursive: true })
+        writeFileSync(`${file}.${process.pid}`, saved)
+        renameSync(`${file}.${process.pid}`, file)
+      }
+    }
+    runs.set(key, saved)
+  }
+  const { errors, found } = deserialize(runs.get(key))
+  found.parse = lib.parseSync
+  return { errors, found }
 }
 
 // A table outside the owner's schema and the notary's: a feat's, a
@@ -3670,7 +3689,7 @@ function foreignIn(lib, tree, bytes, file, path, o, s, foreign) {
       const as = strings(opt('as')?.List?.items)[0]
       const bodies = lang === 'sql' && as
         ? [lib.parseSync(as)]
-        : lang === 'plpgsql' ? plpgsql(lib, bytes.subarray(at, len ? at + len : undefined).toString()) : []
+        : lang === 'plpgsql' ? plpgsql(bytes.subarray(at, len ? at + len : undefined).toString()) : []
       for (const rv of bodies.flatMap(written).filter((rv) => foreignTable(rv, s))) {
         add(`${name} writes ${rv.schemaname}.${rv.relname}`)
       }
@@ -3689,8 +3708,8 @@ function foreignIn(lib, tree, bytes, file, path, o, s, foreign) {
 // Postgres runs and no migration does. A .sql file sits directly in one of
 // those: anywhere else no check reads it, and it is refused.
 const extension = (repo, dir) =>
-  readdirSync(join(repo, dirname(dir))).some((f) => f.endsWith('.control')) &&
-  readdirSync(join(repo, dir)).every((f) => /^[a-z_]+--[0-9a-z.-]+\.sql$/.test(f))
+  namedIn(repo, dirname(dir), '.control').length > 0 &&
+  entries(repo, dir).every((f) => /^[a-z_]+--[0-9a-z.-]+\.sql$/.test(f))
 
 export function placed(repo, apps) {
   const dirs = new Set(owners(repo, apps).map((o) => o.dir))
@@ -3699,21 +3718,22 @@ export function placed(repo, apps) {
   // directory or not (architecture.md, "Graft or plugin").
   const inPlugin = (path) => {
     const m = path.match(/^(.*)\/plugins\/[^/]+\//)
-    return Boolean(m) && existsSync(join(repo, m[1], dirname(m[1]) === 'apps' ? 'app.toml' : 'feat.toml'))
+    return Boolean(m) && isNode(repo, m[1])
   }
   const noSql = (path) => `${path}: a plugin holds no SQL; a tie that must remember is a graft, in grafts/ (architecture.md, "Graft or plugin")`
   const visit = (dir) => {
-    for (const name of readdirSync(join(repo, dir), { withFileTypes: true })) {
-      const path = join(dir, name.name)
-      if (name.isFile() && name.name.endsWith('.sql') && basename(dir) !== 'sql' && !dirs.has(dir)) {
+    for (const name of entries(repo, dir)) {
+      const path = join(dir, name)
+      const folder = isFolder(repo, path)
+      if (!folder && name.endsWith('.sql') && basename(dir) !== 'sql' && !dirs.has(dir)) {
         errors.push(inPlugin(path) ? noSql(path) : `${path}: a slice's SQL sits in its pg driver, ${PG}/, where the SQL check reads it (architecture.md, "Laid out")`)
       }
-      if (!name.isDirectory() || ['node_modules', 'target'].includes(name.name)) {
+      if (!folder) {
         continue
       }
-      if (name.name === 'sql' && inPlugin(`${path}/`)) {
+      if (name === 'sql' && inPlugin(`${path}/`)) {
         errors.push(noSql(path))
-      } else if (name.name === 'sql' && !dirs.has(path) && !extension(repo, path)) {
+      } else if (name === 'sql' && !dirs.has(path) && !extension(repo, path)) {
         errors.push(`${path}: a slice's folders are its layers, its SQL in its pg driver, ${PG}/, and a sql/ directory sits only in an app's core/ or beside an extension's control file (architecture.md, "Laid out")`)
       }
       visit(path)

@@ -2,7 +2,9 @@
 // (AGENTS.md, "Beyond the axioms"). A refusal sends its reader to the
 // heading that says the rule it holds, `(architecture.md, "Reading")`, so
 // a heading since renamed or moved sends them nowhere. This reads each
-// `tools/*.mjs`, its comments and the messages it prints alike, a cite
+// tool's `.mjs` in `tools/`, at any depth but its tests', the feat
+// check's rules in `tools/feat-check/` among them, its comments and the
+// messages it prints alike, a cite
 // split across a comment's lines among them, and refuses one whose doc no
 // file holds or whose heading the doc lacks, by its file and line.
 //
@@ -69,7 +71,10 @@ export function check(root) {
     return read.get(path)
   }
   const out = []
-  for (const name of readdirSync(join(root, 'tools')).filter((name) => name.endsWith('.mjs')).sort()) {
+  const tools = readdirSync(join(root, 'tools'), { recursive: true })
+    .filter((name) => name.endsWith('.mjs') && !name.split('/').includes('_tests'))
+    .sort()
+  for (const name of tools) {
     const path = `tools/${name}`
     for (const cite of cites(readFileSync(join(root, path), 'utf8'))) {
       const file = resolve(root, cite.doc)

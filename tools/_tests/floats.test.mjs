@@ -20,6 +20,14 @@ test('the money a slice\'s SQL types: its amounts, its numerics and a cast\'s ou
   assert.deepEqual([...moneyNames(sql)].sort(), ['net', 'quantity', 'unit_price', 'vat_rate'])
 })
 
+test('the money is read from the parsed SQL: a quoted column and a PL/pgSQL variable count, a comment says none', () => {
+  const more = `CREATE TABLE bill.cap ("limit" cella.amount NOT NULL);
+-- the cap above numeric limits
+/* budget numeric */
+CREATE FUNCTION bill.spent(b text) RETURNS void LANGUAGE plpgsql AS $$ DECLARE spent cella.amount; BEGIN END $$;`
+  assert.deepEqual([...moneyNames([sql, more])].sort(), ['limit', 'net', 'quantity', 'spent', 'unit_price', 'vat_rate'])
+})
+
 test('the money a view shows and a form takes', () => {
   const ts = `export const columns = [{ key: 'total', label: 'Total', kind: 'money' }, { key: 'title', kind: 'text' }]
 export const fields = [{ name: 'limit', label: 'Limit', type: 'money' }]`

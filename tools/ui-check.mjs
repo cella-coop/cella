@@ -85,10 +85,11 @@
 //   a string and a page's tabs listed as `{ id, label }` literals are
 //   refused, naming the string and the handle to name it by.
 
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { dirname, join, normalize, relative, sep } from 'node:path'
 import { pages, resolved } from './tabs.mjs'
 import { code } from './layers.mjs'
+import { files } from './repo.mjs'
 
 const client = /(^|\/)(src\/(app|hooks|components|bindings)|client)\//
 // Where module-level state would be shared the same way, but reached by
@@ -1355,20 +1356,7 @@ export function recordIconOverlap(sources) {
   return out
 }
 
-const walk = (repo, dir, out = []) => {
-  for (const name of readdirSync(join(repo, dir))) {
-    const path = join(dir, name)
-    if (['node_modules', 'build', '.svelte-kit'].includes(name)) {
-      continue
-    }
-    if (statSync(join(repo, path)).isDirectory()) {
-      walk(repo, path, out)
-    } else if (/\.(svelte|ts|css)$/.test(name)) {
-      out.push(path)
-    }
-  }
-  return out
-}
+const walk = (repo, dir) => files(repo, dir).filter((f) => /\.(svelte|ts|css)$/.test(f))
 
 // Every package's code, its `src/` or a laid-out package's `client/`,
 // `server/` and `shared/`; a package is in the UI core when it sits at
@@ -1379,7 +1367,7 @@ export function checkUi(repo, dirs) {
   const core = new Set()
   for (const dir of dirs) {
     const ui = dir.split(sep).slice(-4).join('/') === 'core/libs/ui/ts'
-    for (const file of code(join(repo, dir)).flatMap((c) => (existsSync(join(repo, dir, c)) ? walk(repo, join(dir, c)) : []))) {
+    for (const file of code(join(repo, dir)).flatMap((c) => walk(repo, join(dir, c)))) {
       const path = relative(repo, join(repo, file))
       const text = readFileSync(join(repo, file), 'utf8')
       out.push(...problems(path, text, ui))

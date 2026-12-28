@@ -10,7 +10,7 @@
 // handed the analytics port, which checks it against the catalog, and a
 // word in prose are no such literal and pass.
 
-import * as pg from 'libpg-query'
+import { lib, parse } from './sql.mjs'
 import { literals } from './writes.mjs'
 
 const op = /^(?:cella:)?([a-z]+):[a-z][a-z_-]*:[a-z][a-z_-]*$/
@@ -38,7 +38,7 @@ function schemas(tree) {
 function scanned(sql) {
   let tokens
   try {
-    tokens = pg.scanSync(sql.replace(/\$\$\d+/g, ' $1 ')).tokens
+    tokens = lib.scanSync(sql.replace(/\$\$\d+/g, ' $1 ')).tokens
   } catch {
     return []
   }
@@ -50,7 +50,6 @@ function scanned(sql) {
 // Each place `file`, a source of the feat `own`, names one of `others`,
 // the other feats of its app: its line, the feat and how.
 export async function naming(file, text, own, others) {
-  await pg.loadModule?.()
   const out = []
   for (const { text: literal, line } of literals(text, file)) {
     const called = literal.match(op)?.[1]
@@ -60,7 +59,7 @@ export async function naming(file, text, own, others) {
     }
     let found
     try {
-      found = schemas(pg.parseSync(literal))
+      found = schemas(parse(literal))
     } catch {
       found = scanned(literal)
     }

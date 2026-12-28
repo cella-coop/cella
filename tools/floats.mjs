@@ -17,21 +17,27 @@
 // time, and a count, an id or a year read by `Number`, pass.
 
 import ts from 'typescript'
+import { strings, trees, walk } from './sql.mjs'
 
-// The words a type follows in SQL that name no column.
-const KEYWORDS = new Set(['as', 'returns', 'returning', 'type', 'domain', 'of', 'to', 'is', 'cast', 'and', 'or', 'then', 'else', 'by', 'setof'])
+// Whether a type, as the parsed tree names it, is money's.
+const money = (names) => ['cella.amount', 'numeric', 'pg_catalog.numeric'].includes(names.join('.'))
 
-// The names a slice's SQL types as money: each column, a function's
-// argument or a table it returns, typed `cella.amount` or `numeric`, and
-// each output a cast to either names, `…::numeric AS burn`.
+// The names a slice's SQL types as money, read by its parsed tree
+// (tools/sql.mjs), `sql` a file's text or each file's: each column, a
+// function's argument or a table it returns, and a PL/pgSQL variable,
+// typed `cella.amount` or `numeric`, and each output a cast to either
+// names, `…::numeric AS burn`.
 export function moneyNames(sql) {
   const out = new Set()
-  const bare = sql.replace(/--[^\n]*/g, ' ')
-  for (const [, name] of bare.matchAll(/\b([a-z_][a-z0-9_]*)\s+(?:cella\.amount|numeric)\b/gi)) {
-    if (!KEYWORDS.has(name.toLowerCase())) out.add(name.toLowerCase())
-  }
-  for (const [, name] of bare.matchAll(/::\s*(?:cella\.amount|numeric)(?:\s*\([\d\s,]*\))?\s*\)*\s+AS\s+([a-z_][a-z0-9_]*)/gi)) {
-    out.add(name.toLowerCase())
+  const cast = (r) => r?.ResTarget?.name && money(strings(r.ResTarget.val?.TypeCast?.typeName?.names)) && out.add(r.ResTarget.name.toLowerCase())
+  for (const t of [sql].flat().flatMap(trees)) {
+    walk(t, (key, n) => {
+      if (key === 'ColumnDef' && n.colname && money(strings(n.typeName?.names))) out.add(n.colname.toLowerCase())
+      if (key === 'FunctionParameter' && n.name && money(strings(n.argType?.names))) out.add(n.name.toLowerCase())
+      if ((key === 'PLpgSQL_var' || key === 'PLpgSQL_rec') && /^(cella\.amount|numeric)\b/i.test(n.datatype?.PLpgSQL_type?.typname ?? '')) out.add(n.refname.toLowerCase())
+      if (key === 'SelectStmt') (n.targetList ?? []).forEach(cast)
+      if (['InsertStmt', 'UpdateStmt', 'DeleteStmt'].includes(key)) (n.returningList ?? []).forEach(cast)
+    })
   }
   return out
 }

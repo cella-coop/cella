@@ -73,7 +73,7 @@ test('a command its own handlers never name, that a graft\'s handlers write, is 
     put('grafts/account-transaction/server/handlers/draw.ts', "const op = 'account:account:draw'\n")
     put('grafts/account-transaction/server/api/index.ts', "command('account:account:pay')\n")
     const ops = ['account:period:close', 'account:account:draw', 'account:account:pay', 'account:account:lost']
-    assert.deepEqual(grafted(join(app, 'feats/account/server/handlers'), join(app, 'grafts'), ops), ['account:account:draw'])
+    assert.deepEqual(grafted(app, join(app, 'feats/account/server/handlers'), join(app, 'grafts'), ops), ['account:account:draw'])
   } finally {
     rmSync(app, { recursive: true, force: true })
   }
@@ -91,7 +91,7 @@ test('a graft answers for a feat\'s command it serves in the feat\'s place and w
     put('grafts/bill-transaction/server/api/index.ts', "plural('bill:bill:approve', read, approve)\ncommand('bill:bill:pay', read, pay)\non: { 'bill:bill:record': x }\n")
     put('grafts/bill-transaction/_tests/post.test.ts', "plural('bill:bill:void', read, x)\n")
     const ops = ['bill:bill:record', 'bill:bill:approve', 'bill:bill:pay', 'bill:bill:void']
-    assert.deepEqual(replaced(root, ops), ['bill:bill:approve', 'bill:bill:pay'])
+    assert.deepEqual(replaced(app, root, ops), ['bill:bill:approve', 'bill:bill:pay'])
   } finally {
     rmSync(app, { recursive: true, force: true })
   }
@@ -110,7 +110,7 @@ test('a graft answers for a feat\'s command its handlers write that the feat\'s 
     put('grafts/account-membership-transaction/server/handlers/subscribe.ts', "const op = 'account:capital:subscribe'\nexport const subscribed = () => call(deps, op)\n")
     put('grafts/account-membership-transaction/server/handlers/freeze.ts', "if (e.op === 'account:account:freeze') {}\n")
     const ops = ['account:account:freeze', 'account:capital:subscribe', 'account:capital:repay']
-    assert.deepEqual(written(root, owner, ops), ['account:capital:subscribe'])
+    assert.deepEqual(written(app, root, owner, ops), ['account:capital:subscribe'])
   } finally {
     rmSync(app, { recursive: true, force: true })
   }

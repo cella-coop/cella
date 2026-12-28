@@ -18,8 +18,10 @@ use crate::repo::Repo;
 use crate::run::{Fail, Result, Steps, last_line, quiet};
 use crate::shell;
 
-/// The database each slice test file runs on, fresh each time.
+/// The database each slice test file runs on, fresh each time: a clone of
+/// its slice's template, the slice's part of the tree migrated once.
 const DB: &str = "cella_test";
+const SLICE_TEMPLATE: &str = "cella_test_slice";
 const TEMPLATE: &str = "cella_test_lanterne";
 const FOLD_TEMPLATE: &str = "cella_test_fold_template";
 
@@ -427,39 +429,46 @@ fn slices(
     let dev = Dev::new(repo);
     dev.up()?;
     repo.install(steps)?;
-    for slice in chosen {
+    let ran = chosen.into_iter().try_for_each(|slice| {
         let files: Vec<&PathBuf> = found
             .iter()
             .filter(|(s, _)| s == slice)
             .map(|(_, f)| f)
             .collect();
         if files.is_empty() {
-            steps.run(
+            return steps.run(
                 &format!("db slice/{slice}"),
                 &mut dev.renew(DB, Some(slice), None),
                 quiet,
-            )?;
-            continue;
+            );
         }
-        // Each file on a database of its own: a file that commits a stub
-        // (an authority, a guard dropped, rows) never reaches another, as
-        // node would run them at once on one.
-        for file in files {
-            let name = file.file_stem().and_then(|s| s.to_str()).unwrap_or("");
-            let name = name.strip_suffix(".test").unwrap_or(name);
+        // The slice's part migrated once, into its template; each file then
+        // on a clone of it of its own, so a file that commits a stub (an
+        // authority, a guard dropped, rows) never reaches another, as node
+        // would run them at once on one.
+        steps.run(
+            &format!("db slice/{slice}"),
+            &mut dev.renew(SLICE_TEMPLATE, Some(slice), None),
+            quiet,
+        )?;
+        files.iter().try_for_each(|file| {
+            let name = stem(file);
             steps.run(
-                &format!("db slice/{slice}/{name}"),
-                &mut dev.renew(DB, Some(slice), None),
+                &format!("clone slice/{slice}/{name}"),
+                &mut dev.copy(SLICE_TEMPLATE, DB, true),
                 quiet,
             )?;
             steps.run(
                 &format!("slice {slice}/{name}"),
                 &mut [node_test(&dev, steps, DB, &[file])],
                 tap,
-            )?;
-        }
-    }
-    Ok(())
+            )
+        })
+    });
+    let mut drop = dev.on("postgres", "dropdb");
+    drop.args(["--if-exists", "--force", SLICE_TEMPLATE]);
+    let dropped = steps.run("db slice template drop", &mut [drop], quiet);
+    ran.and(dropped)
 }
 
 /// Each e2e scenario's file on a database migrated whole and seeded with
@@ -805,10 +814,10 @@ fn drop_templates(dev: &Dev, steps: &Steps) -> Result {
 }
 
 /// The most workers that run the scenarios at once, unless `--jobs` or
-/// `CELLA_E2E_JOBS` says: as many as half the box's builds slice,
-/// `MemoryHigh` 11G, holds at a worker's peak measured on the box, since
-/// two gates runs may share it (index.md, "Gates"). Fewer run where the
-/// box's cores are busy (`jobs_for`).
+/// `CELLA_E2E_JOBS` says: three, whose peak measured on the box, 5.9 GB,
+/// holds inside half the box's builds slice, `MemoryHigh` 21G, since two
+/// gates runs may share it (index.md, "Gates"). Fewer run where the box's
+/// cores are busy (`jobs_for`).
 const JOBS: usize = 3;
 
 /// The workers a run takes, unless `--jobs` or `CELLA_E2E_JOBS` says: by
@@ -873,7 +882,11 @@ fn scenario(
     let cloning = Instant::now();
     {
         let _turn = dev.migrating()?;
-        dev.clone_test(steps, TEMPLATE, &worker.db)?;
+        steps.run(
+            &format!("clone {}", worker.db),
+            &mut dev.copy(TEMPLATE, &worker.db, false),
+            quiet,
+        )?;
     }
     println!("clone e2e/{name}: {:.1}s", cloning.elapsed().as_secs_f64());
     // The seed's last entry, past which the scenario's own begin.

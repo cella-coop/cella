@@ -254,32 +254,42 @@ impl<'a> Dev<'a> {
         seed
     }
 
-    /// Clone the migrated, seeded template into a worker's database. Postgres
-    /// does not copy ALTER DATABASE settings with a template, so apply them
-    /// before the worker connects. Caller holds the cluster's migration lock
-    /// to serialize clones of the same template across workers.
-    pub fn clone_test(&self, steps: &Steps, template: &str, db: &str) -> Result {
-        let mut drop = self.on("postgres", "dropdb");
-        drop.args(["--if-exists", "--force", db]);
-        let mut create = self.on("postgres", "createdb");
-        create.args(["--template", template, db]);
-        steps.run(&format!("clone {db}"), &mut [drop, create], quiet)?;
-        let mut settings = self.on("postgres", "psql");
-        settings.args(["-X", "-q", "-t", "-A", "-v", "ON_ERROR_STOP=1", "-c"])
+    /// The command that clones `template` into `db`, dropped first where it
+    /// exists, in one psql: Postgres copies no `ALTER DATABASE` setting with
+    /// a template, so the clone takes the template's before anything
+    /// connects to it, `cella.unbound` among them only where `unbound`, as a
+    /// slice test's clone takes it and a scenario's, which writes through the
+    /// notary, does not. Nothing may be connected to the template; callers
+    /// cloning one template from several workers hold the cluster's
+    /// migration turn ([`migrating`](Self::migrating)).
+    pub fn copy(&self, template: &str, db: &str, unbound: bool) -> Vec<Command> {
+        let ident = |name: &str| format!("\"{}\"", name.replace('"', "\"\""));
+        let literal = |text: &str| format!("'{}'", text.replace('\'', "''"));
+        let mut clone = self.on("postgres", "psql");
+        clone
+            .args(["-X", "-q", "-v", "ON_ERROR_STOP=1", "-c"])
+            .arg(format!("DROP DATABASE IF EXISTS {} WITH (FORCE)", ident(db)))
+            .arg("-c")
             .arg(format!(
-                "SELECT coalesce(string_agg(format('ALTER DATABASE %I SET %s TO %L', '{}', split_part(s, '=', 1), substr(s, strpos(s, '=') + 1)), '; '), '')
-                 FROM pg_db_role_setting d, unnest(d.setconfig) s
-                 WHERE d.setdatabase = (SELECT oid FROM pg_database WHERE datname = '{}') AND d.setrole = 0
-                   AND split_part(s, '=', 1) <> 'cella.unbound'",
-                db.replace('\'', "''"), template.replace('\'', "''")
+                "CREATE DATABASE {} TEMPLATE {}",
+                ident(db),
+                ident(template)
+            ))
+            .arg("-c")
+            .arg(format!(
+                "DO $clone$ DECLARE s text; BEGIN
+                   FOR s IN SELECT unnest(d.setconfig) FROM pg_db_role_setting d
+                     WHERE d.setdatabase = (SELECT oid FROM pg_database WHERE datname = {template})
+                       AND d.setrole = 0
+                   LOOP
+                     CONTINUE WHEN NOT {unbound} AND split_part(s, '=', 1) = 'cella.unbound';
+                     EXECUTE format('ALTER DATABASE %I SET %s TO %L', {db}, split_part(s, '=', 1), substr(s, strpos(s, '=') + 1));
+                   END LOOP;
+                 END $clone$",
+                template = literal(template),
+                db = literal(db),
             ));
-        let sql = Steps::read(&mut settings)?;
-        if !sql.is_empty() {
-            let mut apply = self.on("postgres", "psql");
-            apply.args(["-X", "-q", "-v", "ON_ERROR_STOP=1", "-c", &sql]);
-            steps.run(&format!("settings {db}"), &mut [apply], quiet)?;
-        }
-        Ok(())
+        vec![clone]
     }
 
     pub fn start(&self, steps: &Steps) -> Result {
@@ -478,6 +488,78 @@ fn io(path: &Path) -> impl Fn(std::io::Error) -> Fail + '_ {
 #[cfg(test)]
 mod tests {
     use super::port;
+
+    /// On the dev cluster, which a developer build's tests have (`cella
+    /// test cli`) and a host's build check's do not.
+    #[cfg(feature = "dev")]
+    mod cluster {
+        use std::panic::{AssertUnwindSafe, catch_unwind, resume_unwind};
+
+        use crate::db::Dev;
+        use crate::repo::Repo;
+        use crate::run::{Steps, quiet};
+
+        /// A slice's test files share its template: each clone holds the
+        /// template's rows and `cella.unbound`, and none of what a file before
+        /// it wrote on its own clone.
+        #[test]
+        fn a_clone_holds_its_template_and_none_of_what_another_clone_wrote() {
+            let repo = Repo::find().unwrap();
+            let dev = Dev::new(&repo);
+            let steps = Steps { verbose: false };
+            let id = std::process::id();
+            let (template, db) = (format!("copy_{id}_template"), format!("copy_{id}"));
+            let psql = |db: &str, sql: &str| {
+                Steps::read(dev.on(db, "psql").args([
+                    "-X",
+                    "-q",
+                    "-t",
+                    "-A",
+                    "-v",
+                    "ON_ERROR_STOP=1",
+                    "-c",
+                    sql,
+                ]))
+                .unwrap()
+            };
+            psql("postgres", &format!("CREATE DATABASE {template}"));
+            let ran = catch_unwind(AssertUnwindSafe(|| {
+                psql(
+                    "postgres",
+                    &format!("ALTER DATABASE {template} SET cella.unbound = on"),
+                );
+                psql(
+                    &template,
+                    "CREATE TABLE t (n int); INSERT INTO t VALUES (1)",
+                );
+                let copy = |unbound| {
+                    steps
+                        .run("copy", &mut dev.copy(&template, &db, unbound), quiet)
+                        .unwrap();
+                };
+                let read = "SELECT count(*) || ' ' || coalesce(current_setting('cella.unbound', true), 'off') FROM t";
+                // A file writes a row the next would read.
+                copy(true);
+                psql(&db, "INSERT INTO t VALUES (2)");
+                assert_eq!(psql(&db, read), "2 on");
+                // The next file's clone holds the template's alone.
+                copy(true);
+                assert_eq!(psql(&db, read), "1 on");
+                // A scenario's clone writes through the notary.
+                copy(false);
+                assert_eq!(psql(&db, read), "1 off");
+            }));
+            for name in [&db, &template] {
+                psql(
+                    "postgres",
+                    &format!("DROP DATABASE IF EXISTS {name} WITH (FORCE)"),
+                );
+            }
+            if let Err(panic) = ran {
+                resume_unwind(panic);
+            }
+        }
+    }
 
     #[test]
     fn a_lane_s_cluster_and_shell_listen_on_the_ports_its_worker_was_handed() {

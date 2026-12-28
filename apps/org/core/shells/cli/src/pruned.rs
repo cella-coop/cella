@@ -56,9 +56,9 @@ pub fn build(repo: &Repo, steps: &Steps) -> Result<Repo> {
 
 /// Builds the pruned tree, migrates a fresh database with its migrate,
 /// which finds core's SQL alone, then serves it and signs in
-/// (`tools/pruned.mjs`); then does the same for each joint with exactly
-/// its feats (`built`). On the dev cluster.
-pub fn serve(repo: &Repo, steps: &Steps) -> Result {
+/// (`tools/pruned.mjs`). On the dev cluster; each joint with exactly its
+/// feats is served apart (`built`).
+pub fn core(repo: &Repo, steps: &Steps) -> Result {
     let dev = Dev::new(repo);
     dev.up()?;
     repo.install(steps)?;
@@ -76,8 +76,7 @@ pub fn serve(repo: &Repo, steps: &Steps) -> Result {
     let mut drop = dev.on("postgres", "dropdb");
     drop.args(["--if-exists", "--force", DB]);
     steps.run("unprune db", &mut [drop], quiet)?;
-    served?;
-    built(repo)
+    served
 }
 
 /// How many slices `alone` checks at once: each a svelte-check of its own.
@@ -98,7 +97,7 @@ const AT_ONCE: usize = 4;
 /// with why it is checked or left out ([`reach::pruned_reached`]).
 pub fn alone(repo: &Repo, touched: Option<&Reach>) -> Result {
     let all = feats(repo)?;
-    let feats = reached(&all, touched);
+    let feats = reached(&all, touched, "checked");
     each(
         "pruned feats",
         &feats,
@@ -107,7 +106,7 @@ pub fn alone(repo: &Repo, touched: Option<&Reach>) -> Result {
         |slice, _| checked(repo, slice),
     )?;
     let (all, whole) = joints(repo, "type-checks")?;
-    let joints = reached(&all, touched);
+    let joints = reached(&all, touched, "checked");
     let said = if joints.len() == all.len() {
         whole
     } else {
@@ -124,16 +123,16 @@ pub fn alone(repo: &Repo, touched: Option<&Reach>) -> Result {
 }
 
 /// The slices of `all` whose pruned trees keep a slice of `touched`, each
-/// printed with why it is checked or left out; every one where no diff
-/// was given, as without `--since`.
-fn reached(all: &[String], touched: Option<&Reach>) -> Vec<String> {
+/// printed with why it is checked, or served, as `done` says, or left
+/// out; every one where no diff was given, as without `--since`.
+fn reached(all: &[String], touched: Option<&Reach>, done: &str) -> Vec<String> {
     let Some(touched) = touched else {
         return all.to_vec();
     };
     all.iter()
         .filter(|slice| match reach::pruned_reached(slice, touched) {
             Ok(why) => {
-                println!("{:<22} {why}", format!("checked pruned/{slice}"));
+                println!("{:<22} {why}", format!("{done} pruned/{slice}"));
                 true
             }
             Err(why) => {
@@ -174,18 +173,43 @@ const BUILT_AT_ONCE: usize = 6;
 /// in to (`tools/pruned.mjs`), so a joint whose build, migration or
 /// sign-in needs a feat it does not join fails, naming it (architecture.md,
 /// "II. Grafting"). On the dev cluster, a few at a time, each its own
-/// database, `cella_pruned_<n>`, and tree, both removed after.
-pub fn built(repo: &Repo) -> Result {
-    let dev = Dev::new(repo);
-    dev.up()?;
-    let (joints, said) = joints(repo, "builds, migrates and signs in")?;
+/// database, `cella_pruned_<n>`, and tree, both removed after. The
+/// joints are those [`serving`] picks.
+pub fn built(repo: &Repo, joints: &[String], said: &str) -> Result {
+    if !joints.is_empty() {
+        Dev::new(repo).up()?;
+    }
     each(
         "pruned joints served",
-        &joints,
-        &said,
+        joints,
+        said,
         BUILT_AT_ONCE,
         |slice, n| served(repo, slice, n),
     )
+}
+
+/// The joints `built` serves and the line saying what it does: every one
+/// where no diff was given, as main's whole suite serves them; given what
+/// a diff touches (`cella test --since`), only those whose trees keep a
+/// slice it touches, by the reach the pruned type-checks take
+/// ([`reach::pruned_reached`]), each printed with why it is served or left
+/// out, so a change in one feat serves the joints keeping it and one
+/// reaching no slice serves none.
+pub fn serving(repo: &Repo, touched: Option<&Reach>) -> Result<(Vec<String>, String)> {
+    let does = "builds, migrates and signs in";
+    let (all, whole) = joints(repo, does)?;
+    let joints = reached(&all, touched, "served");
+    let said = if joints.len() == all.len() {
+        whole
+    } else {
+        said(
+            &joints,
+            &all,
+            "joints",
+            &format!("{does} with exactly its feats"),
+        )
+    };
+    Ok((joints, said))
 }
 
 /// The org app's feats, by name.
@@ -431,14 +455,14 @@ mod tests {
         let all: Vec<String> = ["contact", "motion", "contact-invoice", "membership-motion"]
             .map(String::from)
             .into();
-        assert_eq!(reached(&all, None), all);
+        assert_eq!(reached(&all, None, "checked"), all);
         let feat = reach::select(&["apps/org/feats/contact/client/Contact.svelte".into()]);
         assert_eq!(
-            reached(&all, Some(&feat.slices)),
+            reached(&all, Some(&feat.slices), "checked"),
             ["contact", "contact-invoice"]
         );
         let core = reach::select(&["apps/org/core/shells/web/src/app.html".into()]);
-        assert_eq!(reached(&all, Some(&core.slices)), all);
+        assert_eq!(reached(&all, Some(&core.slices), "checked"), all);
         assert_eq!(
             said(&all[..2], &all, "feats", "type-checks on core alone"),
             "each of the 2 of 4 feats the diff reaches type-checks on core alone"
@@ -447,6 +471,66 @@ mod tests {
             said(&[], &all, "joints", "type-checks"),
             "the diff reaches none of the 4 joints"
         );
+    }
+
+    /// Without `--since`, as `cella-test-all` runs over main, every joint
+    /// is served; with it, a change in one feat serves the joints keeping
+    /// it, one in core every joint, and one to `cella check`'s own code
+    /// or the jurisdiction data none.
+    #[test]
+    fn main_serves_every_joint_and_a_diff_those_it_reaches() {
+        let root = std::env::temp_dir().join(format!("cella-served-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        for joint in [
+            "grafts/contact-invoice",
+            "grafts/membership-motion",
+            "plugins/contact-task",
+        ] {
+            let path = root.join("apps/org").join(joint).join("package.json");
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(path, "{}").unwrap();
+        }
+        let git = Command::new("git")
+            .current_dir(&root)
+            .args(["init", "-q"])
+            .output();
+        assert!(git.unwrap().status.success(), "git init");
+        let repo = Repo {
+            root: root.clone(),
+            packaged: false,
+        };
+        let serve = |files: &[&str]| {
+            let files: Vec<String> = files.iter().map(|f| f.to_string()).collect();
+            serving(&repo, Some(&reach::select(&files).slices)).unwrap()
+        };
+        let every = serving(&repo, None).unwrap();
+        let feat = serve(&["apps/org/feats/contact/client/Contact.svelte"]);
+        let core = serve(&["apps/org/core/shells/web/src/app.html"]);
+        let none = serve(&[
+            "apps/org/core/shells/cli/src/check.rs",
+            "apps/org/core/notary/jurisdiction-data.json",
+        ]);
+        fs::remove_dir_all(&root).unwrap();
+        assert_eq!(
+            every,
+            (
+                vec![
+                    "contact-invoice".to_owned(),
+                    "membership-motion".to_owned(),
+                    "contact-task".to_owned()
+                ],
+                "each of 2 grafts and 1 plugin builds, migrates and signs in with exactly its feats"
+                    .to_owned()
+            )
+        );
+        assert_eq!(feat.0, ["contact-invoice", "contact-task"]);
+        assert_eq!(
+            feat.1,
+            "each of the 2 of 3 joints the diff reaches builds, migrates and signs in with exactly its feats"
+        );
+        assert_eq!(core, every);
+        assert_eq!(none.0, Vec::<String>::new());
+        assert_eq!(none.1, "the diff reaches none of the 3 joints");
     }
 
     /// A grafts folder a removed graft left holding only its

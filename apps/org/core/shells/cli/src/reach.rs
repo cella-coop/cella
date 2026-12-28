@@ -27,7 +27,9 @@
 //! other suites of `cella test --since REV` it picks by the same diff
 //! ([`select`]): the slice tests of the slices sharing a feat with one it
 //! touches, and the guards', the notary's, the CLI's, the tools' and the
-//! pruned tree's where it touches what each reads. `cella check --since
+//! pruned tree's where it touches what each reads: a check's tool the
+//! tools' alone, `cella check`'s own code and the jurisdiction data the
+//! CLI's alone, and a core slice's test that slice's. `cella check --since
 //! REV` type-checks by the same diff only the pruned trees of the feats and
 //! joints keeping a slice it touches ([`pruned_reached`]), every one where
 //! it touches a file outside a slice's package, and none where it touches
@@ -844,17 +846,22 @@ fn package(spec: &str, tree: &Tree) -> Option<String> {
 }
 
 /// What a file the diff touches reaches, by its path from the repository's
-/// root: a slice's package that slice; a file no scenario reads, a
-/// markdown doc, the records, the research, the agents' settings, the
-/// site, the diagrams, the docs shell, a tool only a check runs or a
-/// tools' test, none;
+/// root: a slice's package that slice, and a file in a core slice's
+/// `_tests/` that core slice ([`core_tested`]); a file no scenario reads,
+/// a markdown doc, the records, the research, the agents' settings, the
+/// site, the diagrams, the docs shell, a tool only a check runs, a tools'
+/// test, `cella check`'s own code ([`checking`]) or the jurisdiction data
+/// ([`jurisdiction`]), none;
 /// anything else, such as the app's core, the shell, the CLI, the
 /// fixtures, the other tools, a manifest, a lockfile or the flake, every
 /// slice. A file in an app's `_e2e/` is judged by what reads it before it
 /// comes here ([`reaches`]).
 pub fn touched(rel: &str) -> Reach {
-    if unread(rel) || checked(rel) {
+    if unread(rel) || checked(rel) || checking(rel) || jurisdiction(rel) {
         return Reach::Slices(BTreeSet::new());
+    }
+    if let Some(slice) = core_tested(rel) {
+        return Reach::Slices([slice].into());
     }
     let parts: Vec<&str> = rel.split('/').collect();
     let mut lineage = Vec::new();
@@ -890,19 +897,95 @@ fn unread(rel: &str) -> bool {
         || rel.starts_with("apps/docs/")
 }
 
-/// The tools only a check runs: the feat, SQL and UI checks and the
-/// writes check, which `cella check` judges the tree by.
-const CHECKS: [&str; 4] = [
+/// The tools only a check runs, which `cella check` judges the tree by:
+/// the feat check and the rule modules beside it in [`RULES`], the
+/// fixture, public, flows, brand and cites checks, and every module only
+/// they import, such as the plural calls' (`tools/calls.mjs`), the forms'
+/// and the shared SQL model's (`tools/sql.mjs`). A test holds the list
+/// true: no module but these and the tools' tests imports one, and no
+/// command of the CLI's but `cella check` runs one
+/// (`a_check_s_tool_is_read_by_the_checks_alone`).
+const CHECKS: [&str; 28] = [
+    "tools/attachments.mjs",
+    "tools/brand.mjs",
+    "tools/calls.mjs",
+    "tools/cites.mjs",
+    "tools/currency.mjs",
+    "tools/events.mjs",
+    "tools/faces.mjs",
     "tools/feat-check.mjs",
+    "tools/fields.mjs",
+    "tools/fixture-check.mjs",
+    "tools/floats.mjs",
+    "tools/flows.mjs",
+    "tools/forms.mjs",
+    "tools/guarded.mjs",
+    "tools/guards.mjs",
+    "tools/linking.mjs",
+    "tools/names.mjs",
+    "tools/powers.mjs",
+    "tools/public.mjs",
+    "tools/reasons.mjs",
+    "tools/rules.mjs",
+    "tools/specs.mjs",
     "tools/sql-check.mjs",
+    "tools/sql.mjs",
+    "tools/states.mjs",
+    "tools/tabs.mjs",
     "tools/ui-check.mjs",
     "tools/writes.mjs",
 ];
 
+/// The feat check's rule modules, each a module its runner calls.
+const RULES: &str = "tools/feat-check/";
+
 /// A tool only a check runs, or a tools' test: what the tools' tests read
 /// and no other suite does.
 fn checked(rel: &str) -> bool {
-    CHECKS.contains(&rel) || rel.starts_with("tools/_tests/")
+    CHECKS.contains(&rel) || rel.starts_with(RULES) || rel.starts_with("tools/_tests/")
+}
+
+/// `cella check`'s own code, which only it and the release running it
+/// read, and only the CLI's tests build: the check's steps and its lock
+/// check.
+const CHECKING: [&str; 2] = [
+    "apps/org/core/shells/cli/src/check.rs",
+    "apps/org/core/shells/cli/src/pnpm.rs",
+];
+
+/// Whether a file is `cella check`'s own code.
+fn checking(rel: &str) -> bool {
+    CHECKING.contains(&rel)
+}
+
+/// Whether a file is an app's jurisdiction data,
+/// `apps/<app>/core/notary/jurisdiction-data.json`, which `cella migrate`
+/// writes into each database it migrates. Each slice's row in it is made
+/// from that slice's own `models/jurisdictions/`, so a diff changing a row
+/// touches the slice too, and `cella check registry` refuses a file they
+/// do not make; what the file itself reaches is the CLI's tests, which
+/// migrate the tree. A pruned tree makes its own.
+fn jurisdiction(rel: &str) -> bool {
+    in_core(rel, "notary") && rel.ends_with("/core/notary/jurisdiction-data.json")
+}
+
+/// The core slice a file in its `_tests/` tests, as `cella test slice` names
+/// it: a core feat's or a core graft's, `core/feats/<feat>/_tests/` or
+/// `core/grafts/<graft>/_tests/`, a core library's, `core/libs/<lib>/ts/_tests/`,
+/// or a shell's but the web shell's, `core/shells/<shell>/_tests/`. No
+/// other suite reads such a file, and no test of another slice imports it.
+fn core_tested(rel: &str) -> Option<String> {
+    let parts: Vec<&str> = rel.split('/').collect();
+    if parts.len() < 6 || parts[0] != "apps" || parts[2] != "core" {
+        return None;
+    }
+    let (slice, tests) = match parts[3] {
+        "feats" | "grafts" => (parts[4], 5),
+        "libs" if parts[5] == "ts" => (parts[4], 6),
+        "shells" if parts[4] != "web" => (parts[4], 5),
+        _ => return None,
+    };
+    (parts.len() > tests + 1 && parts[tests] == "_tests").then(|| slice.to_owned())
 }
 
 /// Whether a file is in the core directory `dir` of an app,
@@ -953,17 +1036,21 @@ impl Part {
 /// all of them; the notary every part but the guards'; the device's signer,
 /// whose canonical JSON the guards' tests hold byte for byte against the
 /// crate's, the guards' beside what any core file reaches; a tool only a check
-/// runs or a tools' test the tools' alone; any other file outside a slice's
+/// runs or a tools' test the tools' alone; `cella check`'s own code and the
+/// jurisdiction data the CLI's alone; any other file outside a slice's
 /// package that a test reads the CLI's, whose tests migrate core and seed
 /// Lanterne, the tools', which read the tools and the fixtures, and the
-/// pruned tree's, which is core alone; a slice's file and a file no test
-/// reads none.
+/// pruned tree's, which is core alone; a slice's file, a core slice's test
+/// and a file no test reads none.
 pub fn parts(rel: &str) -> BTreeSet<Part> {
     if unread(rel) {
         return BTreeSet::new();
     }
     if checked(rel) {
         return [Part::Tools].into();
+    }
+    if checking(rel) || jurisdiction(rel) {
+        return [Part::Cli].into();
     }
     let built_on = ["Cargo.toml", "Cargo.lock", "flake.nix", "flake.lock"].contains(&rel)
         || in_core(rel, "libs/guards");
@@ -1337,8 +1424,17 @@ mod tests {
             "apps/org/core/shells/web/_e2e/lanterne.ts",
             "apps/org/fixtures/lanterne/motion.toml",
             "apps/org/core/shells/cli/src/test.rs",
+            "apps/org/core/shells/cli/src/reach.rs",
+            "apps/org/core/notary/jurisdiction.json",
+            "apps/org/core/feats/circle/shared/models/_tests.ts",
+            "apps/org/core/shells/web/_tests/x.test.ts",
             "tools/seed.mjs",
+            "tools/migrate.mjs",
+            "tools/registry.mjs",
+            "tools/owned.mjs",
+            "tools/layers.mjs",
             "pnpm-lock.yaml",
+            "Cargo.lock",
             "flake.nix",
             "packages/brand/house.json",
         ] {
@@ -1352,12 +1448,32 @@ mod tests {
             "apps/docs/src/content/docs/books/index.md",
             "apps/docs/astro.config.mjs",
             "tools/feat-check.mjs",
+            "tools/feat-check/compiled.mjs",
+            "tools/calls.mjs",
+            "tools/sql.mjs",
             "tools/sql-check.mjs",
             "tools/ui-check.mjs",
             "tools/writes.mjs",
             "tools/_tests/writes.test.mjs",
+            "apps/org/core/shells/cli/src/check.rs",
+            "apps/org/core/shells/cli/src/pnpm.rs",
+            "apps/org/core/notary/jurisdiction-data.json",
         ] {
             assert_eq!(touched(f), slices(&[]), "{f}");
+        }
+        for (f, slice) in [
+            (
+                "apps/org/core/feats/circle/_tests/circles.test.ts",
+                "circle",
+            ),
+            (
+                "apps/org/core/grafts/circle-person/_tests/holder.test.ts",
+                "circle-person",
+            ),
+            ("apps/org/core/libs/ui/ts/_tests/lanes.test.ts", "ui"),
+            ("apps/org/core/shells/mcp/_tests/rpc.test.ts", "mcp"),
+        ] {
+            assert_eq!(touched(f), slices(&[slice]), "{f}");
         }
     }
 
@@ -1366,10 +1482,11 @@ mod tests {
     }
 
     /// Each suite but the slice tests and the e2e is reached by the files
-    /// it reads: a slice's file reaches none, a check's tool and a tools'
-    /// test the tools' alone, the notary every one but the guards', the
-    /// device's signer the guards' too, the guards' crate and the
-    /// workspace's manifest every one.
+    /// it reads: a slice's file and a core slice's test reach none, a
+    /// check's tool and a tools' test the tools' alone, `cella check`'s
+    /// own code and the jurisdiction data the CLI's alone, the notary
+    /// every one but the guards', the device's signer the guards' too, the
+    /// guards' crate and the workspace's manifest every one.
     #[test]
     fn a_file_reaches_the_suites_that_read_it() {
         use Part::{Cli, Guards, Notary, Pruned, Tools};
@@ -1377,6 +1494,8 @@ mod tests {
             "apps/org/feats/contact/server/drivers/pg/contact.sql",
             "apps/org/grafts/contact-invoice/server/api/x.ts",
             "apps/org/feats/contact/_tests/contact.test.ts",
+            "apps/org/core/feats/circle/_tests/circles.test.ts",
+            "apps/org/core/libs/ui/ts/_tests/lanes.test.ts",
             "_corpus/doc/architecture.md",
             "apps/org/core/notary/index.md",
             "apps/site/src/pages/index.astro",
@@ -1386,12 +1505,24 @@ mod tests {
         }
         for f in [
             "tools/feat-check.mjs",
+            "tools/feat-check/compiled.mjs",
+            "tools/feat-check/model.mjs",
+            "tools/calls.mjs",
+            "tools/forms.mjs",
+            "tools/sql.mjs",
             "tools/sql-check.mjs",
             "tools/ui-check.mjs",
             "tools/writes.mjs",
             "tools/_tests/writes.test.mjs",
         ] {
             assert_eq!(reached(f), [Tools], "{f}");
+        }
+        for f in [
+            "apps/org/core/shells/cli/src/check.rs",
+            "apps/org/core/shells/cli/src/pnpm.rs",
+            "apps/org/core/notary/jurisdiction-data.json",
+        ] {
+            assert_eq!(reached(f), [Cli], "{f}");
         }
         for f in [
             "apps/org/core/libs/guards/rs/src/lib.rs",
@@ -1541,13 +1672,164 @@ mod tests {
         );
     }
 
-    /// A change to a check's tool reaches no scenario of the org's suite.
+    /// A change to a check's tool, `cella check`'s own code or the
+    /// jurisdiction data reaches no scenario of the org's suite.
     #[test]
     fn a_check_s_tool_reaches_no_scenario() {
         let s = suite(Reach::All("covers: all".into()), &[]);
-        for f in ["tools/feat-check.mjs", "tools/_tests/ui.test.mjs"] {
+        for f in [
+            "tools/feat-check.mjs",
+            "tools/feat-check/compiled.mjs",
+            "tools/calls.mjs",
+            "tools/_tests/ui.test.mjs",
+            "apps/org/core/shells/cli/src/check.rs",
+            "apps/org/core/notary/jurisdiction-data.json",
+        ] {
             assert!(reaches(&files(&[f]), X, &s, &tree()).is_err(), "{f}");
         }
+    }
+
+    /// A diff touching only a check's tool, `cella check`'s own code or the
+    /// jurisdiction data reaches no slice test and no pruned tree, one
+    /// touching a core slice's test that slice's and those sharing a feat
+    /// with it, and one touching core's code every slice.
+    #[test]
+    fn a_check_s_own_files_reach_no_slice() {
+        let mut t = tree();
+        t.insert("circle-person".into(), joined("circle-person", &[]));
+        for f in [
+            "tools/calls.mjs",
+            "apps/org/core/shells/cli/src/check.rs",
+            "apps/org/core/notary/jurisdiction-data.json",
+        ] {
+            let chosen = select(&files(&[f]));
+            assert_eq!(chosen.slices, slices(&[]), "{f}");
+            assert!(
+                t.keys()
+                    .all(|s| slice_reached(s, &chosen.slices, &t).is_err())
+            );
+            assert!(t.keys().all(|s| pruned_reached(s, &chosen.slices).is_err()));
+        }
+        let core_test = select(&files(&[
+            "apps/org/core/feats/circle/_tests/circles.test.ts",
+        ]));
+        let ran: Vec<&str> = (t.keys().map(String::as_str))
+            .chain(["circle"])
+            .filter(|s| slice_reached(s, &core_test.slices, &t).is_ok())
+            .collect();
+        assert_eq!(ran, ["circle-person", "circle"]);
+        assert!(core_test.parts.is_empty(), "{:?}", core_test.parts);
+        let core = select(&files(&["apps/org/core/feats/circle/server/api/x.ts"]));
+        assert!(matches!(core.slices, Reach::All(_)));
+    }
+
+    /// Every tool [`CHECKS`] lists, and each of the feat check's rule
+    /// modules, is read by the checks alone: no module of the repository
+    /// but another of them and the tools' tests names one by its path,
+    /// relative or from the root, as an import, a `new URL` or a file it
+    /// reads, and no Rust but `cella check`'s own code names one, so no
+    /// other suite reads what the tools' tests alone are run for.
+    #[test]
+    fn a_check_s_tool_is_read_by_the_checks_alone() {
+        use super::{CHECKING, CHECKS, RULES, checked, quoted};
+        use std::path::{Component, Path, PathBuf};
+        fn walk(dir: &Path, out: &mut Vec<PathBuf>) {
+            let Ok(read) = std::fs::read_dir(dir) else {
+                return;
+            };
+            for e in read.flatten() {
+                let name = e.file_name().to_string_lossy().into_owned();
+                let skip = ["node_modules", "target", "dist", "build"].contains(&name.as_str());
+                if name.starts_with('.') || skip {
+                    continue;
+                }
+                let path = e.path();
+                if path.is_dir() {
+                    walk(&path, out);
+                } else {
+                    out.push(path);
+                }
+            }
+        }
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../../../..")
+            .canonicalize()
+            .expect("the repository");
+        let rules: Vec<String> = std::fs::read_dir(root.join(RULES))
+            .expect("the feat check's rule modules")
+            .flatten()
+            .map(|e| format!("{RULES}{}", e.file_name().to_string_lossy()))
+            .collect();
+        assert!(rules.len() > 1, "{rules:?}");
+        let listed: Vec<String> = CHECKS
+            .iter()
+            .map(|t| (*t).to_owned())
+            .chain(rules)
+            .collect();
+        for tool in &listed {
+            assert!(root.join(tool).is_file(), "{tool} is listed and gone");
+        }
+        let mut found = Vec::new();
+        for dir in ["apps", "packages", "tools"] {
+            walk(&root.join(dir), &mut found);
+        }
+        let rel = |p: &Path| {
+            let mut parts: Vec<String> = Vec::new();
+            for c in p.strip_prefix(&root).unwrap_or(p).components() {
+                match c {
+                    Component::ParentDir => {
+                        parts.pop();
+                    }
+                    Component::Normal(s) => parts.push(s.to_string_lossy().into_owned()),
+                    _ => {}
+                }
+            }
+            parts.join("/")
+        };
+        let js = ["ts", "mts", "mjs", "js", "cjs", "svelte"];
+        let mut stray = Vec::new();
+        for file in &found {
+            let me = rel(file);
+            let ext = file.extension().and_then(|e| e.to_str()).unwrap_or("");
+            let Ok(text) = std::fs::read_to_string(file) else {
+                continue;
+            };
+            if js.contains(&ext) && !checked(&me) {
+                let literals = quoted(&text)
+                    .into_iter()
+                    .map(|(start, end)| &text[start..end])
+                    .filter(|l| l.len() > 1 && l.starts_with(['\'', '"', '`']))
+                    .map(|l| l[1..l.len() - 1].to_owned());
+                for path in specs(&text).into_iter().chain(literals) {
+                    let target = if path.contains("${") {
+                        continue;
+                    } else if path.starts_with("./") || path.starts_with("../") {
+                        rel(&file.parent().unwrap_or(&root).join(&path))
+                    } else if path.starts_with("tools/") {
+                        path
+                    } else {
+                        continue;
+                    };
+                    if checked(&target) && !target.starts_with("tools/_tests/") {
+                        stray.push(format!("{me} reads {target}"));
+                    }
+                }
+            }
+            if ext == "rs" && !me.ends_with("/src/reach.rs") && !CHECKING.contains(&me.as_str()) {
+                for tool in &listed {
+                    let bare = tool.strip_prefix("tools/").unwrap_or(tool);
+                    if text.contains(&format!("\"{tool}\""))
+                        || text.contains(&format!("\"{bare}\""))
+                    {
+                        stray.push(format!("{me} runs {tool}"));
+                    }
+                }
+            }
+        }
+        assert!(
+            stray.is_empty(),
+            "a tool reach.rs lists as a check's alone is read by another suite; take it off CHECKS: {stray:#?}"
+        );
     }
 
     #[test]

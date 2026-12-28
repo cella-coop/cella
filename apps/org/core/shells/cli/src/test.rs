@@ -69,7 +69,12 @@ fn suites(repo: &Repo, steps: &Steps, only: Option<Test>, since: Option<&str>) -
         Some(Test::Cli) => cli(repo, steps),
         Some(Test::Notary) => notary(repo, steps),
         Some(Test::Tools) => tools(repo, steps),
-        Some(Test::Pruned) => cluster(repo, steps).and_then(|_| pruned::serve(repo, steps)),
+        Some(Test::Pruned { since }) => {
+            let chosen = since
+                .map(|rev| reach::diff(&repo.root, &rev).map(|files| reach::select(&files)))
+                .transpose()?;
+            served(repo, steps, chosen.as_ref())
+        }
         Some(Test::Slice { name }) => slices(repo, steps, name.as_deref(), None, None),
         Some(Test::Conformance { name }) => {
             slices(repo, steps, name.as_deref(), Some(CONFORMANCE), None)
@@ -129,13 +134,26 @@ fn parts(repo: &Repo, steps: &Steps, chosen: Option<&reach::Selection>) -> Resul
     if runs(Part::Tools) {
         tools(repo, steps)?;
     }
-    if runs(Part::Pruned) {
-        cluster(repo, steps)?;
-        pruned::serve(repo, steps)?;
-    }
+    served(repo, steps, chosen)?;
     let tree = chosen.map(|_| trees(repo));
     let reached = chosen.zip(tree.as_ref()).map(|(c, t)| (&c.slices, t));
     slices(repo, steps, None, None, reached)
+}
+
+/// The pruned app's part, or what `chosen` reaches of it: the org app of
+/// core alone where the diff reaches the pruned tree, then the joints
+/// whose trees keep a slice it touches, every one without a diff
+/// ([`pruned::serving`]); the cluster started only where one of them runs.
+fn served(repo: &Repo, steps: &Steps, chosen: Option<&reach::Selection>) -> Result {
+    let core = chosen.is_none_or(|c| c.parts.contains_key(&Part::Pruned));
+    let (joints, said) = pruned::serving(repo, chosen.map(|c| &c.slices))?;
+    if core || !joints.is_empty() {
+        cluster(repo, steps)?;
+    }
+    if core {
+        pruned::core(repo, steps)?;
+    }
+    pruned::built(repo, &joints, &said)
 }
 
 /// Runs the tests of the crates `packages` names under one step.

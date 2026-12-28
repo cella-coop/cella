@@ -3,6 +3,7 @@ use std::fs::{self, OpenOptions};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::time::{Duration, Instant, SystemTime};
 
 use cella_analytics::{Shell, Target};
 
@@ -292,6 +293,17 @@ impl<'a> Dev<'a> {
         vec![clone]
     }
 
+    /// Stops the cluster, where it runs.
+    pub fn stop(&self, steps: &Steps) -> Result {
+        if !self.running()? {
+            println!("stopped already");
+            return Ok(());
+        }
+        let mut ctl = self.repo.cmd("pg_ctl");
+        ctl.arg("-D").arg(self.pg()).args(["-m", "fast", "stop"]);
+        steps.run("stop", &mut [ctl], quiet)
+    }
+
     pub fn start(&self, steps: &Steps) -> Result {
         let dir = ext_build(self.repo, steps)?;
         self.load(steps, &dir)
@@ -392,13 +404,7 @@ pub fn run(repo: &Repo, steps: &Steps, command: crate::cli::Db) -> Result {
         }
         Db::Stop => {
             shell(repo, None).stop()?;
-            if !dev.running()? {
-                println!("stopped already");
-                return Ok(());
-            }
-            let mut ctl = repo.cmd("pg_ctl");
-            ctl.arg("-D").arg(dev.pg()).args(["-m", "fast", "stop"]);
-            steps.run("stop", &mut [ctl], quiet)
+            dev.stop(steps)
         }
         Db::Status => {
             if dev.running()? {
@@ -434,36 +440,224 @@ pub fn run(repo: &Repo, steps: &Steps, command: crate::cli::Db) -> Result {
     }
 }
 
-/// Packages the extension into .data/ext, returning that directory, with
-/// every script in the notary's `rs/sql/` beside the generated one: pgrx
-/// stages the upgrade scripts alone, and an earlier version installs from
-/// its own install script. The directory is emptied
-/// first, so nothing an earlier build staged stays.
+/// Installs the extension into .data/ext, returning that directory: the
+/// build kept under the hash of what it is built from ([`ext_key`]), or a
+/// new one packaged by pgrx and kept so, with every script in the notary's
+/// `rs/sql/` beside the generated one: pgrx stages the upgrade scripts
+/// alone, and an earlier version installs from its own install script. A
+/// build over the same sources and toolchain installs the kept one rather
+/// than building again, from any checkout, since builds are kept outside
+/// them ([`ext_kept`]). The directory is emptied first, so nothing an
+/// earlier build staged stays.
 pub fn ext_build(repo: &Repo, steps: &Steps) -> Result<PathBuf> {
     repo.checkout("building the extension (a host's Postgres carries the flake's cella-pg)")?;
+    let start = Instant::now();
+    let key = ext_key(&repo.root)?;
+    let kept = ext_kept().join(&key);
+    if kept.is_dir() {
+        // Its time marks it used, so the builds used last stay kept.
+        let _ = fs::File::open(&kept).and_then(|f| f.set_modified(SystemTime::now()));
+    } else {
+        fs::create_dir_all(ext_kept()).map_err(io(&ext_kept()))?;
+        let building = kept.with_extension(std::process::id().to_string());
+        let built = ext_package(repo, steps, &building);
+        // A run that kept the same build while this one built it wins, and
+        // this one's goes.
+        let kept_now = built.and_then(|()| match fs::rename(&building, &kept) {
+            Err(_) if kept.is_dir() => Ok(()),
+            renamed => renamed.map_err(io(&kept)),
+        });
+        if building.exists() {
+            let _ = fs::remove_dir_all(&building);
+        }
+        kept_now?;
+        evict(&ext_kept());
+    }
     let dir = ext_dir(repo);
     if dir.exists() {
         fs::remove_dir_all(&dir).map_err(io(&dir))?;
     }
+    linked(&kept, &dir).map_err(io(&dir))?;
+    println!(
+        "{:<22} ok {:>5.1}s  {} at {}",
+        "ext install",
+        start.elapsed().as_secs_f64(),
+        &key[..12],
+        kept.display()
+    );
+    Ok(dir)
+}
+
+/// Packages the extension into `dir` with pgrx and stages the notary's
+/// scripts beside it, each file then read-only, since installs link to it.
+fn ext_package(repo: &Repo, steps: &Steps, dir: &Path) -> Result {
     let mut cmd = repo.cmd("cargo");
     cmd.args(["pgrx", "package", "-p", "cella", "--debug", "--pg-config"])
         .arg(pg_config())
         .arg("--out-dir")
-        .arg(&dir);
+        .arg(dir);
     steps.run("ext", &mut [cmd], quiet)?;
     let share = staged(
-        &dir,
+        dir,
         &Steps::read(Command::new(pg_config()).arg("--sharedir"))?,
     )
     .join("extension");
-    let scripts = repo.root.join("apps/org/core/notary/rs/sql");
+    let scripts = repo.root.join(EXT_SCRIPTS);
     for script in fs::read_dir(&scripts).map_err(io(&scripts))? {
         let from = script.map_err(io(&scripts))?.path();
         if let Some(name) = from.file_name() {
             fs::copy(&from, share.join(name)).map_err(io(&from))?;
         }
     }
-    Ok(dir)
+    sealed(dir).map_err(io(dir))
+}
+
+/// The notary's scripts, every version's install and upgrade.
+const EXT_SCRIPTS: &str = "apps/org/core/notary/rs/sql";
+
+/// What the extension is built from, beside the toolchain: the notary's
+/// crate and the guards' crate it wraps, and the workspace's manifest and
+/// lockfile, which fix every other crate it builds on.
+const EXT_SOURCES: [&str; 4] = [
+    "apps/org/core/notary/rs",
+    "apps/org/core/libs/guards/rs",
+    "Cargo.toml",
+    "Cargo.lock",
+];
+
+/// How `ext_build` packages and stages the extension, in its key: a change
+/// to how it builds one changes this, so no build kept before is taken.
+const EXT_RECIPE: &str = "pgrx package --debug, rs/sql staged; 1";
+
+/// How many kept builds of the extension stay, those used last; each is
+/// some 180 MB.
+const EXT_KEEP: usize = 3;
+
+/// The key a build of the extension is kept under: the BLAKE3 hash of its
+/// sources ([`EXT_SOURCES`]) by path and content, but the guards' tests,
+/// which no build reads; the toolchain that builds it, rustc's version,
+/// cargo-pgrx's and the `pg_config` it builds against by its path and
+/// version; the flags cargo passes rustc; and [`EXT_RECIPE`].
+fn ext_key(root: &Path) -> Result<String> {
+    let mut hash = blake3::Hasher::new();
+    let mut feed = |part: &[u8]| {
+        hash.update(&(part.len() as u64).to_le_bytes());
+        hash.update(part);
+    };
+    feed(EXT_RECIPE.as_bytes());
+    let mut files = Vec::new();
+    for source in EXT_SOURCES {
+        sources(&root.join(source), &mut files).map_err(io(&root.join(source)))?;
+    }
+    files.sort();
+    for file in files {
+        let rel = file.strip_prefix(root).unwrap_or(&file);
+        feed(rel.to_string_lossy().as_bytes());
+        feed(&fs::read(&file).map_err(io(&file))?);
+    }
+    let config = pg_config();
+    for (program, args) in [
+        ("rustc", vec!["-vV"]),
+        ("cargo", vec!["pgrx", "--version"]),
+        (config.as_str(), vec!["--bindir", "--version"]),
+    ] {
+        feed(Steps::read(Command::new(program).args(args))?.as_bytes());
+    }
+    for flags in ["RUSTFLAGS", "CARGO_ENCODED_RUSTFLAGS"] {
+        feed(env::var(flags).unwrap_or_default().as_bytes());
+    }
+    Ok(hash.finalize().to_hex().to_string())
+}
+
+/// Every file at or under `path`, but a `tests` directory's and `target`'s.
+fn sources(path: &Path, files: &mut Vec<PathBuf>) -> std::io::Result<()> {
+    if path.is_file() {
+        files.push(path.to_path_buf());
+        return Ok(());
+    }
+    for entry in fs::read_dir(path)? {
+        let path = entry?.path();
+        let skipped = path
+            .file_name()
+            .is_some_and(|n| n == "tests" || n == "target");
+        if path.is_dir() && !skipped {
+            sources(&path, files)?;
+        } else if path.is_file() {
+            files.push(path);
+        }
+    }
+    Ok(())
+}
+
+/// Where the extension's builds are kept, outside any checkout, so a gates
+/// run's fresh one finds them: `CELLA_CACHE`, else `$XDG_CACHE_HOME/cella`,
+/// else `~/.cache/cella`, under `ext/`.
+pub fn ext_kept() -> PathBuf {
+    let set = |name| {
+        env::var_os(name)
+            .filter(|v| !v.is_empty())
+            .map(PathBuf::from)
+    };
+    let cache = set("CELLA_CACHE")
+        .or_else(|| set("XDG_CACHE_HOME").map(|d| d.join("cella")))
+        .or_else(|| set("HOME").map(|d| d.join(".cache/cella")))
+        .unwrap_or_else(|| PathBuf::from(".cache/cella"));
+    cache.join("ext")
+}
+
+/// Drops all but the [`EXT_KEEP`] builds used last from `kept`, and any
+/// build an interrupted run left half made, an hour on.
+fn evict(kept: &Path) {
+    let Ok(read) = fs::read_dir(kept) else {
+        return;
+    };
+    let builds: Vec<(SystemTime, PathBuf)> = read
+        .flatten()
+        .filter_map(|e| Some((e.metadata().ok()?.modified().ok()?, e.path())))
+        .collect();
+    let (mut whole, half): (Vec<_>, Vec<_>) = builds
+        .into_iter()
+        .partition(|(_, p)| p.extension().is_none());
+    let stale = SystemTime::now() - Duration::from_secs(3600);
+    for (_, path) in half.into_iter().filter(|(at, _)| *at < stale) {
+        let _ = fs::remove_dir_all(path);
+    }
+    whole.sort_by_key(|(at, _)| std::cmp::Reverse(*at));
+    for (_, path) in whole.into_iter().skip(EXT_KEEP) {
+        let _ = fs::remove_dir_all(path);
+    }
+}
+
+/// Makes every file under `dir` read-only.
+fn sealed(dir: &Path) -> std::io::Result<()> {
+    for entry in fs::read_dir(dir)? {
+        let entry = entry?;
+        if entry.file_type()?.is_dir() {
+            sealed(&entry.path())?;
+        } else {
+            let mut perms = entry.metadata()?.permissions();
+            perms.set_readonly(true);
+            fs::set_permissions(entry.path(), perms)?;
+        }
+    }
+    Ok(())
+}
+
+/// `from`'s tree made again at `to`, each file a hard link to its own, or a
+/// copy where `to` sits on another filesystem; the kept files are
+/// read-only, so nothing written through a link changes a kept build.
+fn linked(from: &Path, to: &Path) -> std::io::Result<()> {
+    fs::create_dir_all(to)?;
+    for entry in fs::read_dir(from)? {
+        let entry = entry?;
+        let target = to.join(entry.file_name());
+        if entry.file_type()?.is_dir() {
+            linked(&entry.path(), &target)?;
+        } else if fs::hard_link(entry.path(), &target).is_err() {
+            fs::copy(entry.path(), &target)?;
+        }
+    }
+    Ok(())
 }
 
 /// Where `cella ext build` packages the extension and the dev cluster loads it.
@@ -487,7 +681,10 @@ fn io(path: &Path) -> impl Fn(std::io::Error) -> Fail + '_ {
 
 #[cfg(test)]
 mod tests {
-    use super::port;
+    use std::fs;
+    use std::path::Path;
+
+    use super::{EXT_SOURCES, ext_key, port};
 
     /// On the dev cluster, which a developer build's tests have (`cella
     /// test cli`) and a host's build check's do not.
@@ -559,6 +756,38 @@ mod tests {
                 resume_unwind(panic);
             }
         }
+    }
+
+    /// A kept build is taken again only for the same sources: its key holds
+    /// still over unchanged ones and the guards' tests, and moves with the
+    /// notary's code. Runs the toolchain the devshell carries.
+    #[test]
+    fn the_extension_s_key_moves_with_its_sources_alone() {
+        let root = std::env::temp_dir().join(format!("cella-ext-key-{}", std::process::id()));
+        let write = |rel: &str, text: &str| {
+            let path = root.join(rel);
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(path, text).unwrap();
+        };
+        for source in EXT_SOURCES {
+            if Path::new(source).extension().is_some() {
+                write(source, source);
+            } else {
+                write(&format!("{source}/src/lib.rs"), source);
+                write(&format!("{source}/tests/t.rs"), source);
+            }
+        }
+        let key = || ext_key(&root).unwrap();
+        let first = key();
+        let again = key();
+        write("apps/org/core/libs/guards/rs/tests/t.rs", "a test changed");
+        let tested = key();
+        write("apps/org/core/notary/rs/src/lib.rs", "the notary changed");
+        let changed = key();
+        fs::remove_dir_all(&root).unwrap();
+        assert_eq!(first, again);
+        assert_eq!(first, tested);
+        assert_ne!(first, changed);
     }
 
     #[test]

@@ -39,10 +39,12 @@ run = ["nix", "develop", "-c", "sh", "-c", "pnpm fetch --silent && cella check o
 kind = "check"
 reads = ["**", "!apps/site/src", "!apps/site/public", "!apps/site/test", "!apps/site/index.md", "!apps/site/astro.config.mjs", "!apps/site/tsconfig.json", "!apps/site/.prettierrc.json", "!packages/diagrams/src", "!packages/diagrams/index.md", "!packages/diagrams/tsconfig.json", "!apps/docs/src", "!apps/docs/public", "!apps/docs/index.md", "!apps/docs/astro.config.mjs", "!apps/docs/tsconfig.json", "!_corpus/update", "!_corpus/turn"]
 
-# `cella test` needs the dev cluster, which a fresh checkout has not
-# made: it is started on ports of the run's own, so lanes gating at once
-# on the box never meet on one, and stopped after, pass or fail, since
-# the checkout it lives in is removed when the run ends. Its ports sit
+# `cella test` starts the dev cluster, which a fresh checkout has not
+# made, only once it has decided what it runs and a suite it runs needs
+# it, installing the extension's build kept for its sources where there
+# is one: on ports of the run's own, so lanes gating at once on the box
+# never meet on one, and stopped after, pass or fail, since the checkout
+# it lives in is removed when the run ends. Its ports sit
 # below the kernel's ephemeral range (32768 and up), where an outgoing
 # connection could already hold one: Postgres 10000 to 18999, analytics
 # 20000 to 28999 and each worker 100 past it.
@@ -60,14 +62,14 @@ reads = ["**", "!apps/site/src", "!apps/site/public", "!apps/site/test", "!apps/
 # heavy tests move from the merge to the release).
 [[op]]
 name = "cella-test"
-run = ["nix", "develop", "-c", "sh", "-c", "export CELLA_PGPORT=$((10000 + $$ % 9000)) CELLA_ANALYTICS_PORT=$((20000 + $$ % 9000)) BROWSERS=chromium; base=$(git rev-parse -q --verify origin/main || git rev-parse -q --verify main); cella db start && cella test ${base:+--since $base}; status=$?; cella db stop; exit $status"]
+run = ["nix", "develop", "-c", "sh", "-c", "export CELLA_PGPORT=$((10000 + $$ % 9000)) CELLA_ANALYTICS_PORT=$((20000 + $$ % 9000)) BROWSERS=chromium; base=$(git rev-parse -q --verify origin/main || git rev-parse -q --verify main); cella test ${base:+--since $base}; status=$?; cella db stop; exit $status"]
 kind = "check"
 needs = ["cella-check"]
 reads = ["**", "!apps/site/src", "!apps/site/public", "!apps/site/test", "!apps/site/index.md", "!apps/site/astro.config.mjs", "!apps/site/tsconfig.json", "!apps/site/.prettierrc.json", "!packages/diagrams/src", "!packages/diagrams/index.md", "!packages/diagrams/tsconfig.json", "!apps/docs/src", "!apps/docs/public", "!apps/docs/index.md", "!apps/docs/astro.config.mjs", "!apps/docs/tsconfig.json", "!_corpus/update", "!_corpus/turn"]
 
 [[op]]
 name = "cella-test-all"
-run = ["nix", "develop", "-c", "sh", "-c", "export CELLA_PGPORT=$((10000 + $$ % 9000)) CELLA_ANALYTICS_PORT=$((20000 + $$ % 9000)); cella db start && cella test; status=$?; cella db stop; exit $status"]
+run = ["nix", "develop", "-c", "sh", "-c", "export CELLA_PGPORT=$((10000 + $$ % 9000)) CELLA_ANALYTICS_PORT=$((20000 + $$ % 9000)); cella test; status=$?; cella db stop; exit $status"]
 kind = "check"
 needs = ["cella-check"]
 reads = ["**", "!apps/site/src", "!apps/site/public", "!apps/site/test", "!apps/site/index.md", "!apps/site/astro.config.mjs", "!apps/site/tsconfig.json", "!apps/site/.prettierrc.json", "!packages/diagrams/src", "!packages/diagrams/index.md", "!packages/diagrams/tsconfig.json", "!apps/docs/src", "!apps/docs/public", "!apps/docs/index.md", "!apps/docs/astro.config.mjs", "!apps/docs/tsconfig.json", "!_corpus/update", "!_corpus/turn"]

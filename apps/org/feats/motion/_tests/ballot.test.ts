@@ -31,7 +31,7 @@ async function reads(member: string): Promise<{ motion: string; member: string }
 before(async () => {
   await db.connect()
   // A stub authority: every member reads the assembly's records by `read`,
-  // as Lanterne's participants do, in place of core's, which reads seats.
+  // as Lanterne's members do, in place of core's, which reads seats.
   await db.query(`CREATE SCHEMA mandate`)
   await db.query(`CREATE FUNCTION mandate.may(actor text, power text, cents bigint, about text, day date) RETURNS boolean LANGUAGE sql STABLE RETURN false`)
   await db.query(

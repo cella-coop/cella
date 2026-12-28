@@ -4,13 +4,13 @@
 // the fix: a circle there is not, a term no role has,
 // no name, a name another role of the circle has, a cap
 // that is no whole count above none, a cap below the role's holders on
-// the day, `participant`, a change that changes nothing, lifting the cap
-// of a role with none among them, Web making its own role, and
+// the day, a change that changes nothing, lifting the cap of a role
+// with none among them, Web making its own role, and
 // coordination making a role of every working circle. The assembly makes
 // an Editor role in Web and seats Léa in it by the same motion, and a
 // Brand role, whose key the Brand circle holds, made as brand-2, then
 // changes the Editor's duty and cap, each entry saying what it carried
-// and what it was. One motion creates a Press circle, makes a Scribe
+// and what it was, and seats Thomas in it beside her. One motion creates a Press circle, makes a Scribe
 // role in Brand, a Scribe in Web, which takes scribe-2 and seats Léa, a
 // Press role in Web, press-2, and a Trésorier, tresorier, each id given
 // at the proposal; of two motions making Archivist, the second carried
@@ -20,9 +20,8 @@
 // and its cap, and proposes it to the assembly: one motion making the
 // role with all of them; she empties the Editor role's cap and presses Enter, and
 // proposes the motion the dialog offers lifting it, its cap given as
-// none; then on the assembly's Settings tab she
-// lowers the Member role's cap below its holders, and the dialog shows the
-// guard's refusal before anything is proposed. Last, the first motion
+// none; then she lowers its cap below its two holders, and the dialog
+// shows the guard's refusal before anything is proposed. Last, the first motion
 // lifting the Editor's cap carries, and the role reads uncapped, its entry
 // carrying the cap as none, and a role she proposed carries, made under
 // the id its name gives. `SHOTS` names where its screenshots go. Run
@@ -49,6 +48,7 @@ let app: pg.Client | undefined
 const shots = process.env.SHOTS ?? '.data/shots/roles'
 const camille = 'camille@lanterne.example'
 const lea = 'lea@lanterne.example'
+const thomas = 'thomas@lanterne.example'
 let today = '2026-11-09'
 // The roles the Settings tab proposed by name alone, each with the id its
 // name gives.
@@ -91,16 +91,6 @@ async function decided(motion: string) {
   return closed(motion, as(camille))
 }
 
-// How many hold the assembly's member role on the day.
-const members = async () =>
-  (
-    await one<{ n: number }>(
-      `SELECT count(*)::int AS n FROM circle.tenure WHERE role = 'member' AND circle = 'ag'
-       AND coalesce(since, '-infinity') <= $1::date AND coalesce(until, 'infinity') > $1::date`,
-      [today],
-    )
-  ).n
-
 before(async () => {
   await su.connect()
   await on(today)
@@ -130,20 +120,11 @@ test('a role made or changed is refused at its proposal, naming the role, the va
     /a role of every working circle is the assembly's alone: put the editor role to it/,
   )
   assert.match(await refused([change({ role: 'nobody', name: 'Nobody' })]), /no role nobody: a motion amends a role there is, by its id/)
-  assert.match(await refused([change({ role: 'participant', name: 'Seat' })]), /the participant role is built in, every seat's in its circle, and never changed: amend another role/)
   assert.match(await refused([change({ role: 'lead', circle: 'web' })]), /an amendment of the lead role changes its name, its duty or its cap, not its circle/)
   assert.match(await refused([change({ role: 'lead' })]), /the amendment of the lead role gives no new name, duty or cap: give at least one/)
   assert.match(
-    await refused([change({ role: 'member', holders: 2 })]),
-    new RegExp(`the member role is held by ${await members()} in ag on 2026-11-09: give it a cap of ${await members()} or more, or end a tenure of it first`),
-  )
-  assert.match(
     await refused([change({ role: 'lead', name: 'Circle lead', holders: 1 })]),
     /the amendment of the lead role changes nothing: it is named Circle lead, capped at 1, with the duty it has already; give a term it does not have/,
-  )
-  assert.match(
-    await refused([change({ role: 'member', holders: null })]),
-    /the amendment of the member role changes nothing: it is named Member, capped at no count, with the duty it has already; give a term it does not have/,
   )
   assert.match(await refused([change({ role: 'lead', holders: '' })]), / is no cap: give the lead role a whole count of holders above none, or no cap/)
   assert.equal((await one<{ n: number }>(`SELECT count(*)::int AS n FROM motion.action WHERE kind IN ('role', 'amend-role')`)).n, 0, 'nothing was proposed')
@@ -189,6 +170,20 @@ test('the assembly makes an Editor role in Web and seats Léa in it by one motio
   assert.match(
     reason(await moving([{ kind: 'amend-role', args: { role: 'editor', holders: 2 } }])),
     /the amendment of the editor role changes nothing/,
+  )
+
+  // Thomas, a member of Web too, is seated in it, so a cap below its two
+  // holders is refused, and Brand, made with no cap, changes nothing by
+  // lifting one.
+  const seated = settled(await moving([{ kind: 'seat', args: { circle: 'web', member: thomas, role: 'editor' } }])) as { motion: string }
+  assert.deepEqual(states(await decided(seated.motion)), [['circle:seat:add', 'settled', '']])
+  assert.match(
+    reason(await moving([{ kind: 'amend-role', args: { role: 'editor', holders: 1 } }])),
+    /the editor role is held by 2 in web on \S+: give it a cap of 2 or more, or end a tenure of it first/,
+  )
+  assert.match(
+    reason(await moving([{ kind: 'amend-role', args: { role: 'brand-2', holders: null } }])),
+    /the amendment of the brand-2 role changes nothing: it is named Brand, capped at no count, with the duty it has already; give a term it does not have/,
   )
 })
 
@@ -314,25 +309,17 @@ eachBrowser((name, launch) => {
             `${at}: the assembly's motion lifts the Editor role's cap`,
           )
 
-          await page.goto(`${dev.base}/circles/ag?tab=settings`)
-          // Not `networkidle` alone, as above; the Member role's own
-          // section is what this visit needs next.
-          const member = page.locator('section.section', { has: page.getByRole('heading', { name: 'Member', exact: true }) })
-          await member.waitFor()
-          await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
-          await hydrated(page)
-          await member.getByLabel('Cap').fill('2')
-          await member.getByLabel('Cap').press('Enter')
+          await editor.getByLabel('Cap').fill('1')
+          await editor.getByLabel('Cap').press('Enter')
           await dialog.waitFor()
-          assert.equal(await dialog.getByLabel('Title').inputValue(), 'Cap the Member role at 2', `${at}: its title says the change`)
+          assert.equal(await dialog.getByLabel('Title').inputValue(), 'Cap the Editor role at 1', `${at}: its title says the change`)
           await dialog.getByRole('button', { name: 'Propose to Assembly' }).click()
-          const held = await members()
           await dialog
             .getByRole('alert')
-            .filter({ hasText: `the member role is held by ${held} in ag on ${today}: give it a cap of ${held} or more, or end a tenure of it first` })
+            .filter({ hasText: `the editor role is held by 2 in web on ${today}: give it a cap of 2 or more, or end a tenure of it first` })
             .waitFor()
           assert.equal(
-            (await one<{ n: number }>(`SELECT count(*)::int AS n FROM motion.action WHERE kind = 'amend-role' AND args ->> 'role' = 'member'`)).n,
+            (await one<{ n: number }>(`SELECT count(*)::int AS n FROM motion.action WHERE kind = 'amend-role' AND args = '{"role": "editor", "holders": 1}'`)).n,
             0,
             `${at}: refused before anything is proposed`,
           )

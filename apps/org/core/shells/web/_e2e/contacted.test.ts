@@ -5,7 +5,7 @@
 // contact reads a lead and archived at once, Archive gone, before
 // anything reaches the server. Let through, both settle, the contact a
 // lead and archived, with no mark. He then sets its role to active, held
-// back the same way, and reads it active at once; the member role's
+// back the same way, and reads it active at once; the assembly members'
 // mandate for edit-contact scoped to Web's records while it is held, let
 // through, the write is refused, and the contact returns to lead, the
 // stage last read, the page's outcome giving the guard's reason. The

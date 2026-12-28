@@ -254,7 +254,7 @@ export const closes: Declared[] = [
     on: admit,
     when: (s) => s.uncarried.eq(true).or(s.seat.exists().and(s.seated.eq(s.member))),
     refuse: {
-      reason: 'motion {which} admits a member this write seats nowhere: an admission seats its member in the motion\'s circle',
+      reason: 'motion {which} admits a member this write seats nowhere: an admission makes its member a member of the root circle',
       fix: 'Seat the member the admission admits.',
     },
   }),

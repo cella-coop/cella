@@ -1,6 +1,6 @@
 +++
 title = "Lanterne"
-updated = 2026-12-23
+updated = 2026-12-26
 +++
 
 # Lanterne
@@ -50,9 +50,10 @@ shows, and each circle's lens shows rows of its own and none another's.
 
 ## People and circles
 
-Every member sits in the general assembly, one member one vote, by a
-tenure of its `member` role, whose mandates let every member edit contacts
-and documents; and in one working circle, as its member or its lead.
+Every member sits in the general assembly, one member one vote, as a
+plain member of it, by no role, and the mandates granted to its members
+(`{members: ag}`) let every member edit contacts, documents and tasks
+and invite; and in one working circle, as its member or its lead.
 The lead role is a member of coordination, which meets weekly, so each
 circle's lead sits there by their tenure, and Camille sits there as a
 member. A capped role, as the manager's or a circle's lead, is held by
@@ -231,8 +232,9 @@ work for their circle, unbooked, never a project member), and what the coop char
   developer hired on 1 September 2025, employed and no member. Everyone
   hired after the founding served a probation of six months to a year as
   a candidate before the assembly admitted them; Inès's ended on 31
-  August 2026. She sits in Web since her hire, a seat any person may
-  hold, member or not, though only the assembly's asks a membership.
+  August 2026. She is a member of Web by her hire, as every worker is
+  a member of their working circle by theirs while employed, member of
+  the coop or not, though only the assembly's asks a membership.
   She signs from the laptop her hire enrolled, logs her own time with
   the web circle, and has not yet marked the internal rules read, which
   every member has.
@@ -268,7 +270,11 @@ work for their circle, unbooked, never a project member), and what the coop char
   the statutes by m-2021-001, but the four of the bills' chain, below,
   which three later motions adopted, the assembly's, coordination's and
   Operations'. Its sentence marks the role, the power and the cap, as `The {role: finance} role holds {power: pay-supplier}, to
-  pay suppliers, up to {limit: 3 000 €} a write`, and its values are
+  pay suppliers, up to {limit: 3 000 €} a write`, or the members of a
+  circle, as `The members of the {members: ag} circle hold {power:
+  edit-contact}, to add and edit contacts`, which every member of the
+  assembly holds, as they do `edit-document`, `edit-task` and
+  `invite-member`, and its values are
   copied into `circle.mandate` as it is adopted (`motion.toml`). A
   lead's mandates to run projects, approve time and hold meetings, and
   a secretary's, mark their scope, the circle the role is held in
@@ -317,14 +323,15 @@ work for their circle, unbooked, never a project member), and what the coop char
   {circle: ag} circle holds {power: create-circle}, to create a circle,
   by motion`, is how a circle is made, and the policy after it, `The {circle: ag} circle holds {power: amend-circle}, to change a circle's name, purpose or procedure, by motion`, how one is changed, and `/78`, `The {circle: ag} circle holds {power: arrange-features}, to arrange any circle's features, by motion`, how its features are, and a circle the assembly creates
   holds its own copy of Lanterne's default bundle from that day, the
-  mandates on the participant, lead and secretary roles scoped to their
-  own circle; the founding issues each working circle its copy of the
-  bundle in force on its day. The last three of the founding
-  motion, `m-2021-001/79` to `/81`, are how Lanterne reads: `The {role:
-  participant} role holds {power: read}, to read the records of its
-  {scope: own} circle`, and of the `{scope: ag}` circle, the whole
-  coop's, the first taking the form's default; and open books, `The {role: member} role holds {power: read},
-  to read every circle's records`. Every seat reads its own circle's
+  mandates on the members of every circle and the lead and secretary
+  roles scoped to their own circle; the founding issues each working
+  circle its copy of the bundle in force on its day. The last three of the founding
+  motion, `m-2021-001/79` to `/81`, are how Lanterne reads: `The members
+  of {members: every} circle hold {power: read}, to read the records of
+  their {scope: own} circle`, and of the `{scope: ag}` circle, the whole
+  coop's, the first taking the form's default; and open books, `The
+  members of the {members: ag} circle hold {power: read}, to read every
+  circle's records`, which takes the form's offer too. Every seat reads its own circle's
   records and the assembly's, and every member every circle's, so Inès,
   employed, no member and seated in Web, Care and Tools, reads Web's expenses and
   the statutes she would join under, and not Marketing's expenses;
@@ -384,7 +391,7 @@ work for their circle, unbooked, never a project member), and what the coop char
   seat ended when he left. It takes that form's defaults ([legal forms](../../../../_corpus/doc/forms.md)):
   each policy that is one names it (`takes = "scop-sarl-fr:ordinary"`),
   worded and protected as it reads. They are its six procedures, the
-  participant's mandates (`/45`, `/46`), the assembly's collective
+  mandates of every circle's members (`/45`, `/46`), the assembly's collective
   mandates (`/47` to `/55` but `/50`, `/76` to `/78`), its rights (`/10`, `/50`, `/60` to `/71`, `/74`, `/75`) and the
   floors on the surplus (`/72`, `/73`): 37 policies. Its role mandates,
   coordination's collective mandates and its capital and work share terms

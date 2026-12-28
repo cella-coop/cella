@@ -23,8 +23,14 @@ export async function worker(db: Db, addresses: readonly string[]): Promise<Work
   return addresses.flatMap((a) => by.get(a) ?? [])
 }
 
-// The day a new hire starts unless the manager says otherwise.
-export async function today(db: Db): Promise<{ today: string }> {
-  const { rows } = await db.query<{ today: string }>(`SELECT to_char(cella.verdict_date(), 'YYYY-MM-DD') AS today`)
+// The day a new hire starts unless the manager says otherwise, and the
+// circles a hire may name as the one they work in: each the reader reads
+// but the root circle, whose members are the membership feat's, by name.
+export async function today(db: Db): Promise<{ today: string; circles: { id: string; name: string }[] }> {
+  const { rows } = await db.query<{ today: string; circles: { id: string; name: string }[] }>(
+    `SELECT to_char(cella.verdict_date(), 'YYYY-MM-DD') AS today,
+       coalesce((SELECT json_agg(json_build_object('id', c.id, 'name', c.name) ORDER BY c.name, c.id)
+         FROM circle.circle c WHERE c.id IS DISTINCT FROM circle.assembly()), '[]') AS circles`,
+  )
   return rows[0]
 }

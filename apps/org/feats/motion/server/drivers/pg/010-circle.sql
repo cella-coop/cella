@@ -4,17 +4,19 @@
 -- a circle: circles never nest.
 
 -- Which circle an action is about: for a mandate policy, the circle of
--- the role it marks, or the circle it marks for a collective mandate;
--- for the end of a policy that granted a mandate, the circle of the
--- mandate's role, the circle that is its grantee, or the circle a
--- circle's role is held in. A role every working circle has (`*`) is the
--- assembly's to grant, and so is a right, which reaches every circle:
--- neither names one.
+-- the role it marks, the circle whose members it marks, or the circle it
+-- marks for a collective mandate; for the end of a policy that granted a
+-- mandate, the circle of the mandate's role, the circle that is its
+-- grantee, the circle a circle's role is held in or whose members it
+-- names. A role every working circle has (`*`) is the assembly's to
+-- grant, and so are the members of every circle and a right, which reach
+-- every circle: none names one.
 CREATE VIEW motion.circle_action WITH (security_invoker = true) AS
 SELECT m.motion, m.n, m.kind, m.args,
        CASE m.kind
          WHEN 'policy' THEN coalesce(
            motion.marked(m.args ->> 'wording') ->> 'circle',
+           nullif(btrim(motion.marked(m.args ->> 'wording') ->> 'members'), 'every'),
            (SELECT nullif(r.circle, '*') FROM circle.role r WHERE r.id = motion.marked(m.args ->> 'wording') ->> 'role')
          )
          WHEN 'end' THEN (
@@ -22,7 +24,7 @@ SELECT m.motion, m.n, m.kind, m.args,
            FROM circle.mandate x
            LEFT JOIN circle.circle c ON c.id = x.grantee
            LEFT JOIN circle.role r ON r.id = x.grantee
-           LEFT JOIN circle.grantee k ON k.id = x.grantee AND k.kind = 'circle_role'
+           LEFT JOIN circle.grantee k ON k.id = x.grantee AND k.kind IN ('circle_role', 'members')
            WHERE x.policy = m.args ->> 'policy'
          )
        END AS circle
@@ -47,6 +49,7 @@ BEGIN ATOMIC
     WHEN concerns.op = 'motion:policy:adopt' THEN coalesce(
       CASE WHEN concerns.args ->> 'kind' IN ('mandate', 'right') THEN coalesce(
         motion.marked(concerns.args ->> 'wording') ->> 'circle',
+        nullif(btrim(motion.marked(concerns.args ->> 'wording') ->> 'members'), 'every'),
         (SELECT nullif(r.circle, '*') FROM circle.role r WHERE r.id = motion.marked(concerns.args ->> 'wording') ->> 'role')
       ) END,
       concerns.decider)
@@ -55,7 +58,7 @@ BEGIN ATOMIC
        FROM circle.mandate x
        LEFT JOIN circle.circle c ON c.id = x.grantee
        LEFT JOIN circle.role r ON r.id = x.grantee
-       LEFT JOIN circle.grantee k ON k.id = x.grantee AND k.kind = 'circle_role'
+       LEFT JOIN circle.grantee k ON k.id = x.grantee AND k.kind IN ('circle_role', 'members')
        WHERE x.policy = concerns.args ->> 'policy'),
       concerns.decider)
     WHEN concerns.args ? 'circle' THEN concerns.args ->> 'circle'
@@ -134,7 +137,8 @@ END;
 
 -- A mandate policy's values as `circle.parent_for` reads them, from its
 -- wording's marks: its grantee, the circle's role where it marks a role
--- and a circle (`circle.circle_role`), and the circle it is about, as
+-- and a circle (`circle.circle_role`), a circle's members where it marks
+-- them (`circle.members_of`), and the circle it is about, as
 -- `motion.circle_action` names it, its power, its limit and budget,
 -- each where it is an amount, its period and its scope.
 CREATE FUNCTION motion.granting(wording text) RETURNS TABLE (
@@ -142,8 +146,9 @@ CREATE FUNCTION motion.granting(wording text) RETURNS TABLE (
 )
 LANGUAGE sql STABLE
 BEGIN ATOMIC
-  SELECT coalesce(circle.circle_role(k.marked ->> 'circle', k.marked ->> 'role'), k.marked ->> 'role', k.marked ->> 'circle'),
-         coalesce(k.marked ->> 'circle', (SELECT nullif(r.circle, '*') FROM circle.role r WHERE r.id = k.marked ->> 'role')),
+  SELECT coalesce(circle.members_of(CASE btrim(k.marked ->> 'members') WHEN 'every' THEN '*' ELSE btrim(k.marked ->> 'members') END),
+                  circle.circle_role(k.marked ->> 'circle', k.marked ->> 'role'), k.marked ->> 'role', k.marked ->> 'circle'),
+         coalesce(k.marked ->> 'circle', nullif(btrim(k.marked ->> 'members'), 'every'), (SELECT nullif(r.circle, '*') FROM circle.role r WHERE r.id = k.marked ->> 'role')),
          k.marked ->> 'power',
          (SELECT (t.value #>> '{}')::bigint::cella.amount FROM policy.typed('limit', k.marked ->> 'limit') t WHERE t.type = 'amount'),
          (SELECT (t.value #>> '{}')::bigint::cella.amount FROM policy.typed('budget', k.marked ->> 'budget') t WHERE t.type = 'amount'),

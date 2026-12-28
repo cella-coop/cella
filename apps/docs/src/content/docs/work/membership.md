@@ -77,7 +77,7 @@ Once you have left, your own **Membership** tab offers **Erase my data**. Choose
 
 ## Who may
 
-- **Invite** or give a new link: a holder of the invite power. In Lanterne, every member, through the assembly's member role.
+- **Invite** or give a new link: a holder of the invite power. In Lanterne, every member, by the mandate on the members of the assembly.
 - **Take up** an invitation: the person it invites.
 - **Admit, suspend, reinstate, exclude**: the assembly, by a motion that passes.
 - **Apply**: an employee of a year, for themselves.

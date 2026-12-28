@@ -114,3 +114,36 @@ test('the roll and the quorum read as their reader: one who reads none of Brand\
     assert.deepEqual(await readsAs('nobody@roll.example', sql), [])
   }
 })
+
+test('a member who has left, been excluded or is suspended is on no roll and counts toward no quorum, whatever seat still runs', async () => {
+  // Each is seated in the root circle by a circle membership that never
+  // ends: leaving ends none, and the standing keeps it from counting.
+  for (const [name, status, column] of [
+    ['lea', 'active', null],
+    ['anouk', 'exited', 'exited'],
+    ['bruno', 'exited', 'exited'],
+    ['chloe', 'suspended', 'suspended'],
+  ] as const) {
+    await db.query(`INSERT INTO person.person (address, name) VALUES ($1, $2)`, [at(name), name])
+    await db.query(
+      `INSERT INTO membership.member (address, status, since, shares${column ? `, ${column}` : ''}) VALUES ($1, $2, '2021-03-01', 20${column ? `, '2026-10-01'` : ''})`,
+      [at(name), status],
+    )
+    await db.query(`INSERT INTO circle.member (circle, person) VALUES ('ag', $1)`, [at(name)])
+  }
+  await db.query(`INSERT INTO meeting.meeting (id, circle, title, at) VALUES ('ag-2026-10-26', 'ag', 'Assembly', '2026-10-26 18:00')`)
+  const { rows } = await db.query<{ member: string; seated: boolean }>(
+    `SELECT member, seated FROM meeting_membership.roll WHERE meeting = 'ag-2026-10-26' ORDER BY seated DESC, member`,
+  )
+  assert.deepEqual(rows.map((r) => `${r.member.split('@')[0]}:${r.seated ? 'seat' : 'guest'}`), ['lea:seat'])
+  const quorum = await db.query(`SELECT seats, present FROM meeting_membership.quorum WHERE meeting = 'ag-2026-10-26'`)
+  assert.deepEqual(quorum.rows, [{ seats: 1, present: 0 }])
+  assert.equal(await guard('records', { meeting: 'ag-2026-10-26', member: at('lea') }), null)
+  for (const name of ['anouk', 'bruno', 'chloe']) {
+    assert.equal(
+      await guard('records', { meeting: 'ag-2026-10-26', member: at(name) }),
+      'the member holds no seat in ag on 2026-10-26. Let them mark themselves, as a guest.',
+      `${name} is not active on the meeting's day`,
+    )
+  }
+})

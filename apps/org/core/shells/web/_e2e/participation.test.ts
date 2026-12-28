@@ -10,7 +10,7 @@
 // employed, no member and seated in Web, logs her week in the grid by her
 // right, booking hours to a project, and corrects a cell she typed too
 // high from its entry's page. Chloé proposes and discusses a motion in
-// the assembly by the participant role her seat brings, which Thomas,
+// the assembly by what its members hold, which Thomas,
 // with no seat in Marketing, lacks there, and Inès proposes in Web. Run by
 // `cella test e2e participation`.
 // covers: employment-project-timesheet membership-motion motion project-timesheet timesheet
@@ -343,17 +343,17 @@ test('Inès corrects the hours she booked too high from the entry\'s page, and t
   assert.equal(signed.filter((s) => s.op === 'timesheet:entry:correct').length, 2)
 })
 
-test('Chloé proposes and discusses a motion in the assembly by her participant role; Thomas, with no seat in Marketing, may not propose there, and Inès, seated in Web, proposes in Web and not in the assembly', async () => {
+test('Chloé proposes and discusses a motion in the assembly as one of its members; Thomas, with no seat in Marketing, may not propose there, and Inès, seated in Web, proposes in Web and not in the assembly', async () => {
   const chloe = at('chloe')
-  // The founding motion grants the participant role every circle has its
-  // two mandates to take part, each a policy of the assembly, and two to
-  // read, its own circle's records and the assembly's.
-  const granted = await all<{ power: string; circle: string }>(
-    `SELECT m.power, r.circle FROM circle.mandate m JOIN circle.role r ON r.id = m.grantee WHERE m.grantee = 'participant' AND m.revoked IS NULL ORDER BY m.power`,
+  // The founding motion grants the members of every circle two mandates
+  // to take part, each a policy of the assembly, and two to read, their
+  // own circle's records and the assembly's.
+  const granted = await all<{ power: string; kind: string }>(
+    `SELECT m.power, g.kind FROM circle.mandate m JOIN circle.grantee g ON g.id = m.grantee WHERE m.grantee = 'members:*' AND m.revoked IS NULL ORDER BY m.power`,
   )
-  assert.deepEqual(granted, [{ power: 'discuss', circle: '*' }, { power: 'propose', circle: '*' }, { power: 'read', circle: '*' }, { power: 'read', circle: '*' }])
-  // Chloé sits in the assembly as a member and in Marketing with no role:
-  // each seat brings its circle's participant role.
+  assert.deepEqual(granted, [{ power: 'discuss', kind: 'members' }, { power: 'propose', kind: 'members' }, { power: 'read', kind: 'members' }, { power: 'read', kind: 'members' }])
+  // Chloé is a member of the assembly and of Marketing, with no role:
+  // each circle membership brings what that circle's members hold.
   const proposed = settled(
     await propose({ circle: 'ag', title: 'A bike shelter in the courtyard', procedure: 'consent', deadline: '2026-11-30', body: '', actions: [] }, as(chloe)),
   )
@@ -362,13 +362,13 @@ test('Chloé proposes and discusses a motion in the assembly by her participant 
   assert.equal(posted.state, 'settled', reason(posted))
   const said = await one<{ op: string; actor: string }>('SELECT op, actor FROM cella.log WHERE n = $1', [posted.entry])
   assert.deepEqual(said, { op: 'motion:message:post', actor: chloe })
-  // A seat above brings no participant role below: Thomas sits in the
+  // A seat above brings nothing of the circle below: Thomas sits in the
   // assembly and in Web, not in Marketing.
   const outside = await propose({ circle: 'marketing', title: 'A newsletter', procedure: 'consent', deadline: '2026-11-30', body: '', actions: [] }, as(thomas))
   assert.equal(outside.state, 'refused')
   assert.match(reason(outside), /the actor holds no seat in marketing, the circle of motion m-2026-\d+\. Take a seat in marketing first\./)
-  // Inès, employed and no member, sits in Web: she proposes there by its
-  // participant role, and holds none in the assembly.
+  // Inès, employed and no member, sits in Web: she proposes there as one of
+  // its members, and holds nothing in the assembly.
   settled(await propose({ circle: 'web', title: 'A standing desk', procedure: 'consent', deadline: '2026-11-30', body: '', actions: [] }, as(ines)))
   const none = await propose({ circle: 'ag', title: 'A standing desk for everyone', procedure: 'consent', deadline: '2026-11-30', body: '', actions: [] }, as(ines))
   assert.equal(none.state, 'refused')

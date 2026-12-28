@@ -1,6 +1,6 @@
 +++
 title = "Meeting"
-updated = 2026-12-24
+updated = 2026-12-26
 +++
 
 Circles meeting: when and where, what is on the agenda, and whether the
@@ -112,12 +112,12 @@ so it only expands (`cella check public`): `meeting:item:add`, `meeting:item:mov
 | Action | Power or check | Lanterne |
 |---|---|---|
 | schedule, cancel | `schedule-meeting` | a circle's lead, the manager for any circle |
-| item.add, .move, .remove | `discuss`, held in the meeting's circle | the circle's participants |
+| item.add, .move, .remove | `discuss`, held in the meeting's circle | the circle's members |
 | hold, minute | `keep-minutes` | a circle's secretary or its lead |
 
 `002-powers.sql` registers the powers; the membership feat checks the actor
 holds them and `meeting-membership` that they reach the meeting's
-circle; the agenda's writes need the participant's `discuss`, which
+circle; the agenda's writes need `discuss`, granted to the circle's members, which
 `meeting_membership.sits` holds to a seat in the meeting's circle.
 
 ## Invariants

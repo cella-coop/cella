@@ -116,7 +116,7 @@ after(async () => {
   await su.end()
 })
 
-test('Chloé, reading every circle by the member role\'s mandate, spends for Operations and saves a report over every expense, which shows her each one', async () => {
+test('Chloé, reading every circle by the mandate of the assembly\'s members, spends for Operations and saves a report over every expense, which shows her each one', async () => {
   const spent = settled(
     await capture({ member: chloe, day: '2026-10-20', label: 'Operations: a printer for the office', category: '606', net: 4000, vat: 800, receipt: null, circle: 'operations' }, as(chloe)),
   )
@@ -131,8 +131,8 @@ test('Chloé, reading every circle by the member role\'s mandate, spends for Ope
   assert.deepEqual(await listed(chloe), [...theirs, hers], 'as the expenses\' page shows her')
 })
 
-test('the assembly ends the member role\'s mandate to read every circle', async () => {
-  const [{ policy }] = (await su.query<{ policy: string }>(`SELECT policy FROM circle.mandate WHERE grantee = 'member' AND power = 'read' AND revoked IS NULL`)).rows
+test('the assembly ends its members\' mandate to read every circle', async () => {
+  const [{ policy }] = (await su.query<{ policy: string }>(`SELECT policy FROM circle.mandate WHERE grantee = 'members:ag' AND power = 'read' AND revoked IS NULL`)).rows
   const action = { kind: 'end', args: { policy } }
   const { motion } = settled(await propose({ circle: 'ag', title: 'The books close to all but each circle', procedure: 'consent', deadline: '2026-11-07', body: '', actions: [action] }, as(camille)))
   for (const member of assembly) {

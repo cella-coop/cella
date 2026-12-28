@@ -39,7 +39,7 @@ import { choose } from './controls.ts'
 
 const shots = process.env.SHOTS ?? '.data/shots/editor'
 const camille = 'camille@lanterne.example'
-// Each browser's member, all three in the assembly, whose member role
+// Each browser's member, all three in the assembly, whose members
 // edits, versions and comments on documents.
 const members: Record<string, string> = { chromium: camille, firefox: 'julien@lanterne.example', webkit: 'hugo@lanterne.example' }
 const su = new pg.Client()

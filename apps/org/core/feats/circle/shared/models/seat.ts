@@ -74,6 +74,20 @@ export interface Added {
   since: string
 }
 
+// A person made a member of a circle inside another slice's write, the
+// admitted of the root circle: a plain member, with no role.
+export interface Join {
+  circle: string
+  member: string
+}
+
+// A circle membership another slice's write made by `joining`, ended
+// inside a later write of that slice on the day it names: by its seat id.
+export interface Part {
+  seat: number
+  until: string
+}
+
 // A seat to end, named as it was added, and the motion that ends it.
 export type Remove = Add
 

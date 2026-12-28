@@ -214,12 +214,20 @@ export async function seed(db, read0, { from, dir }) {
     // Everyone the coop employs, member or not, and their candidacies for
     // membership, before their time and their pay load. Each hire is recorded
     // on the day its contract starts, the register of the staff copying the
-    // person's name.
+    // person's name, and makes its worker a member of the working circle it
+    // names, from that day until the day after their last, the circle
+    // membership the worker keeps.
     const workers = read('employment').worker ?? []
     for (const w of workers) {
+      const { rows } = w.working
+        ? await db.query(
+            `INSERT INTO circle.member (circle, person, since, until) VALUES ($1, $2, $3::date, $4::date + 1) RETURNING id`,
+            [w.working, w.address, day(w.start), day(w.until)],
+          )
+        : { rows: [{ id: null }] }
       await db.query(
-        'INSERT INTO employment.worker (address, name, job, contract, start, until, minutes, hired) VALUES ($1, $2, $3, $4, $5, $6, $7, $5)',
-        [w.address, named.get(w.address), w.job, w.contract, day(w.start), day(w.until), Math.round(w.hours * 60)],
+        'INSERT INTO employment.worker (address, name, job, contract, start, until, minutes, hired, membership) VALUES ($1, $2, $3, $4, $5, $6, $7, $5, $8)',
+        [w.address, named.get(w.address), w.job, w.contract, day(w.start), day(w.until), Math.round(w.hours * 60), rows[0].id],
       )
     }
     const candidacies = read('graft.employment-membership').candidacy ?? []

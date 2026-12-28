@@ -1,6 +1,6 @@
 +++
 title = "membership-project"
-updated = 2026-12-24
+updated = 2026-12-26
 +++
 
 Shares of a project's budget: a right granted to a member to spend up to
@@ -25,8 +25,8 @@ the project's owning circle, and each placement a tenure of it naming the
 project it is held for, `projects/<id>`, never a role per project. Its cap
 counts the tenures held for one project, so one lead a project. Circle
 membership is unchanged: being placed seats no one in the project's
-circle, counts on none of its motions and holds none of its participant's
-mandates; the placed hold the project's role alone, and what a coop
+circle, counts on none of its motions and holds none of the mandates
+granted to its members; the placed hold the project's role alone, and what a coop
 grants that role by motion, a mandate scoped `held` covering that one
 project ([permission
 propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).

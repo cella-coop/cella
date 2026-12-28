@@ -1,6 +1,6 @@
 +++
 title = "Analytics"
-updated = 2026-12-20
+updated = 2026-12-26
 +++
 
 The analytics port (`@cella/org-analytics`): what a report asks of the
@@ -321,7 +321,7 @@ view as Lanterne's readers: Inès, in Web and no member, reads Web's and
 the assembly's rows and no other circle's, and a person whose mandate
 to read went reads none of them. The e2e scenario `report-reader` runs
 one through the built shell across a mandate's end: Chloé, a member,
-saves a custom report over `expense.expenses` while the member role's
+saves a custom report over `expense.expenses` while the assembly's members'
 mandate to read every circle stands, and reads every expense through
 it; the assembly ends the mandate; the same report, and a new one she
 saves, then show her Marketing's and the assembly's expenses and her

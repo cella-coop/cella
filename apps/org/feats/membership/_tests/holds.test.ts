@@ -1,8 +1,8 @@
 // The mandates a person holds by their seats, on a database holding the
 // app's core, its circles, and the person and membership feats:
 // `circle_person.holds` gives every seat that counts and has begun its
-// role's mandates and the participant's, once for each circle the person
-// sits in, and `circle_person.may` grants a power exactly where it lists a
+// role's mandates and those granted to the members of every circle, once
+// for each circle the person sits in, and `circle_person.may` grants a power exactly where it lists a
 // mandate for it. Run by `cella test slice membership`.
 
 import { after, before, test } from 'node:test'
@@ -35,8 +35,8 @@ before(async () => {
   await db.query(`INSERT INTO circle.role (id, circle, name) VALUES ('holds-member', $1, 'Member')`, [root])
   await db.query(
     `INSERT INTO circle.mandate (grantee, issuer, power, policy, "from", until, revoked) VALUES
-       ('participant', $1, 'propose', 'holds/1', '2026-01-01', NULL, NULL),
-       ('participant', $1, 'discuss', 'holds/2', '2026-01-01', NULL, NULL),
+       ('members:*', $1, 'propose', 'holds/1', '2026-01-01', NULL, NULL),
+       ('members:*', $1, 'discuss', 'holds/2', '2026-01-01', NULL, NULL),
        ('holds-member', $1, 'spread-capital', 'holds/3', '2026-01-01', NULL, NULL),
        ('holds-member', $1, 'approve-time', 'holds/4', '2026-01-01', NULL, '2026-10-01'),
        ('holds-member', $1, 'commit', 'holds/5', '2026-11-01', NULL, NULL)`,
@@ -62,20 +62,20 @@ after(async () => {
   await db.end()
 })
 
-test('a seat with no role holds the participant\'s mandates in its circle, and none of the assembly\'s', async () => {
+test('a seat with no role holds the mandates of every circle\'s members in its circle, and none of the assembly\'s', async () => {
   assert.deepEqual(await holds(ines), [
-    { power: 'discuss', grantee: 'participant', circle: 'holds-web' },
-    { power: 'propose', grantee: 'participant', circle: 'holds-web' },
+    { power: 'discuss', grantee: 'members:*', circle: 'holds-web' },
+    { power: 'propose', grantee: 'members:*', circle: 'holds-web' },
   ])
 })
 
-test('a member holds the participant\'s once for each circle they sit in, beside their role\'s in force', async () => {
+test('a member holds those of every circle\'s members once for each circle they sit in, beside their role\'s in force', async () => {
   assert.deepEqual(await holds(chloe), [
     { power: 'spread-capital', grantee: 'holds-member', circle: root },
-    { power: 'discuss', grantee: 'participant', circle: root },
-    { power: 'propose', grantee: 'participant', circle: root },
-    { power: 'discuss', grantee: 'participant', circle: 'holds-web' },
-    { power: 'propose', grantee: 'participant', circle: 'holds-web' },
+    { power: 'discuss', grantee: 'members:*', circle: root },
+    { power: 'propose', grantee: 'members:*', circle: root },
+    { power: 'discuss', grantee: 'members:*', circle: 'holds-web' },
+    { power: 'propose', grantee: 'members:*', circle: 'holds-web' },
   ], 'neither the revoked mandate nor the one not yet in force')
 })
 

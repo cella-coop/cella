@@ -37,7 +37,7 @@ const settledOf = <T>(out: { state: string; reason?: string; value?: T }): T => 
 // A hire of `worker`, on a permanent contract of 35 hours, with a first
 // device of its own.
 const hireOf = (worker: string, key: string, over: Partial<Hire> = {}): Hire => ({
-  worker, name: 'Inès Garnier', job: 'junior developer', contract: 'permanent', start: '2026-11-02', minutes: 2100, key, label: 'laptop',
+  worker, name: 'Inès Garnier', job: 'junior developer', contract: 'permanent', start: '2026-11-02', minutes: 2100, key, label: 'laptop', working: 'web',
   ...over,
 })
 
@@ -73,12 +73,13 @@ const logged = async (): Promise<Entry[]> =>
     )
   ).rows
 
-// A worker's row, but their circle, their name as whether it holds one.
+// A worker's row, but their circle, their name as whether it holds one,
+// and the circle membership the hire made by its seat.
 const row = async (address: string) =>
   (
     await db.query(
       `SELECT address, name IS NOT NULL AS name, job, contract, to_char(start, 'YYYY-MM-DD') AS start,
-         to_char(until, 'YYYY-MM-DD') AS until, minutes, to_char(hired, 'YYYY-MM-DD') AS hired
+         to_char(until, 'YYYY-MM-DD') AS until, minutes, to_char(hired, 'YYYY-MM-DD') AS hired, membership::float8 AS membership
        FROM employment.worker WHERE address = $1`,
       [address],
     )
@@ -105,6 +106,8 @@ before(async () => {
   await db.query(`CREATE FUNCTION public.anyone(actor text, device bytea, alg text) RETURNS text LANGUAGE sql STABLE RETURN NULL`)
   await db.query('DELETE FROM cella.keyring')
   await db.query(`INSERT INTO cella.keyring (fn, owner) VALUES ('public.anyone(text, bytea, text)', 'test')`)
+  // The circle the workers here work in, beside the scope's root.
+  await db.query(`INSERT INTO circle.circle (id, name) VALUES ('web', 'Web') ON CONFLICT DO NOTHING`)
 })
 
 after(async () => {
@@ -126,10 +129,48 @@ test('a hire writes the worker evolve makes, which the log replays to', async ()
   for (const address of [ines, olivier]) {
     assert.deepEqual(await replayed(address), await row(address), address)
   }
+  const seat = hired.members.joined[0].seat
+  assert.deepEqual(hired.members, { joined: [{ seat, circle: 'web', member: ines }] })
+  const { membership } = await row(olivier)
   assert.deepEqual(await row(olivier), {
     address: olivier, name: true, job: 'apprentice developer', contract: 'apprenticeship', start: '2026-11-02', until: '2028-08-31',
-    minutes: 2100, hired: '2026-10-24',
+    minutes: 2100, hired: '2026-10-24', membership,
   })
+  // Each is a plain member of the circle they work in, from the hire's day.
+  const { rows } = await db.query(
+    `SELECT m.person, m.circle, m.role, to_char(m.since, 'YYYY-MM-DD') AS since, m.until FROM circle.member m WHERE m.id = ANY($1::bigint[]) ORDER BY m.person`,
+    [[seat, membership]],
+  )
+  assert.deepEqual(rows, [
+    { person: ines, circle: 'web', role: null, since: '2026-10-24', until: null },
+    { person: olivier, circle: 'web', role: null, since: '2026-10-24', until: null },
+  ])
+})
+
+test('a hire naming the root circle, or none, as the one its worker works in is refused before anything is written', async () => {
+  const { open, seen } = counted()
+  const sacha = 'sacha@hiring.example'
+  const root = (await db.query<{ r: string }>('SELECT circle.assembly() AS r')).rows[0].r
+  assert.ok(root, 'the scope has a root circle')
+  for (const working of [root, '']) {
+    assert.equal(
+      reason(await hire(hireOf(sacha, 'ef'.repeat(32), { working }), as, open)),
+      'the worker is hired into no working circle. Name the circle they work in, which is not the root circle.',
+    )
+  }
+  assert.equal(seen.appends, 0)
+  assert.equal(await exists('SELECT FROM person.person WHERE address = $1', sacha), false, 'no person was brought in')
+})
+
+test('a hire naming a working circle the scope does not hold is refused before anything is written', async () => {
+  const { open, seen } = counted()
+  const sacha = 'sacha@hiring.example'
+  assert.equal(
+    reason(await hire(hireOf(sacha, 'ef'.repeat(32), { working: 'wbe' }), as, open)),
+    'the scope holds no circle wbe. Name a circle the scope holds as the one they work in.',
+  )
+  assert.equal(seen.appends, 0)
+  assert.equal(await exists('SELECT FROM person.person WHERE address = $1', sacha), false, 'no person was brought in')
 })
 
 test('a hire of a worker there, and one breaking what employment.worker holds, are refused before anything is written', async () => {

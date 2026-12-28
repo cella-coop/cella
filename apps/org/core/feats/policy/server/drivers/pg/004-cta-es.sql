@@ -1,7 +1,7 @@
 -- The cooperativa de trabajo asociado in Spain: a sociedad cooperativa
 -- under the state's law, Ley 27/1999 de Cooperativas, whose members work
 -- in it, and its default policies, in the SCOP SARL's order: the
--- procedures, the participant's mandates, the assembly's collective
+-- procedures, the mandates of every circle's members, the assembly's collective
 -- mandates, the rights, and the law's floors on the surplus. Each names
 -- the law it states, by its article, or none where it is cella's
 -- practice, worded as the SCOP SARL's are. Every source is the building
@@ -30,13 +30,13 @@ SELECT policy.offer('cta-es', 'extraordinary', 'procedure',
   'By the {label: extraordinary assembly}''s procedure, {procedure: extraordinary}, which amends the statutes, a motion is decided by a {method: majority} of {share: 2/3} of the votes cast, with a quorum of {quorum: 1/2} of the members on its roll',
   NULL, NULL, 'Ley 27/1999 art. 28.2');
 SELECT policy.offer('cta-es', 'propose', 'mandate',
-  'The {role: participant} role holds {power: propose}, to propose a motion of the circle and close it',
+  'The members of {members: every} circle hold {power: propose}, to propose a motion of the circle and close it',
   NULL, NULL, NULL);
 SELECT policy.offer('cta-es', 'discuss', 'mandate',
-  'The {role: participant} role holds {power: discuss}, to discuss the circle''s motions, write in its channel and draw up its meetings'' agendas',
+  'The members of {members: every} circle hold {power: discuss}, to discuss the circle''s motions, write in its channel and draw up its meetings'' agendas',
   NULL, NULL, NULL);
 SELECT policy.offer('cta-es', 'read', 'mandate',
-  'The {role: participant} role holds {power: read}, to read the records of its {scope: own} circle',
+  'The members of {members: every} circle hold {power: read}, to read the records of their {scope: own} circle',
   NULL, NULL, NULL);
 SELECT policy.offer('cta-es', 'admit-member', 'mandate',
   'The {circle: ag} circle holds {power: admit-member}, to admit members, by motion',
@@ -135,7 +135,7 @@ SELECT policy.offer('cta-es', 'education-fund', 'rule',
 -- Cella's practice beside the law, which the templates the motion feat
 -- generates take as their parameters call for: the five rules of what
 -- only a person decides, whose commands core copies into
--- circle.human_only; open books, the assembly's member role reading every
+-- circle.human_only; open books, the assembly's members reading every
 -- circle's records, and its disclosure rule at the disclosure study's
 -- defaults.
 SELECT policy.offer('cta-es', 'human-only-votes', 'rule',
@@ -154,7 +154,7 @@ SELECT policy.offer('cta-es', 'human-only-membership', 'rule',
   'Only a person, never an agent, decides who is a member: {human_only: account:own:withdraw, membership:member:admit, membership:member:exclude, membership:member:invite, membership:member:reinstate, membership:member:suspend, membership:member:withdraw}',
   NULL, NULL, NULL);
 SELECT policy.offer('cta-es', 'open-books', 'mandate',
-  'The {role: member} role holds {power: read}, to read every circle''s records',
+  'The members of the {members: ag} circle hold {power: read}, to read every circle''s records',
   NULL, NULL, NULL);
 SELECT policy.offer('cta-es', 'disclosure', 'rule',
   'Open books shares a total of members'' own figures with every member where at least {disclosure_contributors: 5 | more is stricter} people put into it, none of them more than {disclosure_largest: 50 % | less is stricter} of it and no two more than {disclosure_two: 80 % | less is stricter}; and a month''s payroll where at least {disclosure_payslip__months_contributors: 8 | more is stricter} people put into it, none of them more than {disclosure_payslip__months_largest: 50 % | less is stricter} of it and no two more than {disclosure_payslip__months_two: 80 % | less is stricter}; and what a project''s members spent for it where at least {disclosure_expense_project__spent_contributors: 3 | more is stricter} people put into it, none of them more than {disclosure_expense_project__spent_largest: 80 % | less is stricter} of it and no two more than {disclosure_expense_project__spent_two: 100 % | less is stricter}',

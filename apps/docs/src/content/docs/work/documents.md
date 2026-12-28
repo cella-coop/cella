@@ -80,7 +80,7 @@ The statutes are written by no one: the app generates them from the assembly's p
 
 | Action | Power | In Lanterne |
 |---|---|---|
-| Start, edit, save a version, comment | edit-document | every member, by the member role's mandate |
+| Start, edit, save a version, comment | edit-document | every member, by the mandate on the members of the assembly |
 | Adopt a version | adopt-document, a collective mandate used by a carried motion | the assembly for the internal rules, coordination for the rate card |
 | Begin the minutes | keep-minutes | each circle's secretary and lead |
 | Mark a text read | mark-read | every person, as a right |

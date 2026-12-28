@@ -550,16 +550,16 @@ test('every link table the database holds is declared in a slice\'s SQL, so each
   assert.deepEqual(held.filter((l) => !declaredLinks.some(({ link }) => link === l)), [], 'a link table no slice\'s SQL declares has no generated case')
 })
 
-// A member of the scope, who holds the member role seated in the
-// assembly, reads the whole structure: every row of each table and view
+// A member of the scope, a member of the root circle it counts, reads the
+// whole structure: every row of each table and view
 // of core's circles and its register of policies.
 test('a member of the scope reads every row of the structure', { skip: !walk.whole && "core's, read on a whole walk alone" }, async () => {
   const member: string = (
     await su.query(
-      `SELECT t.holder FROM circle.tenure t
-       WHERE t.role = 'member' AND t.circle = circle.assembly() AND t.until IS NULL ORDER BY t.holder LIMIT 1`,
+      `SELECT m.person FROM circle.member m
+       WHERE m.person IS NOT NULL AND m.circle = circle.assembly() AND m.until IS NULL ORDER BY m.person LIMIT 1`,
     )
-  ).rows[0].holder
+  ).rows[0].person
   const short: string[] = []
   for (const schema of STRUCTURE) {
     for (const read of (await su.query(OBJECTS, [schema])).rows as Read[]) {
@@ -583,8 +583,8 @@ test('a non-member seated in a circle reads no more of the structure than a pers
     await su.query(
       `SELECT DISTINCT s.member FROM circle.seat s
        WHERE s.until IS NULL AND NOT EXISTS (
-         SELECT FROM circle.tenure t
-         WHERE t.holder = s.member AND t.role = 'member' AND t.circle = circle.assembly() AND t.until IS NULL)
+         SELECT FROM circle.member m
+         WHERE m.person = s.member AND m.circle = circle.assembly() AND m.until IS NULL)
        ORDER BY 1 LIMIT 1`,
     )
   ).rows[0]?.member

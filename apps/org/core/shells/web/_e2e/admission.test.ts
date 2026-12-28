@@ -120,7 +120,7 @@ test('the app role cannot write the log', async () => {
   await assert.rejects(app.query('DELETE FROM cella.guard'), /permission denied/)
 })
 
-test('m-2026-012 closes on 31 October and, in the same transaction, admits Inès and seats her in the assembly, an effect citing the close', async () => {
+test('m-2026-012 closes on 31 October and, in the same transaction, admits Inès and makes her a member of the root circle, with no role, an effect citing the close', async () => {
   await on('2026-10-31')
   const closed = await close({ motion: 'm-2026-012' }, as(camille))
   assert.equal(closed.state, 'settled')
@@ -137,7 +137,7 @@ test('m-2026-012 closes on 31 October and, in the same transaction, admits Inès
     `SELECT circle, role, to_char(since, 'YYYY-MM-DD') AS since FROM circle.seat WHERE member = $1 AND circle = 'ag'`,
     [ines],
   )
-  assert.deepEqual(sits, { circle: 'ag', role: 'member', since: '2026-10-31' })
+  assert.deepEqual(sits, { circle: 'ag', role: null, since: '2026-10-31' })
   const phone = await one<{ label: string; enrolled: string; by: string | null }>(
     `SELECT label, to_char(enrolled, 'YYYY-MM-DD') AS enrolled, encode(enrolled_by, 'hex') AS by FROM person.device WHERE address = $1 AND label = 'phone'`,
     [ines],
@@ -157,17 +157,17 @@ test('m-2026-012 closes on 31 October and, in the same transaction, admits Inès
 test('a seat no motion gives is refused: not twice, not one the motion does not name, in one call of three', async () => {
   const out = await addSeat(
     [
-      { circle: 'ag', member: ines, role: 'member', motion: 'm-2026-012' },
-      { circle: 'ag', member: 'malik@lanterne.example', role: 'member', motion: 'm-2026-012' },
-      { circle: 'ag', member: ines, role: 'member', motion: 'm-2026-011' },
+      { circle: 'ag', member: ines, role: null, motion: 'm-2026-012' },
+      { circle: 'ag', member: 'malik@lanterne.example', role: null, motion: 'm-2026-012' },
+      { circle: 'ag', member: ines, role: null, motion: 'm-2026-011' },
     ],
     as(camille),
   )
   assert.deepEqual(out.applied, [])
   assert.equal(out.entry, null)
   assert.deepEqual(out.refused.map((r) => r.item), [0, 1, 2])
-  assert.match(out.refused[0].reason, /the member already sits in ag as member/)
-  assert.match(out.refused[1].reason, /m-2026-012 does not seat the member in ag as member/)
+  assert.match(out.refused[0].reason, /the member already sits in ag. End that seat first/)
+  assert.match(out.refused[1].reason, /m-2026-012 does not seat the member in ag. Cite the motion/)
   assert.match(out.refused[2].reason, /m-2026-011 is not closed/)
   assert.equal(await head(), 6)
 })

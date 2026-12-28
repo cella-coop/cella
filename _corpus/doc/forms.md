@@ -1,6 +1,6 @@
 +++
 title = "Legal forms"
-updated = 2026-12-23
+updated = 2026-12-26
 +++
 
 # Legal forms
@@ -134,7 +134,7 @@ and by which motion ([generated documents](../../apps/org/feats/document/index.m
 | `human-only-payments` | rule | only a person makes a payment | cella |
 | `human-only-employment` | rule | only a person hires or opens a candidacy | cella |
 | `human-only-membership` | rule | only a person decides who is a member | cella |
-| `open-books` | mandate | the assembly's member role reads every circle's records | cella |
+| `open-books` | mandate | the members of the assembly read every circle's records | cella |
 | `disclosure` | rule | open books shares a total of members' own figures only past the disclosure study's thresholds | cella |
 
 The last seven are cella's practice beside the law, and a coop takes

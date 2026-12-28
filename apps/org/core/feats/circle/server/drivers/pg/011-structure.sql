@@ -7,33 +7,83 @@
 -- in, none. A write's transaction and a superuser's session read the
 -- whole, and the guards role every row.
 
--- Whether the reader is a member of the scope: they hold the member role,
--- seated in the assembly by a tenure running on the verdict date. It runs
--- as its owner, so a policy on the tenures asks it without reading them.
-CREATE FUNCTION circle.inside() RETURNS boolean
-LANGUAGE sql STABLE SECURITY DEFINER
-SET search_path = pg_catalog, pg_temp
-RETURN cella.reader() IS NOT NULL AND EXISTS (
-  SELECT FROM circle.tenure t
-  WHERE t.holder = cella.reader() AND t.role = 'member' AND t.circle = circle.assembly()
-    AND (t.since IS NULL OR t.since <= cella.verdict_date())
-    AND (t.until IS NULL OR t.until > cella.verdict_date())
+-- What says whether a circle counts a person among its members on a
+-- day, `(person, circle, day) → boolean`: the one function core's graft
+-- joining the circles to the people registers, `circle_person.counts`,
+-- by `register_counting`, never inserted by hand. Where none is
+-- registered, every member counts.
+CREATE TABLE circle.counting (
+  one boolean PRIMARY KEY DEFAULT true CHECK (one),
+  fn regprocedure NOT NULL,
+  owner text NOT NULL
 );
--- The roles the reader's own seats hold, on any day: the role of each
--- tenure of theirs, and the participant role, which every seat holds,
--- where they hold any, each also as its seat's circle's role where it is
--- a `*` role (`circle.circle_role`). It runs as its owner, as `inside`
--- does, and says nothing of anyone else's seats.
+
+COMMENT ON TABLE circle.counting IS 'registry: what says whether a circle counts a member on a day, as core''s circle-person registers it';
+
+GRANT SELECT ON circle.counting TO cella_app, cella_guards;
+ALTER TABLE circle.counting ENABLE ROW LEVEL SECURITY, FORCE ROW LEVEL SECURITY;
+CREATE POLICY registry ON circle.counting FOR SELECT TO cella_app USING (true);
+CREATE POLICY registry_guards ON circle.counting FOR SELECT TO cella_guards USING (true);
+
+CREATE FUNCTION circle.register_counting(fn regprocedure, owner text) RETURNS void
+LANGUAGE sql
+BEGIN ATOMIC
+  INSERT INTO circle.counting (fn, owner) VALUES (register_counting.fn, register_counting.owner);
+END;
+
+REVOKE EXECUTE ON FUNCTION circle.register_counting(regprocedure, text) FROM PUBLIC;
+
+-- Whether the reader is a member of the scope: the root circle counts
+-- them among its members on the verdict date, seated there by a circle
+-- membership, a role or a role that is its member, as the registered
+-- counting says (`circle_person.counts`, which asks membership's
+-- standing). So a member who has left, been excluded or is suspended
+-- reads none of it, whatever seat of theirs still runs. It runs as its
+-- owner, so a policy on the tenures asks it without reading them; the
+-- counting is found by its oid alone, as `cella.covered` finds the
+-- authority.
+CREATE FUNCTION circle.inside() RETURNS boolean
+LANGUAGE plpgsql STABLE SECURITY DEFINER
+SET search_path = pg_catalog, pg_temp AS $$
+DECLARE
+  call text;
+  ok boolean;
+BEGIN
+  IF cella.reader() IS NULL OR NOT EXISTS (
+    SELECT FROM circle.seated(circle.assembly(), cella.verdict_date()) s WHERE s = cella.reader()
+  ) THEN
+    RETURN false;
+  END IF;
+  SELECT format('SELECT %I.%I($1::%s, $2::%s, $3::%s)', p.nspname, p.proname,
+           p.proargtypes[0]::regtype, p.proargtypes[1]::regtype, p.proargtypes[2]::regtype)
+  INTO call
+  FROM circle.counting c
+  CROSS JOIN LATERAL (SELECT p.oid, p.proname, p.proargtypes, n.nspname FROM pg_catalog.pg_proc p JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace WHERE p.oid = c.fn OFFSET 0) p;
+  IF call IS NULL THEN
+    RETURN true;
+  END IF;
+  EXECUTE call INTO ok USING cella.reader(), circle.assembly(), cella.verdict_date();
+  RETURN coalesce(ok, false);
+END
+$$;
+-- The grantees the reader's own seats make them, on any day: the role
+-- of each tenure of theirs, also as its seat's circle's role where it is
+-- a `*` role (`circle.circle_role`), and the members of each circle they
+-- sit in and of every circle, where they sit in any
+-- (`circle.members_of`). It runs as its owner, as `inside` does, and
+-- says nothing of anyone else's seats.
 CREATE FUNCTION circle.held() RETURNS text[]
 LANGUAGE sql STABLE SECURITY DEFINER
 SET search_path = pg_catalog, pg_temp
 RETURN ARRAY(
   SELECT t.role FROM circle.tenure t WHERE t.holder = cella.reader()
   UNION
-  SELECT 'participant' FROM circle.seat p WHERE p.member = cella.reader()
+  SELECT circle.members_of('*') FROM circle.seat p WHERE p.member = cella.reader() AND p.held IS NULL
+  UNION
+  SELECT circle.members_of(p.circle) FROM circle.seat p WHERE p.member = cella.reader() AND p.held IS NULL
   UNION
   SELECT g.id FROM circle.seat p
-  JOIN circle.grantee g ON g.kind = 'circle_role' AND g.circle = p.circle AND (g.role = p.role OR g.role = 'participant')
+  JOIN circle.grantee g ON g.kind = 'circle_role' AND g.circle = p.circle AND g.role = p.role
   WHERE p.member = cella.reader()
   ORDER BY 1
 );
@@ -110,7 +160,7 @@ GRANT EXECUTE ON FUNCTION circle.inside(), circle.held(), circle.own(), circle.p
 ALTER TABLE circle.grantee ENABLE ROW LEVEL SECURITY, FORCE ROW LEVEL SECURITY;
 CREATE POLICY structure ON circle.grantee TO cella_app
   USING ((SELECT circle.whole()) OR (SELECT circle.inside())
-    OR (kind = 'circle' AND (SELECT circle.published('circles'))) OR (kind IN ('role', 'circle_role') AND (SELECT circle.published('roles')))) WITH CHECK (true);
+    OR (kind IN ('circle', 'members', 'person') AND (SELECT circle.published('circles'))) OR (kind IN ('role', 'circle_role') AND (SELECT circle.published('roles')))) WITH CHECK (true);
 CREATE POLICY structure_guards ON circle.grantee FOR SELECT TO cella_guards USING (true);
 
 ALTER TABLE circle.circle ENABLE ROW LEVEL SECURITY, FORCE ROW LEVEL SECURITY;

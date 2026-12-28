@@ -58,7 +58,7 @@ export const rules = [
   }),
   rule({
     on: record,
-    sqlOnly: 'several records: the seats in the meeting\'s circle on its day, by circle.seated',
+    sqlOnly: 'several records: the seats in the meeting\'s circle on its day that count then, by circle_person.sits_in',
     refuse: { reason: 'the member holds no seat in {circle} on {day}', fix: 'Let them mark themselves, as a guest.' },
   }),
 ]

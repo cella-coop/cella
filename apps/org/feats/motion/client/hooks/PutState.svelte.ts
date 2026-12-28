@@ -34,7 +34,7 @@ export class PutState {
     const [what, id] = this.grantee.split(':')
     return reads(
       worded({
-        [what === 'circle' ? 'circle' : 'role']: id ?? '',
+        [what === 'circle' || what === 'members' ? what : 'role']: id ?? '',
         power: this.power,
         text: this.text,
         limit: this.limit,

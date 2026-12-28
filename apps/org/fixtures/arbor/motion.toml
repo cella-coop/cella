@@ -47,15 +47,15 @@ args = { kind = "procedure", wording = "By the {label: extraordinary assembly}'s
 
 [[motion.action]]
 kind = "policy"
-args = { kind = "mandate", wording = "The {role: participant} role holds {power: propose}, to propose a motion of the circle and close it", takes = "worker-coop-ca:propose" }
+args = { kind = "mandate", wording = "The members of {members: every} circle hold {power: propose}, to propose a motion of the circle and close it", takes = "worker-coop-ca:propose" }
 
 [[motion.action]]
 kind = "policy"
-args = { kind = "mandate", wording = "The {role: participant} role holds {power: discuss}, to discuss the circle's motions, write in its channel and draw up its meetings' agendas", takes = "worker-coop-ca:discuss" }
+args = { kind = "mandate", wording = "The members of {members: every} circle hold {power: discuss}, to discuss the circle's motions, write in its channel and draw up its meetings' agendas", takes = "worker-coop-ca:discuss" }
 
 [[motion.action]]
 kind = "policy"
-args = { kind = "mandate", wording = "The {role: participant} role holds {power: read}, to read the records of its {scope: own} circle", takes = "worker-coop-ca:read" }
+args = { kind = "mandate", wording = "The members of {members: every} circle hold {power: read}, to read the records of their {scope: own} circle", takes = "worker-coop-ca:read" }
 
 [[motion.action]]
 kind = "policy"
@@ -175,7 +175,7 @@ args = { kind = "rule", wording = "A share is worth {account_share: 100 USD | mo
 
 [[motion.action]]
 kind = "policy"
-args = { kind = "mandate", wording = "The {role: participant} role holds {power: pay-supplier}, to pay suppliers, up to {limit: 2 000 USD} a write" }
+args = { kind = "mandate", wording = "The members of {members: every} circle hold {power: pay-supplier}, to pay suppliers, up to {limit: 2 000 USD} a write" }
 
 [[motion.action]]
 kind = "policy"
@@ -185,13 +185,13 @@ args = { kind = "right", wording = "Every {right: person} holds {power: keep-age
 # on the assembly's behalf, which post-approved lets them do and no more.
 [[motion.action]]
 kind = "policy"
-args = { kind = "mandate", wording = "The {role: participant} role holds {power: post-approved}, to post in the books the entries of the bills it pays" }
+args = { kind = "mandate", wording = "The members of {members: every} circle hold {power: post-approved}, to post in the books the entries of the bills it pays" }
 
 # Any member issues the coop's invoices, and the issue posts its entry in
 # the books with it.
 [[motion.action]]
 kind = "policy"
-args = { kind = "mandate", wording = "The {role: participant} role holds {power: issue-invoice}, to issue invoices" }
+args = { kind = "mandate", wording = "The members of {members: every} circle hold {power: issue-invoice}, to issue invoices" }
 
 [[motion.vote]]
 member = "dana@arbor.example"

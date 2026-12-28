@@ -138,6 +138,7 @@ const updateContact = single(contactApi.update)
 // Employment's and report's commands, each called with one item,
 // answering its write's outcome; a report's save handed the port.
 const hire = single(employmentApi.hireWorker)
+const leave = single(employmentApi.endWorker)
 const reportBody = single(reportApi.saveBody)
 const save = (port: Analytics, input: Save, deps: Deps) => single(reportApi.save, port)(input, deps)
 
@@ -572,7 +573,10 @@ test('2 November: the assembly ranks the options of where the tool library goes;
   settled(await draw({ member: thomas, cents: 300_00 }, as(thomas)))
   settled(await approveSplit({ distribution: '2025', motion: 'm-2026-006' }, as(camille)))
   const laptop = await fixture(bastien, 'laptop')
-  settled(await hire({ worker: bastien, name: 'Bastien Roux', job: 'apprentice developer', contract: 'apprenticeship', start: '2026-11-02', until: '2028-08-31', minutes: 35 * 60, key: laptop.key, label: 'laptop' }, as(camille)))
+  settled(await hire({ worker: bastien, name: 'Bastien Roux', job: 'apprentice developer', contract: 'apprenticeship', start: '2026-11-02', until: '2028-08-31', minutes: 35 * 60, key: laptop.key, label: 'laptop', working: 'web' }, as(camille)))
+  // His apprenticeship is shortened to end two months sooner: a leaving,
+  // which ends his circle membership of Web the day after his last.
+  settled(await leave({ worker: bastien, until: '2028-06-30' }, as(camille)))
   settled(await open(await nextPeriod(app as pg.Client), as(julien)))
   settled(await closePeriod({ month: '2026-10' }, as(julien)))
 })

@@ -124,7 +124,7 @@ test('Inès, seated in Web, Care and Tools and no member, logs her own time and 
     [ines],
   )
   assert.deepEqual(counts, [{ circle: 'ag', counts: false }, { circle: 'web', counts: true }], 'her seat counts in Web; one in the assembly would not')
-  assert.equal((await one<{ may: boolean }>(`SELECT circle_person.may($1, 'discuss', NULL, NULL, '2026-10-24') AS may`, [ines])).may, true, 'she holds Web\'s participant mandates')
+  assert.equal((await one<{ may: boolean }>(`SELECT circle_person.may($1, 'discuss', NULL, NULL, '2026-10-24') AS may`, [ines])).may, true, 'she holds what Web\'s members hold')
   const logged = settled(await log({ member: ines, day: '2026-10-24', minutes: 120, billable: false, note: 'Release notes' }, as(ines)))
   assert.equal(logged.minutes, 120)
   const booked = settled(await book({ member: ines, day: '2026-10-24', minutes: 60, billable: true, project: 'halles-shop' }, as(ines)))
@@ -215,6 +215,7 @@ test('a hire needs the manager\'s power and carries a first device; Camille hire
     start: '2026-11-02',
     until: '2028-08-31',
     minutes: 35 * 60,
+    working: 'web',
   }
   const byHugo = await hire({ ...contract, key: laptop.key, label: 'laptop' }, as(hugo))
   assert.match(reason(byHugo), /the actor holds no mandate for hire-worker/)
@@ -278,14 +279,14 @@ test('Inès\'s member page lists what joining asks of her and reads back what sh
   assert.ok(!rights.includes('sits in no circle') && !rights.includes('Join a working circle'), 'nor that she sits nowhere')
 })
 
-test('a member\'s page lists every mandate may grants them: Chloé\'s the assembly\'s beside her member role\'s; Inès, no member, reads none of her own seats or mandates', async () => {
+test('a member\'s page lists every mandate may grants them: Chloé\'s the assembly\'s members\' and Marketing\'s; Inès, no member, reads none of her own seats or mandates', async () => {
   const theirs = await tab(ines, 'authority', ines)
   for (const says of ['Powers held', 'No seat you may read', 'No mandate you may read']) {
     assert.ok(theirs.includes(says), `Inès's page says ${says}`)
   }
-  assert.ok(!theirs.includes('participant in Web') && !theirs.includes('in Assembly'), 'and names no circle she sits in')
+  assert.ok(!theirs.includes('member in Web') && !theirs.includes('in Assembly'), 'and names no circle she sits in')
   const chloes = await tab('chloe@lanterne.example', 'authority', camille)
-  for (const says of ['participant in Assembly', 'member in Assembly', 'participant in Marketing']) {
+  for (const says of ['member in Assembly', 'member in Marketing']) {
     assert.ok(chloes.includes(says), `Chloé's page says ${says}`)
   }
   // For every person and power, may answers on the day exactly where
@@ -341,7 +342,7 @@ test('once m-2026-012 admits her, every step of joining is done, Web her working
   for (const says of [
     'Inès has been a member since 31 Oct 2026',
     'Inès holds 20 shares of 50,00',
-    'Assembly as Member',
+    'sits in Assembly',
     'decide by consent',
     'Through these seats Inès may',
     'invite someone to join, with their first device',

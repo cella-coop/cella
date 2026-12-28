@@ -13,7 +13,7 @@ import type { Evolved } from '../shared/models/index.ts'
 
 const worker = (address: string, n: number): Evolved => ({
   address, name: { commitment: 'ab'.repeat(32), n }, job: 'developer', contract: 'permanent', start: '2041-03-01', until: null,
-  minutes: 2100, hired: '2041-02-03',
+  minutes: 2100, hired: '2041-02-03', membership: null,
 })
 const replayed = () => new Map([worker('sacha', 1), worker('noor', 2)].map((w) => [w.address, w]))
 

@@ -3,14 +3,14 @@
 // slice, which the shell mounts.
 import { command, minutes, plural, type Form, type FormFields, type Slice } from '@cella/org-db'
 import { attach, attached, attachments } from '@cella/org-blob/api'
-import { hireWorker } from './writes.ts'
+import { endWorker, hireWorker } from './writes.ts'
 import { employments, today, worker } from '../drivers/pg/worker.ts'
-import { contracts, workerRef, type Contract, type Hire } from '../../shared/models/worker.ts'
+import { contracts, workerRef, type Contract, type End, type Hire } from '../../shared/models/worker.ts'
 import { contract } from './contract.ts'
 import { queries } from './queries.ts'
 import { readable } from './readable.ts'
 
-export { hireWorker, hiring } from './writes.ts'
+export { endWorker, ending, hireWorker, hiring } from './writes.ts'
 export { employments, today, worker } from '../drivers/pg/worker.ts'
 export { against } from '../drivers/pg/replay.ts'
 
@@ -32,7 +32,9 @@ export function weekly(typed: string): number {
 
 // What each form on a person's page reads: a hire the worker's address,
 // name and job, their contract, its first and last day and hours a week,
-// and their first device's key and label; an attached record its file.
+// the circle they work in and their first device's key and label; a
+// leaving the worker's address and their last day; an attached record its
+// file.
 const employed = {
   address: { kind: 'text', required: true },
   name: { kind: 'text', required: true },
@@ -41,8 +43,13 @@ const employed = {
   start: { kind: 'date', required: true },
   until: { kind: 'date' },
   hours: { kind: 'number', required: true },
+  working: { kind: 'text', required: true },
   key: { kind: 'text', required: true },
   label: { kind: 'text' },
+} as const satisfies FormFields
+const left = {
+  address: { kind: 'text', required: true },
+  until: { kind: 'date', required: true },
 } as const satisfies FormFields
 const filed = { record: { kind: 'file', required: true } } as const satisfies FormFields
 
@@ -57,7 +64,11 @@ export const hired = (form: Form): Hire => ({
   minutes: weekly(form.get('hours')),
   key: form.get('key'),
   label: form.get('label').trim(),
+  working: form.get('working').trim(),
 })
+
+// What the leaving sends, read into the write's input.
+export const ended = (form: Form): End => ({ worker: form.get('address').trim(), until: form.get('until') })
 
 // The feat's server side, on core's people: on each person the
 // employment they hold, member or not, and hiring one, with their first
@@ -79,6 +90,9 @@ export const slice: Slice = {
       },
       actions: {
         hire: plural('employment:worker:hire', (form) => hired(form), hireWorker, employed),
+        // A worker's leaving, drawn on no page yet: posted over REST or by
+        // the cli.
+        end: plural('employment:worker:end', (form) => ended(form), endWorker, left),
         // A record attached to the worker, by core blob's own command
         // through the worker's attachments socket.
         attach: plural('blob:attachment:attach', (form, id) => attached(form, 'record', workerRef(id ?? '')), attach, filed),

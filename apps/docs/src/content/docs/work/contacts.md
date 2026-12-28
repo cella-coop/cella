@@ -51,7 +51,7 @@ The contact's **Projects** or **Invoices** tab then lists it. An invoice copies 
 
 | Action | Power | In Lanterne |
 |---|---|---|
-| Set the client role, archive | edit-contact | every member, by the member role's mandate |
+| Set the client role, archive | edit-contact | every member, by the mandate on the members of the assembly |
 | Write a contact's notes | discuss | every seat, in every circle |
 | Link an invoice to its client | issue-invoice, and edit-contact over the contact's circle | the finance role |
 | Link a project to its client | manage-project, and edit-contact over the contact's circle | the manager, and each circle's lead for its own projects |

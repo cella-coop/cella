@@ -638,8 +638,6 @@ test('the first slice to register a role template owns it: it may change its dut
     assert.deepEqual(await held(), { circle: '*', name: 'Warden', duty: 'keeps one record, two at once', holders: 2, owner: 'held-test' })
     await taken(`SELECT circle.register_role('warden-of', 'Warden', 'another', NULL, 'comment')`,
       /^role warden-of is registered by held-test: comment cannot register it, and registers its own role by another id$/)
-    await taken(`SELECT circle.register_role('participant', 'Participant', 'another', NULL, 'comment')`,
-      /^role participant is registered by circle: comment cannot register it/)
     await db.query(`INSERT INTO circle.role (id, circle, name) VALUES ('crafted', 'brand', 'Crafted')`)
     await taken(`SELECT circle.register_role('crafted', 'Crafted', '', NULL, 'held-test')`,
       /^role crafted is the coop's, made by motion: held-test cannot register it, and registers its own role by another id$/)

@@ -601,6 +601,25 @@
       "start": "473287f8298dba71",
       "until": "f0da4c9ce1e9612a",
       "worker": "473287f8298dba71"
+    },
+    "2": {
+      "contract": "473287f8298dba71",
+      "date": "473287f8298dba71",
+      "job": "473287f8298dba71",
+      "membership": "e1d644cc799fd39c",
+      "minutes": "12886f9d00055adf",
+      "n": "12886f9d00055adf",
+      "name": "b23a6a8439c0dde5",
+      "start": "473287f8298dba71",
+      "until": "f0da4c9ce1e9612a",
+      "worker": "473287f8298dba71"
+    }
+  },
+  "employment:left": {
+    "1": {
+      "n": "12886f9d00055adf",
+      "until": "473287f8298dba71",
+      "worker": "473287f8298dba71"
     }
   },
   "expense-file:receipted": {

@@ -72,11 +72,21 @@ test('a mandate marks one grantee, a role or a circle, a power in lower case and
     assert.equal(await flaw({ role: 'lead', power: 'manage-project', scope: 'own' }), null)
     assert.equal(await flaw({ role: 'lead', power: 'manage-project', scope: 'held' }), null, 'a scope may be the record its holder holds the role for')
     assert.equal(await flaw({ role: 'finance', power: 'pay-supplier', scope: 'operations' }), null)
-    assert.match((await flaw({ role: 'lead', power: 'manage-project', scope: 'print' })) ?? '', /scope is a circle, as \{scope: web\}, or its holder's own, as \{scope: own\}, or the record they hold the role for, as \{scope: held\}/)
+    assert.match((await flaw({ role: 'lead', power: 'manage-project', scope: 'print' })) ?? '', /scope is a circle, as \{scope: web\}, or its holder's own circle, as \{scope: own\}, or the record they hold the role for, as \{scope: held\}, or its holder's own records, as \{scope: holder\}/)
+    assert.equal(await flaw({ members: 'operations', power: 'claim-expense', scope: 'holder' }), null, 'a scope may be its holder\'s own records')
+    assert.equal(await flaw({ role: 'finance', power: 'draw-account', scope: 'holder' }), null)
+    assert.match((await flaw({ circle: 'operations', power: 'admit-member', scope: 'holder' })) ?? '', /a mandate on a circle as a whole is used by its motions and has no holder of its own/)
     // A collective mandate marks a circle instead: one grantee, whose kind
     // is the one it is marked as.
     assert.equal(await flaw({ circle: 'operations', power: 'admit-member' }), null)
-    assert.match((await flaw({ power: 'admit-member' })) ?? '', /names its grantee, a role, as {role: finance}, or a circle, as {circle: ag}/)
+    assert.match((await flaw({ power: 'admit-member' })) ?? '', /names its grantee, a role, as {role: finance}, the members of a circle, as {members: web}, or of every circle, as {members: every}, or a circle, as {circle: ag}/)
+    // The members of a circle, or of every circle, are one grantee, each
+    // of them holding the mandate alone, never marked beside a role or a
+    // circle.
+    assert.equal(await flaw({ members: 'operations', power: 'edit-task' }), null)
+    assert.equal(await flaw({ members: 'every', power: 'read', scope: 'own' }), null)
+    assert.match((await flaw({ members: 'print', power: 'edit-task' })) ?? '', /no circle print whose members a mandate is granted to/)
+    assert.match((await flaw({ members: 'operations', role: 'finance', power: 'edit-task' })) ?? '', /the members of a circle, as {members: web}, name no role and no circle beside them/)
     // A role every circle has marked with a circle is that role as it is
     // held there, one grantee; a role of one circle never is.
     assert.equal(await flaw({ role: 'lead', circle: 'operations', power: 'manage-project', scope: 'operations' }), null)
@@ -87,6 +97,8 @@ test('a mandate marks one grantee, a role or a circle, a power in lower case and
     assert.match((await flaw({ circle: 'finance', power: 'admit-member' })) ?? '', /no circle finance/)
     // A person never holds a mandate, and a right is none.
     assert.match((await flaw({ person: 'julien@lanterne.coop', power: 'pay-supplier' })) ?? '', /a person holds no mandate/)
+    assert.match((await flaw({ role: 'person', power: 'keep-profile', scope: 'holder' })) ?? '', /person, the grantee no circle holds, holds only what the law gives a person over their own/, 'person is the law\'s grantee, never the coop\'s')
+    assert.match((await flaw({ circle: 'person', power: 'keep-profile' })) ?? '', /person, the grantee no circle holds/)
     assert.match((await flaw({ right: 'employee', power: 'claim-expense' })) ?? '', /a right is no mandate/)
   } finally {
     await db.query('ROLLBACK')
@@ -191,17 +203,38 @@ test('a collective mandate is on a circle, and the circle holds it itself, not t
   }
 })
 
-test('every circle and every role is a grantee, and a circle and a role never share an id', async () => {
+test('a mandate on the members of a circle, or of every circle, is granted to them, a grantee of its own, and no circle holds it as a whole', async () => {
+  await staged()
+  try {
+    const tasks = await adopt('mandate', 'The members of the {members: operations} circle hold {power: edit-task}, to create, assign, file and move tasks', 'm-2026-020', 1)
+    const every = await adopt('mandate', 'The members of {members: every} circle hold {power: propose}, to propose a motion of the circle and close it', 'm-2026-020', 2)
+    await db.query('SELECT circle_policy.mandate_from($1), circle_policy.mandate_from($2)', [tasks, every])
+    assert.equal(await guard('grants', tasks), null)
+    assert.deepEqual(
+      (await db.query(`SELECT m.grantee, g.kind, g.circle, m.power FROM circle.mandate m JOIN circle.grantee g ON g.id = m.grantee WHERE m.policy IN ($1, $2) ORDER BY m.power`, [tasks, every])).rows,
+      [
+        { grantee: 'members:operations', kind: 'members', circle: 'operations', power: 'edit-task' },
+        { grantee: 'members:*', kind: 'members', circle: null, power: 'propose' },
+      ],
+    )
+    assert.equal((await db.query<{ h: boolean }>(`SELECT circle.holds('operations', 'edit-task', cella.verdict_date(), 'operations') AS h`)).rows[0].h, false)
+  } finally {
+    await db.query('ROLLBACK')
+  }
+})
+
+test('every circle, every role and every circle\'s members are a grantee, and a circle and a role never share an id', async () => {
   await staged()
   try {
     assert.deepEqual(
-      (await db.query(`SELECT id, kind FROM circle.grantee WHERE id IN ('ag', 'operations', 'finance', 'lead', 'participant') ORDER BY id`)).rows,
+      (await db.query(`SELECT id, kind FROM circle.grantee WHERE id IN ('ag', 'operations', 'finance', 'lead', 'members:operations', 'members:*') ORDER BY kind, id`)).rows,
       [
         { id: 'ag', kind: 'circle' },
+        { id: 'operations', kind: 'circle' },
+        { id: 'members:*', kind: 'members' },
+        { id: 'members:operations', kind: 'members' },
         { id: 'finance', kind: 'role' },
         { id: 'lead', kind: 'role' },
-        { id: 'operations', kind: 'circle' },
-        { id: 'participant', kind: 'role' },
       ],
     )
     await db.query('SAVEPOINT shared')

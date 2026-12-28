@@ -209,14 +209,13 @@ test('an amendment gives a circle no procedure whose policy carries an until, so
   }
 })
 
-test('an amendment of a role a slice registered is refused, as one of participant is', async () => {
+test('an amendment of a role a slice registered is refused', async () => {
   await db.query('BEGIN')
   try {
     await db.query(`SELECT circle.register_role('warden-of', 'Warden', 'keeps one record', 1, 'held-test')`)
     const terms = async (role: string) =>
       (await db.query<{ why: string | null }>(`SELECT membership_motion.remake_terms($1, $2, membership_motion.duties($1)) AS why`, [role, { role, holders: 3 }])).rows[0].why
     assert.equal(await terms('warden-of'), 'the warden-of role is registered by held-test, its name, duty and cap its own, and never changed by motion: amend another role, or grant it mandates by motion')
-    assert.match(await terms('participant') ?? '', /^the participant role is built in/)
   } finally {
     await db.query('ROLLBACK')
   }

@@ -178,12 +178,6 @@ circle = "tools"
 features = "project, task, timesheet, document, file, expense, meeting"
 
 [[role]]
-id = "member"
-circle = "ag"
-name = "Member"
-duty = "every member, seated in the assembly; what every member may do is granted to it"
-
-[[role]]
 id = "manager"
 circle = "ag"
 name = "Manager"
@@ -226,102 +220,62 @@ duty = "orders Brand's print and paper and approves their bills"
 holders = 1
 
 
-# Who is in which circle and who holds which role. Every member holds the
-# assembly's member role and is a member of one working circle, and most
+# Who is in which circle and who holds which role. Every member is a
+# member of the assembly and of one working circle, and most
 # of one or two of Clients, Hiring, Care and Tools besides, so each person
 # sits in three to five circles; each
 # working circle's lead holds its lead role, which is a member of
 # coordination, so every lead sits there; Camille, the manager, sits there
-# as a member.
-
-[[tenure]]
-circle = "ag"
-holder = "camille@lanterne.example"
-role = "member"
-
-[[tenure]]
-circle = "ag"
-holder = "yusuf@lanterne.example"
-role = "member"
-
-[[tenure]]
-circle = "ag"
-holder = "hugo@lanterne.example"
-role = "member"
-
-# Paul, a founder, sat in the assembly until he left.
-[[tenure]]
-circle = "ag"
-holder = "paul@lanterne.example"
-role = "member"
-until = 2025-11-30
-
-[[tenure]]
-circle = "ag"
-holder = "julien@lanterne.example"
-role = "member"
-
-[[tenure]]
-circle = "ag"
-holder = "lea@lanterne.example"
-role = "member"
-
-[[tenure]]
-circle = "ag"
-holder = "thomas@lanterne.example"
-role = "member"
-
-[[tenure]]
-circle = "ag"
-holder = "sofia@lanterne.example"
-role = "member"
-
-[[tenure]]
-circle = "ag"
-holder = "malik@lanterne.example"
-role = "member"
-
-[[tenure]]
-circle = "ag"
-holder = "amina@lanterne.example"
-role = "member"
-
-[[tenure]]
-circle = "ag"
-holder = "chloe@lanterne.example"
-role = "member"
+# as a member. Each worker's circle membership of their working circle,
+# Web, Brand, Marketing or Operations, is their hire's, named in
+# employment.toml, so it lasts while they are employed; a lead's tenure
+# there is listed below.
 
 [[member]]
-circle = "brand"
+circle = "ag"
 person = "camille@lanterne.example"
 
 [[member]]
-circle = "web"
+circle = "ag"
+person = "yusuf@lanterne.example"
+
+[[member]]
+circle = "ag"
+person = "hugo@lanterne.example"
+
+# Paul, a founder, sat in the assembly until he left.
+[[member]]
+circle = "ag"
+person = "paul@lanterne.example"
+until = 2025-11-30
+
+[[member]]
+circle = "ag"
+person = "julien@lanterne.example"
+
+[[member]]
+circle = "ag"
 person = "lea@lanterne.example"
 
 [[member]]
-circle = "web"
+circle = "ag"
 person = "thomas@lanterne.example"
 
 [[member]]
-circle = "brand"
+circle = "ag"
 person = "sofia@lanterne.example"
 
 [[member]]
-circle = "web"
+circle = "ag"
+person = "malik@lanterne.example"
+
+[[member]]
+circle = "ag"
 person = "amina@lanterne.example"
 
 [[member]]
-circle = "marketing"
+circle = "ag"
 person = "chloe@lanterne.example"
-
-# Inès, employed and no member yet, is a member of Web since her hire:
-# any person may sit in a circle, and only the assembly's seats ask a
-# membership.
-[[member]]
-circle = "web"
-person = "ines@lanterne.example"
-since = 2025-09-01
 
 [[member]]
 circle = "coordination"

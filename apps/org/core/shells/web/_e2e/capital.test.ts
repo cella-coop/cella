@@ -37,7 +37,6 @@ import pg from 'pg'
 import { close, propose, put } from '@cella/org-graft-membership-motion/api'
 import * as motionApi from '@cella/org-motion/api'
 import { acceptMember, admitting as admits, excludeMember, inviteMember, withdrawMember } from '@cella/org-membership/api'
-import { seating } from '@cella/org-circle/api'
 import * as capitalApi from '@cella/org-graft-account-membership-transaction/api'
 import * as accountApi from '@cella/org-account/api'
 import { plan, spreadCapital, withheld } from '@cella/org-graft-account-membership-payslip-transaction/api'
@@ -587,17 +586,14 @@ test('the close judges the terms again: Nadia, put sound with 10 shares while th
   assert.equal((await one<{ n: string }>('SELECT count(*) AS n FROM circle.seat WHERE member = $1', [nadia])).n, '0', 'nor seated')
   assert.equal((await one<{ n: string }>('SELECT count(*) AS n FROM account.account WHERE holder = $1', [nadia])).n, '0', 'and holds no capital account')
   // Sent again on its own, citing the motion that put it, the admission
-  // and its seat written as its close writes them, as a crafted payload
-  // through the REST or the cli shell would: the motion carries it out
-  // only in its close, which is past.
+  // making her a member of the root circle as its close writes it, as a
+  // crafted payload through the REST or the cli shell would: the motion
+  // carries it out only in its close, which is past.
   const request = { member: nadia, shares: 10, motion: admitting }
   const replayed = await write(alone(camille), {
     op: 'membership:member:admit',
     request,
-    state: async (tx) => {
-      await admits(tx, request)
-      return (await seating(tx, { circle: 'ag', member: nadia, role: 'member', motion: admitting })).seat
-    },
+    state: async (tx) => (await admits(tx, request)).seat,
     payload: (seat) => ({ ...request, circle: 'ag', seat }),
   })
   assert.equal(replayed.state, 'refused')

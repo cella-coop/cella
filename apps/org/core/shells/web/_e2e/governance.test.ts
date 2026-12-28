@@ -194,13 +194,13 @@ test('the close admits Nadia and seats her in the assembly, an effect in its tra
   )
   assert.deepEqual(
     await one('SELECT circle, role, to_char(since, \'YYYY-MM-DD\') AS since FROM circle.seat WHERE member = $1', [nadia]),
-    { circle: 'ag', role: 'member', since: '2026-11-07' },
+    { circle: 'ag', role: null, since: '2026-11-07' },
   )
   assert.deepEqual(
     await one(`SELECT label, to_char(enrolled, 'YYYY-MM-DD') AS enrolled FROM person.device WHERE address = $1`, [nadia]),
     { label: 'laptop', enrolled: '2026-10-24' },
   )
-  // A member, she invites by the member role's mandate; she is no
+  // A member, she invites by the mandate of the assembly's members; she is no
   // employee, so logging time is no right of hers.
   settled(await invite({ address: 'yara@lanterne.example', name: 'Yara Haddad', link: await sha256(random()) }, as(nadia)))
   assert.match(reason(await log({ member: nadia, day: '2026-11-07', minutes: 240, billable: true }, as(nadia))), /the actor holds no mandate for log-time/)

@@ -209,17 +209,18 @@ SELECT cella.lets_version('circle:seat:remove', 'unseated', 1);
 SELECT cella.lets_version('circle:role:seat', 'joined', 1);
 SELECT cella.lets_version('circle:role:unseat', 'left', 1);
 
--- membership:member:admit, as a carried motion admits: the member seated
--- in the motion's circle as a member, by the seat id, circle and day its
--- entry carries; an admission by no motion seats no one.
+-- membership:member:admit, by a motion or by none: the admitted made a
+-- member of the root circle by the seat id, circle and day its entry
+-- carries, as core's published circle membership write (`joining`) made
+-- them one, a plain member with no role.
 CREATE FUNCTION circle.fold_admitting(entry jsonb) RETURNS void
 LANGUAGE plpgsql AS $$
 DECLARE
   p jsonb := entry -> 'payload';
 BEGIN
   IF (p ->> 'seat') IS NOT NULL THEN
-    INSERT INTO circle.tenure (id, circle, holder, role, since)
-    VALUES ((p ->> 'seat')::bigint, p ->> 'circle', p ->> 'member', 'member', (entry ->> 'date')::date);
+    INSERT INTO circle.member (id, circle, person, since)
+    VALUES ((p ->> 'seat')::bigint, p ->> 'circle', p ->> 'member', (entry ->> 'date')::date);
   END IF;
 END
 $$;
@@ -243,6 +244,28 @@ BEGIN
   INSERT INTO circle.tenure (id, circle, holder, role, held, since)
   SELECT (s ->> 'seat')::bigint, s ->> 'circle', s ->> 'member', s ->> 'role', s ->> 'held', (entry ->> 'date')::date
   FROM jsonb_array_elements(coalesce(t -> 'seated', '[]')) WITH ORDINALITY x(s, at)
+  ORDER BY x.at;
+END
+$$;
+
+-- Another slice's entry carrying the circle memberships it made and
+-- ended by core's published writes (`joining`, `parting`), under
+-- `members` by circle's own keys, `{ joined: [{ seat, circle, member }],
+-- parted: [{ seat, until }] }`: each it parted ends on the day it names,
+-- then each it joined is made by its seat id from the entry's day, a
+-- plain member with no role, as the write made them. The slice's own
+-- fold of its op calls it; an entry carrying none folds to nothing.
+CREATE FUNCTION circle.fold_members(entry jsonb) RETURNS void
+LANGUAGE plpgsql AS $$
+DECLARE
+  m jsonb := entry -> 'payload' -> 'members';
+BEGIN
+  UPDATE circle.member c SET until = (x ->> 'until')::date
+  FROM jsonb_array_elements(coalesce(m -> 'parted', '[]')) x
+  WHERE c.id = (x ->> 'seat')::bigint;
+  INSERT INTO circle.member (id, circle, person, since)
+  SELECT (j ->> 'seat')::bigint, j ->> 'circle', j ->> 'member', (entry ->> 'date')::date
+  FROM jsonb_array_elements(coalesce(m -> 'joined', '[]')) WITH ORDINALITY x(j, at)
   ORDER BY x.at;
 END
 $$;

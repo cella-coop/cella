@@ -16,7 +16,7 @@ export { putting, adoptGranting as adopt, endRevoking as end } from './writes.ts
 
 // What a grant, a change and a revocation ask for: a mandate is a policy,
 // so its form is this feat's, and `putting` words it. A grant names its
-// grantee, `role:<id>` or `circle:<id>`, and perhaps the circle whose
+// grantee, `role:<id>`, `members:<id>` or `circle:<id>`, and perhaps the circle whose
 // motion issues it; a change, the mandate it replaces and the values it
 // grants instead. Setting open books' disclosure values asks for the
 // three; withholding them, for the rule in force it ends.
@@ -55,8 +55,9 @@ export const concerning = {
 } as const satisfies FormFields
 
 // A motion about the circle whose page it is, read as its kind declares
-// its arguments; a grantee chosen as `role:<id>` or `circle:<id>` is the
-// role or the circle the policy marks.
+// its arguments; a grantee chosen as `role:<id>`, `members:<id>` or
+// `circle:<id>` is the role, the circle whose members, `every` for every
+// circle, or the circle the policy marks.
 export async function about(form: Form, circle: string, db: Db): Promise<Put> {
   const kind = form.get('kind') as Kind
   const fields = Object.hasOwn(asked, kind) ? asked[kind] : undefined
@@ -71,8 +72,8 @@ export async function about(form: Form, circle: string, db: Db): Promise<Put> {
   const args: Put['args'] = Object.fromEntries(Object.entries(typed).filter((e): e is [string, string | number] => e[1] !== null))
   if (grantee !== undefined && grantee !== null) {
     const [what, id] = String(grantee).split(':')
-    if ((what !== 'role' && what !== 'circle') || !id) {
-      throw new Error(`a mandate is granted to a role or a circle, as role:finance or circle:web, not “${grantee}”`)
+    if ((what !== 'role' && what !== 'members' && what !== 'circle') || !id) {
+      throw new Error(`a mandate is granted to a role, a circle's members or a circle, as role:finance, members:web or circle:web, not “${grantee}”`)
     }
     args[what] = id
   }

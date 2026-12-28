@@ -28,8 +28,8 @@ GRANT SELECT ON motion.roll, motion.counted TO cella_app, cella_guards;
 
 -- Who a motion's procedure calls to its roll: the people seated in its
 -- circle on the day it is proposed, in core's seats; every seat, or where
--- the procedure's parties name roles that vote the seats in them
--- (`participant` is every seat), and the seats in a role that vetoes,
+-- the procedure's parties name roles that vote the seats in them, and
+-- the seats in a role that vetoes,
 -- each so marked (`motion.calls`). Only the motion's own circle's seats
 -- are read, so a seat above carries no vote below; seats are people's,
 -- so no agent and no service is ever called.
@@ -250,9 +250,9 @@ END;
 
 -- motion:motion:propose, motion:motion:close, motion:message:post — who
 -- puts, closes and deliberates on a motion holds a seat that counts in
--- its circle on the verdict date: the participant's `propose` and
--- `discuss`, which `circle_person.may` finds on any seat, are held in
--- the motion's circle. A message may be posted, too, from a seat that
+-- its circle on the verdict date: `propose` and `discuss`, granted to
+-- the members of every circle in Lanterne, which `circle_person.may`
+-- finds on any seat, are held in the motion's circle. A message may be posted, too, from a seat that
 -- counts in the circle the motion's procedure consults.
 CREATE FUNCTION motion.sits(payload jsonb) RETURNS text
 LANGUAGE sql STABLE

@@ -42,7 +42,7 @@ label leaves `atomic` to its caller, so a call asking otherwise than
 its label, by REST or a remote function too, is refused before it
 signs, saying what its command declares.
 
-**adopt** and **end** need the motion they cite to have passed and to carry the policy or its end, a protected policy they replace or end to be changed by a motion decided by the procedure it names or a stricter one ([protected policies](#protected-policies)), and the motion's circle to hold a collective mandate for `adopt-policy` or `end-policy`, the powers this feat registers with them by `motion.register_cite`, to which this feat attaches its guards `carried` and `mandated` ([circles](#circles)). **propose** and **close** need the participant's power `propose`, and **post** its `discuss`, each held in the motion's circle: every circle has a participant role, which every seat in it holds there ([circle](../../core/feats/circle/index.md#the-participant-role)); this feat registers the two in `cella.power`. **vote** needs `vote`, the power a motion's procedure gives the seats on its roll and no mandate grants, which this feat registers in `motion.stance_power`, and the stance being the actor's own. **cast**, a ranked ballot on a motion of two or more options, needs `vote` too, the ballot being the actor's own ([ranked ballots](#ranked-ballots)). An action whose ballot gives a member's stance is listed there by `motion.register_stance(action, owner)`, this feat's `motion:ballot:cast`, its power `vote` too, which attaches `motion.operated` to it ([guards](#guards)). Seats are core's and the roll this feat's, whose guards hold them: `motion.sits` on propose, close and post, holding the power to the motion's circle, `motion.on_roll` on vote ([the roll](#the-roll)). Lanterne's assembly motions are put and closed by any of its ten members, by the participant's mandates the founding motion grants; coordination's by its five.
+**adopt** and **end** need the motion they cite to have passed and to carry the policy or its end, a protected policy they replace or end to be changed by a motion decided by the procedure it names or a stricter one ([protected policies](#protected-policies)), and the motion's circle to hold a collective mandate for `adopt-policy` or `end-policy`, the powers this feat registers with them by `motion.register_cite`, to which this feat attaches its guards `carried` and `mandated` ([circles](#circles)). **propose** and **close** need the power `propose`, and **post** `discuss`, each held in the motion's circle, as a coop grants them to the members of every circle, which every seat in a circle holds there ([circle](../../core/feats/circle/index.md#the-members-of-a-circle)); this feat registers the two in `cella.power`. **vote** needs `vote`, the power a motion's procedure gives the seats on its roll and no mandate grants, which this feat registers in `motion.stance_power`, and the stance being the actor's own. **cast**, a ranked ballot on a motion of two or more options, needs `vote` too, the ballot being the actor's own ([ranked ballots](#ranked-ballots)). An action whose ballot gives a member's stance is listed there by `motion.register_stance(action, owner)`, this feat's `motion:ballot:cast`, its power `vote` too, which attaches `motion.operated` to it ([guards](#guards)). Seats are core's and the roll this feat's, whose guards hold them: `motion.sits` on propose, close and post, holding the power to the motion's circle, `motion.on_roll` on vote ([the roll](#the-roll)). Lanterne's assembly motions are put and closed by any of its ten members, by the mandates the founding motion grants the members of every circle; coordination's by its five.
 
 Its forms declare their fields beside their readers, in
 `server/api/forms.ts`, and a command's flags, and its body in the
@@ -236,7 +236,7 @@ By the {label: extraordinary assembly}'s procedure, {procedure: extraordinary}, 
   Ranked Pairs, a Condorcet method, is every procedure's that marks
   none, the built-in ones' too; a name the method's (`{ranked:
   instant-runoff}`).
-- `voters`, where not every seat: the roles whose seats in the motion's circle vote, by id, separated by commas (`{voters: lead, secretary}`); `participant` is every seat.
+- `voters`, where not every seat: the roles whose seats in the motion's circle vote, by id, separated by commas (`{voters: lead, secretary}`); with none named, every seat votes.
 - `veto`, where any: the roles whose seats on the roll may veto, written as `voters` is (`{veto: lead}`). A stance against, or an objection, from one of them is a veto: the motion does not pass, whatever the count. A veto role's seats are on the roll though `voters` does not name it.
 - `consult`, where any: the circle a motion decided by it consults, by
   id (`{consult: coordination}`). It closes only once someone seated in
@@ -383,7 +383,7 @@ taking it with one that takes none, or ends it; `policy.left_by(motion)`
 lists what each motion left, as its page shows it.
 
 Lanterne's founding motion takes the SCOP SARL's defaults: its six
-procedures, the participant's mandates, the assembly's collective
+procedures, the mandates of every circle's members, the assembly's collective
 mandates, its rights, the law's floors on the work share and the
 reserves, the five human-only rules, open books and its disclosure
 rule; its role mandates, coordination's collective mandates and its
@@ -674,7 +674,7 @@ still votes by its seats. Its SQL is `server/drivers/pg/013-roll.sql`.
   `motion.called` gives those its procedure calls, the people seated in
   its circle on the day it is proposed (`circle.seat`), every seat, or
   where its parties name roles that vote the seats in them
-  (`motion.calls`, `participant` every seat), and the seats in a role
+  (`motion.calls`), and the seats in a role
   that vetoes marked so. Only the motion's own circle's seats are read,
   so a seat above carries no vote below; seats are people's, so no agent
   and no service is ever called. `motion.fix` writes it inside
@@ -703,7 +703,8 @@ still votes by its seats. Its SQL is `server/drivers/pg/013-roll.sql`.
 - `motion.sits`, on `motion:motion:propose`, `motion:motion:close` and
   `motion:message:post`: the actor holds a seat that counts in the
   motion's circle on the verdict date (`circle_person.sits_in`), the
-  participant's `propose` and `discuss` being found on any seat; or, to
+  `propose` and `discuss` granted to the members of every circle being
+  found on any seat; or, to
   post, one in the circle its procedure consults. `motion.consulted`,
   on `motion:motion:close`: a motion whose procedure consults a circle
   closes only once someone whose seat there counted on the day they
@@ -1160,7 +1161,7 @@ out. So `motion.defaults_to` never stops at a lapsed policy.
   names, its legal wording made from the role or the circle, the power,
   what it grants in words, its cap and its scope, each value marked
   (`The {role: finance} role holds {power: pay-supplier}, to pay suppliers, up to {limit: 3 000 €} a write`;
-  `…, in its {scope: own} circle`; `The {circle: coordination} circle holds {power: send-quote}, to …, by motion, up to …`);
+  `…, in its {scope: own} circle`; `…, over the records of its {scope: holder} alone`; `The {circle: coordination} circle holds {power: send-quote}, to …, by motion, up to …`);
   changing one is proposing a policy of those values replacing its own,
   and revoking one is proposing to end its policy, each put to the
   circle that adopted it, since a policy is replaced and ended by its
@@ -1192,11 +1193,13 @@ put in, which the motion feat's New form offers.
 On a mandate's page, while it stands, Change… and Revoke… (below,
 under Shell). On a circle's page, which circle decides about it and the open motions
 about it; in its Settings tab, its Mandates: those standing or yet to
-be on each of its roles, then on the circle itself, each by whom it is
+be on each of its roles, then on its members, and on the assembly's
+page every circle's members, but a circle's copies of the default
+bundle, then on the circle itself, each by whom it is
 granted to, its power, its cap, what it covers, the circle that issued
 it and whether it stands or is yet to be, in the Mandates collection's
 words, each opening its own page, with Propose… beside them: granting
-a mandate to one of its roles or to it, changing one of its mandates
+a mandate to one of its roles, to its members or to it, changing one of its mandates
 or revoking one, with a deadline and why, posted to the `put`
 membership-motion serves (below, under Shell); and, in its Policies tab, the
 policies it adopted that are in force, each as its legal wording
@@ -1289,16 +1292,27 @@ motion this feat proposes from the circle's Settings tab, its
 Propose… form beside the mandates it lists, posted to the `put` membership-motion serves, or, for a mandate that
 stands, from its own page, whose Change… and Revoke… post the same
 forms, of its own policy, to the `put` membership-motion serves there
-(`revised`); a revoked or expired mandate's page offers neither. Grant a mandate asks for
-its grantee, a role of the circle or the circle itself, by motion; a
-power and what it grants in words; perhaps a limit per write or a
+(`revised`); a revoked or expired mandate's page offers neither. A
+mandate's page finds the circle whose Settings lists it from its grantee
+as the mandate holds it, a role, a circle, the members of a circle or
+the members of every circle, and never falls back to the assembly for
+one it can read: a mandate granted to the members of Web is changed and
+revoked as Web's page lists it, one granted to the members of every
+circle or to a role every working circle has as the assembly's does
+(`revising`). Grant a mandate asks for
+its grantee, a role of the circle, the members of the circle ("Members
+of Web", `members:web`), on the assembly's page the members of every
+circle too ("Members of every circle", `members:every`), or the circle
+itself, by motion; a power and what it grants in words; perhaps a limit per write or a
 budget and its period; perhaps a scope; perhaps the days it applies
 from and until; and the circle whose motion issues it, the assembly or
 another that may decide about the circle and holds `adopt-policy` by
 motion (`issuers`), or else the first that holds a mandate to issue it
 under, or the assembly (`motion.decider`). The form writes the mandate
 policy's sentence with its values marked (`worded`, in the feat's
-`shared/models/circles.ts`), shows it as it will read as it is typed, and
+`shared/models/circles.ts`), the members as `The members of the
+{members: web} circle hold …` or `The members of {members: every}
+circle hold …`, shows it as it will read as it is typed, and
 proposes a motion of the issuer carrying Adopt a policy, its procedure
 the one its requirements fix. Change one of its mandates is the same
 form filled with the chosen mandate's values, or with the values of

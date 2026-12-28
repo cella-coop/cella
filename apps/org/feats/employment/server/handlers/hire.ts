@@ -1,9 +1,10 @@
 import { atomic, call, personal, refusal, type Called, type Deps, type Write } from '@cella/org-db'
 import { day, decide, words } from '@cella/org-models'
 import { enrolling, entering } from '@cella/org-person/api'
+import { joining } from '@cella/org-circle/api'
 import { actions } from '../../shared/models/commands.ts'
 import { breaks, event, step, versions, type Evolved } from '../../shared/models/evolve.ts'
-import { rules, type Carrying, type Hiring } from '../../shared/models/rules.ts'
+import { rules, uncircled, unworked, type Carrying, type Hiring } from '../../shared/models/rules.ts'
 import { contracts, type Hire, type Hired } from '../../shared/models/worker.ts'
 import type { By, Open } from '../ports/index.ts'
 
@@ -31,6 +32,7 @@ const happened = (input: Hire, by: By) =>
       start: input.start,
       until: input.until ?? null,
       minutes: input.minutes,
+      working: input.working,
     },
     v: versions,
   })!
@@ -56,6 +58,7 @@ const decided = (input: Hire, key: string, s: Evolved, by: By): Evolved => {
     namedStart: day(input.start),
     namedUntil: input.until == null ? null : day(input.until),
     namedMinutes: input.minutes,
+    working: input.working,
     today: day(by.today),
     key,
     device: key.slice(0, 16),
@@ -79,9 +82,14 @@ const decided = (input: Hire, key: string, s: Evolved, by: By): Evolved => {
 //
 // It is a load, a decide, an evolve and an append (architecture.md,
 // "Handlers"): it loads the worker the address names, refused where they
-// are one already, evolves the hire from none, judges it, and only then
-// brings the person in, appends the worker, inserted only where no worker
-// holds the address still, and enrols the device. `employment.hires` and
+// are one already, and the root circle, refused where the hire names it
+// as the circle the worker works in; evolves the hire from none, judges
+// it, and only then brings the person in, makes them a plain member of
+// their working circle by core's published circle membership write,
+// appends the worker with that circle membership, inserted only where no
+// worker holds the address still, and enrols the device. The payload
+// carries the circle membership under `members`, by core circle's keys,
+// which core's fold reads. `employment.hires` and
 // `employment.carries` still judge the write as the notary settles it,
 // the authority. It reaches the database only through the Staff port,
 // which `open` opens on the write's transaction; the api hands it the pg
@@ -107,8 +115,20 @@ export function hiring(input: Hire, open: Open): Write<Hired> {
       if (worker) {
         throw refusal('the address is a worker\'s already: hire someone who is not yet a worker')
       }
-      const next = decided(input, key, step(null, happened(input, by)), by)
+      if (!input.working || input.working === by.root) {
+        const { reason, fix } = words(unworked, {})
+        throw refusal(reason, fix)
+      }
+      if (!(await staff.holds(input.working))) {
+        const { reason, fix } = words(uncircled, { working: input.working })
+        throw refusal(reason, fix)
+      }
+      const judged = decided(input, key, step(null, happened(input, by)), by)
       fresh = (await entering(tx, { address: input.worker, name: input.name })).new
+      // The worker made a plain member of the circle they work in, from
+      // the verdict date, by core's published circle membership write.
+      const joined = await joining(tx, { circle: input.working, member: input.worker })
+      const next = { ...judged, membership: joined.seat }
       if (!(await staff.append(next, input.name))) {
         throw refusal('the worker was hired by another write since it was read: their hire stands')
       }
@@ -123,6 +143,8 @@ export function hiring(input: Hire, open: Open): Write<Hired> {
         minutes: next.minutes,
         hired: next.hired,
         key,
+        working: input.working,
+        members: { joined: [{ seat: joined.seat, circle: input.working, member: input.worker }] },
       }
     },
     payload: (v) => ({

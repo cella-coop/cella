@@ -81,9 +81,13 @@ before(async () => {
        ('reads-desk', $3, 'project-member', 'projects/reads-desk-site', '2026-09-01')`,
     [lena, ada, omar],
   )
-  await db.query(`INSERT INTO circle.role (id, circle, name) VALUES ('member', circle.assembly(), 'Member') ON CONFLICT DO NOTHING`)
   await db.query(
-    `INSERT INTO circle.tenure (circle, holder, role) SELECT circle.assembly(), a, 'member' FROM unnest($1::text[]) a`,
+    `INSERT INTO circle.member (circle, person) SELECT circle.assembly(), a FROM unnest($1::text[]) a`,
+    [[desk, yard, both]],
+  )
+  // Members the root circle counts, so they read the structure.
+  await db.query(
+    `INSERT INTO membership.member (circle, address, status, since, shares) SELECT circle.assembly(), a, 'active', '2022-01-10', 1 FROM unnest($1::text[]) a`,
     [[desk, yard, both]],
   )
 })

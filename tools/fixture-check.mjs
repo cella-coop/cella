@@ -32,9 +32,8 @@ const root = join(repo, 'apps/org/fixtures')
 const errors = []
 
 // The role templates the slices register from their migrations
-// (`circle.register_role`), each a role every circle has, as the
-// participant's is, which a fixture's mandate may name as it names a
-// role of its own.
+// (`circle.register_role`), each a role every circle has, which a
+// fixture's mandate may name as it names a role of its own.
 const templates = (() => {
   const out = new Set()
   const walk = (dir) => {
@@ -85,10 +84,10 @@ const check = (name) => {
   }
 
   const circles = ids(circle.circle)
-  // The participant role is built in: core's migration makes it; and so
-  // is each role template a slice registers.
-  const roles = new Set([...ids(circle.role), 'participant', ...templates])
-  const everywhere = new Set([...(circle.role ?? []).filter((r) => r.circle === '*').map((r) => r.id), 'participant', ...templates])
+  // Each role template a slice registers is a role there is, every
+  // circle's.
+  const roles = new Set([...ids(circle.role), ...templates])
+  const everywhere = new Set([...(circle.role ?? []).filter((r) => r.circle === '*').map((r) => r.id), ...templates])
   // Circles never nest: none names a parent, and one only is the assembly.
   for (const c of circle.circle ?? []) {
     if ('parent' in c) {
@@ -120,8 +119,9 @@ const check = (name) => {
   }
   // A mandate is a policy a closed motion adopted: its sentence marks its
   // grantee, a role the circles have, for a collective mandate a circle,
-  // or a role every circle has marked with a circle, that role as it is
-  // held in that circle, only one, never a person nor a right, and a power
+  // a role every circle has marked with a circle, that role as it is held
+  // in that circle, or the members of a circle or of every circle
+  // (`{members: every}`), only one, never a person nor a right, and a power
   // named as an id. A right is a policy of its own kind: it marks the
   // people it is given to, every person, member or employee, and a power.
   const policies = (motion.motion ?? [])
@@ -134,7 +134,13 @@ const check = (name) => {
     if (kind === 'right') {
       has(new Set(['person', 'member', 'employee']), marked('right'), 'right', `right ${where}`)
     } else if (marked('person') || marked('right')) {
-      fail(`mandate ${where}: is granted to a role or a circle, never to ${marked('person') ? 'a person' : 'a right'}`)
+      fail(`mandate ${where}: is granted to a role, a circle's members or a circle, never to ${marked('person') ? 'a person' : 'a right'}`)
+    } else if (marked('members')) {
+      if (marked('role') || marked('circle')) {
+        fail(`mandate ${where}: the members of a circle name no role and no circle beside them`)
+      } else if (marked('members') !== 'every') {
+        has(circles, marked('members'), 'circle', `mandate ${where}`)
+      }
     } else if (marked('role') && marked('circle')) {
       has(circles, marked('circle'), 'circle', `mandate ${where}`)
       has(everywhere, marked('role'), 'role every circle has', `mandate ${where}`)
@@ -152,6 +158,17 @@ const check = (name) => {
   for (const p of [...(member.member ?? []), ...(read('employment').worker ?? [])]) {
     if (!everyone.has(p.address)) {
       fail(`${p.address}: no person holds their membership or employment`)
+    }
+  }
+  // A hire makes its worker a member of the circle they work in, which
+  // is a circle of the coop and not its root, whose members are the
+  // membership feat's.
+  const assembly = (circle.circle ?? []).find((c) => c.assembly)?.id
+  for (const w of read('employment').worker ?? []) {
+    if (w.working !== undefined && !ids(circle.circle).has(w.working)) {
+      fail(`worker ${w.address}: works in ${w.working}, which is no circle`)
+    } else if (w.working !== undefined && w.working === assembly) {
+      fail(`worker ${w.address}: works in the root circle, whose members are the membership feat's; name a working circle`)
     }
   }
   for (const d of person.device ?? []) {

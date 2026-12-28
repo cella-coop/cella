@@ -16,7 +16,7 @@ const written = (w: Evolved) => ({ ...w, name: w.name ? 'redacted' : null })
 export async function against(db: Db, state: Map<string, Evolved>): Promise<string[]> {
   const { rows } = await db.query<Record<string, unknown> & { address: string }>(
     `SELECT w.address, w.name, w.job, w.contract, to_char(w.start, 'YYYY-MM-DD') AS start, to_char(w.until, 'YYYY-MM-DD') AS until,
-            w.minutes, to_char(w.hired, 'YYYY-MM-DD') AS hired
+            w.minutes, to_char(w.hired, 'YYYY-MM-DD') AS hired, w.membership::float8 AS membership
      FROM employment.worker w ORDER BY w.address`,
   )
   const held = new Map(rows.map((r) => [r.address, r]))

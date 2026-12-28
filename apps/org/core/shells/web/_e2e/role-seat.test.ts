@@ -53,7 +53,7 @@ const settled = <T>(out: { state: string; value?: T; reason?: string }): T => {
 }
 const seated = async (circle: string, day: string) =>
   (await all<{ s: string }>('SELECT s FROM circle.seated($1, $2) s ORDER BY s', [circle, day])).map((r) => r.s)
-// Whether a seat in Brand brings the actor its participant's `read` of
+// Whether a seat in Brand brings the actor its members' `read` of
 // Brand's own records: every Lanterne member reads every circle's by
 // open books, so it is the seat's read that shows.
 const readsBrand = async (actor: string, day: string) =>

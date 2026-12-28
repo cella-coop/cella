@@ -288,7 +288,7 @@ fn a_log_folds_into_the_state_it_was_written_with() {
         "2026-01-12",
         "web",
         "thomas@fold.example",
-        Some("participant"),
+        Some("project-member"),
     );
     scope.seat("2026-02-02", "brand", "lea@fold.example", None);
     scope.unseat("2026-03-02", "web", "camille@fold.example");
@@ -475,30 +475,30 @@ fn a_role_s_seat_in_another_circle_folds() {
     scope.create("2026-01-05", "brand", "the brand");
     let seat =
         |circle: &str, role: &str| json!({ "circle": circle, "role": role, "motion": "m-1" });
-    let request = seat("brand", "participant");
+    let request = seat("brand", "project-member");
     scope.write(
         "2026-01-12",
         "circle:role:seat",
         &request,
-        "INSERT INTO circle.member (circle, role, since) VALUES ('brand', 'participant', cella.verdict_date())",
+        "INSERT INTO circle.member (circle, role, since) VALUES ('brand', 'project-member', cella.verdict_date())",
         &format!("jsonb_build_object('seat', currval('circle.seat_id')) || {}", literal(&request)),
     );
-    let request = seat("web", "participant");
+    let request = seat("web", "project-member");
     scope.write(
         "2026-01-12",
         "circle:role:seat",
         &request,
-        "INSERT INTO circle.member (circle, role, since) VALUES ('web', 'participant', cella.verdict_date())",
+        "INSERT INTO circle.member (circle, role, since) VALUES ('web', 'project-member', cella.verdict_date())",
         &format!("jsonb_build_object('seat', currval('circle.seat_id')) || {}", literal(&request)),
     );
-    let request = seat("brand", "participant");
+    let request = seat("brand", "project-member");
     scope.write(
         "2026-02-02",
         "circle:role:unseat",
         &request,
-        "UPDATE circle.member SET until = cella.verdict_date() WHERE circle = 'brand' AND role = 'participant' AND until IS NULL",
+        "UPDATE circle.member SET until = cella.verdict_date() WHERE circle = 'brand' AND role = 'project-member' AND until IS NULL",
         &format!(
-            "jsonb_build_object('seat', (SELECT id FROM circle.member WHERE circle = 'brand' AND role = 'participant' ORDER BY id DESC LIMIT 1)) || {}",
+            "jsonb_build_object('seat', (SELECT id FROM circle.member WHERE circle = 'brand' AND role = 'project-member' ORDER BY id DESC LIMIT 1)) || {}",
             literal(&request)
         ),
     );
@@ -522,7 +522,7 @@ fn a_role_s_seat_in_another_circle_folds() {
             &into,
             "SELECT string_agg(circle || ' ' || role || ' ' || coalesce(until::text, 'open'), ', ' ORDER BY id) FROM circle.member"
         ),
-        "brand participant 2026-02-02, web participant open"
+        "brand project-member 2026-02-02, web project-member open"
     );
 
     drop(&all);

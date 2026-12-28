@@ -158,7 +158,7 @@ test('a log folded by the SQL folds and replayed by evolve gives the same circle
   assert.deepEqual(state.roles.get('steward'), { id: 'steward', circle: 'ops', name: 'Steward', duty: 'Keeps every key', holders: null })
   assert.deepEqual(state.members.get(seat), { id: seat, circle: 'ops', person: ana, role: null, since: '2041-02-05', until: '2041-02-07' })
   assert.deepEqual(state.members.get(seat + 2), { id: seat + 2, circle: 'ops', person: null, role: 'steward', since: '2041-02-06', until: '2041-02-08' })
-  assert.deepEqual(state.tenures.get(seat + 3), { id: seat + 3, holder: cy, role: 'member', circle: 'ag', held: null, since: '2041-02-06', until: null })
+  assert.deepEqual(state.members.get(seat + 3), { id: seat + 3, circle: 'ag', person: cy, role: null, since: '2041-02-06', until: null })
   assert.deepEqual(state.tenures.get(seat + 4), { id: seat + 4, holder: cy, role: 'steward', circle: 'ops', held: 'wards/w-1', since: '2041-02-19', until: null })
   assert.equal(state.tenures.get(seat + 5)?.until, '2041-02-20')
   assert.deepEqual([...state.groups.values()], [{ id: 'people', name: 'People', position: 0 }])
@@ -224,5 +224,5 @@ test('replay starts from the state the founding carried, and nothing else carrie
 test('replay refuses an entry of circle\'s holding no version, and makes an admission\'s seat at its latest', () => {
   const [created, ...rest] = log()
   assert.throws(() => replay([founding, { ...created, v: {} }]), /entry 2, circle:circle:create, holds no version of created/)
-  assert.equal(replay([founding, created, ...rest], admits).tenures.get(seat + 3)?.holder, cy)
+  assert.equal(replay([founding, created, ...rest], admits).members.get(seat + 3)?.person, cy)
 })

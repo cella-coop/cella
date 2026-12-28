@@ -15,7 +15,7 @@
 -- Why a support mandate on these terms is not sound on the day, or null:
 -- a circle there is, not the assembly, whose seats are members' alone; a
 -- person the coop knows, and no agent; a role of the circle's own or one
--- every working circle has, never the participant's, which a seat holds;
+-- every working circle has;
 -- no support mandate the person holds on the day in another circle or
 -- role, since a person holds one at a time, while the same terms renew it;
 -- and an end after the day, at most 30 days on. Membership-motion asks it
@@ -30,7 +30,6 @@ BEGIN ATOMIC
     WHEN c.assembly THEN 'support is never held in the assembly, whose seats are members'' alone: name the circle whose records it is for'
     WHEN p.address IS NULL THEN 'the person named is no one the coop knows: support is held by a person it knows, named by their address'
     WHEN p.kind <> 'person' THEN 'the person named is an agent: support is held by people, and an agent acts under its operator''s mandate'
-    WHEN support_flaw.role = 'participant' THEN 'support holds a role of its own, never the participant''s, which a seat holds: name another role of ' || c.id
     WHEN r.id IS NULL OR r.circle NOT IN (c.id, '*') THEN 'no role ' || coalesce(support_flaw.role, 'is named') || ' in ' || c.id || ': name one of its roles, or a role every working circle has'
     WHEN h.person IS NOT NULL
       THEN 'a person holds one support mandate at a time, and the one named holds one as ' || h.role || ' in ' || h.circle || ' until '

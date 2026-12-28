@@ -158,6 +158,7 @@ eachBrowser((engine, launch) => {
 
           // Listed: the row's ⋯ on hover, and Shift+F10 on the focused row.
           await page.goto(`${base}/expenses?across=1&view=list`)
+          await hydrated(page)
           const row = page.locator('ul.list > li', { hasText: label })
           await row.waitFor()
           await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
@@ -185,6 +186,7 @@ eachBrowser((engine, launch) => {
 
           // Tabled: a right click on the row.
           await page.goto(`${base}/expenses?across=1&view=table`)
+          await hydrated(page)
           const tabled = page.locator('tbody tr', { hasText: label })
           await tabled.waitFor()
           await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
@@ -286,6 +288,7 @@ eachBrowser((engine, launch) => {
           // Listed, searched for: the first task, now Active, moves to Review from its
           // row's menu as from its card's.
           await page.goto(`${base}/tasks?across=1&view=list&q=${encodeURIComponent(title)}`)
+          await hydrated(page)
           const listedRow = page.locator('ul.list > li', { hasText: title }).first()
           await listedRow.waitFor()
           await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})

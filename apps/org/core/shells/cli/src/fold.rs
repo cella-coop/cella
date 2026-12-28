@@ -193,7 +193,11 @@ fn fold_from(repo: &Repo, steps: &Steps, f: &Fold<'_>, template: Option<&str>) -
                 let _turn = dev.migrating()?;
                 if let Some(template) = template {
                     let cloning = Instant::now();
-                    dev.clone_test(steps, template, f.into)?;
+                    steps.run(
+                        &format!("clone {}", f.into),
+                        &mut dev.copy(template, f.into, false),
+                        quiet,
+                    )?;
                     println!(
                         "clone fold/{}: {:.1}s",
                         f.source,

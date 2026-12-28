@@ -18,8 +18,10 @@ use crate::repo::Repo;
 use crate::run::{Fail, Result, Steps, last_line, quiet};
 use crate::shell;
 
-/// The database each slice test file runs on, fresh each time.
+/// The database each slice test file runs on, fresh each time: a clone of
+/// its slice's template, the slice's part of the tree migrated once.
 const DB: &str = "cella_test";
+const SLICE_TEMPLATE: &str = "cella_test_slice";
 const TEMPLATE: &str = "cella_test_lanterne";
 const FOLD_TEMPLATE: &str = "cella_test_fold_template";
 
@@ -41,7 +43,22 @@ impl Worker {
     }
 }
 
+/// `cella test`: what it runs is decided first, its reach where `--since`
+/// is given, and the dev cluster is started only for a suite it runs that
+/// needs it ([`cluster`]), building the extension or installing the build
+/// kept for its sources; a cluster the run started is stopped when it ends,
+/// passed or failed, as it was found.
 pub fn run(repo: &Repo, steps: &Steps, only: Option<Test>, since: Option<&str>) -> Result {
+    let dev = Dev::new(repo);
+    let stopped = !dev.running()?;
+    let ran = suites(repo, steps, only, since);
+    if stopped && dev.running()? {
+        return ran.and(dev.stop(steps));
+    }
+    ran
+}
+
+fn suites(repo: &Repo, steps: &Steps, only: Option<Test>, since: Option<&str>) -> Result {
     match only {
         None => {
             let chosen = since.map(|rev| selected(repo, rev)).transpose()?;
@@ -49,10 +66,10 @@ pub fn run(repo: &Repo, steps: &Steps, only: Option<Test>, since: Option<&str>) 
             e2e(repo, steps, None, None, since, false, None)
         }
         Some(Test::Guards) => rust(repo, steps, "guards", &["cella-guards"]),
-        Some(Test::Cli) => rust(repo, steps, "cli", &CLI),
+        Some(Test::Cli) => cli(repo, steps),
         Some(Test::Notary) => notary(repo, steps),
         Some(Test::Tools) => tools(repo, steps),
-        Some(Test::Pruned) => pruned::serve(repo, steps),
+        Some(Test::Pruned) => cluster(repo, steps).and_then(|_| pruned::serve(repo, steps)),
         Some(Test::Slice { name }) => slices(repo, steps, name.as_deref(), None, None),
         Some(Test::Conformance { name }) => {
             slices(repo, steps, name.as_deref(), Some(CONFORMANCE), None)
@@ -104,7 +121,7 @@ fn parts(repo: &Repo, steps: &Steps, chosen: Option<&reach::Selection>) -> Resul
         rust(repo, steps, "guards", &["cella-guards"])?;
     }
     if runs(Part::Cli) {
-        rust(repo, steps, "cli", &CLI)?;
+        cli(repo, steps)?;
     }
     if runs(Part::Notary) {
         notary(repo, steps)?;
@@ -113,6 +130,7 @@ fn parts(repo: &Repo, steps: &Steps, chosen: Option<&reach::Selection>) -> Resul
         tools(repo, steps)?;
     }
     if runs(Part::Pruned) {
+        cluster(repo, steps)?;
         pruned::serve(repo, steps)?;
     }
     let tree = chosen.map(|_| trees(repo));
@@ -132,6 +150,26 @@ fn rust(repo: &Repo, steps: &Steps, name: &str, packages: &[&str]) -> Result {
 
 /// The cli's crates: the CLI and the analytics shell it starts.
 const CLI: [&str; 2] = ["cella-cli", "cella-analytics"];
+
+/// The cli's tests, on the dev cluster: its fold and seed tests migrate
+/// databases there, and its extend test loads the extension it loads.
+fn cli(repo: &Repo, steps: &Steps) -> Result {
+    cluster(repo, steps)?;
+    rust(repo, steps, "cli", &CLI)
+}
+
+/// The dev cluster a suite runs on, started where it is stopped, as `cella
+/// db start` starts it but for the analytics shell, which a suite needing
+/// one starts itself: the extension built, or the build kept for its
+/// sources installed ([`db::ext_build`]). Only a suite that runs calls it,
+/// so a run reaching none of them builds no extension.
+fn cluster<'a>(repo: &'a Repo, steps: &Steps) -> Result<Dev<'a>> {
+    let dev = Dev::new(repo);
+    if !dev.running()? {
+        dev.start(steps)?;
+    }
+    Ok(dev)
+}
 
 /// The scale tier's databases, which it renews each run.
 const SCALE: [&str; 2] = ["cella_scale", "cella_scale_fold"];
@@ -169,8 +207,7 @@ fn scale(
     floor_gb: u64,
     limit_mb: Option<u64>,
 ) -> Result {
-    let dev = Dev::new(repo);
-    dev.up()?;
+    let dev = cluster(repo, steps)?;
     drop_scale(&dev, steps)?;
     let entries = members as u64 * u64::from(years) * ENTRIES_A_MEMBER_YEAR;
     let estimate = entries * BYTES_AN_ENTRY;
@@ -299,8 +336,7 @@ fn notary(repo: &Repo, steps: &Steps) -> Result {
 /// check's (`cella check site`), and the docs', `docs-*.test.mjs`, the
 /// docs' check's (`cella check docs`), so the org's gates read neither.
 fn tools(repo: &Repo, steps: &Steps) -> Result {
-    let dev = Dev::new(repo);
-    dev.up()?;
+    let dev = cluster(repo, steps)?;
     repo.install(steps)?;
     let mut test = dev.on("postgres", "node");
     test.arg("--test");
@@ -424,42 +460,48 @@ fn slices(
         println!("{:<22} the diff reaches no slice test", "slice");
         return Ok(());
     }
-    let dev = Dev::new(repo);
-    dev.up()?;
+    let dev = cluster(repo, steps)?;
     repo.install(steps)?;
-    for slice in chosen {
+    let ran = chosen.into_iter().try_for_each(|slice| {
         let files: Vec<&PathBuf> = found
             .iter()
             .filter(|(s, _)| s == slice)
             .map(|(_, f)| f)
             .collect();
         if files.is_empty() {
-            steps.run(
+            return steps.run(
                 &format!("db slice/{slice}"),
                 &mut dev.renew(DB, Some(slice), None),
                 quiet,
-            )?;
-            continue;
+            );
         }
-        // Each file on a database of its own: a file that commits a stub
-        // (an authority, a guard dropped, rows) never reaches another, as
-        // node would run them at once on one.
-        for file in files {
-            let name = file.file_stem().and_then(|s| s.to_str()).unwrap_or("");
-            let name = name.strip_suffix(".test").unwrap_or(name);
+        // The slice's part migrated once, into its template; each file then
+        // on a clone of it of its own, so a file that commits a stub (an
+        // authority, a guard dropped, rows) never reaches another, as node
+        // would run them at once on one.
+        steps.run(
+            &format!("db slice/{slice}"),
+            &mut dev.renew(SLICE_TEMPLATE, Some(slice), None),
+            quiet,
+        )?;
+        files.iter().try_for_each(|file| {
+            let name = stem(file);
             steps.run(
-                &format!("db slice/{slice}/{name}"),
-                &mut dev.renew(DB, Some(slice), None),
+                &format!("clone slice/{slice}/{name}"),
+                &mut dev.copy(SLICE_TEMPLATE, DB, true),
                 quiet,
             )?;
             steps.run(
                 &format!("slice {slice}/{name}"),
                 &mut [node_test(&dev, steps, DB, &[file])],
                 tap,
-            )?;
-        }
-    }
-    Ok(())
+            )
+        })
+    });
+    let mut drop = dev.on("postgres", "dropdb");
+    drop.args(["--if-exists", "--force", SLICE_TEMPLATE]);
+    let dropped = steps.run("db slice template drop", &mut [drop], quiet);
+    ran.and(dropped)
 }
 
 /// Each e2e scenario's file on a database migrated whole and seeded with
@@ -505,8 +547,7 @@ fn e2e(
         );
         return Ok(());
     }
-    let dev = Dev::new(repo);
-    dev.up()?;
+    let dev = cluster(repo, steps)?;
     // A worker's child runs the one scenario it is handed, on its worker's
     // databases, the shell its parent built.
     if let Some(w) = std::env::var(WORKER).ok().and_then(|w| w.parse().ok()) {
@@ -805,10 +846,10 @@ fn drop_templates(dev: &Dev, steps: &Steps) -> Result {
 }
 
 /// The most workers that run the scenarios at once, unless `--jobs` or
-/// `CELLA_E2E_JOBS` says: as many as half the box's builds slice,
-/// `MemoryHigh` 11G, holds at a worker's peak measured on the box, since
-/// two gates runs may share it (index.md, "Gates"). Fewer run where the
-/// box's cores are busy (`jobs_for`).
+/// `CELLA_E2E_JOBS` says: three, whose peak measured on the box, 5.9 GB,
+/// holds inside half the box's builds slice, `MemoryHigh` 21G, since two
+/// gates runs may share it (index.md, "Gates"). Fewer run where the box's
+/// cores are busy (`jobs_for`).
 const JOBS: usize = 3;
 
 /// The workers a run takes, unless `--jobs` or `CELLA_E2E_JOBS` says: by
@@ -873,7 +914,11 @@ fn scenario(
     let cloning = Instant::now();
     {
         let _turn = dev.migrating()?;
-        dev.clone_test(steps, TEMPLATE, &worker.db)?;
+        steps.run(
+            &format!("clone {}", worker.db),
+            &mut dev.copy(TEMPLATE, &worker.db, false),
+            quiet,
+        )?;
     }
     println!("clone e2e/{name}: {:.1}s", cloning.elapsed().as_secs_f64());
     // The seed's last entry, past which the scenario's own begin.

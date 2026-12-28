@@ -1,6 +1,6 @@
 +++
 title = "Operations"
-updated = 2026-12-26
+updated = 2026-12-29
 +++
 
 # Operations
@@ -274,6 +274,47 @@ deploys and is never tried again, and a deploy only switches
 production to one that passed them all. Exposure is the graft architecture's: a feat a
 scope has not installed, or a circle has not enabled, is in the release
 and not in front of anyone ([flags](architecture/flags.md)).
+
+The full suite over main fails on main's code alone, each other cause a
+fault to fix where it lies, never by a retry, a longer timeout or a
+skip. From 27 Dec its red runs had these causes, beside a demo copy's
+refused drop and a page's panels and menus opened before it hydrates,
+the WebKit run of `record-menu` among them (main@1321, @1332, @1338):
+
+- **The cli's doctests**, `cargo test -p cella-cli --doc`, failed three
+  runs (main@1336, @1338 at its first try, @1339): rustdoc found nine
+  rlibs of the shared target missing, the same nine each time. The
+  host's sweep trims the merge pass's target to its share, the units
+  no build has read longest first, while a run apart still builds in
+  it: its cargo works in the run's own tree, outside the target's
+  checkout, under a unit the sweep does not know, so nothing keeps the
+  target, and a doctest reads its deps' rlibs only at the run's end.
+  At main@1339 the sweep's pass at 03:48 CET took 1.0G from the target
+  while the run, started at 03:17, still built in it. The fix is the
+  host's: the sweep keeps a target any cargo, rustc or rustdoc builds
+  in by its `CARGO_TARGET_DIR`.
+- **`left`**, a drop left in flight by a reload, failed in Chromium
+  (main@1321) and Firefox (main@1332): the dropped card is not shown in
+  the active list within 30 seconds of the reload. Of the causes left
+  on main and not the host's, it failed the most runs, and its fault
+  is the test's: it dropped the drop's held answer as soon as Camille
+  chose Leave, while the page she leaves still ran, so the kit's `post`
+  sent the drop once more past the hold and her browser signed it
+  there; the board she landed on, read before that signature, drew the
+  card in Next with no draft left to replay. The test holds each answer
+  until the reload has landed on the next document, as a reload drops
+  what its page waited on.
+- **`telar`** failed twice on main's code: seven of the form's 47
+  defaults left untaken (main@1321), and a policy worded otherwise than
+  `cta-es:open-books` reads (main@1338), which main@1339 fixes.
+- **`install`** expected Spain's, France's and the US's data where
+  pack-uk adds Britain's (main@1338), which main@1339 fixes.
+- **`perf`**: the record route ready in 2401 ms against its 1500 ms
+  budget under the box's load (main@1321), which perf's reference load
+  measured beside it answers since main@1331.
+- **The four-hour deadline** stopped two runs with no verdict: main@1321
+  at its retry, and main@1333, held by the box's load of 65 to 97 on
+  16 cores, its e2e on one worker.
 
 `cella release qualify`, at a candidate's commit ([the
 CLI](../../apps/org/core/shells/cli/index.md#commands)), records the

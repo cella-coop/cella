@@ -65,11 +65,9 @@ eachBrowser((browserName, launch) => {
       const errors = (but?: string) => thrown.filter((e) => e.document !== but).map((e) => e.message)
       // Every dialog the page raises, answered as a person choosing Leave.
       const asked: string[] = []
-      let left!: () => void
-      const leaving = new Promise<void>((go) => (left = go))
       page.on('dialog', (d) => {
         asked.push(d.type())
-        void d.accept().then(left)
+        void d.accept()
       })
       await page.goto(`${base}/tasks?across=1`)
       const lane = (name: string) => page.locator(`[data-drop-list="${name}"]`)
@@ -88,16 +86,24 @@ eachBrowser((browserName, launch) => {
 
       // Every post from the drop on reaches the server, which starts the
       // drop's run and asks for her signature; each answer is held from
-      // the page until it has begun to leave, then dropped, as a reload
-      // drops what its page waited on.
+      // the page until the reload has landed on the next document, then
+      // dropped, as a reload drops what its page waited on. Dropped as
+      // soon as she chose Leave, it would reach the page she leaves while
+      // that page still runs, as it does until the reload's own answer
+      // comes, and the page would post the drop once more (`retried` in
+      // the kit's `post`), past the hold, and sign it itself; the board
+      // she lands on, read before that signature, would draw the card in
+      // Next with no draft left to replay.
       let reached!: () => void
       const posted = new Promise<void>((go) => (reached = go))
+      let landed!: () => void
+      const reloaded = new Promise<void>((go) => (landed = go))
       let holding = false
       await page.route('**/*', async (route) => {
         if (holding && route.request().method() === 'POST') {
           const sent = route.fetch().catch(() => {})
           reached()
-          await Promise.all([sent, leaving])
+          await Promise.all([sent, reloaded])
           await route.abort().catch(() => {})
           return
         }
@@ -121,7 +127,7 @@ eachBrowser((browserName, launch) => {
       const gone = await named()
       assert.deepEqual(errors(), [], 'the board threw nothing before she left it')
       await page.unrouteAll({ behavior: 'ignoreErrors' })
-      await page.reload({ timeout: 30_000 })
+      await page.reload({ timeout: 30_000 }).finally(landed)
       assert.deepEqual(asked, ['beforeunload'], 'the page asked before it was left, while the drop was under way')
       assert.notEqual(await named(), gone, 'the reload landed on a new document')
 

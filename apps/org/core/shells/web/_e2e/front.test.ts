@@ -24,9 +24,11 @@
 // socket; a busy one still ends at its lifetime once its first member
 // signs in; a front killed outright, with its copies' servers or alone,
 // has its copies ended by the next; and a room's Share this copy link, its leases and its sessions hold
-// for every browser in it. It runs under a TMPDIR of 150 bytes, longer
-// than a Unix socket's path may hold, as a gates run's may be, and its
-// cluster and every copy's server still start, their sockets in the
+// for every browser in it. Its cluster's autovacuum visits each database
+// every second, so a copy's drop meets a worker there, as a host's does
+// now and then, and ends it with the copy. It runs under a TMPDIR of 150
+// bytes, longer than a Unix socket's path may hold, as a gates run's may
+// be, and its cluster and every copy's server still start, their sockets in the
 // cluster's own short directory. Each member signs in and writes as
 // `_e2e/probe.ts` does, with their TEST-ONLY device. What a host's
 // configuration holds, the front's unit, its limits and Postgres's rules
@@ -112,6 +114,9 @@ before(async () => {
   writeFileSync(join(host.dir, 'pg', 'pg_hba.conf'), hba)
   su = await host.client('postgres')
   await su.query('SELECT pg_reload_conf()')
+  // A worker in each database every second, never each minute as on a
+  // host, so the front's drops meet one.
+  await host.set('autovacuum_naptime', '1')
   port = await free()
   front = `http://127.0.0.1:${port}`
 })

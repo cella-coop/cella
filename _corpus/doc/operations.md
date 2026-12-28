@@ -885,9 +885,13 @@ left, and a stopped front ends its copies before it goes, so an
 upgrade, which builds the template again, leaves no copy older than it.
 A copy ends whatever still connects to it: as the front drops a copy it
 takes the privileges of the copy's role, never to set it, once that
-role may no longer act as `cella_app`, so its drop ends a backend that
-role holds open, as a killed run's server may for a moment after it,
-and the front never holds `cella_app`'s.
+role may no longer act as `cella_app`, so it ends a backend that role
+holds open, as a killed run's server may for a moment after it, and the
+front never holds `cella_app`'s. It closes the copy to new connections,
+ends its role's, and drops it without `WITH (FORCE)`: forced, Postgres
+refuses the whole drop to a role that is no superuser where an
+autovacuum worker, which no role holds, is in the copy, while a plain
+drop ends that worker itself.
 
 Every page of a demo build wears its banner, never dismissed, one fixed
 strip along the viewport's foot, which pads the page it sits on by its

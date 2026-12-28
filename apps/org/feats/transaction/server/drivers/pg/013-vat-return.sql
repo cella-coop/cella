@@ -5,12 +5,13 @@
 -- whose credits are its sales and whose debits its purchases; a
 -- jurisdiction whose data holds none is refused by name. It leaves out a
 -- filed return's clearing, which moves `vat-collected` and
--- `vat-deductible` into `vat-due`: in an entry posting to `vat-due`, the
--- lines that debit `vat-collected` or credit `vat-deductible`. Every other
--- line stands, a supply's in the same entry among them, and a payment or
--- repayment, `vat-due` against the bank, touches no box. So boxes 1 and 4
--- read only the VAT on the period's supplies, wherever a clearing is
--- dated, and boxes 6 and 7 read every entry. Boxes 2, 8 and 9 hold only Northern
+-- `vat-deductible` into `vat-due`: an entry of its own, whose lines post
+-- to those three accounts alone, which `clears` below holds. Every line
+-- of an entry touching any other account stands, a supply's or a credit
+-- note's posted with a payment among them, and a payment or repayment,
+-- `vat-due` against the bank, touches no box. So boxes 1 and 4 read only
+-- the VAT on the period's supplies, wherever a clearing is dated, and
+-- boxes 6 and 7 read every entry. Boxes 2, 8 and 9 hold only Northern
 -- Ireland's trade in goods with the EU, which a society of Great Britain
 -- has none of.
 CREATE FUNCTION transaction.vat_return(start date, finish date)
@@ -55,10 +56,7 @@ BEGIN
     FROM transaction.lines l
     JOIN transaction.entries e ON e.id = l.entry
     WHERE e.date BETWEEN start AND finish
-      AND NOT (
-        ((l.account = collected AND l.side = 'debit') OR (l.account = deductible AND l.side = 'credit'))
-        AND EXISTS (SELECT 1 FROM transaction.lines d WHERE d.entry = e.id AND d.account = due)
-      )
+      AND EXISTS (SELECT 1 FROM transaction.lines o WHERE o.entry = e.id AND o.account NOT IN (collected, deductible, due))
     GROUP BY l.account
   )
   SELECT
@@ -83,3 +81,47 @@ END
 $$;
 
 GRANT EXECUTE ON FUNCTION transaction.vat_return(date, date) TO cella_app;
+
+-- A filed return's clearing is an entry of its own: the journal refuses
+-- one that moves `vat-collected` or `vat-deductible` into `vat-due`,
+-- debiting `vat-collected` while it credits `vat-due` or crediting
+-- `vat-deductible` while it debits `vat-due`, beside a line on any other
+-- account, so the return, which leaves out a clearing's entry whole,
+-- never leaves out a supply's or a credit note's VAT posted with it. A
+-- jurisdiction whose chart maps no `vat-due` posts no clearing, and the
+-- check passes. Deferred, as `balances` is, so an entry's lines may
+-- arrive in several statements; it judges the whole entry, so it reads
+-- every line as its owner, as `balances` does, and names the entry and
+-- the other account, never a sum.
+CREATE FUNCTION transaction.clears() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+DECLARE
+  codes jsonb := cella.jurisdiction_data('transaction') -> 'codes';
+  collected text := codes ->> 'vat-collected';
+  deductible text := codes ->> 'vat-deductible';
+  due text := codes ->> 'vat-due';
+  other text;
+BEGIN
+  IF due IS NULL THEN
+    RETURN NULL;
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM transaction.line c JOIN transaction.line d ON d.entry = c.entry AND d.account = due
+    WHERE c.entry = NEW.entry
+      AND ((c.account = collected AND c.side = 'debit' AND d.side = 'credit')
+        OR (c.account = deductible AND c.side = 'credit' AND d.side = 'debit'))
+  ) THEN
+    RETURN NULL;
+  END IF;
+  SELECT min(l.account) INTO other FROM transaction.line l
+  WHERE l.entry = NEW.entry AND l.account NOT IN (collected, deductible, due);
+  IF other IS NOT NULL THEN
+    RAISE EXCEPTION '% moves vat-collected or vat-deductible into vat-due, as a filed VAT return''s clearing does, beside a line on %: post the clearing as an entry of its own, on %, % and % alone, and the rest as another entry', NEW.entry, other, collected, deductible, due
+      USING ERRCODE = 'triggered_action_exception';
+  END IF;
+  RETURN NULL;
+END
+$$;
+
+CREATE CONSTRAINT TRIGGER clears AFTER INSERT ON transaction.line
+  DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION transaction.clears();

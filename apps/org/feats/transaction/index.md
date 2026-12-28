@@ -167,11 +167,22 @@ Payroll is not this feat's: a month's pay posts through the `payslip`
 feat's runs, by `payslip-transaction`.
 Keeping the books is a duty, so a VAT return's clearing or an accrual
 posts under `record-entry` whatever its size. A filed return's clearing
-moves what `vat-collected` and `vat-deductible` hold into `vat-due`, the
-VAT the return leaves owed to the state or owed back by it, and touches
-no cash account; its payment or repayment moves `vat-due` against the
-bank, so `vat-collected` and `vat-deductible` carry only the VAT on
-supplies ([VAT return](#vat-return)).
+is an entry of its own, its lines on `vat-collected`, `vat-deductible`
+and `vat-due` alone: it moves what `vat-collected` and `vat-deductible`
+hold into `vat-due`, the VAT the return leaves owed to the state or owed
+back by it, and touches no cash account; its payment or repayment moves
+`vat-due` against the bank, so `vat-collected` and `vat-deductible`
+carry only the VAT on supplies ([VAT return](#vat-return)). The journal
+refuses by name an entry that moves `vat-collected` or `vat-deductible`
+into `vat-due`, debiting `vat-collected` while it credits `vat-due` or
+crediting `vat-deductible` while it debits `vat-due`, beside a line on
+any other account, saying to post the clearing as an
+entry of its own (`clears`, deferred as `balances` is, in
+`server/drivers/pg/013-vat-return.sql`), so a credit note's VAT is
+never posted with a clearing. A credit note moving its VAT the way a
+clearing does, a customer's with a repayment of `vat-due` or a
+supplier's with a payment of it, is refused too, and posts as two
+entries.
 An approval or a payment that posts its entry in another feat's write,
 through a books graft (`bill-transaction`, `expense-transaction`,
 `invoice-transaction`, `payslip-transaction`), asks `post-approved`
@@ -234,18 +245,19 @@ and `9`, which bear no VAT. A jurisdiction whose data holds no
 `vatReturn`, France's and Spain's today, is refused by name, and so is
 a period that ends before it starts.
 
-A return leaves out a filed return's clearing, which moves
-`vat-collected` and `vat-deductible` into `vat-due`: in an entry that
-posts to `vat-due`, the lines debiting `vat-collected` or crediting
-`vat-deductible`. Every other line stands, so a sale or a purchase
-posted in the same entry as a clearing or a payment still counts, and a
-payment or repayment, `vat-due` against the bank, touches no box. So
-boxes 1 and 4 read only the period's supplies, wherever a clearing is
+A return leaves out a filed return's clearing, the lines of an entry
+posting to `vat-collected`, `vat-deductible` or `vat-due` alone, and no
+other line. The journal refuses a clearing posted beside any other line,
+so every line of an entry that touches another account stands: a sale
+or a purchase posted in the same entry as a payment still counts, and so
+does a customer's credit note posted with a payment of `vat-due`, or a
+supplier's with a repayment of it, in boxes 1 and 4 as in 6 and 7, while
+the payment or repayment, `vat-due` against the bank, touches no box.
+So boxes 1 and 4 read only the period's supplies, wherever a clearing is
 dated: one dated inside the quarter it clears takes nothing from that
 quarter's, and one dated in the next quarter takes nothing from the
 next's; its boxes of value read every entry, which a clearing never
-touches. A credit note's VAT, which debits `vat-collected` as a
-clearing does, is posted in an entry of its own, never with a clearing.
+touches.
 
 | Box | HMRC's name | What the journal gives |
 |---|---|---|

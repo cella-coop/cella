@@ -84,7 +84,7 @@ charged, 100 GBP reclaimed, 100 GBP to pay, 1 000 GBP of sales and
 to a server standing in for HMRC, which receives it in HMRC's body for
 the period of its open obligation
 ([VAT return](../../feats/transaction/index.md#vat-return)); a member
-then posts the first quarter's clearing on 2 December, moving its VAT
+then posts the first quarter's clearing on 2 December, an entry of its own moving its VAT
 into `2202`, and its second quarter's own sale and purchase in December,
 and the second quarter, December 2026 to February 2027, is read and
 filed in turn, 60 GBP of VAT charged, 20 GBP reclaimed, 40 GBP to pay,

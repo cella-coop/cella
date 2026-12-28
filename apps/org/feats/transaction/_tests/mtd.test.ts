@@ -2,10 +2,12 @@
 // return"): `transaction.vat_return` under the UK's data, nothing in every
 // box for a period with no entries, each quarter's return reading only its
 // own supplies, a clearing to `vat-due` left out whether it is dated in
-// the quarter it clears or the next, a sale or a purchase in the same
-// entry as a clearing or a payment still counted, and refused by name
-// under France's, which holds no `vatReturn`, and for a period ending
-// before it starts;
+// the quarter it clears or the next, a sale posted with a payment of
+// `vat-due` and a credit note posted with one counted in boxes 1 and 4 as
+// in 6 and 7, and refused by name under France's, which holds no
+// `vatReturn`, and for a period ending before it starts; the journal
+// refusing a clearing posted beside any other line by name, and passing
+// one posted alone;
 // the codec writes HMRC's body, boxes 1 to 5 in pounds and pence and 6 to 9
 // in whole pounds, and refuses a currency but GBP; the driver, against a
 // server standing in for HMRC on the loopback, asks for open obligations
@@ -174,7 +176,7 @@ test('under the UK\'s data each quarter\'s return reads only its own supplies, i
   }
 })
 
-test('under the UK\'s data a sale or a purchase posted in one entry with a clearing or a payment of vat-due still counts', async () => {
+test('under the UK\'s data a sale posted with a payment of vat-due, and a credit note with one, count in boxes 1 and 4 as in 6 and 7', async () => {
   await db.query('BEGIN')
   try {
     await db.query(`UPDATE cella.jurisdiction_data SET data = $1 WHERE slice = 'transaction'`, [gb.GB])
@@ -182,20 +184,30 @@ test('under the UK\'s data a sale or a purchase posted in one entry with a clear
       ['1200', 'debit', 1200_00], ['4000', 'credit', 1000_00], ['2200', 'credit', 200_00],
       ['2202', 'debit', 100_00], ['1200', 'credit', 100_00],
     ])
-    await enter('1991-04-20', 'The first quarter\'s VAT cleared, and clay bought', [
-      ['2200', 'debit', 200_00], ['2201', 'credit', 100_00], ['2202', 'credit', 100_00],
-      ['5000', 'debit', 500_00], ['2201', 'debit', 100_00], ['2100', 'credit', 600_00],
+    await enter('1991-04-20', 'Clay bought', [['5000', 'debit', 500_00], ['2201', 'debit', 100_00], ['2100', 'credit', 600_00]])
+    // A customer's credit note, which debits vat-collected, posted with a
+    // payment of vat-due, which debits it too: no clearing.
+    await enter('1991-05-02', 'A cracked bowl credited, and VAT paid on account', [
+      ['4000', 'debit', 100_00], ['2200', 'debit', 20_00], ['1100', 'credit', 120_00],
+      ['2202', 'debit', 50_00], ['1200', 'credit', 50_00],
     ])
+    // A supplier's credit note, which credits vat-deductible, posted with
+    // a repayment of vat-due, which credits it too.
+    await enter('1991-05-14', 'Damp clay credited, and VAT repaid', [
+      ['2100', 'debit', 60_00], ['5000', 'credit', 50_00], ['2201', 'credit', 10_00],
+      ['1200', 'debit', 30_00], ['2202', 'credit', 30_00],
+    ])
+    await db.query('SET CONSTRAINTS transaction.clears IMMEDIATE')
     const base = (await db.query<{ base: string }>('SELECT cella.base() AS base')).rows[0].base
     assert.deepEqual(await vatReturn(db, '1991-04-01', '1991-06-30'), {
       currency: base,
-      vatDueSales: 200_00,
+      vatDueSales: 180_00,
       vatDueAcquisitions: 0,
-      totalVatDue: 200_00,
-      vatReclaimed: 100_00,
-      netVatDue: 100_00,
-      totalSales: 1000_00,
-      totalPurchases: 500_00,
+      totalVatDue: 180_00,
+      vatReclaimed: 90_00,
+      netVatDue: 90_00,
+      totalSales: 900_00,
+      totalPurchases: 450_00,
       totalSupplied: 0,
       totalAcquisitions: 0,
     })
@@ -204,6 +216,41 @@ test('under the UK\'s data a sale or a purchase posted in one entry with a clear
   }
 })
 
+test('under the UK\'s data the journal refuses a clearing posted beside any other line, by name, and passes one posted alone', async () => {
+  await db.query('BEGIN')
+  try {
+    await db.query(`UPDATE cella.jurisdiction_data SET data = $1 WHERE slice = 'transaction'`, [gb.GB])
+    const judged = async (lines: Line[]) => {
+      await db.query('SAVEPOINT entered')
+      try {
+        await enter('1991-04-20', 'Judged', lines)
+        return await refusal('SET CONSTRAINTS transaction.clears IMMEDIATE')
+      } finally {
+        await db.query('ROLLBACK TO SAVEPOINT entered')
+      }
+    }
+    const clearing: Line[] = [['2200', 'debit', 200_00], ['2201', 'credit', 100_00], ['2202', 'credit', 100_00]]
+    assert.equal(await judged(clearing), 'not refused')
+    assert.match(
+      await judged([...clearing, ['1100', 'debit', 360_00], ['4000', 'credit', 300_00], ['2200', 'credit', 60_00]]),
+      /moves vat-collected or vat-deductible into vat-due, as a filed VAT return's clearing does, beside a line on 1100: post the clearing as an entry of its own, on 2200, 2201 and 2202 alone/,
+    )
+    // A quarter whose VAT is owed back clears by debiting vat-due.
+    assert.match(
+      await judged([['2201', 'credit', 100_00], ['2202', 'debit', 100_00], ['5000', 'debit', 500_00], ['2201', 'debit', 100_00], ['2100', 'credit', 600_00]]),
+      /beside a line on 2100/,
+    )
+    // A customer's credit note with a repayment moves its VAT as a clearing
+    // does, so it posts as two entries.
+    assert.match(
+      await judged([['4000', 'debit', 100_00], ['2200', 'debit', 20_00], ['1100', 'credit', 120_00], ['1200', 'debit', 30_00], ['2202', 'credit', 30_00]]),
+      /beside a line on 1100/,
+    )
+    assert.equal(await judged([['1200', 'debit', 1200_00], ['4000', 'credit', 1000_00], ['2200', 'credit', 200_00], ['2202', 'debit', 100_00], ['1200', 'credit', 100_00]]), 'not refused')
+  } finally {
+    await db.query('ROLLBACK')
+  }
+})
 test('under France\'s data, which files no VAT return from the journal, the return is refused by name', async () => {
   await db.query('BEGIN')
   try {

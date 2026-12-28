@@ -1,0 +1,75 @@
+# The journal, amounts in pence. Every entry balances, and each line names
+# its account by its code in the UK's nominal ledger, which the
+# account-transaction graft resolves.
+
+# Each member pays in their five hundred shares of 1 GBP.
+[[entry]]
+id = "je-0001"
+date = 2026-09-01
+label = "Members' share capital paid in at the founding"
+
+[[entry.line]]
+account = "1200"
+debit = 150000
+
+[[entry.line]]
+account = "300001"
+credit = 50000
+
+[[entry.line]]
+account = "300002"
+credit = 50000
+
+[[entry.line]]
+account = "300003"
+credit = 50000
+
+# Tableware sold at 1 000 GBP and the UK's standard VAT, 20 %.
+[[entry]]
+id = "je-0002"
+date = 2026-09-15
+label = "Tableware for a café's opening"
+
+[[entry.line]]
+account = "1100"
+debit = 120000
+
+[[entry.line]]
+account = "4000"
+credit = 100000
+
+[[entry.line]]
+account = "2200"
+credit = 20000
+
+[[entry]]
+id = "je-0003"
+date = 2026-09-30
+label = "The café pays for its tableware"
+
+[[entry.line]]
+account = "1200"
+debit = 120000
+
+[[entry.line]]
+account = "1100"
+credit = 120000
+
+# A clay merchant's bill, 500 GBP and 20 % VAT, owed until the society
+# pays it.
+[[entry]]
+id = "je-0004"
+date = 2026-10-05
+label = "Stoneware clay and glazes"
+
+[[entry.line]]
+account = "5000"
+debit = 50000
+
+[[entry.line]]
+account = "2201"
+debit = 10000
+
+[[entry.line]]
+account = "2100"
+credit = 60000

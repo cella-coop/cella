@@ -1,0 +1,26 @@
+# Each member, a worker-member since the founding, each holding five
+# hundred shares of 1 GBP.
+
+[[member]]
+address = "rosa@kiln.example"
+role = "potter"
+status = "active"
+since = 2026-09-01
+shares = 500
+invited = 2026-09-01
+
+[[member]]
+address = "tom@kiln.example"
+role = "kiln technician"
+status = "active"
+since = 2026-09-01
+shares = 500
+invited = 2026-09-01
+
+[[member]]
+address = "priya@kiln.example"
+role = "shop and orders"
+status = "active"
+since = 2026-09-01
+shares = 500
+invited = 2026-09-01

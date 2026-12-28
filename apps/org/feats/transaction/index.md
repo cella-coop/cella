@@ -1,6 +1,6 @@
 +++
 title = "Transaction"
-updated = 2026-12-26
+updated = 2026-12-28
 +++
 
 The journal: every movement of money in the coop, as balanced
@@ -56,40 +56,50 @@ holds a small business's customary four-digit codes, assets in the
 1000s, liabilities in the 2000s, the members' equity in the 3000s,
 revenue in the 4000s and expenses from the 6000s. The US levies no VAT,
 so `vat-collected` is the sales tax a sale collects, payable to the
-state, and `vat-deductible` a refund of it the state owes; `work-share`
+state, and `vat-deductible` a refund of it the state owes, while
+`vat-due` is a code the chart leaves free, since the US files no VAT
+return and no return's clearing posts to it; `work-share`
 is the members' patronage dividends payable, and `social` the payroll
 taxes withheld and the employer's own. No state's or locality's code
-differs from the country's. A
+differs from the country's. The UK fills it in
+`shared/models/jurisdictions/gb.ts`: no law prescribes a chart there, so
+its codes are a four-digit nominal ledger of cella's own, the building
+lane's coinage, in the ranges UK bookkeeping keeps, `1` assets, `2`
+liabilities, `3` capital and reserves, `4` income and `5` to `9` costs;
+a society holds no legal reserve the law requires, so `legal-reserve` is
+its general reserve, and `work-share` is the dividend it owes its
+members of a year's profits. A
 country's file is its `Levels` (`@cella/org-models`), keyed by level:
 the country, by its ISO 3166-1 code, whole in the shape; a state or
 province, by its ISO 3166-2 code, and a locality, by its name after its
 state's or its country's code and a slash, each setting only what it
 changes of the level above. The registry merges the levels a coop's
 record names, the most specific winning. France's codes, Spain's and the
-United States':
+United States' and the UK's:
 
-| Role | What it is | France | Spain | United States |
-|---|---|---|---|---|
-| `bank` | the bank, where money comes in and goes out | `512` | `572` | `1010` |
-| `supplier` | what the coop owes its suppliers | `401` | `400` | `2000` |
-| `customer` | what its customers owe it | `411` | `430` | `1200` |
-| `sales` | what it earns by its services | `706` | `705` | `4000` |
-| `vat-collected` | the VAT it charges, owed to the state | `44571` | `477` | `2200` |
-| `vat-deductible` | the VAT it paid, owed back by the state | `44566` | `472` | `1250` |
-| `staff` | what it owes its staff: pay, and expenses they paid | `421` | `465` | `2100` |
-| `social` | what it owes the social security bodies | `431` | `476` | `2150` |
-| `wages` | its staff's gross pay | `641` | `640` | `6000` |
-| `social-charges` | the employer's social contributions | `645` | `642` | `6100` |
-| `result` | the year's result | `120` | `129` | `3900` |
-| `legal-reserve` | the legal reserve | `1061` | `112` | `3600` |
-| `reserves` | the other reserves, the development fund among them | `1068` | `113` | `3700` |
-| `work-share` | the work share owed to the staff | `424` | `5261` | `2300` |
-| `interest-due` | interest on capital owed to the members | `457` | `5260` | `2310` |
-| `capital` | share capital, which every capital account's code begins with | `101` | `10` | `31` |
-| `capital-unpaid` | capital subscribed and called, not yet paid | `1012` | `1030` | `3110` |
-| `capital-called` | what the members owe of the capital called | `4562` | `5580` | `1400` |
-| `capital-repayable` | what the coop owes a departed member of their capital | `4567` | `502` | `2400` |
-| `member-current` | members' current accounts, their draws | `455` | `551` | `2500` |
+| Role | What it is | France | Spain | United States | UK |
+|---|---|---|---|---|---|
+| `bank` | the bank, where money comes in and goes out | `512` | `572` | `1010` | `1200` |
+| `supplier` | what the coop owes its suppliers | `401` | `400` | `2000` | `2100` |
+| `customer` | what its customers owe it | `411` | `430` | `1200` | `1100` |
+| `sales` | what it earns by its services | `706` | `705` | `4000` | `4000` |
+| `vat-collected` | the VAT it charges, owed to the state | `44571` | `477` | `2200` | `2200` |
+| `vat-deductible` | the VAT it paid, owed back by the state | `44566` | `472` | `1250` | `2201` |
+| `vat-due` | the VAT a filed return leaves owed to the state, or owed back by it | `44551` | `4750` | `2210` | `2202` |
+| `staff` | what it owes its staff: pay, and expenses they paid | `421` | `465` | `2100` | `2220` |
+| `social` | what it owes the social security bodies | `431` | `476` | `2150` | `2210` |
+| `wages` | its staff's gross pay | `641` | `640` | `6000` | `7000` |
+| `social-charges` | the employer's social contributions | `645` | `642` | `6100` | `7010` |
+| `result` | the year's result | `120` | `129` | `3900` | `3200` |
+| `legal-reserve` | the legal reserve | `1061` | `112` | `3600` | `3100` |
+| `reserves` | the other reserves, the development fund among them | `1068` | `113` | `3700` | `3110` |
+| `work-share` | the work share owed to the staff | `424` | `5261` | `2300` | `2310` |
+| `interest-due` | interest on capital owed to the members | `457` | `5260` | `2310` | `2300` |
+| `capital` | share capital, which every capital account's code begins with | `101` | `10` | `31` | `30` |
+| `capital-unpaid` | capital subscribed and called, not yet paid | `1012` | `1030` | `3110` | `3010` |
+| `capital-called` | what the members owe of the capital called | `4562` | `5580` | `1400` | `1150` |
+| `capital-repayable` | what the coop owes a departed member of their capital | `4567` | `502` | `2400` | `2320` |
+| `member-current` | members' current accounts, their draws | `455` | `551` | `2500` | `1170` |
 
 ## Lifecycle
 
@@ -155,8 +165,24 @@ so it only expands (`cella check public`): `transaction:transaction:adjust` and 
 and `006-adjust.sql` adjust's; the membership feat checks them.
 Payroll is not this feat's: a month's pay posts through the `payslip`
 feat's runs, by `payslip-transaction`.
-Keeping the books is a duty, so a VAT return or an accrual posts under
-`record-entry` whatever its size.
+Keeping the books is a duty, so a VAT return's clearing or an accrual
+posts under `record-entry` whatever its size. A filed return's clearing
+is an entry of its own, its lines on `vat-collected`, `vat-deductible`
+and `vat-due` alone: it moves what `vat-collected` and `vat-deductible`
+hold into `vat-due`, the VAT the return leaves owed to the state or owed
+back by it, and touches no cash account; its payment or repayment moves
+`vat-due` against the bank, so `vat-collected` and `vat-deductible`
+carry only the VAT on supplies ([VAT return](#vat-return)). The journal
+refuses by name an entry that moves `vat-collected` or `vat-deductible`
+into `vat-due`, debiting `vat-collected` while it credits `vat-due` or
+crediting `vat-deductible` while it debits `vat-due`, beside a line on
+any other account, saying to post the clearing as an
+entry of its own (`clears`, deferred as `balances` is, in
+`server/drivers/pg/013-vat-return.sql`), so a credit note's VAT is
+never posted with a clearing. A credit note moving its VAT the way a
+clearing does, a customer's with a repayment of `vat-due` or a
+supplier's with a payment of it, is refused too, and posts as two
+entries.
 An approval or a payment that posts its entry in another feat's write,
 through a books graft (`bill-transaction`, `expense-transaction`,
 `invoice-transaction`, `payslip-transaction`), asks `post-approved`
@@ -197,8 +223,174 @@ What it does not own:
 
 Transaction knows no accounts beyond their codes, and no invoices,
 members, distributions or periods. It does not know a period is closed; the
-graft does. VAT returns and statutory exports such as the FEC read the
-journal at rung 3.
+graft does. Statutory exports such as the FEC read the journal at rung
+3; the UK's VAT return and its accounts read it now ([VAT
+return](#vat-return), [accounts](#accounts)).
+
+## VAT return
+
+A VAT return is the journal's, read from the entries dated in its
+period, never typed. The UK's is returned through HMRC's Making Tax
+Digital API, version 1.0 of its VAT API
+([priority markets](../../../../_corpus/doc/architecture.md#priority-markets)).
+`transaction.vat_return(start, finish)`
+(`server/drivers/pg/013-vat-return.sql`) reads its nine boxes from the
+lines its reader reads, through the journal's published queries, in the
+base's minor units, beside the base itself. The jurisdiction data's
+`vatReturn` says which codes its boxes of value sum: the UK's, in
+`gb.ts`, sums income, the codes beginning `4`, into its sales, and
+purchases and overheads, beginning `5` or `6`, into its purchases,
+leaving out staff costs, `7`, and depreciation and finance costs, `8`
+and `9`, which bear no VAT. A jurisdiction whose data holds no
+`vatReturn`, France's and Spain's today, is refused by name, and so is
+a period that ends before it starts.
+
+A return leaves out a filed return's clearing, the lines of an entry
+posting to `vat-collected`, `vat-deductible` or `vat-due` alone, and no
+other line. The journal refuses a clearing posted beside any other line,
+so every line of an entry that touches another account stands: a sale
+or a purchase posted in the same entry as a payment still counts, and so
+does a customer's credit note posted with a payment of `vat-due`, or a
+supplier's with a repayment of it, in boxes 1 and 4 as in 6 and 7, while
+the payment or repayment, `vat-due` against the bank, touches no box.
+So boxes 1 and 4 read only the period's supplies, wherever a clearing is
+dated: one dated inside the quarter it clears takes nothing from that
+quarter's, and one dated in the next quarter takes nothing from the
+next's; its boxes of value read every entry, which a clearing never
+touches.
+
+| Box | HMRC's name | What the journal gives |
+|---|---|---|
+| 1 | `vatDueSales` | the VAT charged: what `vat-collected` was credited less what it was debited |
+| 2 | `vatDueAcquisitions` | nothing: the VAT due on goods brought into Northern Ireland from the EU |
+| 3 | `totalVatDue` | boxes 1 and 2 |
+| 4 | `vatReclaimedCurrPeriod` | the VAT reclaimed: what `vat-deductible` was debited less what it was credited |
+| 5 | `netVatDue` | the difference of boxes 3 and 4, never below nothing, a repayment where box 4 is the larger |
+| 6 | `totalValueSalesExVAT` | what the income codes were credited less what they were debited |
+| 7 | `totalValuePurchasesExVAT` | what the purchase codes were debited less what they were credited |
+| 8 | `totalValueGoodsSuppliedExVAT` | nothing: goods supplied from Northern Ireland to the EU |
+| 9 | `totalAcquisitionsExVAT` | nothing: goods acquired into Northern Ireland from the EU |
+
+Boxes 2, 8 and 9 hold only Northern Ireland's trade in goods with the
+EU, whose VAT rules still reach it there; the rest of the UK sits outside
+them, and the society the UK's data serves is Great Britain's ([legal
+forms](../../../../_corpus/doc/forms.md#co-operative-society-great-britain)),
+so they are nothing. Its codec, `shared/models/codecs/mtd.ts`, writes
+the return as HMRC's body: boxes 1 to 5 in pounds and pence, 6 to 9 in
+whole pounds, their pence dropped toward nothing as HMRC asks, each
+written from its minor units as text, never through a float; a return
+in any currency but GBP is refused.
+
+Filing a return is I/O with HMRC, so it is a driver behind a port
+([standards](../../../../_corpus/doc/architecture.md#standards)): the
+`Filing` port (`server/ports/`) asks HMRC for a VAT registration's
+open obligations and submits a return for one, and its Making Tax
+Digital driver, `server/drivers/mtd/`, implements it over HTTPS,
+against HMRC's sandbox, `https://test-api.service.hmrc.gov.uk`, or its
+live API, `https://api.service.hmrc.gov.uk`, whichever base its opener
+names. It sends each request the bearer token of the OAuth grant HMRC
+gave the user, and the fraud prevention headers HMRC requires of every
+call, which its opener is handed as the connection gives them: it
+refuses an opener without `Gov-Client-Connection-Method` and a header
+outside HMRC's `Gov-` set. A refusal of HMRC's, such as
+`DUPLICATE_SUBMISSION` or `TAX_PERIOD_NOT_ENDED`, comes back as its
+status, code and message.
+
+`file(db, { vrn, periodKey }, filing)`, bound in the api to the pg
+driver, files one return: it asks HMRC for the registration's open
+obligations, takes the period HMRC holds under the key, reads the
+return for its dates from the journal as its caller reads it, and
+submits it, finalised, answering the return and HMRC's receipt, its
+processing date and form bundle number. A key HMRC holds no open
+obligation under is refused before anything is sent. `vatReturn(db,
+start, finish)` reads a return without filing it.
+
+Filing is no command yet, so HMRC's receipt is not kept in the log:
+who may file, by which power, and whether the log records a filing
+before HMRC takes it or after, are not ruled, and a command not yet
+built is not declared. Neither the shell nor the cli offers it; a
+caller holding HMRC's grant files through the api.
+
+## Accounts
+
+A society's accounts are the journal's too, drawn from the entries up to
+a period's last day, never typed: the profit and loss account over the
+period and the balance sheet at its end. The UK's are exported as
+inline XBRL (iXBRL), one XHTML document a person reads and a machine
+reads the same figures from, tagged in the Financial Reporting
+Council's taxonomy for FRS 102, its 2023 release. That is the form HMRC
+takes accounts in beside a Corporation Tax return, which a society
+makes, and the form Companies House takes a company's in. A society
+registered under the 2014 Act files its accounts with the FCA, with its
+annual return (s. 89), not with Companies House; nothing is filed from
+here, and the export is the document the society sends.
+
+`transaction.accounts(start, finish)`
+(`server/drivers/pg/014-accounts.sql`) reads each code's movement over
+the period and its balance at its end, debit positive, in the base's
+minor units, from the lines its reader reads, through the journal's
+published queries, as the VAT return does. The jurisdiction data's
+`accounts` says which codes, by their first digits, make each figure;
+the UK's, in `gb.ts`, the building lane's coinage on its nominal
+ledger:
+
+| Figure | Codes | Tagged as |
+|---|---|---|
+| Turnover | `4`, credits less debits over the period | `core:TurnoverRevenue` |
+| Cost of sales | `5`, debits less credits | `core:CostSales` |
+| Gross profit | turnover less cost of sales | `core:GrossProfitLoss` |
+| Administrative expenses | `6`, `7` and `8` | `core:AdministrativeExpenses` |
+| Operating profit | gross profit less administrative expenses | `core:OperatingProfitLoss` |
+| Interest payable | `9` | `core:InterestPayableSimilarChargesFinanceCosts` |
+| Profit for the period | operating profit less interest | `core:ProfitLoss` |
+| Fixed assets | `10`, at the end | `core:FixedAssets` |
+| Debtors | `11` | `core:Debtors` |
+| Cash at bank and in hand | `12` | `core:CashBankOnHand` |
+| Current assets | `11` to `19` | `core:CurrentAssets` |
+| Creditors due within one year | `2`, credits less debits | `core:Creditors`, within one year |
+| Net current assets | current assets less creditors | `core:NetCurrentAssetsLiabilities` |
+| Total assets less current liabilities | fixed assets and net current assets | `core:TotalAssetsLessCurrentLiabilities` |
+| Net assets | the same, since no code holds a creditor due after a year | `core:NetAssetsLiabilities` |
+| Share capital | `30`, the members' withdrawable shares | `core:Equity`, share capital |
+| Reserves | `31` | `core:Equity`, other reserves |
+| Profit and loss account | `32`, and `4` to `9` not yet carried to it | `core:Equity`, retained earnings |
+| Total equity | the three | `core:Equity` |
+
+The figures are drawn and judged by `drawn`
+(`shared/models/accounts.ts`), a pure function of the codes' rows: a
+code no figure claims, as one beginning `33`, which the UK's ranges
+leave out, is refused by name, and so is a balance sheet whose net assets are not its
+equity, since one that does not balance is no accounts. Every account
+of the period's income and costs not yet carried to the profit and loss
+account by a closing entry is counted in it, so the balance sheet
+balances before the year is closed, as the books' statements do. A
+jurisdiction whose data holds no `accounts`, France's, Spain's and the
+United States' today, is refused by name, and so is a period that ends
+before it starts.
+
+Its codec, `shared/models/codecs/ixbrl.ts`, writes the document: the
+society's legal name from its particulars (`circle.particulars()`) as
+`bus:EntityCurrentLegalOrRegisteredName`, the period's first and last
+days and the balance sheet's, `bus:EntityDormantTruefalse` false, a
+context for the period and one for its end, each equity figure and the
+creditors in a context of its own naming the taxonomy's dimension
+member, and one unit, the base's ISO 4217 code. Each figure is written
+in pounds and pence from its minor units as text, never through a
+float, its sign as iXBRL writes it, a negative figure shown in brackets
+and tagged `sign="-"`. The document references the taxonomy's FRS 102
+entry point, `https://xbrl.frc.org.uk/FRS-102/2023-01-01/FRS-102-2023-01-01.xsd`,
+whose element names the codec was checked against on 27 Dec 2026; no
+validator of HMRC's or Companies House's has run on it, and the notes,
+the directors' or committee's report and the approval a full set of
+accounts carries are not drawn.
+
+`accounts(db, start, finish)`, bound in the api to the pg driver,
+reads them as its caller reads the journal, and `ixbrl(db, start,
+finish, entity)` writes their document, the entity identified as its
+caller names it, by a scheme and an id, as the FCA's register number or
+a Corporation Tax reference, since the society's particulars hold
+neither. Neither the shell nor the cli offers
+either yet.
 
 ## Schema
 
@@ -415,11 +607,15 @@ opened on the reader's connection for a load and on the write's
 transaction for the rest, and `codes`' on whatever connection its caller
 hands it: to load an entry, read the journal's head, append an entry
 evolve made,
-read the codes roles stand for, and lock an entry's body and save it.
+read the codes roles stand for, lock an entry's body and save it, and
+read a VAT return, on its caller's connection.
 Its pg driver, `server/drivers/pg/entries.ts`, holds their SQL;
 the api binds the handlers to it (`server/api/writes.ts`), so
 the shell, a graft that posts through `record(tx, entry)` and `codes(tx,
-roles)`, and every write a test calls take no port. The collection's
+roles)`, and every write a test calls take no port. `file` is handed a
+second port, `Filing`, opened by its caller on HMRC's grant, since
+which driver reaches HMRC, and with whose token, is the caller's
+([VAT return](#vat-return)). The collection's
 body save is `plural` (`@cella/org-db`): a form's post calls it with
 one item and answers its write's outcome, and a post of `items` calls
 it once with them all.
@@ -462,6 +658,35 @@ under gapless numbers where the caller asks each alone, and none where
 it is atomic, its refusals by place with their reasons and fixes; a
 call where nothing applied is no entry; and `entry(db, ids)` returns
 the entries asked, in their order, one not there left out.
+
+`_tests/mtd.test.ts` holds the VAT return and its driver: under the
+UK's data a period with no entries returns nothing in every box, and
+under France's, which holds no `vatReturn`, the return is refused by
+name, as is a period ending before it starts; the codec writes boxes 1
+to 5 in pounds and pence and 6 to 9 in whole pounds, a negative box
+among them, and refuses a currency but GBP; the driver, against a
+server standing in for HMRC on the loopback, asks for open obligations
+and posts a return to HMRC's paths with its media type, bearer token
+and fraud prevention headers, refuses an opener without the connection
+method or with a header outside HMRC's, and answers HMRC's refusal by
+its code; and `file` takes the period of HMRC's obligation, refusing a
+key HMRC holds none under before it sends anything. The same file
+files against HMRC's sandbox where the environment holds a sandbox
+grant, `HMRC_SANDBOX_TOKEN` and `HMRC_SANDBOX_VRN`, and skips that test
+where it holds none. Kiln's scenario files its first quarter
+([Kiln](../../fixtures/kiln/index.md#its-scenario)).
+
+`_tests/ixbrl.test.ts` holds the accounts: under the UK's data a period
+with no entries draws nothing in every figure, in the base, and under
+France's, which holds no `accounts`, they are refused by name, as is a
+period ending before it starts; `drawn` gathers each code into its
+figure, counts the period's income and costs not yet carried into the
+profit and loss account, and refuses a code no figure claims and a
+balance sheet that does not balance; and the codec writes a
+well-formed XHTML document naming the taxonomy's entry point, the
+society's name, its two contexts and the dimensioned ones, each figure
+once in pounds and pence under its element, a negative one in brackets
+with `sign="-"`, and a name that is markup escaped.
 
 ## Reads
 
@@ -511,11 +736,12 @@ its folders are its layers. Its package sits at its own folder, its
 
 | Folder | Layer | Holds |
 |---|---|---|
-| `shared/models/` | models | the entry, its lines, a payment and a correction, its domain events and their evolve, its actions, its body's save, the account roles and the jurisdiction data's shape with France's codes, Spain's and the United States', and its rules; `./models` |
-| `server/ports/` | interfaces | `Entries`, what its handlers need of storage |
-| `server/handlers/` | handlers | `record`, `codes`, `post`, `pay`, `adjust` and a body's save, each handed its port |
-| `server/drivers/pg/` | drivers | all of its SQL, its migrations and its analytical contract; the `Entries` port over `transaction.*`, its reads of the journal and of an entry's body, its rules compiled to its guards' SQL, and its folded journal compared for replay equality |
-| `server/api/` | api | its slice, its writes bound to the pg driver, its body's save and mount, its published queries, and its analytical contract; `./api` |
+| `shared/models/` | models | the entry, its lines, a payment and a correction, its domain events and their evolve, its actions, its body's save, the account roles and the jurisdiction data's shape with France's codes, Spain's, the United States' and the UK's and the codes the UK's VAT return sums, its rules, a VAT return's boxes with their codec to HMRC's body, `codecs/mtd.ts`, and the accounts drawn from the codes, `accounts.ts`, with their codec to iXBRL, `codecs/ixbrl.ts`; `./models` |
+| `server/ports/` | interfaces | `Entries`, what its handlers need of storage, and `Filing`, what filing a VAT return needs of HMRC |
+| `server/handlers/` | handlers | `record`, `codes`, `post`, `pay`, `adjust`, a body's save, `file` and `accounts`, each handed its ports |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations and its analytical contract; the `Entries` port over `transaction.*`, its reads of the journal, of an entry's body, of a VAT return and of the accounts, its rules compiled to its guards' SQL, and its folded journal compared for replay equality |
+| `server/drivers/mtd/` | drivers | the `Filing` port over HMRC's Making Tax Digital VAT API |
+| `server/api/` | api | its slice, its writes bound to the pg driver, its body's save and mount, a VAT return's read and its filing, the Making Tax Digital driver's opener, the accounts' read and their iXBRL, its published queries, and its analytical contract; `./api` |
 | `client/components/` | components | `Lines`, an entry's lines |
 | `client/api/` | bindings | the handle of its `transactions` collection, in `collections.ts`, by which other slices extend or list it and its views mount it; `./bindings` |
 | `client/api/views/` | app | its views by core's specs, the `transactions` collection and its page, which the shell mounts by spec; `./app` |

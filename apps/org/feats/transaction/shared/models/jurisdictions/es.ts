@@ -14,6 +14,8 @@ export default {
       sales: '705',
       'vat-collected': '477',
       'vat-deductible': '472',
+      // Hacienda Pública, acreedora por IVA.
+      'vat-due': '4750',
       staff: '465',
       social: '476',
       wages: '640',

@@ -17,10 +17,10 @@
 // and its socket, and passes the tree's own
 // timesheet-employment. It writes the feats the build carries, which migrate
 // holds the installs to, and --check refuses a stale list. The tree's
-// own feats hold France's data and Spain's, each read under its record,
-// Telar's app.toml makes a build of its own, its country Spain, and
+// own feats hold France's data, Spain's and the UK's, each read under its
+// record, Telar's app.toml makes a build of its own, its country Spain,
 // Arbor's one of the United States, California and Oakland, its books in
-// the US codes.
+// the US codes, and Kiln's one of the UK.
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -561,6 +561,38 @@ test('Arbor\'s app.toml makes a build of its own, refused nothing, its libraries
   assert.deepEqual(us.data.invoice, { mentions: ['name', 'seat'], taxed: [], rates: 'cdtfa' }, 'California\'s level names its rate service over the country\'s none')
 })
 
+test('the tree\'s feats under the UK\'s record hold the UK\'s data, the journal\'s and the chart\'s, invoice\'s mentions, and its registry view lists them', () => {
+  const repo = fileURLToPath(new URL('../..', import.meta.url))
+  const app = parse(readFileSync(join(repo, 'apps/org/app.toml'), 'utf8'))
+  const uk = jurisdictionData(repo, { ...app, jurisdiction: { country: 'GB', currency: 'GBP', fiscal_year: '01-01' } })
+  assert.deepEqual(uk.errors, [])
+  assert.deepEqual(Object.keys(uk.data).sort(), ['account', 'invoice', 'transaction'])
+  assert.deepEqual(uk.data.account, { codes: { 'paid-capital': '3000' } })
+  assert.equal(uk.data.transaction.codes.bank, '1200')
+  assert.equal(uk.data.transaction.codes['vat-collected'], '2200')
+  assert.deepEqual(uk.data.invoice, { mentions: ['name', 'seat'], taxed: ['vat'], rates: null })
+  assert.ok(uk.data.account.codes['paid-capital'].startsWith(uk.data.transaction.codes.capital), 'share capital begins with the capital role\'s code')
+  const france = jurisdictionData(repo, app)
+  assert.deepEqual(Object.keys(uk.data.transaction.codes).sort(), Object.keys(france.data.transaction.codes).sort())
+  const view = spawnSync(process.execPath, [tool, '--view', 'GB', repo], { encoding: 'utf8' })
+  assert.equal(view.status, 0, view.stderr)
+  assert.deepEqual(JSON.parse(view.stdout), { account: { GB: uk.data.account }, invoice: { GB: uk.data.invoice }, transaction: { GB: uk.data.transaction } })
+})
+
+test('Kiln\'s app.toml makes a build of its own, refused nothing, its libraries\' country the UK and their base the pound, whose standard VAT rate a line left without one takes', () => {
+  const repo = fileURLToPath(new URL('../..', import.meta.url))
+  const shown = 'apps/org/fixtures/kiln/app.toml'
+  const kiln = parse(readFileSync(join(repo, shown), 'utf8'))
+  assert.equal(kiln.coop, 'Kiln')
+  assert.deepEqual(registry(read(repo), kiln, shown).errors, [])
+  assert.deepEqual(judged(kiln.jurisdiction, shown, currencies(repo)), [])
+  assert.deepEqual(jurisdictionData(repo, kiln).errors, [])
+  const lib = based(kiln.jurisdiction.currency, kiln.jurisdiction.rounding, shown, kiln.jurisdiction.country)
+  assert.match(lib, /^export const country = 'GB'$/m)
+  assert.match(lib, /^export const base = 'GBP'$/m)
+  assert.equal(rates[kiln.jurisdiction.country].standard, '20')
+})
+
 test('an app.toml installing a feat that keeps jurisdiction data and holds none for its country is refused, naming the feat and the country, and one keeping none passes', () => {
   const repo = tree()
   const write = (path, text) => {
@@ -594,11 +626,12 @@ test('an app.toml installing a feat that keeps jurisdiction data and holds none 
   assert.equal(given.status, 0, given.stderr)
 })
 
-test('the tree\'s feats keeping jurisdiction data hold France\'s and Spain\'s, and Germany\'s none', () => {
+test('the tree\'s feats keeping jurisdiction data hold France\'s, Spain\'s and the UK\'s, and Germany\'s none', () => {
   const repo = fileURLToPath(new URL('../..', import.meta.url))
   const app = parse(readFileSync(join(repo, 'apps/org/app.toml'), 'utf8'))
   assert.deepEqual(lacking(repo, app, 'FR'), [])
   assert.deepEqual(lacking(repo, app, 'ES'), [])
+  assert.deepEqual(lacking(repo, app, 'GB'), [])
   assert.deepEqual(lacking(repo, app, 'DE').map((e) => e.split(' ')[0]), ['invoice', 'account', 'transaction'])
 })
 

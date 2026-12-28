@@ -21,6 +21,9 @@ export default {
       'vat-collected': '2200',
       // Sales tax receivable, a refund the state owes.
       'vat-deductible': '1250',
+      // A code the chart leaves free: the US files no VAT return, so no
+      // return's clearing posts to it.
+      'vat-due': '2210',
       staff: '2100',
       // Payroll taxes payable: the federal and state withholdings and
       // the employer's own.

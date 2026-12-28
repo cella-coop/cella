@@ -1,0 +1,29 @@
+# Everyone Kiln knows, by the address they sign with: its three founders,
+# each with one device.
+
+[[person]]
+address = "rosa@kiln.example"
+name = "Rosa Okafor"
+
+[[person]]
+address = "tom@kiln.example"
+name = "Tom Pryce"
+
+[[person]]
+address = "priya@kiln.example"
+name = "Priya Nair"
+
+[[device]]
+address = "rosa@kiln.example"
+label = "laptop"
+enrolled = 2026-09-01
+
+[[device]]
+address = "tom@kiln.example"
+label = "laptop"
+enrolled = 2026-09-01
+
+[[device]]
+address = "priya@kiln.example"
+label = "phone"
+enrolled = 2026-09-01

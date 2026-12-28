@@ -1,0 +1,84 @@
+# The UK fixture coop, Kiln: a co-operative society registered by the
+# FCA under the Co-operative and Community Benefit Societies Act 2014. It
+# installs the feats and grafts the tree's coop installs, so it runs on
+# the tree's shell; its jurisdiction record is the UK's, which `cella db
+# reset --seed kiln` migrates its database under, the slices' data the
+# UK's (_corpus/doc/architecture.md, "The jurisdiction record"; its
+# index.md).
+coop = "Kiln"
+
+feats = [
+  "membership",
+  "motion",
+  "document",
+  "meeting",
+  "contact",
+  "project",
+  "task",
+  "timesheet",
+  "employment",
+  "file",
+  "import",
+  "invoice",
+  "account",
+  "returns",
+  "transaction",
+  "expense",
+  "bill",
+  "payslip",
+  "report",
+]
+
+grafts = [
+  "employment-membership-motion",
+  "document-membership",
+  "membership-motion",
+  "document-motion",
+  "contact-invoice",
+  "contact-project",
+  "invoice-project",
+  "membership-project",
+  "membership-task",
+  "project-task",
+  "project-timesheet",
+  "invoice-transaction",
+  "account-transaction",
+  "account-motion",
+  "account-membership",
+  "account-membership-transaction",
+  "account-membership-payslip-transaction",
+  "account-membership-returns-transaction",
+  "account-membership-returns",
+  "account-returns",
+  "motion-returns",
+  "returns-transaction",
+  "payslip-returns",
+  "returns-timesheet",
+  "expense-membership",
+  "expense-project",
+  "expense-transaction",
+  "bill-transaction",
+  "payslip-timesheet",
+  "payslip-transaction",
+  "meeting-motion",
+  "document-meeting",
+  "meeting-membership",
+  "employment-membership",
+  "employment-payslip",
+  "employment-timesheet",
+  "membership-timesheet",
+  "membership-payslip",
+  "employment-project-timesheet",
+  "expense-file",
+  "expense-invoice-project-timesheet",
+]
+
+# Its jurisdiction record: the United Kingdom, by its ISO 3166-1 code,
+# the pound sterling, a calendar year, and money rounded to the penny
+# half away from zero, one of the ways HMRC lets a line's VAT be rounded
+# (VAT Notice 700, section 17.5.1).
+[jurisdiction]
+country = "GB"
+currency = "GBP"
+fiscal_year = "01-01"
+rounding = "half-away-from-zero"

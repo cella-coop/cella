@@ -14,8 +14,12 @@ export class Unsendable extends Error {}
 
 // A participant's identifier as Peppol writes it, the scheme and the id
 // after a colon, `0192:987654321`, read; refused with why where it is no
-// such identifier, and a Norwegian organisation number, scheme 0192,
-// where it is not nine digits.
+// such identifier, a Norwegian organisation number, scheme 0192, where it
+// is not nine digits, a UK VAT number, scheme 9932, where it is not GB and
+// nine or twelve digits, or a government department's GD or a health
+// authority's HA and three, and a Global Location Number, scheme 0088, by
+// which the NHS's trusts receive, where it is not thirteen digits ending
+// in its GS1 check digit.
 export function participant(text: string): Participant {
   const m = /^(\d{4}):(\S+)$/.exec(text.trim())
   if (!m) {
@@ -25,7 +29,22 @@ export function participant(text: string): Participant {
   if (scheme === '0192' && !/^\d{9}$/.test(id)) {
     throw new Unsendable(`${text} names no Norwegian organisation number, which is nine digits`)
   }
+  if (scheme === '9932' && !/^GB(\d{9}|\d{12}|GD[0-4]\d{2}|HA[5-9]\d{2})$/.test(id)) {
+    throw new Unsendable(`${text} names no UK VAT number, which is GB and nine or twelve digits, as GB123456789`)
+  }
+  if (scheme === '0088' && !gln(id)) {
+    throw new Unsendable(`${text} names no Global Location Number, which is thirteen digits, the last its GS1 check digit`)
+  }
   return { scheme, id }
+}
+
+// Whether an id is a Global Location Number: thirteen digits, the last the
+// GS1 check digit of the twelve before it, weighted 3 and 1 from the right.
+const gln = (id: string): boolean => {
+  if (!/^\d{13}$/.test(id)) return false
+  const digits = [...id].map(Number)
+  const sum = digits.slice(0, 12).reverse().reduce((n, d, i) => n + d * (i % 2 === 0 ? 3 : 1), 0)
+  return (10 - (sum % 10)) % 10 === digits[12]
 }
 
 // A participant's identifier as Peppol writes it.

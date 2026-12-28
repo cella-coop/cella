@@ -29,7 +29,9 @@
 // no such invoice and a voided invoice are refused, delivering nothing;
 // and a Norwegian
 // seller's invoice travels under EHF, judged by Norway's rule on its VAT
-// number. Run by `cella test slice invoice`.
+// number, and a UK seller's to an NHS trust under BIS Billing 3.0, from
+// its VAT number to the trust's GLN, each checked. Run by `cella test
+// slice invoice`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -563,4 +565,25 @@ test('a Norwegian seller\'s invoice travels under EHF, and one whose VAT number 
   assert.equal(message({ ...sold, seller: { ...sold.seller, vat: null } }, from, to, 'NO').profile, 'ehf', 'by the coop\'s country where it carries no VAT number')
   assert.equal(message({ ...sold, seller: { ...sold.seller, vat: 'FR00123456789' } }, from, to, 'NO').profile, 'bis')
   assert.throws(() => message({ ...sold, seller: { ...sold.seller, vat: 'NO987654321' } }, from, to, 'FR'), (e) => e instanceof Unsendable && /NO987654321 is not NO, nine digits and MVA/.test(e.message))
+})
+
+test('a UK seller\'s invoice to an NHS trust travels under BIS Billing 3.0, from its VAT number to the trust\'s GLN; a GLN or a UK VAT number that is no such number is refused', () => {
+  const sold: Standard = {
+    id: 'K-2026-0001', series: 'K-2026', issued: '2026-11-02', due: '2026-12-02', currency: 'GBP', bill_to: 'Avon Valley NHS Trust', bill_address: '1 Hospital Road\nBristol BS1 1AA', label: 'Tableware for the staff canteen',
+    lines: [{ description: 'Mugs', quantity: '100', unit_price: 800, amount: 80000, vat_rate: '20' }],
+    taxed: [{ rate: '20', base: 80000, tax: 16000 }], net: 80000, vat: 16000, total: 96000,
+    seller: { name: 'Kiln Co-operative Limited', vat: 'GB100000089', siren: null, seat: '2 Clay Lane, Bristol' },
+  }
+  const from = participant('9932:GB100000089')
+  const to = participant('0088:5012345000015')
+  const m = message(sold, from, to, 'GB')
+  assert.deepEqual([m.profile, m.key, m.document], ['bis', 'K-2026-0001 to 0088:5012345000015', peppolDocument])
+  assert.ok(m.payload.includes('<cbc:EndpointID schemeID="9932">GB100000089</cbc:EndpointID>'), m.payload)
+  assert.ok(m.payload.includes('<cbc:EndpointID schemeID="0088">5012345000015</cbc:EndpointID>'), m.payload)
+  assert.deepEqual(participant('9932:GB123456789012'), { scheme: '9932', id: 'GB123456789012' }, 'a branch trader\'s twelve digits')
+  assert.deepEqual(participant('9932:GBHA599'), { scheme: '9932', id: 'GBHA599' }, 'a health authority\'s')
+  assert.throws(() => participant('0088:5012345000017'), (e) => e instanceof Unsendable && /0088:5012345000017 names no Global Location Number, which is thirteen digits, the last its GS1 check digit/.test(e.message))
+  assert.throws(() => participant('0088:501234500001'), /names no Global Location Number/)
+  assert.throws(() => participant('9932:123456789'), (e) => e instanceof Unsendable && /9932:123456789 names no UK VAT number, which is GB and nine or twelve digits/.test(e.message))
+  assert.throws(() => participant('9932:GB1234567890'), /names no UK VAT number/)
 })

@@ -2,8 +2,9 @@
 // where it left them, end to end on a seeded Lanterne, through the
 // handlers: its founding motion took the SCOP SARL's defaults, which its
 // circle's page marks, and its statutes leave none; Spain's
-// cooperativa de trabajo asociado is offered beside it, and California's
-// worker cooperative corporation; a policy taking a
+// cooperativa de trabajo asociado is offered beside it, California's
+// worker cooperative corporation and Great Britain's co-operative
+// society; a policy taking a
 // default worded otherwise, or one taken already, is refused as it is
 // proposed; an ordinary assembly's motion ending one default and
 // replacing another with Lanterne's own marks each left, by its action,
@@ -114,6 +115,7 @@ test('Lanterne\'s policies show which are the SCOP SARL\'s defaults, and its sta
     [
       { form: 'cta-es', n: 47, sourced: 10, reviewed: 0 },
       { form: 'scop-sarl-fr', n: 47, sourced: 13, reviewed: 0 },
+      { form: 'society-gb', n: 39, sourced: 9, reviewed: 0 },
       { form: 'worker-coop-ca', n: 38, sourced: 4, reviewed: 0 },
     ],
   )
@@ -123,6 +125,7 @@ test('Spain\'s cooperativa de trabajo asociado is offered beside it, its assembl
   assert.deepEqual(await all(`SELECT id, label, region FROM policy.form ORDER BY id`), [
     { id: 'cta-es', label: 'Cooperativa de trabajo asociado', region: 'Spain' },
     { id: 'scop-sarl-fr', label: 'SCOP SARL', region: 'France' },
+    { id: 'society-gb', label: 'Co-operative society', region: 'Great Britain' },
     { id: 'worker-coop-ca', label: 'Worker cooperative corporation', region: 'California' },
   ])
   assert.deepEqual(
@@ -157,6 +160,24 @@ test('California\'s worker cooperative corporation is offered too, its members\'
   assert.deepEqual(
     await one(`SELECT count(*)::int AS n FROM policy.default e JOIN policy.default f ON f.form = 'scop-sarl-fr' AND f.key = e.key AND f.hash = e.hash WHERE e.form = 'worker-coop-ca' AND e.source IS NULL`),
     { n: 33 },
+  )
+})
+
+test('Great Britain\'s co-operative society is offered beside them, its rules\' provisions and the cap on withdrawable shares the 2014 Act\'s, and no reserve', async () => {
+  assert.deepEqual(
+    await all(`SELECT key, kind, source FROM policy.default WHERE form = 'society-gb' AND key IN ('ordinary', 'extraordinary', 'approve-distribution', 'withdraw-membership', 'share-cap', 'reserves', 'work-share') ORDER BY n`),
+    [
+      { key: 'ordinary', kind: 'procedure', source: 'CCBS Act 2014 s. 14, matter 5' },
+      { key: 'extraordinary', kind: 'procedure', source: 'CCBS Act 2014 s. 14, matter 5, and s. 16' },
+      { key: 'approve-distribution', kind: 'mandate', source: 'CCBS Act 2014 s. 14, matter 12' },
+      { key: 'withdraw-membership', kind: 'right', source: 'CCBS Act 2014 s. 14, matter 11' },
+      { key: 'share-cap', kind: 'rule', source: 'CCBS Act 2014 s. 24 and s. 14, matter 7' },
+    ],
+  )
+  // The practice every form shares is worded alike, so it hashes alike.
+  assert.deepEqual(
+    await one(`SELECT count(*)::int AS n FROM policy.default e JOIN policy.default f ON f.form = 'scop-sarl-fr' AND f.key = e.key AND f.hash = e.hash WHERE e.form = 'society-gb' AND e.source IS NULL`),
+    { n: 30 },
   )
 })
 

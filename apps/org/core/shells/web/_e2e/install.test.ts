@@ -177,10 +177,10 @@ test('a feat is installed with the feats it requires', async () => {
   settled(await installing('finance'))
 })
 
-test('an install of a feat holding no data for the coop\'s country is refused at its proposal, and account and transaction, holding Spain\'s, France\'s and the US\'s data, install', async () => {
+test('an install of a feat holding no data for the coop\'s country is refused at its proposal, and account and transaction, holding Spain\'s, France\'s, Britain\'s and the US\'s data, install', async () => {
   const countries = async (feat: string) => (await one<{ c: string[] | null }>('SELECT countries AS c FROM circle.catalogue WHERE feat = $1', [feat])).c
-  assert.deepEqual(await countries('account'), ['ES', 'FR', 'US'])
-  assert.deepEqual(await countries('transaction'), ['ES', 'FR', 'US'])
+  assert.deepEqual(await countries('account'), ['ES', 'FR', 'GB', 'US'])
+  assert.deepEqual(await countries('transaction'), ['ES', 'FR', 'GB', 'US'])
   assert.equal(await countries('report'), null, 'report keeps no jurisdiction data')
   // Staged: report keeping Spain's data alone, as a feat no one has
   // written France's for; restored after.

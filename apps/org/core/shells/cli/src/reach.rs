@@ -27,7 +27,11 @@
 //! other suites of `cella test --since REV` it picks by the same diff
 //! ([`select`]): the slice tests of the slices sharing a feat with one it
 //! touches, and the guards', the notary's, the CLI's, the tools' and the
-//! pruned tree's where it touches what each reads.
+//! pruned tree's where it touches what each reads. `cella check --since
+//! REV` type-checks by the same diff only the pruned trees of the feats and
+//! joints keeping a slice it touches ([`pruned_reached`]), every one where
+//! it touches a file outside a slice's package, and none where it touches
+//! only what no check of theirs reads.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -1035,6 +1039,31 @@ pub fn slice_reached(
     Err("the diff touches no slice sharing a feat with it".into())
 }
 
+/// Whether the slices a diff touches reach the pruned tree kept for
+/// `slice` (`tools/prune.mjs --keep`), which `cella check --since`
+/// type-checks: `Ok` its reason to be checked, `Err` its reason to be left
+/// out. A feat's tree keeps that feat alone; a joint's keeps the joint, the
+/// feats its name joins and every graft and plugin joining some of them;
+/// so a tree keeps each slice whose name's feats are all among its own,
+/// and is checked where the diff touches one of them, or every slice.
+pub fn pruned_reached(slice: &str, touched_slices: &Reach) -> std::result::Result<String, String> {
+    let touched_slices = match touched_slices {
+        Reach::All(why) => return Ok(why.clone()),
+        Reach::Slices(s) => s,
+    };
+    let mine = joined(slice, &[]);
+    for t in touched_slices {
+        if joined(t, &[]).is_subset(&mine) {
+            return Ok(if t == slice {
+                "the diff touches it".into()
+            } else {
+                format!("its tree keeps {t}, which the diff touches")
+            });
+        }
+    }
+    Err("its tree keeps no slice the diff touches".into())
+}
+
 /// The feats a slice the diff touches is made of: the tree's where it
 /// holds it, else, for a slice the diff removes, its name's.
 fn feats(slice: &str, tree: &Tree) -> BTreeSet<String> {
@@ -1251,7 +1280,8 @@ pub fn walk(
 mod tests {
     use super::{
         Bound, Part, Reach, Scenario, Shell, Suite, Tree, blocks, imports, joined, package, parts,
-        reaches, reacting, select, slice_reached, smoked, specs, through, touched, unsmoked,
+        pruned_reached, reaches, reacting, select, slice_reached, smoked, specs, through, touched,
+        unsmoked,
     };
     use std::collections::BTreeSet;
 
@@ -1425,6 +1455,89 @@ mod tests {
         assert_eq!(
             core.parts.get(&Part::Pruned).map(String::as_str),
             Some("apps/org/core/libs/db/ts/src/index.ts")
+        );
+    }
+
+    /// The pruned trees `cella check --since` type-checks: a change in one
+    /// feat checks that feat's tree and the joints' keeping it; one in a
+    /// graft the trees of the joints whose feats hold its own, never a
+    /// feat's; one in core every tree; one in docs, the records or a
+    /// check's tool none.
+    #[test]
+    fn a_diff_reaches_the_pruned_trees_keeping_a_slice_it_touches() {
+        let trees = [
+            "contact",
+            "invoice",
+            "membership",
+            "motion",
+            "contact-invoice",
+            "contact-invoice-motion",
+            "membership-motion",
+        ];
+        let checked = |paths: &[&str]| -> Vec<&str> {
+            let touched = select(&files(paths)).slices;
+            trees
+                .into_iter()
+                .filter(|t| pruned_reached(t, &touched).is_ok())
+                .collect()
+        };
+        assert_eq!(
+            checked(&["apps/org/feats/contact/client/Contact.svelte"]),
+            ["contact", "contact-invoice", "contact-invoice-motion"]
+        );
+        assert_eq!(
+            checked(&["apps/org/grafts/contact-invoice/server/index.ts"]),
+            ["contact-invoice", "contact-invoice-motion"]
+        );
+        assert_eq!(
+            checked(&["apps/org/plugins/membership-motion/client/index.ts"]),
+            ["membership-motion"]
+        );
+        let feat = select(&files(&[
+            "apps/org/feats/contact/shared/models/commands.ts",
+        ]));
+        assert_eq!(
+            pruned_reached("contact", &feat.slices),
+            Ok("the diff touches it".into())
+        );
+        assert_eq!(
+            pruned_reached("contact-invoice", &feat.slices),
+            Ok("its tree keeps contact, which the diff touches".into())
+        );
+        assert_eq!(
+            pruned_reached("motion", &feat.slices),
+            Err("its tree keeps no slice the diff touches".into())
+        );
+        for shared in [
+            "apps/org/core/libs/db/ts/src/index.ts",
+            "apps/org/core/shells/web/src/routes/+layout.svelte",
+            "apps/org/app.toml",
+            "tools/prune.mjs",
+            "tools/registry.mjs",
+            "pnpm-lock.yaml",
+            "flake.nix",
+        ] {
+            assert_eq!(
+                checked(&["apps/org/feats/contact/index.ts", shared]),
+                trees,
+                "{shared}"
+            );
+        }
+        let core = select(&files(&["apps/org/core/libs/db/ts/src/index.ts"]));
+        assert_eq!(
+            pruned_reached("motion", &core.slices),
+            Ok("apps/org/core/libs/db/ts/src/index.ts is outside a slice's package".into())
+        );
+        assert!(
+            checked(&[
+                "_corpus/doc/architecture.md",
+                "apps/org/feats/contact/index.md",
+                "apps/site/src/pages/index.astro",
+                "apps/docs/astro.config.mjs",
+                "packages/diagrams/src/index.ts",
+                "tools/feat-check.mjs",
+            ])
+            .is_empty()
         );
     }
 

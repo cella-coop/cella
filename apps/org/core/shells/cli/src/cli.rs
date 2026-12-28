@@ -30,6 +30,10 @@ pub enum Command {
         /// Skip the feat check's SQL boundaries
         #[arg(long)]
         no_sql: bool,
+
+        /// Type-check only the pruned feats and joints the diff from this revision reaches: a tree keeping a slice it touches; every one where it touches a file outside a slice's package; none where it touches only docs, the records, the site, the docs shell or the diagrams
+        #[arg(long, value_name = "REV")]
+        since: Option<String>,
     },
 
     #[cfg(feature = "dev")]

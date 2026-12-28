@@ -575,7 +575,11 @@ pub enum Test {
     /// The node tools' tests, such as the feat check's
     Tools,
     /// The org app of core alone, built as `cella check pruned` builds it, on a database migrated with core's SQL alone, served and signed in to; then each graft and plugin with exactly its feats, built, migrated and signed in to the same way; needs the dev cluster
-    Pruned,
+    Pruned {
+        /// Only what the diff from this revision reaches: the org app of core alone where it touches a file outside a slice's package that the pruned tree reads, and the joints whose trees keep a slice it touches
+        #[arg(long, value_name = "REV")]
+        since: Option<String>,
+    },
     /// Each slice's own tests, or one slice's, on a database holding only its part of the tree; needs the dev cluster
     Slice {
         /// A feat or graft, such as transaction or membership-motion, or a library of the app's core with tests, such as circle

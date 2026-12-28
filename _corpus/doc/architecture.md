@@ -1,6 +1,6 @@
 +++
 title = "Architecture"
-updated = 2026-12-27
+updated = 2026-12-28
 +++
 
 # Architecture
@@ -5175,7 +5175,7 @@ does not join fails, the output of the step that failed under its name.
 For the app's 42 grafts and its plugin the check adds about two
 minutes to `cella check`, beside the feats' one, and the run about four
 minutes to `cella test pruned`, each joint's migration one at a time,
-since two at once collide on the cluster's roles. A graft's SQL is tested on its own too: `cella
+since two at once collide on the cluster's roles. Under `--since <rev>`, as a gates run's `cella test` runs, it serves only the joints whose trees keep a slice the diff touches, by the same reach, and core alone only where the diff touches a file outside a slice's package that its tree reads, so a change in one feat serves the joints keeping it; the whole suite, `cella-test-all` over main and before a deploy, serves every one. A graft's SQL is tested on its own too: `cella
 test slice` migrates every graft that holds SQL, one with no test file
 and no contract among them, on a database of the app's core and its part
 of the tree alone, its feats, its lower-order grafts and itself, where

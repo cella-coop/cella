@@ -291,7 +291,10 @@ fn parts<'a>(
     flakes: &'a test::Flakes,
 ) -> Vec<Part<'a>> {
     let mut parts: Vec<Part<'a>> = vec![
-        ("check", Box::new(|| check::run(repo, steps, None, false))),
+        (
+            "check",
+            Box::new(|| check::run(repo, steps, None, false, None)),
+        ),
         (
             "test",
             Box::new(move || test::qualify(repo, steps, against, flakes)),

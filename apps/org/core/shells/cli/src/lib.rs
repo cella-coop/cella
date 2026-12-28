@@ -70,7 +70,11 @@ pub fn dispatch(command: Command, verbose: bool) -> Result {
         Command::Scope { command } => scope::run(command),
         Command::Device { command } => device::run(command),
         #[cfg(feature = "dev")]
-        Command::Check { part, no_sql } => check::run(&Repo::find()?, &steps, part, no_sql),
+        Command::Check {
+            part,
+            no_sql,
+            since,
+        } => check::run(&Repo::find()?, &steps, part, no_sql, since.as_deref()),
         #[cfg(feature = "dev")]
         Command::Db { command } => db::run(&Repo::find()?, &steps, command),
         Command::Analytics { command } => db::analytics(&Repo::find()?, command),

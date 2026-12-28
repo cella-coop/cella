@@ -33,8 +33,21 @@ minor = ["review"]
 # records of what happened, the updates and the turns, which no step runs
 # on (the spelling check skips them), so a record committed on main keeps
 # every pass a version took before it.
+#
+# The gates' `cella-check` type-checks only the pruned feats and joints its
+# change reaches: `--since` the base `cella-test` reads, `origin/main`,
+# else `main`, every one where the checkout has neither. `cella-check-all`
+# checks every pruned tree, under a name of its own so a selected pass is
+# never kept for it: the `test` flow runs it over main after each landing
+# and before a deploy, as it runs `cella-test-all`.
 [[op]]
 name = "cella-check"
+run = ["nix", "develop", "-c", "sh", "-c", "base=$(git rev-parse -q --verify origin/main || git rev-parse -q --verify main); pnpm fetch --silent && cella check org ${base:+--since $base}"]
+kind = "check"
+reads = ["**", "!apps/site/src", "!apps/site/public", "!apps/site/test", "!apps/site/index.md", "!apps/site/astro.config.mjs", "!apps/site/tsconfig.json", "!apps/site/.prettierrc.json", "!packages/diagrams/src", "!packages/diagrams/index.md", "!packages/diagrams/tsconfig.json", "!apps/docs/src", "!apps/docs/public", "!apps/docs/index.md", "!apps/docs/astro.config.mjs", "!apps/docs/tsconfig.json", "!_corpus/update", "!_corpus/turn"]
+
+[[op]]
+name = "cella-check-all"
 run = ["nix", "develop", "-c", "sh", "-c", "pnpm fetch --silent && cella check org"]
 kind = "check"
 reads = ["**", "!apps/site/src", "!apps/site/public", "!apps/site/test", "!apps/site/index.md", "!apps/site/astro.config.mjs", "!apps/site/tsconfig.json", "!apps/site/.prettierrc.json", "!packages/diagrams/src", "!packages/diagrams/index.md", "!packages/diagrams/tsconfig.json", "!apps/docs/src", "!apps/docs/public", "!apps/docs/index.md", "!apps/docs/astro.config.mjs", "!apps/docs/tsconfig.json", "!_corpus/update", "!_corpus/turn"]
@@ -69,7 +82,7 @@ reads = ["**", "!apps/site/src", "!apps/site/public", "!apps/site/test", "!apps/
 name = "cella-test-all"
 run = ["nix", "develop", "-c", "sh", "-c", "export CELLA_PGPORT=$((10000 + $$ % 9000)) CELLA_ANALYTICS_PORT=$((20000 + $$ % 9000)); cella db start && cella test; status=$?; cella db stop; exit $status"]
 kind = "check"
-needs = ["cella-check"]
+needs = ["cella-check-all"]
 reads = ["**", "!apps/site/src", "!apps/site/public", "!apps/site/test", "!apps/site/index.md", "!apps/site/astro.config.mjs", "!apps/site/tsconfig.json", "!apps/site/.prettierrc.json", "!packages/diagrams/src", "!packages/diagrams/index.md", "!packages/diagrams/tsconfig.json", "!apps/docs/src", "!apps/docs/public", "!apps/docs/index.md", "!apps/docs/astro.config.mjs", "!apps/docs/tsconfig.json", "!_corpus/update", "!_corpus/turn"]
 
 # The site's check reads the site, the brand, the diagrams and what runs

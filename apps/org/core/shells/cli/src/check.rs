@@ -4,6 +4,7 @@ use crate::cli::Part;
 use crate::docs;
 use crate::pnpm;
 use crate::pruned;
+use crate::reach;
 use crate::repo::Repo;
 use crate::run::{Result, Steps, last_line, quiet};
 use crate::site;
@@ -11,8 +12,17 @@ use crate::test;
 
 /// What a commit must pass, or one part of it; no database. `org` is every
 /// part but the site's and the docs', so the gates run the org's check, the
-/// site's and the docs' apart, each kept by what it reads.
-pub fn run(repo: &Repo, steps: &Steps, part: Option<Part>, no_sql: bool) -> Result {
+/// site's and the docs' apart, each kept by what it reads. With `since`, the
+/// pruned feats and joints only the diff from that revision reaches
+/// ([`reach::pruned_reached`]), the pruned build of core alone and every
+/// other part whatever it touches.
+pub fn run(
+    repo: &Repo,
+    steps: &Steps,
+    part: Option<Part>,
+    no_sql: bool,
+    since: Option<&str>,
+) -> Result {
     let org = |apart: bool| {
         let mut parts = vec![
             Part::Lock,
@@ -99,7 +109,15 @@ pub fn run(repo: &Repo, steps: &Steps, part: Option<Part>, no_sql: bool) -> Resu
             }
             Part::Pruned => {
                 pruned::build(repo, steps)?;
-                pruned::alone(repo)?;
+                let touched = match since {
+                    Some(rev) => {
+                        let files = reach::diff(&repo.root, rev)?;
+                        println!("{:<22} {} files since {rev}", "pruned since", files.len());
+                        Some(reach::select(&files).slices)
+                    }
+                    None => None,
+                };
+                pruned::alone(repo, touched.as_ref())?;
             }
             Part::Brand => {
                 let mut cmd = repo.node("brand.mjs");

@@ -1,13 +1,15 @@
 # Cella's CD (apps/org/core/shells/cli/index.md, Gates): the org's
-# check, the whole suite in every browser, the site's check and the
-# docs' check. On
+# check of every pruned tree, the whole suite in every browser, the
+# site's check and the docs' check. On
 # `landed`, the merge pass runs it over main's head after each landing,
 # its run main's verdict; on `deploy`, a deploy runs it over the head it
 # would install where it has not judged that tree, and refuses a head it
-# fails. The whole suite, `cella-test-all`, not the lanes' selected
-# `cella-test`, so main is judged by every scenario; a branch's push
+# fails. The whole check, `cella-check-all`, and the whole suite,
+# `cella-test-all`, not the lanes' selected `cella-check` and
+# `cella-test`, so main is judged by every pruned tree and every
+# scenario; a branch's push
 # runs no flow. It names the ops in place of the `cargo test`, `cargo
 # clippy`, `cargo fmt --check` and `npm test` corpus would infer, which
 # gate nothing `cella check` and `cella test` do not.
 on = ["landed", "deploy"]
-goals = ["cella-check", "cella-test-all", "site-check", "docs-check"]
+goals = ["cella-check-all", "cella-test-all", "site-check", "docs-check"]

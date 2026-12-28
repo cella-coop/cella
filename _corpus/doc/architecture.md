@@ -5156,7 +5156,15 @@ and leaving out every other feat, graft and plugin (`tools/prune.mjs
 --keep <joint>`). `cella check pruned` refuses a kept package that
 still imports one left out, then composes, installs and svelte-checks
 that tree, so the joint's code is type-checked against core and its
-feats and nothing else; four joints at a time. `cella test pruned`,
+feats and nothing else; four joints at a time. `cella check --since
+<rev>` type-checks only the feats' and joints' trees the diff from
+`<rev>` reaches: a tree where the diff touches a slice it keeps, every
+one where it touches a file outside a slice's package that a pruned
+tree reads, as the app's core, the shell, the pruning's tools or a
+lockfile, and none where it touches only docs, records or the site,
+each printed with why it is checked or left out; so a change in one
+feat type-checks that feat alone and the joints keeping it, while core
+alone is built whatever the diff. `cella test pruned`,
 after core alone, builds each joint's tree as `cella build` builds the
 whole, migrates a fresh database, `cella_pruned_<n>`, with that tree's
 migrate, which finds core's SQL and the kept slices' alone, then serves

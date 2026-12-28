@@ -14,6 +14,7 @@ use std::thread;
 use std::time::Instant;
 
 use crate::db::Dev;
+use crate::reach::{self, Reach};
 use crate::repo::Repo;
 use crate::run::{Fail, Result, Steps, last_line, quiet};
 
@@ -92,20 +93,72 @@ const AT_ONCE: usize = 4;
 /// takes in every package's sources, so a feat that builds on another
 /// feat or a graft fails, and a joint that builds on a feat it does not
 /// join (architecture.md, "Removing a feat"). A few at a time; each tree
-/// is removed after.
-pub fn alone(repo: &Repo) -> Result {
-    let feats = feats(repo)?;
+/// is removed after. Given what a diff touches (`cella check --since`),
+/// only the trees keeping a slice it touches, each feat and joint printed
+/// with why it is checked or left out ([`reach::pruned_reached`]).
+pub fn alone(repo: &Repo, touched: Option<&Reach>) -> Result {
+    let all = feats(repo)?;
+    let feats = reached(&all, touched);
     each(
         "pruned feats",
         &feats,
-        &format!("each of {} feats type-checks on core alone", feats.len()),
+        &said(&feats, &all, "feats", "type-checks on core alone"),
         AT_ONCE,
         |slice, _| checked(repo, slice),
     )?;
-    let (joints, said) = joints(repo, "type-checks")?;
+    let (all, whole) = joints(repo, "type-checks")?;
+    let joints = reached(&all, touched);
+    let said = if joints.len() == all.len() {
+        whole
+    } else {
+        said(
+            &joints,
+            &all,
+            "joints",
+            "type-checks with exactly its feats",
+        )
+    };
     each("pruned joints", &joints, &said, AT_ONCE, |slice, _| {
         checked(repo, slice)
     })
+}
+
+/// The slices of `all` whose pruned trees keep a slice of `touched`, each
+/// printed with why it is checked or left out; every one where no diff
+/// was given, as without `--since`.
+fn reached(all: &[String], touched: Option<&Reach>) -> Vec<String> {
+    let Some(touched) = touched else {
+        return all.to_vec();
+    };
+    all.iter()
+        .filter(|slice| match reach::pruned_reached(slice, touched) {
+            Ok(why) => {
+                println!("{:<22} {why}", format!("checked pruned/{slice}"));
+                true
+            }
+            Err(why) => {
+                println!("{:<22} {why}", format!("left out pruned/{slice}"));
+                false
+            }
+        })
+        .cloned()
+        .collect()
+}
+
+/// The line that says what `each` does with the `chosen` of `all` the
+/// `kind` it checks.
+fn said(chosen: &[String], all: &[String], kind: &str, does: &str) -> String {
+    if chosen.len() == all.len() {
+        format!("each of {} {kind} {does}", all.len())
+    } else if chosen.is_empty() {
+        format!("the diff reaches none of the {} {kind}", all.len())
+    } else {
+        format!(
+            "each of the {} of {} {kind} the diff reaches {does}",
+            chosen.len(),
+            all.len()
+        )
+    }
 }
 
 /// How many joints `built` builds, migrates and signs in to at once: each
@@ -369,6 +422,32 @@ fn served(repo: &Repo, slice: &str, n: usize) -> std::result::Result<(), String>
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Without `--since`, as main's check runs, every feat and joint is
+    /// checked; with it, a change in one feat checks its tree and the
+    /// joints keeping it, and one in core every tree.
+    #[test]
+    fn main_checks_every_tree_and_a_diff_those_it_reaches() {
+        let all: Vec<String> = ["contact", "motion", "contact-invoice", "membership-motion"]
+            .map(String::from)
+            .into();
+        assert_eq!(reached(&all, None), all);
+        let feat = reach::select(&["apps/org/feats/contact/client/Contact.svelte".into()]);
+        assert_eq!(
+            reached(&all, Some(&feat.slices)),
+            ["contact", "contact-invoice"]
+        );
+        let core = reach::select(&["apps/org/core/shells/web/src/app.html".into()]);
+        assert_eq!(reached(&all, Some(&core.slices)), all);
+        assert_eq!(
+            said(&all[..2], &all, "feats", "type-checks on core alone"),
+            "each of the 2 of 4 feats the diff reaches type-checks on core alone"
+        );
+        assert_eq!(
+            said(&[], &all, "joints", "type-checks"),
+            "the diff reaches none of the 4 joints"
+        );
+    }
 
     /// A grafts folder a removed graft left holding only its
     /// `node_modules` is no joint; one holding a tracked file, or one not

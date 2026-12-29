@@ -1,5 +1,5 @@
 // rules: a slice's rules, in its models' `rules.ts`, use only the rule
-// builder (architecture.md, "Rules, enforced twice"). The file imports
+// builder (architecture/record-changes.md, "Rules, enforced twice"). The file imports
 // only core's models library and its own models; each rule's `when` is an
 // arrow of one parameter, the state, whose body reads that state and calls
 // the builder's methods on it, with literals for values: no other name, no
@@ -18,7 +18,7 @@ export function builderOnly(path, text) {
   const problems = []
   const sf = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS)
   const at = (node) => `${path}:${sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1}`
-  const why = `a rule's body uses only the builder, ${builder}: the state, its methods and literals (architecture.md, "Rules, enforced twice")`
+  const why = `a rule's body uses only the builder, ${builder}: the state, its methods and literals (architecture/record-changes.md, "Rules, enforced twice")`
   // The names the builder's `rule` goes by here, an alias's too, and its
   // namespace's.
   const names = new Set()

@@ -4,5 +4,5 @@ import { postgres } from '../drivers/pg/terms.ts'
 
 // The graft's reaction, its handler bound to the Terms port's pg driver,
 // so the shell and a test call it by name and never see the port
-// (architecture.md, "Ports and drivers").
+// (architecture/package.md, "Ports and drivers, laid out").
 export const adopted = (request: unknown, deps: Deps) => terms.adopted(request, deps, postgres)

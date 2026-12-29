@@ -28,12 +28,12 @@ export interface Grant {
   check?: Check
   // Whether a call of several items stands or falls together: `true`,
   // all or nothing; `false`, each item alone; `'caller'`, as the caller
-  // asks, all or nothing where it does not (architecture.md, "Plural
+  // asks, all or nothing where it does not (architecture/record-changes.md, "Plural
   // calls"). A slice `tools/calls.mjs` lists declares it on every label.
   atomic?: Atomic
   // A verdict: its guard judges what the browser cannot see, a limit, a
   // budget or a tally, so no page predicts it and its form, marked
-  // `verdict` too, is pending until the notary answers (architecture.md,
+  // `verdict` too, is pending until the notary answers (architecture/code.md,
   // "Immediate intent").
   verdict?: boolean
 }
@@ -46,7 +46,7 @@ export type Atomic = boolean | 'caller'
 // command through a socket, as blob's attaches to a record of any feat,
 // which needs the power the record's own feat names for it over the
 // record's circle, as `cella.plug` holds it and circle-person's guard
-// judges it (architecture.md, "Attachments").
+// judges it (architecture/plugins.md, "Attachments").
 // A stance is no check: it needs the power its procedure gives the seats
 // on the roll. What is the actor's own is no check: it needs the power
 // their right grants, and the feat's guard that it is theirs. A seat is
@@ -87,7 +87,7 @@ export type Commands = Record<Permission, Command>
 
 // The ops a slice's labels mark `verdict`, which its slice names to the
 // shell (`verdicts`), so a record's page judges each by its own guards
-// before it draws it (architecture.md, "Immediate intent").
+// before it draws it (architecture/code.md, "Immediate intent").
 export const verdicts = (labels: Partial<Commands>): Permission[] =>
   (Object.keys(labels) as Permission[]).filter((op) => labels[op]?.verdict)
 

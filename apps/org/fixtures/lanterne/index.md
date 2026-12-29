@@ -376,7 +376,7 @@ work for their circle, unbooked, never a project member), and what the coop char
   payments, employment and membership by their commands, `{human_only: motion:motion:vote, motion:ballot:cast}`
   and the like, which core copies into `circle.human_only` and the
   notary holds against an agent
-  ([human-only commands](../../../../_corpus/doc/architecture.md#human-only-commands)).
+  ([human-only commands](../../../../_corpus/doc/architecture/agents.md#human-only-commands)).
   The internal
   rules' third version, adopted by m-2026-007 on 20 June 2026, holds five
   rules: the 35-hour week, at most three remote days, the pay ratio of at

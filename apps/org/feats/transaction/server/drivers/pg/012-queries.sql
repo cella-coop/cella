@@ -1,7 +1,7 @@
--- The journal's published queries (architecture.md, "Queries in SQL"):
+-- The journal's published queries (architecture/package.md, "Queries in SQL"):
 -- each entry and each line as its reader reads them, under their
 -- row-level policies, which a graft joining the transaction feat reads
--- it through, never its tables (architecture.md, "Permission
+-- it through, never its tables (architecture/grafts.md, "Permission
 -- propagation").
 CREATE VIEW transaction.entries WITH (security_invoker = true) AS
 SELECT e.id, e.date, e.label, e.circle

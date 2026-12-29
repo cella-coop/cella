@@ -78,7 +78,7 @@ export interface Leaving {
 
 // What account-membership-transaction's handlers need of storage, said
 // by what the graft does and never by how a system does it
-// (architecture.md, "Ports and drivers"). Its pg driver,
+// (architecture/package.md, "Ports and drivers, laid out"). Its pg driver,
 // `drivers/pg/holdings.ts`, implements it.
 export interface Holdings {
   // The member's rows as evolve holds them, with who writes and the

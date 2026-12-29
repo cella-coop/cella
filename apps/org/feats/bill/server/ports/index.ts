@@ -37,7 +37,7 @@ export interface Claim {
 }
 
 // What bill's handlers need of storage, said by what the feat does and
-// never by how a system does it (architecture.md, "Ports and drivers").
+// never by how a system does it (architecture/package.md, "Ports and drivers, laid out").
 // Its pg driver, `drivers/pg/bills.ts`, implements it.
 export interface Bills {
   // Prices a supplier's bill from its lines, reserves its number and

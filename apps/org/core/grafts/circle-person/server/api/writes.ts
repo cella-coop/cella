@@ -10,8 +10,8 @@ import type { Add, Enrol, Grant, Kept, Support, Unenrol, Unsupport } from '../..
 
 // The graft's writes, each handler bound to its port's pg
 // driver, so the shell and a test call them by name and never see the
-// port (architecture.md, "Ports and drivers"). Each takes a list of items
-// and answers what applied and what was refused (architecture.md,
+// port (architecture/package.md, "Ports and drivers, laid out"). Each takes a list of items
+// and answers what applied and what was refused (architecture/record-changes.md,
 // "Plural calls"), each item alone, as its label declares.
 type Asked = { atomic?: boolean }
 

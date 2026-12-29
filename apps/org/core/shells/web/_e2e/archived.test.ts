@@ -1,5 +1,5 @@
 // A project's Archive shows its result at once, in every browser, on a
-// seeded Lanterne through the dev server (architecture.md, "Immediate
+// seeded Lanterne through the dev server (architecture/code.md, "Immediate
 // intent"). Hugo starts a project of Brand's, and on its page presses
 // Archive while the page's posts are held back: the project reads
 // archived at once, on the coop's day the page read, the browser's clock

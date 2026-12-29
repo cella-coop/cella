@@ -1,4 +1,4 @@
-// Replay equality on a fixture log (architecture.md, "Replay equality"),
+// Replay equality on a fixture log (architecture/getting-there.md, "Replay equality"),
 // on a database holding the app's core, the document and meeting feats
 // and this graft, in a transaction rolled back after: the log folded by
 // document-meeting's SQL fold and replayed by its evolve gives the same

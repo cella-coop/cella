@@ -19,7 +19,7 @@ who is not an active member on the verdict date (`membership.active`). The app r
 the guards role, `cella_guards`, may select.
 
 `attendance` is a link table ([link
-tables](../../../../_corpus/doc/architecture.md#link-tables)): its rows
+tables](../../../../_corpus/doc/architecture/grafts.md#link-tables)): its rows
 link a member to a meeting by their mark and are no records of their
 own, so it keeps no circle of its own and declares its ends, `meeting =
 meeting.meeting.id, member = membership.member.address`. It takes core's
@@ -30,11 +30,11 @@ over. Its reads read it through core's `circle.linked` instead, the marks
 either of whose ends their reader reads
 ([reading](../../core/feats/circle/index.md#reading)), so a mark shows
 to a reader of either end, the other as Restricted
-([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
+([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)).
 
 ## Reads
 
-meeting-membership reads the feats it joins only through their published queries, never their tables ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): meeting's `meeting.calendar` and `meeting.settings`, and membership's `membership.roster`, each reading as its reader, and `membership.active`, whether a person is an active member on a day. `meeting_membership.roll` and `meeting_membership.quorum` read as their reader too, so a meeting's roll and quorum show only to whoever reads the meeting. Its trigger reads the meeting by meeting's `meeting.pinned`, which locks its row FOR SHARE as its reader. Its guards read them as `cella_guards`, whom the feats' row-level policies let read the whole, so a guard judging past what its reader reads needs no feat's guard query.
+meeting-membership reads the feats it joins only through their published queries, never their tables ([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)): meeting's `meeting.calendar` and `meeting.settings`, and membership's `membership.roster`, each reading as its reader, and `membership.active`, whether a person is an active member on a day. `meeting_membership.roll` and `meeting_membership.quorum` read as their reader too, so a meeting's roll and quorum show only to whoever reads the meeting. Its trigger reads the meeting by meeting's `meeting.pinned`, which locks its row FOR SHARE as its reader. Its guards read them as `cella_guards`, whom the feats' row-level policies let read the whole, so a guard judging past what its reader reads needs no feat's guard query.
 
 Its reads of a mark read it through `circle.linked`, so a mark shows to a reader of either end, the end they cannot read as Restricted, by its role's words alone, never its address, its name or its title, its status and its day the mark's own:
 
@@ -67,7 +67,7 @@ registers the meeting, its record's own, the payload's `meeting` read
 by `meeting_membership.owning(id)`, its circle through meeting's
 `meeting.calendar`, by `keep-minutes`, so the keeper is judged over the
 circle the meeting is in, not only the one the payload names
-([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
+([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)).
 
 `meeting-membership:attendance:mark` and
 `meeting-membership:attendance:record` judge their power over the
@@ -75,10 +75,10 @@ meeting's own circle, read by
 `meeting_membership.owning_meeting(jsonb)`, the one
 `meeting_membership.owning(id)` reads, never over a circle their
 payload names (`circle_person.register_owning`, [permission
-propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
+propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)).
 
 Every command takes a list of items and answers one shape, `Called`
-([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
+([plural calls](../../../../_corpus/doc/architecture/record-changes.md#plural-calls)):
 what applied, the items' values in the call's order; what was refused,
 each item by its place with its reason and fix; and the one entry that
 logged the call. Its label in `shared/models/commands.ts` declares
@@ -93,7 +93,7 @@ their order, read in one query.
 
 Marking attendance declares its fields beside its reader, and a
 command's flags, and its body in the description, are those fields
-([rest](../../../../_corpus/doc/architecture.md#rest)): a member marking their own reads `status`, one of
+([rest](../../../../_corpus/doc/architecture/shells.md#rest)): a member marking their own reads `status`, one of
 present, excused and absent, required; the minutes' keeper recording
 another's reads it and `member`, required. So `cella
 meeting-membership mark --help` lists them, and a flag or a field none
@@ -101,7 +101,7 @@ declares is refused before anything is signed.
 
 ## Folds
 
-A mark and a record fold alike by `server/drivers/pg/005-folds.sql` ([folds](../../../../_corpus/doc/architecture.md#folds)):
+A mark and a record fold alike by `server/drivers/pg/005-folds.sql` ([folds](../../../../_corpus/doc/architecture/commands.md#folds)):
 the member's mark at the meeting, as the entry names it, the last
 winning, made on the entry's day by its actor. The graft's trigger
 judges it again as it folds, as it did when it was written.
@@ -112,15 +112,15 @@ read by the meeting and the member the entry names, with the status it
 gives, on the entry's day by its actor, the last winning, and from the
 marks the founding carried. Both ops' entries carry the version of
 `marked`, registered in `005-folds.sql` ([domain events over
-time](../../../../_corpus/doc/architecture.md#domain-events-over-time)),
+time](../../../../_corpus/doc/architecture/record-changes.md#domain-events-over-time)),
 and replay equality holds the evolve equal to the fold over every e2e
 scenario folded and in its slice test ([replay
-equality](../../../../_corpus/doc/architecture.md#replay-equality)).
+equality](../../../../_corpus/doc/architecture/getting-there.md#replay-equality)).
 
 ## Handlers
 
 `mark` and `record` load, decide, evolve and append, as expense's grafts'
-handlers do ([handlers](../../../../_corpus/doc/architecture.md#handlers)),
+handlers do ([handlers](../../../../_corpus/doc/architecture/code.md#handlers)),
 in `server/handlers/attend.ts`. Each loads the meeting the command
 names, with its circle and where it stands, the member's mark at it and
 who writes on the verdict date; refuses a meeting not there, or no
@@ -134,7 +134,7 @@ judge the write again as the notary settles it, the authority.
 
 ## Code
 
-Meeting-membership is laid out ([laid out](../../../../_corpus/doc/architecture.md#laid-out)):
+Meeting-membership is laid out ([laid out](../../../../_corpus/doc/architecture/package.md#laid-out)):
 its folders are its layers: its package sits at its own folder, beside this doc, its code in `client/`, `server/` and `shared/`, each file in its layer,
 and no `src/`.
 
@@ -148,8 +148,8 @@ and no `src/`.
 | `client/components/` | components | `Attendance` |
 | `client/api/views/` | app | its extension of the meetings and people collections, and its circles', which the shell mounts; `./app` |
 
-Its writes reach the database only through the `Marking` port, opened on the reader's connection for what a write loads, an end not there or one its actor cannot read refused there in the words a missing one's refusal gives ([handlers](../../../../_corpus/doc/architecture.md#handlers)), and on the write's transaction for the rest
-([ports and drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)).
+Its writes reach the database only through the `Marking` port, opened on the reader's connection for what a write loads, an end not there or one its actor cannot read refused there in the words a missing one's refusal gives ([handlers](../../../../_corpus/doc/architecture/code.md#handlers)), and on the write's transaction for the rest
+([ports and drivers](../../../../_corpus/doc/architecture/package.md#ports-and-drivers-laid-out)).
 Its SQL sits in its pg driver, `server/drivers/pg/`, beside the TypeScript
 that queries it.
 
@@ -165,7 +165,7 @@ its own evolve over its own data on the meeting (`intended`); a
 refusal, as of a meeting held, returns them to the marks last read and
 says why. A guest marking themselves the first time, a row the roll
 does not hold yet, shows once it settles ([immediate
-intent](../../../../_corpus/doc/architecture.md#immediate-intent)).
+intent](../../../../_corpus/doc/architecture/code.md#immediate-intent)).
 
 Slice tests: a mark as a register, fixed once held, only an active
 member's, and the self guard. `_tests/evolve.test.ts` (`cella test
@@ -222,7 +222,7 @@ shell `meeting-membership/circles`, `api/circles.ts` and
 
 Each guard's conditions are meeting-membership's rules, declared once
 as data in `shared/models/rules.ts` ([guards from
-rules](../../../../_corpus/doc/architecture.md#guards-from-rules)): a member marks
+rules](../../../../_corpus/doc/architecture/record-changes.md#guards-from-rules)): a member marks
 themselves alone, the meeting is there, and an agenda's write has an
 actor. Whether one holds
 a seat in the meeting's circle reads its seats, several records, and
@@ -239,7 +239,7 @@ rules read, and `_tests/conformance.test.ts` (`cella test conformance
 meeting-membership`) holds each guard's `WHEN`s equal to its rules
 compiled and its `THEN`s to their words, and refusing and allowing as
 `decide` does, in the same words, over generated states
-([conformance](../../../../_corpus/doc/architecture.md#conformance)).
+([conformance](../../../../_corpus/doc/architecture/record-changes.md#conformance)).
 
 Quorum is a reading, not a refusal: a meeting held without it is held,
 and reads as inquorate; what it decides is the motions' own guards.
@@ -264,4 +264,4 @@ and the seat guard.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `meeting_membership.attendance_marked` to the analytics shell: who attended each meeting, as marked, and each end's circle, `circle`, the meeting's, and `member_circle`, the membership's. It is scoped by `circle`, so a mark shows in its meeting's circle, never always the assembly's. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture/sql.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `meeting_membership.attendance_marked` to the analytics shell: who attended each meeting, as marked, and each end's circle, `circle`, the meeting's, and `member_circle`, the membership's. It is scoped by `circle`, so a mark shows in its meeting's circle, never always the assembly's. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

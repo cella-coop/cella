@@ -5,7 +5,7 @@ import { known } from '../../shared/models/rules.ts'
 import type { By, Motions, Open } from '../ports/index.ts'
 
 // Each of motion's handlers is a load, a decide, an evolve and an append
-// (architecture.md, "Handlers"), a handler naming a motion loading it as
+// (architecture/code.md, "Handlers"), a handler naming a motion loading it as
 // its reader, before its transaction; the guards and the triggers still
 // judge the write as the notary settles it, the authority, and judge
 // alone what reads several records or authority.

@@ -1,7 +1,7 @@
 import { confluent, ordered, type Commands } from '@cella/org-commands'
 
 // Each command's label, and whether a call of several items stands or
-// falls together (architecture.md, "Plural calls").
+// falls together (architecture/record-changes.md, "Plural calls").
 export const actions = {
   // an entry always has both sides; sums of entries commute. Keeping the
   // books is a duty with no limit. Entries posted together stand or fall

@@ -26,10 +26,10 @@ INSERT INTO cella.guard (op, fn, owner) VALUES
 
 -- An assignment binds no record past its task but a member, which is no
 -- end, as a person is: it registers no end, and is judged over the
--- task's circle alone (architecture.md, "Permission propagation").
+-- task's circle alone (architecture/grafts.md, "Permission propagation").
 SELECT circle_person.register_unbound('membership-task:task:assign', 'member', 'membership-task');
 
--- Its record's own feat is an end too (architecture.md, "Permission
+-- Its record's own feat is an end too (architecture/grafts.md, "Permission
 -- propagation"): the task's circle, read from the task by the id the payload's `task`
 -- names through task's published query, `task.worklist`, never its table, null
 -- where there is none, so circle-person's guard judges edit-task over the

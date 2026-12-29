@@ -12,7 +12,7 @@ type Asked = { atomic?: boolean }
 
 // A call of `op`, each item the write `each` makes of it, atomic as its
 // label declares or its caller asks where the label leaves it to them
-// (architecture.md, "Plural calls").
+// (architecture/record-changes.md, "Plural calls").
 const calling = <I, T, L>(op: Command, items: readonly I[], deps: Deps, o: Asked, each: (input: I) => Write<T, L>): Promise<Called<T>> =>
   call(deps, op, atomic(actions[op], o.atomic), items.map(each))
 
@@ -20,7 +20,7 @@ const calling = <I, T, L>(op: Command, items: readonly I[], deps: Deps, o: Asked
 // `open` opens on the reader's connection for a load and on the write's
 // transaction for the rest; the api hands it the pg driver. An
 // invitation, an application and each move load the membership, evolve
-// it by membership's evolve and append it (architecture.md, "Handlers");
+// it by membership's evolve and append it (architecture/code.md, "Handlers");
 // a link and an acceptance change no membership. An application, a link
 // and each move load it as their reader, before the write's transaction,
 // a membership they cannot read loading as none; an invitation, which

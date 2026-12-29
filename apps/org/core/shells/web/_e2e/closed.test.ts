@@ -1,5 +1,5 @@
 // A period's Close the month shows its result at once, in every browser,
-// on a seeded Lanterne through the dev server (architecture.md,
+// on a seeded Lanterne through the dev server (architecture/code.md,
 // "Immediate intent"). Julien, as finance, presses Close the month on the
 // earliest month still open while the page's posts are held back: its
 // State reads closed and its Closed on the coop's day the page read at

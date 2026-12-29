@@ -1,5 +1,5 @@
 // What a write of a meeting's page shows at once, before its answer
-// (architecture.md, "Immediate intent"): `intended` makes the event the
+// (architecture/code.md, "Immediate intent"): `intended` makes the event the
 // write's command would log and evolves the meeting shown by it, the
 // same `evolve` replay equality holds equal to the folds: a hold or a
 // cancel settles it on the day, its agenda as read; a write on a meeting

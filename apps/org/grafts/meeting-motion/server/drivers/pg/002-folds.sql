@@ -1,5 +1,5 @@
 -- How each action that writes this graft's schema applies to the state
--- before it (architecture.md, "Folds"), once the meeting feat's fold has
+-- before it (architecture/commands.md, "Folds"), once the meeting feat's fold has
 -- added the item.
 
 -- meeting:item:add: the motion the item tables, where the entry names
@@ -16,6 +16,6 @@ SELECT cella.lets_fold('meeting:item:add', 1, 'meeting_motion.fold_add(jsonb)', 
 
 -- The version of its own domain event its fold makes of an entry,
 -- `tabled`, which the notary stamps on each entry of the op and its
--- evolve makes (architecture.md, "Domain events over time";
+-- evolve makes (architecture/record-changes.md, "Domain events over time";
 -- shared/models/evolve.ts).
 SELECT cella.lets_version('meeting:item:add', 'tabled', 1);

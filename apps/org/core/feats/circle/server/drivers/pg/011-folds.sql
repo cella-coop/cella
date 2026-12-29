@@ -1,5 +1,5 @@
 -- How each action that writes core's circles applies to the state before
--- it (architecture.md, "Folds"): a function of the entry alone, which
+-- it (architecture/commands.md, "Folds"): a function of the entry alone, which
 -- writes only this schema, takes its ids and its day from the entry, and
 -- where it runs the same SQL as its handler, refuses a result that is not
 -- what the entry says.
@@ -194,7 +194,7 @@ SELECT cella.lets_fold('circle:role:seat', 1, 'circle.fold_role_seat(jsonb)', 'c
 SELECT cella.lets_fold('circle:role:unseat', 1, 'circle.fold_role_unseat(jsonb)', 'circle');
 
 -- The version of each domain event these commands make, which the notary
--- stamps on each of their entries (architecture.md, "Domain events over
+-- stamps on each of their entries (architecture/record-changes.md, "Domain events over
 -- time"). An admission's seat is membership's entry, and circle's evolve
 -- makes it at its latest.
 SELECT cella.lets_version('circle:circle:create', 'created', 1);

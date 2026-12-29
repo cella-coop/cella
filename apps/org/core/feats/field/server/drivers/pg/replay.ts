@@ -29,7 +29,7 @@ const differs = (what: string, evolved: Map<string, unknown>, held: Map<string, 
   return differ
 }
 
-// Replay equality (architecture.md, "Replay equality"): each way the
+// Replay equality (architecture/getting-there.md, "Replay equality"): each way the
 // fields and fills `db`, a folded scope, holds differ from `state`,
 // evolved from its log, every column of `field.field` and of
 // `field.value`.

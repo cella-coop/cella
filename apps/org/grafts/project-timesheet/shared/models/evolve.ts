@@ -2,7 +2,7 @@ import type { Upcasters, Versions } from '@cella/org-models'
 import { upcast } from '@cella/org-models'
 
 // Project-timesheet's state evolved from its own domain events
-// (architecture.md, "One command"): the project each logged entry's time
+// (architecture/record-changes.md, "One command"): the project each logged entry's time
 // is booked to, read by project-timesheet's own payload keys, `entry` and
 // `project`, from the part of the timesheet feat's log its fold reads. The
 // entry is the timesheet feat's evolve's to make, from the same log; this
@@ -35,7 +35,7 @@ export interface Booking {
 // logged.
 export type Event = { type: 'booked'; n: number; entry: string; project: string }
 
-// Each domain event's version, frozen once written (architecture.md,
+// Each domain event's version, frozen once written (architecture/record-changes.md,
 // "Domain events over time").
 export const versions = { booked: 1 } as const satisfies Versions<Event>
 

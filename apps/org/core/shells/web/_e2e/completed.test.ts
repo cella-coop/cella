@@ -1,5 +1,5 @@
 // A task's Complete shows its result at once, in every browser, on a
-// seeded Lanterne through the dev server (architecture.md, "Immediate
+// seeded Lanterne through the dev server (architecture/code.md, "Immediate
 // intent"). Thomas makes a task, and on its page presses Complete while
 // the page's posts are held back: the task reads done at once, completed
 // on the coop's day the page read, the browser's clock set to another

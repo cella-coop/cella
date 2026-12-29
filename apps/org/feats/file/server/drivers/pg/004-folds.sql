@@ -1,5 +1,5 @@
 -- How each action that writes the file feat's schema applies to the state
--- before it (architecture.md, "Folds"), and the fold of the write it
+-- before it (architecture/commands.md, "Folds"), and the fold of the write it
 -- publishes, which a graft's fold calls as its handler calls it.
 
 -- What `storing` stored, in the write of entry `n`, by its actor on its
@@ -29,7 +29,7 @@ END;
 SELECT cella.lets_fold('file:file:upload', 1, 'file.fold_upload(jsonb)', 'file');
 
 -- The version of each domain event file's commands make, which the
--- notary stamps on each of their entries (architecture.md, "Domain
+-- notary stamps on each of their entries (architecture/record-changes.md, "Domain
 -- events over time").
 SELECT cella.lets_version('file:file:upload', 'stored', 1);
 -- An upload's fold stores its blob by blob's `blob.fold_storing`, so it

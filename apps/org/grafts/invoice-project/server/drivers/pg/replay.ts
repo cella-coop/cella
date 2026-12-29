@@ -1,7 +1,7 @@
 import type { Db } from '@cella/org-db'
 import type { Charge } from '../../../shared/models/evolve.ts'
 
-// Replay equality (architecture.md, "Replay equality"): each way the
+// Replay equality (architecture/getting-there.md, "Replay equality"): each way the
 // charges `db`, a folded scope, holds differ from `state`, evolved from
 // its log: an invoice linked on one side alone, or to another project on
 // its other. Where `only` names invoices, those alone.

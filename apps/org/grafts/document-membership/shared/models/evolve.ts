@@ -3,7 +3,7 @@ import { upcast } from '@cella/org-models'
 import type { Marked, Read, Texts } from './reading.ts'
 
 // Document-membership's state evolved from its own domain events
-// (architecture.md, "One command"): each member's reading of a version,
+// (architecture/record-changes.md, "One command"): each member's reading of a version,
 // by the version and the member its entry names, read by
 // document-membership's own payload keys, `version` and `member`, on the
 // entry's day, a member's first reading of a version keeping its day. The
@@ -27,7 +27,7 @@ export interface Entry {
 // on the entry's day.
 export type Event = { type: 'read'; n: number; version: string; member: string; date: string }
 
-// Each domain event's version, frozen once written (architecture.md,
+// Each domain event's version, frozen once written (architecture/record-changes.md,
 // "Domain events over time").
 export const versions = { read: 1 } as const satisfies Versions<Event>
 

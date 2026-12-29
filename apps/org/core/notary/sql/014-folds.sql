@@ -1,6 +1,6 @@
 -- The folds: how each action's entry applies to the state before it, so
 -- the log folded entry by entry into an empty database rebuilds the
--- scope's non-personal state (architecture.md, "Folds"). Org's core keeps
+-- scope's non-personal state (architecture/commands.md, "Folds"). Org's core keeps
 -- them beside the notary, as it keeps who reads, so the extension ships no
 -- new version for them: `cella.fold` registers each action's fold by the
 -- slice that owns it and its version, `cella.fold_log` applies the log's

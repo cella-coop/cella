@@ -1,4 +1,4 @@
--- A run binds the months it reads (architecture.md, "Permission
+-- A run binds the months it reads (architecture/grafts.md, "Permission
 -- propagation"): its payload's `months` names each circle the month's
 -- time of its payslips' members is kept in, once, as `<month>~<circle>`,
 -- which `payslip_timesheet.timed` holds whole, so beside prepare-payroll

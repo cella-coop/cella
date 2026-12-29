@@ -12,7 +12,7 @@ type Timed = Ran & { minutes: number }
 
 // Prepares a month's run from approved time: the payslip feat's payslips,
 // by its own load, decide, evolve and append, then each one's minutes, in
-// one write (architecture.md, "Handlers"). Once the run is prepared it
+// one write (architecture/code.md, "Handlers"). Once the run is prepared it
 // loads the minutes each payslip's member worked that month and the
 // verdict date, the run just prepared holding none yet; reads the run as
 // its domain event, `timed`, by the actor on the verdict date, and evolves

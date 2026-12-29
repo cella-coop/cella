@@ -1,6 +1,6 @@
 -- The policy register changes only by `policy.adopt` and `policy.end`,
 -- which the motion feat's handlers call, and its folds again
--- (architecture.md, "Folds"): what each of policy's own folds adds is a
+-- (architecture/commands.md, "Folds"): what each of policy's own folds adds is a
 -- check that the register holds what the entry says, after them.
 
 -- motion:policy:adopt: the policy its entry adopted is in the register,

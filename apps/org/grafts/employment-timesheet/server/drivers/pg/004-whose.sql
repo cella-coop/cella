@@ -28,7 +28,7 @@ INSERT INTO cella.guard (op, fn, owner) VALUES
 
 -- whose reads the worker through employment's published query, and the
 -- worker is the member the log names, so the op binds no end there
--- (architecture.md, "Permission propagation"): a worker is a person's
+-- (architecture/grafts.md, "Permission propagation"): a worker is a person's
 -- standing, as a member is, and a person is no end, so core's guard on
 -- the power judges log-time over the entry's circle alone.
 SELECT circle_person.register_unbound('timesheet:entry:log', 'member', 'employment-timesheet');

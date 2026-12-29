@@ -3,7 +3,7 @@ import type { Class } from './blob.ts'
 // A record's attachments socket, as the feat keeping the record declares
 // it in its models: the kind its records are named by, which of its own
 // powers covers attaching to them, and the retention class its
-// attachments ride on (architecture.md, "Attachments"). Its SQL plugs the
+// attachments ride on (architecture/plugins.md, "Attachments"). Its SQL plugs the
 // same by `blob.lets_attach`, which `feat-check` holds equal, the power
 // one of its own.
 export interface Socket {

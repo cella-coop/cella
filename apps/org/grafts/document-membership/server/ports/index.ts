@@ -8,8 +8,8 @@ export interface By {
 }
 
 // What document-membership's write needs of storage, said by what the
-// graft does and never by how a system does it (architecture.md, "Ports
-// and drivers"). Its pg driver, `drivers/pg/reading.ts`, implements it.
+// graft does and never by how a system does it (architecture/package.md, "Ports
+// and drivers, laid out"). Its pg driver, `drivers/pg/reading.ts`, implements it.
 export interface Reading {
   // Whether the connection it is opened on reads the version: opened on
   // the reader's, before the write's transaction, false where there is

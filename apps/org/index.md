@@ -7,7 +7,7 @@ The cooperative workspace, for member-governed organisations. One deployment
 serves one scope: a coop, a joint circle of coops, or a federation.
 
 Org is one coop's app, held by the five axioms of
-[architecture](../../_corpus/doc/architecture.md#the-axioms): core,
+[architecture](../../_corpus/doc/architecture/axioms.md): core,
 always installed; the feats it installs, each one area of work with
 its own data; the grafts that own what needs two or more of them; and
 the plugins that tie an owner feat into a host and hold no memory. A
@@ -41,10 +41,10 @@ and its api, while only shells compose. Its tree today:
 - `grafts/` holds the grafts joining them.
 - The analytics shell, a DuckDB 2.0 server that `cella analytics` runs
   beside Postgres, reads the views the slices publish for every report
-  ([architecture](../../_corpus/doc/architecture.md#the-analytics-shell)).
+  ([architecture](../../_corpus/doc/architecture/analytics-shell.md)).
 
 That tree is today's. Where the axioms put each part, which [on
-disk](../../_corpus/doc/architecture.md#on-disk) maps path by path,
+disk](../../_corpus/doc/architecture/on-disk.md) maps path by path,
 lays core's libraries out in `core/libs/` and the analytics shell in
 `core/shells/analytics/`; a feat's code in `shared/`, `server/` and
 `client/`; and the grafts and plugins beside the feats, in `grafts/`
@@ -142,7 +142,7 @@ guard's reason:
   Harvest, projects and tasks, each line the write it would be by hand.
 At rung 1 an ordered write settles or is refused at once, so Pending is
 never shown, though the shell handles it. How slices mount is in
-[architecture](../../_corpus/doc/architecture.md#the-shell).
+[architecture](../../_corpus/doc/architecture/the-shell.md).
 
 The root layout, which every page mounts under, marks
 `html[data-hydrated]` in its own `onMount`, once every page below it
@@ -250,7 +250,7 @@ and admit a member by vote (ordered).
 ## Plugins
 
 A plugin ties an owner feat to a host and holds no memory
-([plugins](../../_corpus/doc/architecture.md#plugins)); each sits in
+([plugins](../../_corpus/doc/architecture/plugins.md)); each sits in
 `plugins/<owner>-<host>/`.
 
 | Plugin | What it ties |

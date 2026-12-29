@@ -97,6 +97,6 @@ GRANT INSERT ON employment.worker TO cella_app;
 SELECT person.register_right('employee', 'employment.employed(text, date)', 'employment');
 
 -- What the grafts joining employment call, published as its queries
--- (architecture.md, "Queries in SQL").
+-- (architecture/package.md, "Queries in SQL").
 COMMENT ON FUNCTION employment.employed_in(text, text) IS 'query: whether a worker is employed in any day of a month';
 COMMENT ON FUNCTION employment.employed(text, date) IS 'query: whether a worker is employed on a day';

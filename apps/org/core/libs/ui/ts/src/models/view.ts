@@ -204,7 +204,7 @@ export type Embeds = Record<string, { embed: Embed; data: unknown }>
 // page: the word its records are offered by in the slash menu, and the
 // block drawing one from its collection's read of one item, as the
 // reader reads it; with no block, core draws its card, its title
-// linking to its page. A graft offers none (architecture.md, "Embeds").
+// linking to its page. A graft offers none (architecture/shells.md, "Embeds").
 export interface EmbedPlug<T = any> {
   label: string
   block?: Component<{ ref: string; item: T }>
@@ -280,7 +280,7 @@ export type { Tab }
 
 // A page's tabs by their ids, each its label: `tabs({ overview: 'Overview',
 // tasks: 'Tasks' })` hands `.overview` and `.tasks`, the handles its page
-// lists and its extenders import (_corpus/doc/architecture.md, "IV.
+// lists and its extenders import (_corpus/doc/architecture/axioms.md, "IV.
 // Composition").
 export const tabs = <K extends string>(labels: Record<K, string>): { [k in K]: Tab } =>
   Object.fromEntries(Object.entries<string>(labels).map(([id, label]) => [id, new Tab(mint, id, label)])) as { [k in K]: Tab }
@@ -531,7 +531,7 @@ export interface App {
 }
 
 // A slice's views by core's four specs, each a typed handle the shell
-// mounts the same way for every slice (_corpus/doc/architecture.md, "The
+// mounts the same way for every slice (_corpus/doc/architecture/code.md, "The
 // client's api"): a collection, the rows a feat owns; a page, one of its
 // items; a card, the fields a row shows as a board's or a gallery's card;
 // and a dashboard, the views over its rows offered as tabs before the
@@ -609,7 +609,7 @@ export const dashboard = (of: CollectionHandle, views: Preset[]): DashboardHandl
 
 // What a slice adds to another's collection, which it names by the
 // collection's handle, imported from its owner's bindings, never by a
-// string (_corpus/doc/architecture.md, "IV. Composition").
+// string (_corpus/doc/architecture/axioms.md, "IV. Composition").
 export interface Extension<E = any> {
   spec: 'extension'
   collection: CollectionHandle

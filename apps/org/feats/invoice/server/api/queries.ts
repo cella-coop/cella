@@ -4,7 +4,7 @@ import type { Query } from '@cella/org-db'
 // reader, `server/drivers/pg/012-queries.sql`, `013-billing.sql` and
 // `invoice.standing` in `001-invoice.sql`, which a graft joining the
 // invoice feat reads it through, never its tables, and the web shell
-// serves as any query (architecture.md, "Queries in SQL", "Permission
+// serves as any query (architecture/package.md, "Queries in SQL", "Permission
 // propagation").
 export const queries: Record<string, Query> = {
   booked: {

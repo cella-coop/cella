@@ -1,5 +1,5 @@
 -- How each action that writes this graft's schema applies to the state
--- before it (architecture.md, "Folds"), once the bill feat's fold has
+-- before it (architecture/commands.md, "Folds"), once the bill feat's fold has
 -- moved the bill.
 
 -- The entry a bill's approval or payment posted, as its payload keeps it,
@@ -36,7 +36,7 @@ SELECT cella.lets_fold('bill:bill:pay', 1, 'bill_transaction.fold_pay(jsonb)', '
 
 -- The version of each domain event of the feats it joins that its
 -- folds make of an entry, which the notary stamps on each entry of the op
--- (architecture.md, "Domain events over time").
+-- (architecture/record-changes.md, "Domain events over time").
 SELECT cella.lets_version('bill:bill:approve', 'posted', 1);
 SELECT cella.lets_version('bill:bill:pay', 'posted', 1);
 -- And its own, `charged` and `settled`, the entry its fold links to the

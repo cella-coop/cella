@@ -1,4 +1,4 @@
-// The chart's jurisdiction data (architecture.md, "Account roles"): the
+// The chart's jurisdiction data (architecture/locales.md, "Account roles"): the
 // code of each account the chart keeps by role, in the jurisdiction's
 // chart, for the grafts that join it without the journal.
 // `account.code(role)` reads it from the data the build wrote, and

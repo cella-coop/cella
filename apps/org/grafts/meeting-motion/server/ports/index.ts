@@ -2,8 +2,8 @@ import type { Db } from '@cella/org-db'
 import type { Tabling as Tabled } from '../../shared/models/evolve.ts'
 
 // What meeting-motion's write needs of storage, said by what the graft
-// does and never by how a system does it (architecture.md, "Ports and
-// drivers"). Its pg driver, `drivers/pg/tabling.ts`, implements it.
+// does and never by how a system does it (architecture/package.md, "Ports and
+// drivers, laid out"). Its pg driver, `drivers/pg/tabling.ts`, implements it.
 export interface Tabling {
   // Whether the connection it is opened on reads the motion: opened on
   // the reader's, before the write's transaction, false where there is

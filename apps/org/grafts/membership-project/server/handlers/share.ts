@@ -9,7 +9,7 @@ const op = 'membership-project:project:share' satisfies keyof typeof actions
 type Granted = Share & { circle: string; currency: string; share: number; granted: string }
 
 // One member's share of a project's budget, granted on the verdict date.
-// It loads, evolves and appends (architecture.md, "Handlers"), as
+// It loads, evolves and appends (architecture/code.md, "Handlers"), as
 // expense's grafts do: the project, as its reader loads it before the
 // write's transaction, one not there or one its actor cannot read refused
 // there, and again with the id the share takes in the write's

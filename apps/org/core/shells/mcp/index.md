@@ -6,7 +6,7 @@ updated = 2026-12-27
 The MCP shell (`apps/org/core/shells/mcp`, `@cella/org-mcp`) serves a
 coop's calls to an agent's model as a few broad tools, over MCP's stdio
 transport, and signs every write with the agent's own Ed25519 key
-([MCP](../../../../../_corpus/doc/architecture.md#mcp),
+([MCP](../../../../../_corpus/doc/architecture/shells.md#mcp),
 [how an agent authenticates](../../../../../_corpus/doc/26-12-07-mcp-auth.md#model-a-the-agents-key-beside-it)).
 It runs beside the agent, on the machine where the agent runs, as `cella
 mcp --server <url> --agent <address>` (`CELLA_SERVER` and `CELLA_AGENT`

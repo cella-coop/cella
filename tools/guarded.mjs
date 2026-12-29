@@ -1,7 +1,7 @@
 // guarded: the feats' ops a graft guards that register no end yet, until
 // each registers the circle of every record its guards read of a feat a
 // graft guarding it joins, with the power that end's feat names
-// (architecture.md, "Permission propagation"). A graft's guard on an op,
+// (architecture/grafts.md, "Permission propagation"). A graft's guard on an op,
 // a feat's or its own, binds what it reads, so core's guard on the power
 // judges the actor's power over that record's circle too, by each end
 // the op registers (`circle_person.register_binding`). `cella check

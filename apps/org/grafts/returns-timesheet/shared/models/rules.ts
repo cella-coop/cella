@@ -1,6 +1,6 @@
 import type { Declared } from '@cella/org-models'
 
-// Returns-timesheet's rules (architecture.md, "Rules, enforced twice"):
+// Returns-timesheet's rules (architecture/record-changes.md, "Rules, enforced twice"):
 // none. Its one guard, `returns_timesheet.divides` in
 // `server/drivers/pg/001-returns-timesheet.sql`, holds a distribution's parts by time
 // worked to its portion divided by the minutes approved that year,

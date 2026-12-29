@@ -1,7 +1,7 @@
 // Core field's own commands, defining a field and filling one, which a
 // feat with a field socket offers on its records' pages, each bound to
 // the Fields port's pg driver, so a caller never sees the port
-// (architecture.md, "Ports and drivers"); and its reads, served only
+// (architecture/package.md, "Ports and drivers, laid out"); and its reads, served only
 // behind the read of the records the fields are on.
 import type { Deps, Form, FormFields, Slice } from '@cella/org-db'
 import * as handlers from '../handlers/field.ts'
@@ -13,7 +13,7 @@ export { defined, fields, valued, valuing } from '../drivers/pg/fields.ts'
 export { against } from '../drivers/pg/replay.ts'
 
 // Each takes a list of items and answers what applied and what was
-// refused (architecture.md, "Plural calls"), by the name tools/calls.mjs
+// refused (architecture/record-changes.md, "Plural calls"), by the name tools/calls.mjs
 // gives its op, and `fill` is `fillValue` by the name a host feat
 // serves.
 type Asked = { atomic?: boolean }

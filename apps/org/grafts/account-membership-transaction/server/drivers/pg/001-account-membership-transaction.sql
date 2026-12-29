@@ -63,7 +63,7 @@ END;
 INSERT INTO cella.guard (op, fn, owner) VALUES ('account:account:draw', 'account_membership_transaction.draws(jsonb)', 'account-membership-transaction');
 
 -- draws reads the member the payload names, who is the actor: a member is
--- no end, as a person is (architecture.md, "Permission propagation"). It
+-- no end, as a person is (architecture/grafts.md, "Permission propagation"). It
 -- reads the entry the draw posted too, which it does not register: a draw
 -- is every member's right, and which power posting its entry asks is the
 -- operator's to rule, so tools/guarded.mjs lists it.

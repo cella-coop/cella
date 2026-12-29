@@ -4,7 +4,7 @@ import { upcast } from '@cella/org-models'
 import type { Detail, Status } from './bill.ts'
 import { status } from './status.ts'
 
-// Bill's state evolved from its domain events (architecture.md,
+// Bill's state evolved from its domain events (architecture/record-changes.md,
 // "Lifecycles"): a bill recorded in its lifecycle's first status, and
 // approved and paid by its lifecycle's step, the evolve the lifecycle
 // generates, which refuses a move from a status not its; bill's evolve
@@ -55,7 +55,7 @@ export type Event =
   | { type: 'approved'; n: number; bill: string; day: string; approver: string }
   | { type: 'paid'; n: number; bill: string; day: string }
 
-// Each domain event's version, frozen once written (architecture.md,
+// Each domain event's version, frozen once written (architecture/record-changes.md,
 // "Domain events over time").
 export const versions = { recorded: 1, approved: 1, paid: 1 } as const satisfies Versions<Event>
 

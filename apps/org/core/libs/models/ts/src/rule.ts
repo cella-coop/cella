@@ -1,5 +1,5 @@
 // The rule builder: a rule is data, an expression tree a feat declares
-// once in its models' `rules.ts` (architecture.md, "Rules, enforced
+// once in its models' `rules.ts` (architecture/record-changes.md, "Rules, enforced
 // twice"). Its tree follows CEL's operators: the comparisons, `&&`, `||`,
 // `!`, `has()`, `in`, `size`, and `sum` and `count` over a list the state
 // declares. `decide` interprets a rule here, in TypeScript; a driver
@@ -317,7 +317,7 @@ export function decide(rules: readonly Declared[], op: string, state: State): Ru
   return rules.find((r): r is Rule => !isSqlOnly(r) && r.on.includes(op) && truth(r.when, state) === false) ?? null
 }
 
-// What a rule refuses in, the same words the notary says (architecture.md,
+// What a rule refuses in, the same words the notary says (architecture/record-changes.md,
 // "The builder, built"): its reason and its fix, `<reason>. <fix>`, each
 // `{field}` in them the value `state` holds there, as text, a day as
 // `YYYY-MM-DD`, and `none` where it is missing.

@@ -1,8 +1,8 @@
--- The payslip feat's published queries (architecture.md, "Queries in
+-- The payslip feat's published queries (architecture/package.md, "Queries in
 -- SQL"): each payslip, each salary and each pay run as their reader reads
 -- them, under the tables' own row-level policies, which a graft joining
 -- the payslip feat reads it through, never its tables; a guard, run as
--- cella_guards, reads the whole through them (architecture.md,
+-- cella_guards, reads the whole through them (architecture/grafts.md,
 -- "Permission propagation").
 CREATE VIEW payslip.slips WITH (security_invoker = true) AS
 SELECT p.circle, p.month, p.member, p.minutes, p.currency, p.gross, p.employee, p.employer, p.net

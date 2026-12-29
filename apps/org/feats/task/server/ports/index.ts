@@ -3,7 +3,7 @@ import type { Post } from '../../shared/models/comment.ts'
 import type { Evolved } from '../../shared/models/evolve.ts'
 
 // What task's handlers need of storage, said by what the feat does and
-// never by how a system does it (architecture.md, "Ports and drivers").
+// never by how a system does it (architecture/package.md, "Ports and drivers, laid out").
 // Its pg driver, `drivers/pg/tasks.ts` and `drivers/pg/threads.ts`,
 // implements them.
 

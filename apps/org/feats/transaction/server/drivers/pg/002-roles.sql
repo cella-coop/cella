@@ -1,4 +1,4 @@
--- Account roles (architecture.md, "Account roles"): a posting names a
+-- Account roles (architecture/locales.md, "Account roles"): a posting names a
 -- role, never a code, and the code is the jurisdiction's, from the
 -- journal's jurisdiction data, `shared/models/jurisdictions/<code>.ts`, which
 -- `cella migrate` writes from the build. A role the data does not map is

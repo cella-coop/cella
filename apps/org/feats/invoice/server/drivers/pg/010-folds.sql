@@ -1,5 +1,5 @@
 -- How each action that writes the invoice feat's schema applies to the
--- state before it (architecture.md, "Folds").
+-- state before it (architecture/commands.md, "Folds").
 
 -- invoice:invoice:issue: the series' next number spent by the SQL its
 -- handler runs, `invoice.spend`, which must make the invoice the entry
@@ -112,7 +112,7 @@ SELECT cella.lets_fold('invoice:invoice:payment', 1, 'invoice.fold_payment(jsonb
 SELECT cella.lets_fold('invoice:invoice:void', 1, 'invoice.fold_void(jsonb)', 'invoice');
 
 -- The version of each domain event invoice's commands make, which the
--- notary stamps on each of their entries (architecture.md, "Domain
+-- notary stamps on each of their entries (architecture/record-changes.md, "Domain
 -- events over time").
 SELECT cella.lets_version('invoice:invoice:issue', 'issued', 1);
 SELECT cella.lets_version('invoice:invoice:send', 'sent', 1);

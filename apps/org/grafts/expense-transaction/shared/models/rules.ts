@@ -1,6 +1,6 @@
 import { rule, type Day } from '@cella/org-models'
 
-// Expense-transaction's rules, declared once as data (architecture.md,
+// Expense-transaction's rules, declared once as data (architecture/record-changes.md,
 // "Rules, enforced twice"). Its guards in `server/drivers/pg/001-expense-transaction.sql`
 // are the authority, run by the notary; its pg driver lists them and
 // compiles each rule to the `WHEN` its guard refuses under, and its
@@ -9,7 +9,7 @@ import { rule, type Day } from '@cella/org-models'
 // expense, its posting and the entry posted. Whether the entry's lines are
 // the event's reads several records: that rule is SQL's alone. Each rule
 // refuses in the words its guard says, its reason and its fix, a
-// `{field}` in them the value read (architecture.md, "Conformance").
+// `{field}` in them the value read (architecture/record-changes.md, "Conformance").
 
 // What a posting guard judges: the expense the payload names, the posting
 // of the event the guard judges, and its entry, every field null where

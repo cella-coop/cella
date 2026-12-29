@@ -2,7 +2,7 @@ import type { Upcasters, Versions } from '@cella/org-models'
 import { upcast } from '@cella/org-models'
 
 // Meeting-motion's state evolved from its own domain events
-// (architecture.md, "One command"): each agenda item that tables a
+// (architecture/record-changes.md, "One command"): each agenda item that tables a
 // motion, by the item, the meeting and the motion an add's entry names,
 // read by meeting-motion's own payload key, `motion`, and the item and
 // meeting the meeting feat's add names; an add naming no motion tables
@@ -34,7 +34,7 @@ export interface Tabling {
 // tabling a motion.
 export type Event = { type: 'tabled'; n: number; item: number; meeting: string; motion: string }
 
-// Each domain event's version, frozen once written (architecture.md,
+// Each domain event's version, frozen once written (architecture/record-changes.md,
 // "Domain events over time").
 export const versions = { tabled: 1 } as const satisfies Versions<Event>
 

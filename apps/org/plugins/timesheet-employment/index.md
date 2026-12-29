@@ -10,7 +10,7 @@ plug timesheet's `./bindings` offers, never its `HoursFor` component, in employm
 each circle's, with who approved each, submitting their own open month
 and approving someone else's submitted one. Its first plugin, it is the
 pattern for each after it ([how a plugin
-acts](../../../../_corpus/doc/architecture.md#how-a-plugin-acts)).
+acts](../../../../_corpus/doc/architecture/plugins.md#how-a-plugin-acts)).
 
 The owner serves the data and the socket passes it. Timesheet extends
 core's people with a person's months and the two writes,

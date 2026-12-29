@@ -1,6 +1,6 @@
 import { rule, Term, type Rule } from './rule.ts'
 
-// The lifecycle generator (architecture.md, "Lifecycles"): a record's
+// The lifecycle generator (architecture/record-changes.md, "Lifecycles"): a record's
 // statuses, declared once with the moves between them, give the rules a
 // move implies, the evolve step that sets the status, and, by core db's
 // driver, the SQL that holds them. A lifecycle is the kit's too: its

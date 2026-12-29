@@ -1,7 +1,7 @@
 -- The queries the grafts joining account read it through, each a view
 -- reading as its reader, under the tables' own row-level policies, so a
 -- graft's read shows a record only to whoever reads it; a guard, run as
--- cella_guards, reads the whole through them (architecture.md,
+-- cella_guards, reads the whole through them (architecture/grafts.md,
 -- "Permission propagation").
 
 -- Each capital terms adopted, the policy it copies and the day it applies
@@ -12,12 +12,12 @@ FROM account.terms t;
 
 GRANT SELECT ON account.adopted_terms TO cella_app, cella_guards;
 
--- The chart's and the books' published queries (architecture.md,
+-- The chart's and the books' published queries (architecture/package.md,
 -- "Queries in SQL"): each account, held or not, each month of the books,
 -- each rubric of the statements and each of the statutes' capital terms,
 -- as their reader reads them, under their row-level policies,
 -- which a graft joining the account feat reads it through, never its
--- tables (architecture.md, "Permission propagation").
+-- tables (architecture/grafts.md, "Permission propagation").
 CREATE VIEW account.accounts WITH (security_invoker = true) AS
 SELECT a.code, a.label, a.kind, a.parent, a.holder, a.cash, a.frozen, a.circle
 FROM account.account a;

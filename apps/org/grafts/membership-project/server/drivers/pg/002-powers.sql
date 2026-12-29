@@ -11,7 +11,7 @@ INSERT INTO cella.power (op, power, amount, owner) VALUES
 
 -- A placing and a share bind no record past their project but a member,
 -- which is no end, as a person is: neither registers an end, and each is
--- judged over the project's circle alone (architecture.md, "Permission
+-- judged over the project's circle alone (architecture/grafts.md, "Permission
 -- propagation").
 SELECT circle_person.register_unbound('membership-project:project:place', 'lead', 'membership-project');
 SELECT circle_person.register_unbound('membership-project:project:place', 'members', 'membership-project');

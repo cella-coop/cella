@@ -1,7 +1,7 @@
 import { confluent, ordered, type Commands } from '@cella/org-commands'
 
 // Each command's label, and whether a call of several items stands or
-// falls together (architecture.md, "Plural calls"): every log, correction
+// falls together (architecture/record-changes.md, "Plural calls"): every log, correction
 // and submission is the member's own and confluent, so each item of a
 // call stands alone; a call of approvals is approved whole, unless the
 // caller asks each month alone.

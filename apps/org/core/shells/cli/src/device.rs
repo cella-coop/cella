@@ -1,4 +1,4 @@
-//! This terminal's device key in a scope (architecture.md, "User
+//! This terminal's device key in a scope (architecture/shells.md, "User
 //! commands"): `cella device enrol` makes it in the operating system's
 //! keystore and waits while a browser where the person is signed in
 //! enrols it, by the link and pairing code a new browser's sign-in shows;

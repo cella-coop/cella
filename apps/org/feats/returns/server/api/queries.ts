@@ -4,7 +4,7 @@ import type { Query } from '@cella/org-db'
 // reader, `server/drivers/pg/013-queries.sql`, which a graft joining the
 // returns feat reads it through, never its tables, and the web shell
 // serves as any query: a graft's read shows a record only to whoever
-// reads it (architecture.md, "Queries in SQL", "Permission propagation").
+// reads it (architecture/package.md, "Queries in SQL", "Permission propagation").
 export const queries: Record<string, Query> = {
   adopted_terms: {
     view: 'returns.adopted_terms',

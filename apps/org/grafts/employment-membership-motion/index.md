@@ -30,7 +30,7 @@ motion that moves to admit them.
 
 ## Reads
 
-employment-membership-motion reads motion only through its published query `motion.docket`, never its tables ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)). `admitting` runs as its owner and keeps each row by its reader's test, as its Schema says.
+employment-membership-motion reads motion only through its published query `motion.docket`, never its tables ([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)). `admitting` runs as its owner and keeps each row by its reader's test, as its Schema says.
 
 ## Tests
 
@@ -48,7 +48,7 @@ pledged, its deadline two weeks on and its reasons written from their
 hire and probation, posted to membership-motion's `propose`. The
 proposal is a create, a motion the server numbers, so it shows once it
 settles and the extension declares no `intends` ([immediate
-intent](../../../../_corpus/doc/architecture.md#immediate-intent)).
+intent](../../../../_corpus/doc/architecture/code.md#immediate-intent)).
 
 ## Calls
 
@@ -57,11 +57,11 @@ membership-motion's. Its read of a candidate's admission, `admission`,
 takes the addresses it reads and answers one admission for each, in
 their order, null for anyone who is no candidate, in one query for the
 call. It is held by `tools/calls.mjs` ([plural
-calls](../../../../_corpus/doc/architecture.md#plural-calls)).
+calls](../../../../_corpus/doc/architecture/record-changes.md#plural-calls)).
 
 ## Code
 
-Employment-membership-motion is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+Employment-membership-motion is laid out ([where code lives](../../../../_corpus/doc/architecture/code.md)):
 its folders are its layers: its package sits at its own folder, beside this doc, its code in `client/`, `server/` and `shared/`, each file in its
 layer, and no `src/`.
 

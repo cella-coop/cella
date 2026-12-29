@@ -3,12 +3,12 @@
 // `app.toml` into `core/feats/circle/built.json`: a build with no list is
 // refused, and so is one lacking a feat the database installed, naming
 // each, the run rolled back; a build carrying every one, and more,
-// passes (architecture.md, "IV. Composition"); and it holds the feats
+// passes (architecture/axioms.md, "IV. Composition"); and it holds the feats
 // the log holds entries of, `cella.log`, to the same list, a graft's op
 // counting for each feat it joins and core's never asked of it: a log
 // holding an entry of a feat the build lacks, retired or not, is
 // refused, naming each feat and how many entries name it, and the same
-// build carrying them passes (architecture.md, "V. Evolution"). It runs on the dev
+// build carrying them passes (architecture/axioms.md, "V. Evolution"). It runs on the dev
 // cluster, by the PG* variables `cella test tools` sets, in a database of
 // its own, over a tree of core alone, the migrate tool copied into it.
 

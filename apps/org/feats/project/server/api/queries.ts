@@ -4,7 +4,7 @@ import type { Query } from '@cella/org-db'
 // reader, `server/drivers/pg/008-queries.sql` and `001-project.sql`'s
 // progress, which a graft joining the project feat reads it through,
 // never its tables, and the web shell serves as any query
-// (architecture.md, "Queries in SQL", "Permission propagation").
+// (architecture/package.md, "Queries in SQL", "Permission propagation").
 export const queries: Record<string, Query> = {
   portfolio: {
     view: 'project.portfolio',

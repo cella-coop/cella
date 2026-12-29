@@ -14,7 +14,7 @@ type Command = keyof typeof actions
 // command takes a list of runs and runs them as one call, each item's
 // write a load, as its reader for an approval and a payment, a decide, an
 // evolve and an append
-// (architecture.md, "Handlers", "Plural calls"), as expense's are; the
+// (architecture/code.md, "Handlers", "Plural calls"), as expense's are; the
 // guards and the triggers still judge each item as the notary settles it,
 // the authority.
 

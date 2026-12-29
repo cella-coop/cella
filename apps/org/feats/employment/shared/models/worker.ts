@@ -82,7 +82,7 @@ export interface Employment {
 // A worker's attachments socket: their records, `workers/<address>`, take
 // attachments of class payroll about them, which whoever holds
 // hire-worker over their circle attaches by core blob's own command
-// (architecture.md, "Attachments"). `server/drivers/pg/007-attach.sql` plugs it.
+// (architecture/plugins.md, "Attachments"). `server/drivers/pg/007-attach.sql` plugs it.
 export const socket = attachments('workers', 'hire-worker', 'payroll')
 
 // A worker's record as a Ref names it, which their attachments are tied

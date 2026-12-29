@@ -376,7 +376,7 @@ if ((await db.query(`SELECT to_regclass('circle.catalogue') AS t`)).rows[0].t) {
   }
 }
 // The change flags the build's feats declare, each feat's `flags` in its
-// `feat.toml` (architecture.md, "Flags"): a row each in `cella.flag`, off
+// `feat.toml` (architecture/flags.md, "Flags"): a row each in `cella.flag`, off
 // where it is new, its setting kept where the scope has one, and a flag
 // no feat this run migrates declares any longer dropped with its
 // setting, so the change that made it whole takes it out of every scope.
@@ -455,7 +455,7 @@ if (republish) {
 // an owner's write that is not public fails in the shell, never reaching
 // the notary without its row. A row a plugin of
 // the tree registered that it no longer needs goes; that the write stands
-// only with its effect is the shell's (architecture.md, "When a plugin
+// only with its effect is the shell's (architecture/plugins.md, "When a plugin
 // acts").
 if ((await db.query(`SELECT to_regclass('cella.follows') AS t`)).rows[0].t && !slice) {
   const app = apps.find((a) => existsSync(join(a, BUILT)))

@@ -328,7 +328,7 @@ test('a command on a bill its actor cannot read is refused as one on a bill not 
   settledOf(await once(approve, { bill: made.bill }, as(approver), open))
 })
 
-// A call of several items is one entry, signed once (architecture.md,
+// A call of several items is one entry, signed once (architecture/record-changes.md,
 // "Plural calls"): a record of several stands item by item, an approval
 // or a payment of several whole, and its refusals are named by place with
 // their reasons and fixes.

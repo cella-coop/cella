@@ -9,10 +9,10 @@ Declared by `payslip`.
 
 Each line it posts names an account role, `wages` or `social`, and
 takes its code in the jurisdiction's chart from `transaction.code`
-([account roles](../../../../_corpus/doc/architecture.md#account-roles)); the codes below are France's, Lanterne's.
+([account roles](../../../../_corpus/doc/architecture/locales.md#account-roles)); the codes below are France's, Lanterne's.
 
 Each entry it posts is in the currency of the run it posts, its
-payslips', which the entry and its payload name ([money](../../../../_corpus/doc/architecture.md#money)).
+payslips', which the entry and its payload name ([money](../../../../_corpus/doc/architecture/locales.md#money)).
 
 ## Postings
 
@@ -37,7 +37,7 @@ register, and read by `added(month)`, which names the owner of each line
 it answers, and `keep(month, entry)`.
 
 `posting` is a link table ([link
-tables](../../../../_corpus/doc/architecture.md#link-tables)):
+tables](../../../../_corpus/doc/architecture/grafts.md#link-tables)):
 its rows link an entry in the journal to the event of the pay run
 it posts and are no records of their own, so it keeps no circle of
 its own and declares its ends, `entry = transaction.entry.id, month =
@@ -50,7 +50,7 @@ Its read of a payslip's postings reads it through core's
 reads
 ([reading](../../core/feats/circle/index.md#reading)), so a posting
 shows to a reader of either end, the other as Restricted
-([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
+([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)).
 
 ## Guards
 
@@ -69,7 +69,7 @@ shows to a reader of either end, the other as Restricted
 
 Each guard's conditions are payslip-transaction's rules, declared once
 as data in `shared/models/rules.ts` ([guards from
-rules](../../../../_corpus/doc/architecture.md#guards-from-rules)):
+rules](../../../../_corpus/doc/architecture/record-changes.md#guards-from-rules)):
 the run is there, its event posted an entry, the one the payload
 names, dated on its day. Two
 rules read the run's payslips and the entry's lines, several records,
@@ -93,11 +93,11 @@ rules read, and `_tests/conformance.test.ts` (`cella test conformance
 payslip-transaction`) holds each guard's `WHEN`s equal to its rules
 compiled and its `THEN`s to their words, and refusing and allowing as
 `decide` does over generated states, by the same rule and in the same
-words ([conformance](../../../../_corpus/doc/architecture.md#conformance)).
+words ([conformance](../../../../_corpus/doc/architecture/record-changes.md#conformance)).
 
 Each guard reads the entry its event posted, so `payslip:run:approve` and `payslip:run:pay`
 bind the transaction too ([permission
-propagation](../../../../_corpus/doc/architecture.md#permission-propagation)):
+propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)):
 the graft registers each op's `entry` end, the entry its payload names,
 by `circle_person.register_binding`, asked `post-approved`, the power to
 post on the assembly's behalf the entry a write carries.
@@ -126,7 +126,7 @@ reading policies name `record-entry`, `carry-books` and
 ## Folds
 
 A run's approval and its payment fold by `server/drivers/pg/003-folds.sql`
-([folds](../../../../_corpus/doc/architecture.md#folds)), once the payslip feat's fold has
+([folds](../../../../_corpus/doc/architecture/commands.md#folds)), once the payslip feat's fold has
 moved the run: the entry each posted, as its payload keeps it, linked as
 the event it is. What a graft above kept of a payment's lines its own
 fold of the payment rebuilds, from the personal figures the payload
@@ -142,10 +142,10 @@ refuses, as the fold does, an approval or a payment whose entry keeps
 no posting, and an entry or a run's event linked twice. The payslip
 feat's two ops' entries carry the version of each, registered in
 `003-folds.sql` beside the journal's `posted` ([domain events over
-time](../../../../_corpus/doc/architecture.md#domain-events-over-time)),
+time](../../../../_corpus/doc/architecture/record-changes.md#domain-events-over-time)),
 and replay equality holds the evolve equal to the fold over every e2e
 scenario folded and in its slice test ([replay
-equality](../../../../_corpus/doc/architecture.md#replay-equality)).
+equality](../../../../_corpus/doc/architecture/getting-there.md#replay-equality)).
 
 ## Tests
 
@@ -164,7 +164,7 @@ reader of the books alone, none; and as a reader of both, each whole. From the e
 ## Handlers
 
 Every command takes a list of items and answers one shape, `Called`
-([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
+([plural calls](../../../../_corpus/doc/architecture/record-changes.md#plural-calls)):
 what applied, the items' values in the call's order; what was refused,
 each item by its place with its reason and fix; and the one entry that
 logged the call. The graft has no label of its own: each
@@ -183,7 +183,7 @@ reads and answers one list for each, in their order.
 `approve` and `pay` wrap the payslip feat's specs: the run moved by the
 payslip feat's own handler, then the posting, then `cella.submit` once.
 The posting loads, decides, evolves and appends, as expense's handlers
-do ([handlers](../../../../_corpus/doc/architecture.md#handlers)), in
+do ([handlers](../../../../_corpus/doc/architecture/code.md#handlers)), in
 `server/handlers/post.ts`: it loads the event's lines,
 `payslip_transaction.lines`, and the run's postings, with the verdict
 date, an event the run posted already refused there; records the entry
@@ -213,13 +213,13 @@ them by name, and no graft above puts a trigger on `posting`.
 
 ## Reads
 
-It reads the feats it joins only through their published queries ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)), never their tables: a run's payslips and the run through payslip's `payslip.booked` and `payslip.runs`, and an entry and its lines through transaction's `transaction.entries` and `transaction.lines`, each reading as its reader, so `lines` and `unposted` answer for a reader only what they read. Its guards, `accrued` and `paid`, read the run they judge through `payslip.runs` and the entry it posted through the journal's guard query, `transaction.journal_entries`, which only `cella_guards` reads.
+It reads the feats it joins only through their published queries ([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)), never their tables: a run's payslips and the run through payslip's `payslip.booked` and `payslip.runs`, and an entry and its lines through transaction's `transaction.entries` and `transaction.lines`, each reading as its reader, so `lines` and `unposted` answer for a reader only what they read. Its guards, `accrued` and `paid`, read the run they judge through `payslip.runs` and the entry it posted through the journal's guard query, `transaction.journal_entries`, which only `cella_guards` reads.
 
 Its read of a payslip's postings reads its run's through `circle.linked`, so a posting shows to a reader of either end, the end they cannot read as Restricted, by its role's words alone, never its id: a payslip's postings, in its page's Related, show an entry its reader cannot read as Restricted, what it posted of the run alone, its id and day null, linking nowhere, after those they read. It reads only the postings of a run its reader reads, through `payslip.runs`, as a member reads the run they are paid in, and each entry through transaction's `transaction.entries`, as its reader reads it, so a member who reads no line of the books reads each entry of their run as Restricted. Its read of an entry's postings, `posts`, reads them from the entry's side through `circle.linked` too, each of an entry its reader reads, through `transaction.entries`, and the run each posts through `payslip.runs`, as its reader reads it: an entry's page shows, in its Related, the run it posts, by its month, linking to the payslips, and a run its reader cannot read as Restricted, linking nowhere, what it posted of the run alone, its month null. So a reader of the books alone reads the run an entry posts as Restricted, and a member who reads the run alone reads nothing from the entry's side, since they cannot read the entry. `_tests/reads.test.ts` (`cella test slice payslip-transaction`) holds it as a member paid in the run, who reads the run alone, as a reader of the books alone and as a reader of both. Both sides are held so.
 
 ## Code
 
-Payslip-transaction is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+Payslip-transaction is laid out ([where code lives](../../../../_corpus/doc/architecture/code.md)):
 its folders are its layers: its package sits at its own folder, beside this doc, its code in `client/`, `server/` and `shared/`, each file in its layer,
 and no `src/`.
 
@@ -233,14 +233,14 @@ and no `src/`.
 | `client/api/views/` | app | its extensions of the payslips collection and of the journal's transactions, which the shell mounts; `./app` |
 
 `approve` and `pay` reach the database only through the `Books` port, opened on
-the write's transaction ([ports and drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)).
+the write's transaction ([ports and drivers](../../../../_corpus/doc/architecture/package.md#ports-and-drivers-laid-out)).
 Its SQL sits in its pg driver, `server/drivers/pg/`, beside the TypeScript
 that queries it.
 
 Approving and paying a run declare their field by payslip's own
 declaration, `ran`, its `month`, and a command's flags, and its body in
 the description, are those fields
-([rest](../../../../_corpus/doc/architecture.md#rest)). So `cella
+([rest](../../../../_corpus/doc/architecture/shells.md#rest)). So `cella
 payslip pay --help` lists them, and a flag or a field none declares is
 refused before anything is signed.
 
@@ -258,4 +258,4 @@ the 105,60 € reimbursement of `ex-0005` on 15 October.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `payslip_transaction.postings` to the analytics shell: which entry posted which month's payroll, and on what event. It shows neither end's circle: a run reads past its circle, to each member it pays, and the journal past its own, by whose its accounts are, so a contract shows no row of either; the link names no circle of its own, so it is shared by `month` and `event`, one row of each, as `payslip.months` shares the months. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture/sql.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `payslip_transaction.postings` to the analytics shell: which entry posted which month's payroll, and on what event. It shows neither end's circle: a run reads past its circle, to each member it pays, and the journal past its own, by whose its accounts are, so a contract shows no row of either; the link names no circle of its own, so it is shared by `month` and `event`, one row of each, as `payslip.months` shares the months. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

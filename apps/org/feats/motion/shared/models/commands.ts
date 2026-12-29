@@ -1,7 +1,7 @@
 import { confluent, ordered, type Commands } from '@cella/org-commands'
 
 // Each command's label, and whether a call of several items stands or
-// falls together (architecture.md, "Plural calls").
+// falls together (architecture/record-changes.md, "Plural calls").
 export const actions = {
   // a proposal is a fact; put by a member of the motion's circle.
   // Motions proposed together stand or fall together

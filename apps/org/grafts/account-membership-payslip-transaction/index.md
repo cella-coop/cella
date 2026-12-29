@@ -59,12 +59,12 @@ confirms no guess at what a colleague owes. Once a former member's
 clock runs out `cella vault sweep` redacts them to NULL.
 
 The graft keeps no link table ([link
-tables](../../../../_corpus/doc/architecture.md#link-tables)): a plan is
+tables](../../../../_corpus/doc/architecture/grafts.md#link-tables)): a plan is
 an associate's own register of their instalments and a withheld line a
 capital line, each a record of its own commented `'record: …'`, and no
 row of either only links a member to a payslip or an entry. So each
 names its owning circle, `circle`, a foreign key into core's circles ([owning
-circle](../../../../_corpus/doc/architecture.md#sql)): the root's, the
+circle](../../../../_corpus/doc/architecture/sql.md)): the root's, the
 assembly's, unless the write that makes it names another.
 
 ## Commands
@@ -86,7 +86,7 @@ capital account the member's call is on, read by
 `account_membership_payslip_transaction.owning_call(jsonb)`, never over
 a circle its payload names (`circle_person.register_owning`,
 [permission
-propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
+propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)).
 
 ## Guards
 
@@ -103,7 +103,7 @@ propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
 
 The spread guard's conditions are this graft's rules, declared once as
 data in `shared/models/rules.ts` ([guards from
-rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), the
+rules](../../../../_corpus/doc/architecture/record-changes.md#guards-from-rules)), the
 four above in that order; a plan's instalments and each are compared to
 the payload's where it names its instalments. `deducted` reads every
 instalment of the month and its payment's lines, several records, and is
@@ -120,11 +120,11 @@ conformance account-membership-payslip-transaction`) holds the spread
 guard's `WHEN`s equal to its rules compiled and its `THEN`s to their
 words, refusing and allowing as `decide` does over generated states, by
 the same rule and in the same words
-([conformance](../../../../_corpus/doc/architecture.md#conformance)).
+([conformance](../../../../_corpus/doc/architecture/record-changes.md#conformance)).
 
 ## Folds
 
-A spread folds by `server/drivers/pg/004-folds.sql` ([folds](../../../../_corpus/doc/architecture.md#folds)):
+A spread folds by `server/drivers/pg/004-folds.sql` ([folds](../../../../_corpus/doc/architecture/commands.md#folds)):
 the member's plan from its entry's day, each instalment as its
 commitment, counting the instalments their pay withheld before it. A
 run's payment folds, once payslip-transaction's fold has posted it, into
@@ -149,16 +149,16 @@ and a payment in through pay recorded twice. The payment's entry is the
 transaction feat's to post, from the same entry. `account:capital:spread`'s
 entries carry the version of `spread` and `payslip:run:pay`'s that of
 `withheld`, registered in `004-folds.sql` ([domain events over
-time](../../../../_corpus/doc/architecture.md#domain-events-over-time)),
+time](../../../../_corpus/doc/architecture/record-changes.md#domain-events-over-time)),
 and replay equality holds the evolve equal to the fold over every e2e
 scenario folded and in its slice test, every column but each row's
 circle, a personal figure by the commitments the fold applied ([replay
-equality](../../../../_corpus/doc/architecture.md#replay-equality)).
+equality](../../../../_corpus/doc/architecture/getting-there.md#replay-equality)).
 
 ## Handlers
 
 Its command takes a list of items and answers one shape, `Called`
-([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
+([plural calls](../../../../_corpus/doc/architecture/record-changes.md#plural-calls)):
 what applied, the items' values in the call's order; what was refused,
 each item by its place with its reason and fix; and the one entry that
 logged the call. The graft has no label of its own: `spread` is the
@@ -173,7 +173,7 @@ payslip withheld take the ids they read and answer one value for each,
 in their order.
 
 `spread` loads, decides, evolves and appends
-([handlers](../../../../_corpus/doc/architecture.md#handlers)): it loads
+([handlers](../../../../_corpus/doc/architecture/code.md#handlers)): it loads
 the member's plan and what their pay withheld, as evolve holds them,
 with the actor and the verdict date; reads the command as its domain
 event, `spread`, and evolves them by it; and appends the plan evolve
@@ -215,13 +215,13 @@ predict none.
 
 ## Reads
 
-A plan and what each run withheld read as the member's capital account does, for the member and capital's readers (`server/drivers/pg/002-reads.sql`, [the pattern](../../../../_corpus/doc/architecture.md#sql)).
+A plan and what each run withheld read as the member's capital account does, for the member and capital's readers (`server/drivers/pg/002-reads.sql`, [the pattern](../../../../_corpus/doc/architecture/sql.md)).
 
-It reads the feats it joins only through their published queries ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)), never their tables: the payslips through payslip's `payslip.booked`, the capital terms through account's `account.adopted`, and a payment's lines through transaction's `transaction.lines`, each reading as its reader, so `due` withholds only from the payslips its reader reads. Its guards, `deducted` and `spreads`, read them through the same queries as `cella_guards`, who reads every payslip, term and line, so they need no guard query. `_tests/instalments.test.ts` holds that one in no circle reads no instalment due.
+It reads the feats it joins only through their published queries ([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)), never their tables: the payslips through payslip's `payslip.booked`, the capital terms through account's `account.adopted`, and a payment's lines through transaction's `transaction.lines`, each reading as its reader, so `due` withholds only from the payslips its reader reads. Its guards, `deducted` and `spreads`, read them through the same queries as `cella_guards`, who reads every payslip, term and line, so they need no guard query. `_tests/instalments.test.ts` holds that one in no circle reads no instalment due.
 
 ## Code
 
-Account-membership-payslip-transaction is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+Account-membership-payslip-transaction is laid out ([where code lives](../../../../_corpus/doc/architecture/code.md)):
 its folders are its layers: its package sits at its own folder, beside this doc, its code in `client/`, `server/` and `shared/`, each file in its layer,
 and no `src/`.
 
@@ -236,14 +236,14 @@ and no `src/`.
 | `client/api/views/` | app | its extension of the people and payslips collections, which the shell mounts; `./app` |
 
 `spread` reaches the database only through the `Plans` port, opened on
-the write's transaction ([ports and drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)).
+the write's transaction ([ports and drivers](../../../../_corpus/doc/architecture/package.md#ports-and-drivers-laid-out)).
 Its SQL sits in its pg driver, `server/drivers/pg/`, beside the TypeScript
 that queries it.
 
 Spreading a subscription declares its field beside its reader, in
 `server/api/index.ts`, and a command's flags, and its body in the
 description, are those fields
-([rest](../../../../_corpus/doc/architecture.md#rest)): `instalments`, a
+([rest](../../../../_corpus/doc/architecture/shells.md#rest)): `instalments`, a
 number, required. So `cella account spread --help` lists them, and a
 flag or a field none declares is refused before anything is signed.
 
@@ -257,7 +257,7 @@ over its own data on the person (`intended`); its instalment, which
 the server works out and the log keeps only as its commitment, shows
 once it settles, and a refusal, as of more instalments than the
 statutes allow, returns the plan last read and says why ([immediate
-intent](../../../../_corpus/doc/architecture.md#immediate-intent)).
+intent](../../../../_corpus/doc/architecture/code.md#immediate-intent)).
 Adds to a payslip's overview, a
 panel after its pay, what its pay withheld for capital, beside the net
 pay and what the bank paid.

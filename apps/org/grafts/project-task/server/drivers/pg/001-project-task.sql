@@ -43,7 +43,7 @@ CREATE TRIGGER resolves BEFORE INSERT OR UPDATE ON project_task.filing
   FOR EACH ROW EXECUTE FUNCTION project_task.resolves();
 
 -- Each project's tasks: how many, and how many are done, counting what
--- `tasks` lists (architecture.md, "Permission propagation"): each filing
+-- `tasks` lists (architecture/grafts.md, "Permission propagation"): each filing
 -- of a project its reader reads, read through core's `circle.linked`, so
 -- a task its reader cannot read is one of its tasks, and never one done.
 CREATE VIEW project_task.count WITH (security_invoker = true) AS
@@ -53,7 +53,7 @@ JOIN project.portfolio p ON p.id = f.project
 LEFT JOIN task.worklist t ON t.id = f.task
 GROUP BY f.project;
 
--- A query (architecture.md, "Queries in SQL"): each filed task of a
+-- A query (architecture/package.md, "Queries in SQL"): each filed task of a
 -- project its reader reads, with its project, its milestone's title and
 -- `n`, its place in its project's list, open ones first, then by
 -- priority, due day and id. It reads as its reader, the filings through

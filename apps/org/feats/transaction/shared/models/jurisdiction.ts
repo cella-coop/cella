@@ -1,4 +1,4 @@
-// The journal's jurisdiction data (architecture.md, "Account roles"): the
+// The journal's jurisdiction data (architecture/locales.md, "Account roles"): the
 // code each account role posts to in the jurisdiction's chart. A posting
 // names a role, never a code; `transaction.code(role)` reads the code
 // from the data the build wrote, and refuses a role it does not map.

@@ -1,6 +1,6 @@
 import { rule } from '@cella/org-models'
 
-// Transaction's rules, declared once as data (architecture.md, "Rules,
+// Transaction's rules, declared once as data (architecture/record-changes.md, "Rules,
 // enforced twice"). Its guards in `server/drivers/pg/` are the authority, run by
 // the notary; its pg driver lists them and compiles each rule to the
 // `WHEN` its guard refuses under, and its conformance test holds the two
@@ -10,7 +10,7 @@ import { rule } from '@cella/org-models'
 // lines, is SQL's alone; so is that a correction's base is the latest,
 // which is concurrency. Each rule refuses in the words its guard says,
 // its reason and its fix, a `{field}` in them the value read, and never
-// names a person (architecture.md, "Conformance").
+// names a person (architecture/record-changes.md, "Conformance").
 
 // What `transaction.pays` judges: the entry the payload names, where it
 // is there, and the amount the payload names.

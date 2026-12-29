@@ -1,5 +1,5 @@
 // What a motion's page shows at once as a form's write leaves it
-// (architecture.md, "Immediate intent"): none of its writes. A close is a
+// (architecture/code.md, "Immediate intent"): none of its writes. A close is a
 // verdict, what it decides the notary's to count, so its page draws it
 // pending until the entry settles; a stance, a message and a proposal it
 // predicts none of either. Run by `cella test slice motion`.

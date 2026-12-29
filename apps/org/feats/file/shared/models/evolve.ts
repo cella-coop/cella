@@ -1,7 +1,7 @@
 import type { Upcasters, Versions } from '@cella/org-models'
 import { upcast } from '@cella/org-models'
 
-// A file's state evolved from its domain events (architecture.md,
+// A file's state evolved from its domain events (architecture/record-changes.md,
 // "Domain events over time"): a file stored under the id its entry names,
 // of its class and about its subject, with its type and size, uploaded by
 // the entry's actor on its day, by an upload or by the store an attaching
@@ -69,7 +69,7 @@ export type Event =
   | { type: 'stored'; n: number; actor: string; date: string; p: Record<string, unknown> }
   | { type: 'erased'; n: number; subject: string; classes: string[] }
 
-// Each domain event's version, frozen once written (architecture.md,
+// Each domain event's version, frozen once written (architecture/record-changes.md,
 // "Domain events over time").
 export const versions = { stored: 1, erased: 1 } as const satisfies Versions<Event>
 

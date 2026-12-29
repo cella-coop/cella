@@ -8,7 +8,7 @@ label, the power or check that allows it, its permission and its
 outcome, as types and their builders, with no data and no SQL. A slice
 declares its commands in its `shared/models/commands.ts`, and `cella
 check feats` refuses a label or `Commands` imported anywhere else
-([commands](../../../../../_corpus/doc/architecture.md#commands)).
+([commands](../../../../../_corpus/doc/architecture/commands.md)).
 
 - `Command`, one of `Confluent`, `Bounded` or `Ordered`, by its `label`
   ([conflicts](../../../../../_corpus/doc/conflicts.md)), each made by
@@ -21,7 +21,7 @@ check feats` refuses a label or `Commands` imported anywhere else
   allows, the `check` that does, `first` for the log's first entry and
   `host` for a core feat's command through a socket; and whether a call
   of several items is `atomic`, `true`, `false` or `'caller'`
-  ([plural calls](../../../../../_corpus/doc/architecture.md#plural-calls)).
+  ([plural calls](../../../../../_corpus/doc/architecture/record-changes.md#plural-calls)).
 - `Permission`, a command's id, `<feat>:<entity>:<verb>`, served as
   `POST /api/<feat>/<verb>`, and `Commands`, a slice's commands by their
   permission, which its `commands.ts` `satisfies`.

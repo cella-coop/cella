@@ -4,11 +4,11 @@ import { status } from '../../shared/models/status.ts'
 import { circles } from '@cella/org-circle/bindings'
 
 // The feat's collections that other slices extend or list, by their
-// handles, which its bindings share and its views mount (architecture.md,
+// handles, which its bindings share and its views mount (architecture/axioms.md,
 // "IV. Composition").
 
 // The collection's handle, in a module of its own so the feat's parts
-// extend it by its import (architecture.md, "IV. Composition").
+// extend it by its import (architecture/axioms.md, "IV. Composition").
 
 const Create = lazy(() => import('../components/Create.svelte'))
 

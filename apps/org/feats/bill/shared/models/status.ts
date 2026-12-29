@@ -1,7 +1,7 @@
 import { lifecycle } from '@cella/org-models'
 import type { Lifecycle } from '@cella/org-ui/models'
 
-// A bill's lifecycle (architecture.md, "Lifecycles"): recorded, approved,
+// A bill's lifecycle (architecture/record-changes.md, "Lifecycles"): recorded, approved,
 // paid. Recording makes a bill, recorded, its column's DEFAULT, and is no
 // move; approving and paying move it, each on its day. Overdue is no
 // status of its: its standing reads it from its due day, beside these.

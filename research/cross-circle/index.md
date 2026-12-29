@@ -5,7 +5,7 @@ updated = 2026-12-16
 
 # Cross-circle links
 
-> **Superseded** on 15 Dec by the ruling that a graft's permissions come from the records it links, and it reads its feats only through their published queries ([permission propagation](../../_corpus/doc/architecture.md#permission-propagation)); what follows stays as written.
+> **Superseded** on 15 Dec by the ruling that a graft's permissions come from the records it links, and it reads its feats only through their published queries ([permission propagation](../../_corpus/doc/architecture/grafts.md#permission-propagation)); what follows stays as written.
 
 **Verdict: a link reads through its anchor.** A graft's row is no
 record: it keeps no circle of its own, and reads exactly where the

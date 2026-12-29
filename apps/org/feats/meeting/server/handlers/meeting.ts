@@ -10,13 +10,13 @@ type Command = keyof typeof actions
 type Asked = { atomic?: boolean }
 
 // A call of `op`, its items' writes, atomic as its label declares
-// (architecture.md, "Plural calls").
+// (architecture/record-changes.md, "Plural calls").
 const calling = <T>(op: Command, writes: Write<T>[], deps: Deps, o: Asked): Promise<Called<T>> => call(deps, op, atomic(actions[op], o.atomic), writes)
 
 // Each handler reaches the database only through the Meetings port,
 // which `open` opens on the write's transaction; the api hands it the pg
 // driver. Each write is a load, a decide, an evolve and an append
-// (architecture.md, "Handlers"): what the feat's triggers and the hold's
+// (architecture/code.md, "Handlers"): what the feat's triggers and the hold's
 // guard would refuse is refused before evolve, in their words, and what
 // evolve leaves is judged by meeting's rules; the guards and triggers
 // still judge the write as the notary settles it, the authority.

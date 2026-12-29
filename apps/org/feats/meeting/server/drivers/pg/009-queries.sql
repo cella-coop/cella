@@ -1,7 +1,7 @@
 -- The queries the grafts joining meeting read it through, each a view
 -- reading as its reader, under the tables' own row-level policies, so a
 -- graft's read shows a meeting only to whoever reads it; a guard, run as
--- cella_guards, reads the whole through them (architecture.md,
+-- cella_guards, reads the whole through them (architecture/grafts.md,
 -- "Permission propagation").
 
 -- Each meeting, its circle, its time, where it meets and where it stands.
@@ -34,5 +34,5 @@ BEGIN ATOMIC
 END;
 
 -- What the grafts joining meeting call, published as its queries
--- (architecture.md, "Queries in SQL").
+-- (architecture/package.md, "Queries in SQL").
 COMMENT ON FUNCTION meeting.pinned(text) IS 'query: a meeting as meeting.calendar shows it, its row read FOR SHARE';

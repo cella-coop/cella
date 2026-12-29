@@ -1,6 +1,6 @@
 //! The scopes a terminal reaches, each by the person's address there and
 //! its server's URL, with the device enrolled for it, kept in
-//! `cella/scopes.json` in the user's config directory (architecture.md,
+//! `cella/scopes.json` in the user's config directory (architecture/shells.md,
 //! "User commands"): `cella scope add|list|use`.
 
 use std::fs;

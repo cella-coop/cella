@@ -1,5 +1,5 @@
 // A contact's Set role and Archive show their result at once, in every
-// browser, on a seeded Lanterne through the dev server (architecture.md,
+// browser, on a seeded Lanterne through the dev server (architecture/code.md,
 // "Immediate intent"). Hugo adds a company, and on its page sets its role
 // to lead and presses Archive while the page's posts are held back: the
 // contact reads a lead and archived at once, Archive gone, before

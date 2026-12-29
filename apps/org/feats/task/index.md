@@ -51,7 +51,7 @@ the backlog, and subtasks wait for a need.
 | `task:comment:react` | confluent | `discuss` | each item alone | a toggle: one reaction per comment, person and emoji, the last writer wins |
 
 Every command takes a list of items and answers one shape, `Called`
-([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
+([plural calls](../../../../_corpus/doc/architecture/record-changes.md#plural-calls)):
 what applied, the items' values in the call's order; what was refused,
 each item by its place with its reason and fix; and the one entry that
 logged the call. Its label in `shared/models/commands.ts` declares
@@ -72,7 +72,7 @@ Each form on the tasks' pages declares its fields beside its reader, in
 `server/api/forms.ts`, a custom field's definition in
 `server/api/index.ts`, and a command's flags, and its body in the
 description, are those fields
-([rest](../../../../_corpus/doc/architecture.md#rest)): a new task's
+([rest](../../../../_corpus/doc/architecture/shells.md#rest)): a new task's
 `title`, required, its `priority`, one of urgent, high, normal and low,
 and its `due` day, a date; a move's `status`, or `to`, the board's
 column a card was dropped in; a change's `set`, required, `priority` or
@@ -129,7 +129,7 @@ waits. `002-powers.sql` registers the power in `cella.power`, and the
 membership feat checks it.
 
 Each of a task's handlers loads, decides, evolves and appends, as
-expense's do ([handlers](../../../../_corpus/doc/architecture.md#handlers)).
+expense's do ([handlers](../../../../_corpus/doc/architecture/code.md#handlers)).
 A move, a completion and a change load the task the command names as
 their reader, before the write's transaction, under every row-level
 policy they read by; inside it they read the write's verdict date, read
@@ -161,7 +161,7 @@ always was, and a client's call of several is one call.
 
 The handlers reach the database only through two ports (`server/ports/`,
 [ports and
-drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
+drivers](../../../../_corpus/doc/architecture/package.md#ports-and-drivers-laid-out)),
 each opened on the reader's connection for a load and on the write's
 transaction for the rest: `Tasks`, to reserve a task's number, load a
 task as evolve holds it, as its reader reads it, read who writes and
@@ -237,7 +237,7 @@ the payload names, which the handler read from the task.
 
 Each comment guard's conditions are task's rules, declared once as data
 in `shared/models/rules.ts` ([guards from
-rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), in
+rules](../../../../_corpus/doc/architecture/record-changes.md#guards-from-rules)), in
 the order each guard tries them; `task.reacts` refuses a reaction that
 is none of core body's six, one where the comment's circle has
 `reactions` off, and one not on or off as its payload names. That a
@@ -258,19 +258,19 @@ to their words, and refusing and allowing as `decide` does over
 generated states, by the same rule and in the same words; and the
 readers it names, whom a mention of a task may name, `readers`, equal
 to those row-level security lets read it (`unread`) ([guards from
-rules](../../../../_corpus/doc/architecture.md#guards-from-rules),
-[conformance](../../../../_corpus/doc/architecture.md#conformance)).
+rules](../../../../_corpus/doc/architecture/record-changes.md#guards-from-rules),
+[conformance](../../../../_corpus/doc/architecture/record-changes.md#conformance)).
 
 Every record names its owning circle, `circle`, a foreign key into
 core's circles ([owning
-circle](../../../../_corpus/doc/architecture.md#sql)): the root's, the
+circle](../../../../_corpus/doc/architecture/sql.md)): the root's, the
 assembly's, unless the write that makes it names another.
 
 Moving, completing and setting a task, `task:task:move`, `complete` and
 `set`, judge their power over the task's own circle, read by
 `task.owning(jsonb)`, the body's save's, never over a circle their
 payload names (`circle_person.register_owning`, [permission
-propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
+propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)).
 
 A task's title may name a person, so it is personal data of class
 `profile`, erased when asked, its subject the task, since no column
@@ -280,7 +280,7 @@ commented personal.
 
 ## Folds
 
-Each action folds by `server/drivers/pg/005-folds.sql` ([folds](../../../../_corpus/doc/architecture.md#folds)):
+Each action folds by `server/drivers/pg/005-folds.sql` ([folds](../../../../_corpus/doc/architecture/commands.md#folds)):
 a task created under the id its entry names, its title as its
 commitment, its priority, due day and status as its entry carries them,
 on the entry's day; a move to the status its entry names, reopening a
@@ -308,10 +308,10 @@ their own, it leaves out. It replays a log from the tasks its founding
 carried, each event upcast from the version its entry was written at,
 as the notary stamped it (`$v`), to the latest before evolve sees it
 ([domain events over
-time](../../../../_corpus/doc/architecture.md#domain-events-over-time)),
+time](../../../../_corpus/doc/architecture/record-changes.md#domain-events-over-time)),
 and every e2e scenario folded holds it equal to `task.task`,
 row for row ([replay
-equality](../../../../_corpus/doc/architecture.md#replay-equality)).
+equality](../../../../_corpus/doc/architecture/getting-there.md#replay-equality)).
 Its handlers run it to make each create, move, completion and change
 they append; the folds stay the replay's engine.
 
@@ -344,12 +344,12 @@ and has no box. A mention of a person is a row of their Inbox until
 they reply in its thread or it is resolved ([the
 inbox](../../core/feats/person/index.md#shell)). Its page is laid out as
 `body` ([record page
-layout](../../../../_corpus/doc/architecture.md#record-page-layout)), and
+layout](../../../../_corpus/doc/architecture/the-shell.md#record-page-layout)), and
 it has no tab of its own.
 
 ## Code
 
-Task is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+Task is laid out ([where code lives](../../../../_corpus/doc/architecture/code.md)):
 its folders are its layers. Its package sits at its own folder, its
 `package.json` beside this doc and its `feat.toml`, its code in
 `client/`, `server/` and `shared/`, each file in its layer, its
@@ -459,10 +459,10 @@ Yusuf's Inbox until he answers.
 
 ## Queries
 
-Its published query ([queries in SQL](../../../../_corpus/doc/architecture.md#queries-in-sql)), `server/drivers/pg/009-queries.sql`, `task.worklist`, reads each task, its circle, title, status, priority and days, as its reader reads it, under its row-level policies. A graft joining the task feat reads it only through it, never its table ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): membership-task and project-task, their guards as `cella_guards`, who reads the whole, so task publishes no guard query. It is declared among its calls, in `server/api/queries.ts`, and the web shell serves it as any query.
+Its published query ([queries in SQL](../../../../_corpus/doc/architecture/package.md#queries-in-sql)), `server/drivers/pg/009-queries.sql`, `task.worklist`, reads each task, its circle, title, status, priority and days, as its reader reads it, under its row-level policies. A graft joining the task feat reads it only through it, never its table ([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)): membership-task and project-task, their guards as `cella_guards`, who reads the whole, so task publishes no guard query. It is declared among its calls, in `server/api/queries.ts`, and the web shell serves it as any query.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `task.tasks` to the analytics shell: each task, its status, priority and days. It is scoped by `circle`, the circle that owns the task. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture/sql.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `task.tasks` to the analytics shell: each task, its status, priority and days. It is scoped by `circle`, the circle that owns the task. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
 
-It declares one [query](../../../../_corpus/doc/architecture.md#queries-in-sql) of its own beside it, `task.readable`, in `server/api/readable.ts`: each task its reader reads, its id and its circle, reading as its reader, by which a command that names a task loads it as its reader ([handlers](../../../../_corpus/doc/architecture.md#handlers)), and a graft joining it reads it ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
+It declares one [query](../../../../_corpus/doc/architecture/package.md#queries-in-sql) of its own beside it, `task.readable`, in `server/api/readable.ts`: each task its reader reads, its id and its circle, reading as its reader, by which a command that names a task loads it as its reader ([handlers](../../../../_corpus/doc/architecture/code.md#handlers)), and a graft joining it reads it ([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)).

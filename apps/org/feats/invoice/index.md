@@ -69,7 +69,7 @@ keeps its number, and the void posts a credit note.
   was received before it, and posts the credit note.
 
 Every command takes a list of items and answers one shape, `Called`
-([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
+([plural calls](../../../../_corpus/doc/architecture/record-changes.md#plural-calls)):
 what applied, the items' values in the call's order; what was refused,
 each item by its place with its reason and fix; and the one entry that
 logged the call. Its label in `shared/models/commands.ts` declares
@@ -131,7 +131,7 @@ arrives at rung 3.
 ## Jurisdiction data
 
 Invoice keeps jurisdiction data ([jurisdictions in the
-feats](../../../../_corpus/doc/architecture.md#jurisdictions-in-the-feats)):
+feats](../../../../_corpus/doc/architecture/locales.md#jurisdictions-in-the-feats)):
 its shape, `shared/models/jurisdiction.ts`, says which of the seller's
 particulars an invoice must carry and where a sale's tax rate comes
 from, and each country's file, `shared/models/jurisdictions/<code>.ts`,
@@ -289,14 +289,14 @@ role, `cella_guards`, may select.
 
 Every record names its owning circle, `circle`, a foreign key into
 core's circles ([owning
-circle](../../../../_corpus/doc/architecture.md#sql)): the root's, the
+circle](../../../../_corpus/doc/architecture/sql.md)): the root's, the
 assembly's, unless the write that makes it names another.
 
 `invoice:invoice:send`, `invoice:invoice:deliver`, `invoice:invoice:payment` and
 `invoice:invoice:void` judge their power over the invoice's own circle,
 read by `invoice.owning(jsonb)`, the one the body's save registers,
 never over a circle their payload names (`circle_person.register_owning`,
-[permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
+[permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)).
 
 ## Body
 
@@ -330,7 +330,7 @@ handler before its payload is built, in the guards' words: `no invoice
 
 Each guard's conditions are invoice's rules, declared once as data in
 `shared/models/rules.ts` ([guards from
-rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), the
+rules](../../../../_corpus/doc/architecture/record-changes.md#guards-from-rules)), the
 list above in that order; `numbered` and `identified`, both on issue,
 and `payable`, on a payment, each name their own, the invoice there the
 first of each. That no number before it is missing nor dated after it,
@@ -349,7 +349,7 @@ gap: <id before> was never issued. Issue <id before> first.`
 holds each guard's `WHEN`s equal to its rules compiled and its `THEN`s
 to their words, and refusing and allowing as `decide` does over
 generated states, by the same rule and in the same words
-([conformance](../../../../_corpus/doc/architecture.md#conformance)).
+([conformance](../../../../_corpus/doc/architecture/record-changes.md#conformance)).
 
 That issue and void post their entries is the `invoice-transaction`
 graft's guard on the same ops.
@@ -357,7 +357,7 @@ graft's guard on the same ops.
 ## Folds
 
 Each action folds by `server/drivers/pg/010-folds.sql`
-([folds](../../../../_corpus/doc/architecture.md#folds)): an issue
+([folds](../../../../_corpus/doc/architecture/commands.md#folds)): an issue
 spends the series' next number by the SQL its handler runs,
 `invoice.spend`, which must make the invoice its entry names, then
 issues it on its day as the entry keeps it: its series, due day, label,
@@ -388,10 +388,10 @@ body, which a body's save folds apart, and its circle, the assembly's,
 it leaves out. It replays a log from the invoices its founding carried,
 each event upcast from the version its entry was written at, as the
 notary stamped it (`$v`), to the latest before evolve sees it ([domain
-events over time](../../../../_corpus/doc/architecture.md#domain-events-over-time)),
+events over time](../../../../_corpus/doc/architecture/record-changes.md#domain-events-over-time)),
 and every e2e scenario folded holds it equal to `invoice.invoice`, row
 for row, each commitment as the fold applied it
-([replay equality](../../../../_corpus/doc/architecture.md#replay-equality)).
+([replay equality](../../../../_corpus/doc/architecture/getting-there.md#replay-equality)).
 `_tests/evolve.test.ts` (`cella test slice invoice`) folds a
 fixture log by these folds and replays it by evolve, and finds the same
 invoices; evolve refuses an issue of an invoice there or off its
@@ -465,7 +465,7 @@ a closed period, so a call of them names its refused items beside those that
 applied although their labels never wait.
 
 Each item writes by load, decide, evolve and append
-([handlers](../../../../_corpus/doc/architecture.md#handlers)), as
+([handlers](../../../../_corpus/doc/architecture/code.md#handlers)), as
 expense's do, its load as its reader and the rest inside the notary's
 transaction `write` opens:
 
@@ -515,7 +515,7 @@ expense's does.
 
 They reach the database only through the `Invoices` port
 (`server/ports/`, [ports and
-drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers)),
+drivers](../../../../_corpus/doc/architecture/package.md#ports-and-drivers-laid-out)),
 opened on the reader's connection for `load` and on the write's
 transaction for the rest: `taxing` reads the coop's rate service and
 the verdict date, `claim` spends an issue's number, prices its
@@ -535,7 +535,7 @@ form's post calls its command with one item and answers its write's
 outcome, and a post of `items`, over REST or by `send`, calls it once
 with them all, answering 200 where any applied and 422 where none did,
 each refused item by its place with its reason and fix ([plural
-calls](../../../../_corpus/doc/architecture.md#plural-calls)).
+calls](../../../../_corpus/doc/architecture/record-changes.md#plural-calls)).
 
 Its queries by id, `invoice(db, ids)` and `printed(db, ids)`, take the
 ids they read and return, in the order asked, each invoice with its
@@ -568,7 +568,7 @@ prices as before.
 
 ## Code
 
-Invoice is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+Invoice is laid out ([where code lives](../../../../_corpus/doc/architecture/code.md)):
 its folders are its layers. Its package sits at its own folder, its
 `package.json` beside this doc and its `feat.toml`, its code in
 `client/`, `server/` and `shared/`, each file in its layer, its
@@ -593,7 +593,7 @@ and so their ids, `org:invoice/001-invoice.sql` and on.
 Each form declares its fields beside its reader, in
 `server/api/forms.ts`, a body's save in `server/api/body.ts`, and a
 command's flags, and its body in the description, are those fields
-([rest](../../../../_corpus/doc/architecture.md#rest)): an invoice
+([rest](../../../../_corpus/doc/architecture/shells.md#rest)): an invoice
 issued its `bill_to`, `bill_address` and `label`, each required,
 `series`, `due`, a date, its lines, the VAT core library's `lined`,
 each a list of texts, one per line, and the sale's destination,
@@ -628,7 +628,7 @@ reason its form sends shown as its Why, where evolve keeps only its
 commitment; its standing, which `invoice.standing` reads, moves when
 the write's answer reads it again. It links
 its PDF and its UBL. It is laid out as `panels`
-([record page layout](../../../../_corpus/doc/architecture.md#record-page-layout)):
+([record page layout](../../../../_corpus/doc/architecture/the-shell.md#record-page-layout)):
 it opens on its Lines, its lines with their net, VAT and total ruled off
 under them, and, for one taxed at its destination, the sales tax's
 rate, its jurisdiction and code, the service and the day it was read, then its Payments, what was paid and is owed, its standing
@@ -700,7 +700,7 @@ not verified.
 ## Standards
 
 The ledger keeps the invoice in cella's own shape; a standard meets it
-only at the edge ([standards](../../../../_corpus/doc/architecture.md#standards)).
+only at the edge ([standards](../../../../_corpus/doc/architecture/locales.md#standards)).
 
 ### Codecs
 
@@ -929,10 +929,10 @@ own binding, which names no access point.
 
 ## Queries
 
-Its published queries ([queries in SQL](../../../../_corpus/doc/architecture.md#queries-in-sql)) read as their reader reads them, under its row-level policies: `invoice.booked`, `server/drivers/pg/012-queries.sql`, each invoice as the books post it, its net, VAT and total and the days it was issued and voided; `invoice.received`, in the same file, each payment against an invoice and its amount; `invoice.numbering`, in the same file, each numbering series, the next number it spends and the last its right covers, by which the invoice-transaction graft's import numbers in the current series; `invoice.billing`, `server/drivers/pg/013-billing.sql`, each invoice, its label, the day it was issued, its currency and net, and the day it was voided; and `invoice.standing`, in `server/drivers/pg/001-invoice.sql`, where each invoice stands, its total, paid, owed and credit in cents of its currency and its state. A graft joining the invoice feat reads it only through them, never its tables ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): contact-invoice, invoice-project and invoice-transaction do. They are declared among its calls, in `server/api/queries.ts`, and the web shell serves each as any query.
+Its published queries ([queries in SQL](../../../../_corpus/doc/architecture/package.md#queries-in-sql)) read as their reader reads them, under its row-level policies: `invoice.booked`, `server/drivers/pg/012-queries.sql`, each invoice as the books post it, its net, VAT and total and the days it was issued and voided; `invoice.received`, in the same file, each payment against an invoice and its amount; `invoice.numbering`, in the same file, each numbering series, the next number it spends and the last its right covers, by which the invoice-transaction graft's import numbers in the current series; `invoice.billing`, `server/drivers/pg/013-billing.sql`, each invoice, its label, the day it was issued, its currency and net, and the day it was voided; and `invoice.standing`, in `server/drivers/pg/001-invoice.sql`, where each invoice stands, its total, paid, owed and credit in cents of its currency and its state. A graft joining the invoice feat reads it only through them, never its tables ([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)): contact-invoice, invoice-project and invoice-transaction do. They are declared among its calls, in `server/api/queries.ts`, and the web shell serves each as any query.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `invoice.invoices`, `invoice.taxes` and `invoice.payments` to the analytics shell: each invoice with its figures and standing, its VAT by rate, and its payments. Whom it is billed to is contact-invoice's. All three are scoped by `circle`, the circle that owns the invoice or the payment. An invoice's net is what a client is charged, no person's figure, so the contract publishes no contributions beside it: a total of it, as invoice-project's `invoiced`, what each project was invoiced, is counted by no one and released with no floor ([one release path](../../../../_corpus/doc/26-12-18-one-release-path.md)). Each of its views is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture/sql.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `invoice.invoices`, `invoice.taxes` and `invoice.payments` to the analytics shell: each invoice with its figures and standing, its VAT by rate, and its payments. Whom it is billed to is contact-invoice's. All three are scoped by `circle`, the circle that owns the invoice or the payment. An invoice's net is what a client is charged, no person's figure, so the contract publishes no contributions beside it: a total of it, as invoice-project's `invoiced`, what each project was invoiced, is counted by no one and released with no floor ([one release path](../../../../_corpus/doc/26-12-18-one-release-path.md)). Each of its views is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
 
-It declares one [query](../../../../_corpus/doc/architecture.md#queries-in-sql) of its own beside them, `invoice.readable`, in `server/api/readable.ts`: each invoice its reader reads, its id and its circle, reading as its reader, by which a command that names an invoice loads it as its reader ([handlers](../../../../_corpus/doc/architecture.md#handlers)), and a graft joining it reads it ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
+It declares one [query](../../../../_corpus/doc/architecture/package.md#queries-in-sql) of its own beside them, `invoice.readable`, in `server/api/readable.ts`: each invoice its reader reads, its id and its circle, reading as its reader, by which a command that names an invoice loads it as its reader ([handlers](../../../../_corpus/doc/architecture/code.md#handlers)), and a graft joining it reads it ([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)).

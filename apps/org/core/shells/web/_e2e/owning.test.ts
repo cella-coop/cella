@@ -99,7 +99,7 @@ test('every table of a feat or a graft names its owning circle, never null, keye
     'transaction.line_check',
   ])
   // A graft's link table names no circle and reads where every end reads
-  // (architecture.md, "Link tables").
+  // (architecture/grafts.md, "Link tables").
   const links = tables.filter((t) => t.link)
   assert.deepEqual(links.map((t) => t.table), [
     'bill_transaction.posting',

@@ -2,7 +2,7 @@ import type { Upcasters, Versions } from '@cella/org-models'
 import { upcast } from '@cella/org-models'
 import { contracts, type Contract } from './worker.ts'
 
-// A worker's state evolved from their domain events (architecture.md,
+// A worker's state evolved from their domain events (architecture/record-changes.md,
 // "Domain events over time"): a worker hired under the address their
 // entry names, with the job, contract, days and minutes it keeps, hired
 // on the entry's day, their name as the commitment the log keeps. Their
@@ -70,7 +70,7 @@ export type Event =
   | { type: 'left'; n: number; worker: string; until: string }
   | { type: 'erased'; n: number; worker: string }
 
-// Each domain event's version, frozen once written (architecture.md,
+// Each domain event's version, frozen once written (architecture/record-changes.md,
 // "Domain events over time").
 export const versions = { hired: 2, left: 1, erased: 1 } as const satisfies Versions<Event>
 

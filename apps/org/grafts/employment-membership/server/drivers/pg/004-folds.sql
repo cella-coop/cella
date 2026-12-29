@@ -1,5 +1,5 @@
 -- How each action that writes the employment-membership graft's schema
--- applies to the state before it (architecture.md, "Folds").
+-- applies to the state before it (architecture/commands.md, "Folds").
 
 -- employment-membership:candidacy:open: the candidacy as its entry
 -- carries it, opened on the entry's day.
@@ -17,6 +17,6 @@ SELECT cella.lets_fold('employment-membership:candidacy:open', 1, 'employment_me
 
 -- The version of its own domain event its fold makes of an entry,
 -- `opened`, which the notary stamps on each entry of the op and its
--- evolve makes (architecture.md, "Domain events over time";
+-- evolve makes (architecture/record-changes.md, "Domain events over time";
 -- shared/models/evolve.ts).
 SELECT cella.lets_version('employment-membership:candidacy:open', 'opened', 1);

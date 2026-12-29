@@ -4,7 +4,7 @@ import type { Db } from './index.ts'
 
 // The conformance suite: what holds a slice's rules and its guards to
 // one another, run by each ruled slice's `_tests/conformance.test.ts`
-// (`cella test conformance`; architecture.md, "Rules, enforced twice").
+// (`cella test conformance`; architecture/record-changes.md, "Rules, enforced twice").
 // Every guard the slice registers is one its pg driver lists, from its
 // rules or marked `sqlOnly`; each listed guard's `WHEN`s are its rules
 // compiled, token for token and in order; and over generated states the

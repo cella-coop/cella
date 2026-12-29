@@ -80,7 +80,7 @@ const decided = (input: Hire, key: string, s: Evolved, by: By): Evolved => {
 // key, and to the device's label, and to the person's name where the hire
 // enters them new.
 //
-// It is a load, a decide, an evolve and an append (architecture.md,
+// It is a load, a decide, an evolve and an append (architecture/code.md,
 // "Handlers"): it loads the worker the address names, refused where they
 // are one already, and the root circle, refused where the hire names it
 // as the circle the worker works in; evolves the hire from none, judges

@@ -71,7 +71,7 @@ its legal wording as it reads. Their order is the register's (`inOrder`
 in `@cella/org-policy/api`): each policy where the first policy of its line
 reads, by the motion and the action that adopted that one, so a
 replacement takes the place of the policy it replaces
-([policies](../../../../_corpus/doc/architecture.md#policies)). An
+([policies](../../../../_corpus/doc/architecture/policies.md)). An
 `embed` block of kind `departures`, its `ref` a legal form
 (`scop-sarl-fr`), stands where the defaults of that form the circle left,
 let lapse or never took read: one `bullet` block each, `Leaves the SCOP
@@ -125,7 +125,7 @@ draft, and the next adoption names a later version.
 | `POST /api/document/generate` | ordered | all or nothing | as adopt: names the adopted version it replaces |
 
 Every command takes a list of items and answers one shape, `Called`
-([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
+([plural calls](../../../../_corpus/doc/architecture/record-changes.md#plural-calls)):
 what applied, the items' values in the call's order; what was refused,
 each item by its place with its reason and fix; and the one entry
 that logged the call. Its label in `shared/models/commands.ts` declares
@@ -165,7 +165,7 @@ of one is the entry it always was.
 
 Its forms declare their fields beside their readers, in
 `server/api/slice.ts`, and a command's flags, and its body in the
-description, are those fields ([rest](../../../../_corpus/doc/architecture.md#rest)): a new document's `title`,
+description, are those fields ([rest](../../../../_corpus/doc/architecture/shells.md#rest)): a new document's `title`,
 required; an edit's `update`, the editor's Loro update in base64,
 required; a comment's `version` and `text`, each required, and
 `quote`, none for the whole document; and saving a version none, its
@@ -260,7 +260,7 @@ select. The app inserts a generation as `generate` makes its version.
 
 Every record names its owning circle, `circle`, a foreign key into
 core's circles ([owning
-circle](../../../../_corpus/doc/architecture.md#sql)): the root's, the
+circle](../../../../_corpus/doc/architecture/sql.md)): the root's, the
 assembly's, unless the write that makes it names another.
 `document.document.circle` is the circle the document is owned by, which
 its creation names; its updates, versions and adoptions are in its
@@ -276,7 +276,7 @@ power over the document's own circle, read by `document.owning(jsonb)`;
 `document:document:comment` judges its power over the version's own
 circle, read by `document.owning_version(jsonb)`; neither over a circle
 its payload names (`circle_person.register_owning`, [permission
-propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
+propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)).
 
 ## Guards
 
@@ -298,7 +298,7 @@ propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
 
 Each guard's conditions are document's rules, declared once as data in
 `shared/models/rules.ts` ([guards from
-rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), the
+rules](../../../../_corpus/doc/architecture/record-changes.md#guards-from-rules)), the
 list above in that order. `adopts` judges generate beside `generates`
 and adopt beside `handmade`, so each names its own rules; `adopts`' are
 that the write adopted a version the document holds. Whether the motion
@@ -317,7 +317,7 @@ and the motion as the payload names them and the days a generation
 reads, so a refusal reads the same in the preview and from the notary:
 `statutes@3 reads 2027-02-01, a later day than 2027-01-01. Read the
 later of the motion's day and the one the version it replaces reads.`
-([conformance](../../../../_corpus/doc/architecture.md#conformance)).
+([conformance](../../../../_corpus/doc/architecture/record-changes.md#conformance)).
 
 ## Handlers
 
@@ -334,7 +334,7 @@ refused as an append over a document moved since its load. An edit's
 and a comment's reads before the write, the draft an update imports
 onto and the version a quote anchors in, are made for every item before
 the call is signed. Each item writes by load, decide, evolve and append
-([handlers](../../../../_corpus/doc/architecture.md#handlers)), its
+([handlers](../../../../_corpus/doc/architecture/code.md#handlers)), its
 load as its reader and the rest inside the notary's transaction `write`
 opens:
 
@@ -431,7 +431,7 @@ authority.
 
 The handlers reach the database only through one port, `Documents`
 (`server/ports/`, [ports and
-drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
+drivers](../../../../_corpus/doc/architecture/package.md#ports-and-drivers-laid-out)),
 opened on the reader's connection for `load` and on the write's
 transaction for the rest: `load` reads a document, or a version and
 its document, as evolve holds them, as the reader reads them, `claim`
@@ -482,7 +482,7 @@ would relay through Postgres's `LISTEN` and `NOTIFY`.
 ## Folds
 
 Each action folds by `server/drivers/pg/007-folds.sql`
-([folds](../../../../_corpus/doc/architecture.md#folds)), at version 1:
+([folds](../../../../_corpus/doc/architecture/commands.md#folds)), at version 1:
 a creation starts the document under its id, with its title and in its
 circle, and its opening update, by `document.fold_creating`, which
 document-meeting's minutes fold by too; an edit appends the update
@@ -517,11 +517,11 @@ digesting otherwise and a quote the version does not hold. It replays a
 log from the rows its founding carried, each event upcast from the
 version its entry was written at, as the notary stamped it (`$v`), to
 the latest before evolve sees it ([domain events over
-time](../../../../_corpus/doc/architecture.md#domain-events-over-time)),
+time](../../../../_corpus/doc/architecture/record-changes.md#domain-events-over-time)),
 a generated document among
 them, and every e2e scenario folded holds it equal to `document.*`,
 row for row, each commitment as the fold applied it
-([replay equality](../../../../_corpus/doc/architecture.md#replay-equality)).
+([replay equality](../../../../_corpus/doc/architecture/getting-there.md#replay-equality)).
 `_tests/evolve.test.ts` (`cella test slice document`) folds a
 fixture log by these folds and replays it by evolve, and finds the same
 rows; `_tests/against.test.ts` holds that the comparison names
@@ -568,7 +568,7 @@ replaces it. A document with no version takes no comment. The box posts
 `comment`, by its arrow or Ctrl or Cmd with Enter, and a posted
 comment's quote is highlighted in the draft as the page refreshes. Its
 page is laid out as `body` ([record page
-layout](../../../../_corpus/doc/architecture.md#record-page-layout)), the
+layout](../../../../_corpus/doc/architecture/the-shell.md#record-page-layout)), the
 draft its body; its saved versions are the Versions tab after the
 draft. The server renders the draft read-only; the editor takes it
 over once the browser holds the Loro document. A generated document's
@@ -586,7 +586,7 @@ calls its command with one item and answers its write's outcome, and a
 post of `items`, over REST or by `send`, calls it once with them all,
 answering 200 where any applied and 422 where none did, each refused
 item by its place with its reason and fix ([plural
-calls](../../../../_corpus/doc/architecture.md#plural-calls)). An edit
+calls](../../../../_corpus/doc/architecture/record-changes.md#plural-calls)). An edit
 call that settles relays each update it applied to everyone with the
 document open.
 
@@ -670,7 +670,7 @@ draft still subject to change is neutral.
 
 ## Code
 
-Document is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+Document is laid out ([where code lives](../../../../_corpus/doc/architecture/code.md)):
 its folders are its layers. Its package sits at its own folder, its
 `package.json` beside this doc and its `feat.toml`, its code in
 `client/`, `server/` and `shared/`, each file in its layer, its
@@ -713,10 +713,10 @@ its folders are its layers. Its package sits at its own folder, its
 
 ## Queries
 
-The grafts joining document read it only through the queries its server api declares, `server/api/queries.ts`, never its tables: `document.written`, each document by its id and title, `document.versions`, each version, its number and the hash of its content, `document.adoptions`, each adoption of a version, its day and its receipt, and `document.generating`, each document generated from a circle's policies, that circle and its template, views in `server/drivers/pg/009-queries.sql`, and `document.adopted`, each document's binding version, its latest adoption, a view of `server/drivers/pg/001-document.sql`, each reading as its reader under the tables' row-level policies ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)). document-meeting, document-membership and document-motion read them, their guards as `cella_guards`, who reads the whole.
+The grafts joining document read it only through the queries its server api declares, `server/api/queries.ts`, never its tables: `document.written`, each document by its id and title, `document.versions`, each version, its number and the hash of its content, `document.adoptions`, each adoption of a version, its day and its receipt, and `document.generating`, each document generated from a circle's policies, that circle and its template, views in `server/drivers/pg/009-queries.sql`, and `document.adopted`, each document's binding version, its latest adoption, a view of `server/drivers/pg/001-document.sql`, each reading as its reader under the tables' row-level policies ([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)). document-meeting, document-membership and document-motion read them, their guards as `cella_guards`, who reads the whole.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `document.documents` to the analytics shell: each document, how many versions it has, when it was last saved and adopted. It is scoped by `circle`, the circle that owns the document. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture/sql.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `document.documents` to the analytics shell: each document, how many versions it has, when it was last saved and adopted. It is scoped by `circle`, the circle that owns the document. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
 
-A command that names a version loads it as its reader through its published query `document.versions` ([handlers](../../../../_corpus/doc/architecture.md#handlers)), which reads as its reader, so a version they cannot read is none, as one not there is.
+A command that names a version loads it as its reader through its published query `document.versions` ([handlers](../../../../_corpus/doc/architecture/code.md#handlers)), which reads as its reader, so a version they cannot read is none, as one not there is.

@@ -1,5 +1,5 @@
 // A member's Withdraw shows its result at once on their own page, in every
-// browser, on a seeded Lanterne through the dev server (architecture.md,
+// browser, on a seeded Lanterne through the dev server (architecture/code.md,
 // "Immediate intent"): membership extends a person's page, and its own
 // `intends` predicts the write on its own data there. A member presses
 // Withdraw while the page's posts are held back: the page shows them

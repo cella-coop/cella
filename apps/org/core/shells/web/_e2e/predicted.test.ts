@@ -1,5 +1,5 @@
 // An expense's form shows its result at once, in every browser, on a
-// seeded Lanterne through the dev server (architecture.md, "Immediate
+// seeded Lanterne through the dev server (architecture/code.md, "Immediate
 // intent"). Sofia claims a small expense for Brand, a draft. Hugo, who
 // is not its member, presses its Submit while the page's posts are held
 // back: the expense reads submitted at once, Approve and Refuse in its

@@ -35,7 +35,7 @@ const run: Command = {
 // import, which runs the writes of whichever slices read the file's kind
 // and records the run in the import feat (`import.ts`). Removing them all
 // leaves core standing, as `cella check pruned` proves by building the
-// shell with this directory's index emptied (architecture.md, "Removing a
+// shell with this directory's index emptied (architecture/dependencies.md, "Removing a
 // feat").
 export const root: Slice = {
   name: 'org',
@@ -63,5 +63,5 @@ export const feats: Slice[] = [...installed, root]
 // domain events, as the registry writes them for each plugin whose feats
 // the coop installs; the shell's registry runs them after the write they
 // follow, and in its transaction those `along` a requirement edge
-// (architecture.md, "When a plugin acts").
+// (architecture/plugins.md, "When a plugin acts").
 export { along, plugins } from './registry.ts'

@@ -1,5 +1,5 @@
 // Core's models library: what every slice's models build on: the rule
-// builder (architecture.md, "Rules, enforced twice"), and the lifecycle
+// builder (architecture/record-changes.md, "Rules, enforced twice"), and the lifecycle
 // generator ("Lifecycles"), and the shape of a feat's jurisdiction data
 // by level ("Jurisdictions in the feats"), and the versions of a
 // slice's domain events and their upcasters ("Domain events over time").

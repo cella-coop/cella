@@ -1,7 +1,7 @@
--- The expense feat's published query (architecture.md, "Queries in
+-- The expense feat's published query (architecture/package.md, "Queries in
 -- SQL"): each expense as the books post it, as its reader reads it,
 -- under its row-level policies, which a graft joining the expense feat
--- reads it through, never its table (architecture.md, "Permission
+-- reads it through, never its table (architecture/grafts.md, "Permission
 -- propagation").
 CREATE VIEW expense.booked WITH (security_invoker = true) AS
 SELECT e.id, e.category, e.net, e.vat, expense.total(e) AS total, e.decided, e.reimbursed, e.circle

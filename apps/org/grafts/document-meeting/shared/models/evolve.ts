@@ -2,7 +2,7 @@ import type { Upcasters, Versions } from '@cella/org-models'
 import { upcast } from '@cella/org-models'
 
 // Document-meeting's state evolved from its own domain events
-// (architecture.md, "One command"): each meeting's minutes, the document
+// (architecture/record-changes.md, "One command"): each meeting's minutes, the document
 // they are kept in, by the meeting a minute's entry names and the
 // document the creation it carries starts, read by document-meeting's own
 // payload keys, `meeting` and `created`; a minute carrying no creation,
@@ -33,7 +33,7 @@ export interface Kept {
 // document its first minute starts.
 export type Event = { type: 'kept'; n: number; meeting: string; document: string }
 
-// Each domain event's version, frozen once written (architecture.md,
+// Each domain event's version, frozen once written (architecture/record-changes.md,
 // "Domain events over time").
 export const versions = { kept: 1 } as const satisfies Versions<Event>
 

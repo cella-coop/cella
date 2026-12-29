@@ -3,7 +3,7 @@
 // a link table names no circle and carries no reading policy of its own,
 // since core's circles make its policy `ends`, and each end names a
 // column of its row and a table of a feat the graft joins; none is
-// excepted (architecture.md, "Link tables").
+// excepted (architecture/grafts.md, "Link tables").
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'

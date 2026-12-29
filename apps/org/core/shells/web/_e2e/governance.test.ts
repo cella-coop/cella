@@ -442,7 +442,7 @@ test('Chloé reinstated by the assembly\'s motion: carried out in the close\'s t
   assert.match(reason(await put({ kind: 'reinstate', args: { member: chloe }, deadline: '2027-02-12', body: '' }, as(camille))), /the member is active, not suspended/)
 })
 
-// Motion's calls take lists (architecture.md, "Plural calls"): a call of
+// Motion's calls take lists (architecture/record-changes.md, "Plural calls"): a call of
 // several is one entry, signed once, whole as its label declares.
 test('a call of two proposals is one entry taking two numbers, a call with one refused proposes neither, and a call of stances applies each alone', async () => {
   await on('2027-02-01')

@@ -1,5 +1,5 @@
 -- How each action that writes the project feat's schema applies to the
--- state before it (architecture.md, "Folds").
+-- state before it (architecture/commands.md, "Folds").
 
 -- project:project:create: the project under the id the entry names, in
 -- its circle, with its title, summary and due day, started on the day it
@@ -59,7 +59,7 @@ SELECT cella.lets_fold('project:project:budget', 1, 'project.fold_budget(jsonb)'
 SELECT cella.lets_fold('project:project:archive', 1, 'project.fold_archive(jsonb)', 'project');
 
 -- The version of each domain event project's commands make, which the
--- notary stamps on each of their entries (architecture.md, "Domain
+-- notary stamps on each of their entries (architecture/record-changes.md, "Domain
 -- events over time").
 SELECT cella.lets_version('project:project:create', 'created', 1);
 SELECT cella.lets_version('project:milestone:add', 'added', 1);

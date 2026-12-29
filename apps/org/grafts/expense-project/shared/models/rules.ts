@@ -1,6 +1,6 @@
 import { rule, type Day } from '@cella/org-models'
 
-// Expense-project's rules, declared once as data (architecture.md, "Rules,
+// Expense-project's rules, declared once as data (architecture/record-changes.md, "Rules,
 // enforced twice"). Its guard in `server/drivers/pg/001-expense-project.sql` is the
 // authority, run by the notary; its pg driver lists it and compiles each
 // rule to the `WHEN` its guard refuses under, and its conformance test

@@ -1,4 +1,4 @@
-// A domain event's versions over time (architecture.md, "Domain events
+// A domain event's versions over time (architecture/record-changes.md, "Domain events
 // over time"): every domain event carries a version, and every version
 // ever written is frozen. A slice declares its events' versions beside
 // its `Event`, and its upcasters, one pure function per step, so evolve
@@ -57,7 +57,7 @@ export interface Chain<E extends { type: string }, S> {
   fold: (events: readonly E[]) => S
 }
 
-// A fixture log replayed through a slice's chain (architecture.md,
+// A fixture log replayed through a slice's chain (architecture/record-changes.md,
 // "Domain events over time"): each event run by `upcast` from the version
 // it was written at to the latest, then all folded by evolve, and the
 // state they make returned. Refused where the log leaves out an event at

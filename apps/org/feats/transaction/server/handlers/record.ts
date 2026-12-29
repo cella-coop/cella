@@ -9,7 +9,7 @@ import type { OpenEntries } from '../ports/index.ts'
 
 type Command = keyof typeof actions
 
-// A posting is a load, a decide, an evolve and an append (architecture.md,
+// A posting is a load, a decide, an evolve and an append (architecture/code.md,
 // "Handlers"); the journal's triggers, the guards and the account-
 // transaction graft's checks still judge the write as the notary settles
 // it, the authority.
@@ -144,7 +144,7 @@ export const committed = (posted: Posted, entry: Entry) => ({
 
 // The codes the roles a posting names stand for in the jurisdiction's
 // chart, read as `transaction.code` reads them, which refuses a role the
-// data does not map (architecture.md, "Account roles"), through the
+// data does not map (architecture/locales.md, "Account roles"), through the
 // Entries port opened on the write's transaction or the reader's
 // connection.
 export async function codes<R extends Role>(db: Db, roles: readonly R[], open: OpenEntries): Promise<Record<R, string>> {

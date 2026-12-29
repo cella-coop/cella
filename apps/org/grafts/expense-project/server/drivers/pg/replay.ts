@@ -1,7 +1,7 @@
 import type { Db } from '@cella/org-db'
 import type { Rebill } from '../../../shared/models/rebill.ts'
 
-// Replay equality (architecture.md, "Replay equality"): each way the
+// Replay equality (architecture/getting-there.md, "Replay equality"): each way the
 // filings `db`, a folded scope, holds differ from `state`, evolved from
 // its log: an expense filed on one side alone, or under another project
 // on its other. Where `only` names expenses, those alone.

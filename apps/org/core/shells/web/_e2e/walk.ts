@@ -1,5 +1,5 @@
 // What a scenario that walks the slices one at a time walks, its line
-// `// walks: collections` or `// walks: slices` (architecture.md, "Tests").
+// `// walks: collections` or `// walks: slices` (architecture/sql.md, "Tests").
 // Under `cella test e2e --since`, `CELLA_E2E_WALK` names the slices the
 // diff reaches, their collections and their settings pages, and the
 // scenario takes those alone, leaving out what belongs to no slice, the

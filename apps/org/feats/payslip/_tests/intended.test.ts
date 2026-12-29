@@ -1,5 +1,5 @@
 // What a payslip's page shows at once as a form's write leaves it
-// (architecture.md, "Immediate intent"): `intended` makes the event the
+// (architecture/code.md, "Immediate intent"): `intended` makes the event the
 // write's command would log and evolves the payslip's run by it, the same
 // `evolve` replay equality holds equal to the folds; a body's save it
 // predicts none of, nor a write evolve refuses from the run shown; the

@@ -1,5 +1,5 @@
 // calls.mjs: every slice's calls take and return arrays, each command
-// declaring atomic on its label (architecture.md, "Plural calls").
+// declaring atomic on its label (architecture/record-changes.md, "Plural calls").
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'

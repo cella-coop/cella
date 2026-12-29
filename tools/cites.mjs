@@ -1,6 +1,6 @@
 // The cites check: every doc heading a check's tool cites resolves
 // (AGENTS.md, "Beyond the axioms"). A refusal sends its reader to the
-// heading that says the rule it holds, `(architecture.md, "Reading")`, so
+// heading that says the rule it holds, `(architecture/graft-placement.md, "Reading")`, so
 // a heading since renamed or moved sends them nowhere. This reads each
 // tool's `.mjs` in `tools/`, at any depth but its tests', the feat
 // check's rules in `tools/feat-check/` among them, its comments and the
@@ -8,8 +8,9 @@
 // split across a comment's lines among them, and refuses one whose doc no
 // file holds or whose heading the doc lacks, by its file and line.
 //
-// A bare name is `_corpus/doc/`'s, or else the repository root's, as
-// `AGENTS.md`; a name with a slash is a path from the root. A heading is
+// A name is `_corpus/doc/`'s, or else the repository root's: a page of
+// architecture, `architecture/sql.md`, is `_corpus/doc/`'s, and `AGENTS.md`
+// or `apps/org/core/libs/body/index.md` the root's. A heading is
 // read case aside, its inline marks, backticks, stars and underscores,
 // dropped, and never from inside a code fence.
 //
@@ -56,8 +57,7 @@ export function cites(text) {
 
 /** The path from the root a cited doc names, or null where no file holds it. */
 export function resolve(root, doc) {
-  const tried = doc.includes('/') ? [doc] : [join('_corpus/doc', doc), doc]
-  return tried.find((path) => existsSync(join(root, path))) ?? null
+  return [join('_corpus/doc', doc), doc].find((path) => existsSync(join(root, path))) ?? null
 }
 
 /** Every cite of the tools that does not resolve, `{ path, line, doc,

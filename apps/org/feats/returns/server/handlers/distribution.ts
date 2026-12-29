@@ -8,7 +8,7 @@ import type { By, Loaded, Open, Returns } from '../ports/index.ts'
 type Command = keyof typeof actions
 
 // A distribution's draft, approval and distribution each load, decide,
-// evolve and append (architecture.md, "Handlers"), as payslip's run
+// evolve and append (architecture/code.md, "Handlers"), as payslip's run
 // does; the guards and the triggers still judge the write as the notary
 // settles it, the authority.
 

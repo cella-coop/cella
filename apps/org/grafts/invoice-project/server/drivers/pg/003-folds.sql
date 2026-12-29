@@ -1,5 +1,5 @@
 -- How each action that writes the invoice-project graft's schema applies
--- to the state before it (architecture.md, "Folds").
+-- to the state before it (architecture/commands.md, "Folds").
 
 -- invoice-project:invoice:link: the invoice charged to the project the
 -- entry names; naming another moves it, as its handler does.
@@ -15,6 +15,6 @@ SELECT cella.lets_fold('invoice-project:invoice:link', 1, 'invoice_project.fold_
 
 -- The version of its own domain event its fold makes of an entry,
 -- `charged`, which the notary stamps on each entry of the op and its
--- evolve makes (architecture.md, "Domain events over time";
+-- evolve makes (architecture/record-changes.md, "Domain events over time";
 -- shared/models/evolve.ts).
 SELECT cella.lets_version('invoice-project:invoice:link', 'charged', 1);

@@ -3,7 +3,7 @@ import { categories, overdue, type Listed } from '../../shared/models/bill.ts'
 import { status } from '../../shared/models/status.ts'
 
 // The feat's collections that other slices extend or list, by their
-// handles, which its bindings share and its views mount (architecture.md,
+// handles, which its bindings share and its views mount (architecture/axioms.md,
 // "IV. Composition").
 
 const Record = lazy(() => import('../components/Record.svelte'))

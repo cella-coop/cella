@@ -38,7 +38,7 @@ into `member`, and the `account-membership` graft checks it.
 
 The parent the members' capital accounts sit under is named by its
 account role, `paid-capital`, never by its code
-([account roles](../../../../_corpus/doc/architecture.md#account-roles)):
+([account roles](../../../../_corpus/doc/architecture/locales.md#account-roles)):
 `account.code(role)` (`server/drivers/pg/016-roles.sql`) gives its code in the
 jurisdiction's chart, `1013` in France, `100`, the capital social, in
 Spain, `3100` in the United States, whose chart no law sets, and
@@ -152,7 +152,7 @@ day their rule applies.
   `account_instalments`, `account_delay`, `account_repayments`, and
   `account_interest`, a share in percent, which a rule may leave out),
   which `account-motion` carries once the adoption settles
-  ([policies](../../../../_corpus/doc/architecture.md#policies)); it
+  ([policies](../../../../_corpus/doc/architecture/policies.md)); it
   cites the motion that adopted the rule, and settles only if that motion
   closed and passed.
 - **period.open** is ordered because the months follow one another with
@@ -195,7 +195,7 @@ day their rule applies.
 Every command this feat's handlers write, a period's opening and close,
 an adoption, a freeze and a body's save, takes a list of items and
 answers one shape, `Called`
-([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
+([plural calls](../../../../_corpus/doc/architecture/record-changes.md#plural-calls)):
 what applied, the items' values in the call's order; what was refused,
 each item by its place with its reason and fix; and the one entry that
 logged the call. Its label in `shared/models/commands.ts` declares
@@ -332,7 +332,7 @@ account's `frozen`, and insert terms; the guards role,
 
 Every record names its owning circle, `circle`, a foreign key into
 core's circles ([owning
-circle](../../../../_corpus/doc/architecture.md#sql)): the root's, the
+circle](../../../../_corpus/doc/architecture/sql.md)): the root's, the
 assembly's, unless the write that makes it names another.
 `account.rubric` is a registry and names none.
 
@@ -378,7 +378,7 @@ A period, capital terms and an account each keep a body, its free-form discussio
 the record's own circle, the period's or the accounts', read by
 `account.owning_month(jsonb)` and `account.owning_accounts(jsonb)`,
 never over a circle their payload names (`circle_person.register_owning`,
-[permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
+[permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)).
 The capital's ops are registered by the account-membership grafts.
 
 A close or an open of a month the books do not hold is refused by its
@@ -387,7 +387,7 @@ handler before its payload is built, in its guards' words: `no period
 
 Each guard's conditions are account's rules, declared once as data in
 `shared/models/rules.ts` ([guards from
-rules](../../../../_corpus/doc/architecture.md#guards-from-rules));
+rules](../../../../_corpus/doc/architecture/record-changes.md#guards-from-rules));
 `account.freezes` and `account.owns`, both on `account:own:freeze`,
 each name their own rules, that the capital is the actor's `owns`'. The
 periods still open before a month and a holder's
@@ -411,12 +411,12 @@ five with the columns their rules read and its three bodies' three each
 account`) holds each guard's `WHEN`s equal to its rules compiled and its
 `THEN`s to their words, refusing and allowing as `decide` does over
 generated states, by the same rule and in the same words
-([conformance](../../../../_corpus/doc/architecture.md#conformance)).
+([conformance](../../../../_corpus/doc/architecture/record-changes.md#conformance)).
 
 ## Folds
 
 Each action this feat handles folds by `server/drivers/pg/011-folds.sql`
-([folds](../../../../_corpus/doc/architecture.md#folds)): a month opened, and closed on
+([folds](../../../../_corpus/doc/architecture/commands.md#folds)): a month opened, and closed on
 the entry's day; terms adopted by the SQL the handler runs,
 `account.terms_from`, which must make the terms the entry names; and
 a freeze, the accounts the entry names. The writes it publishes fold by
@@ -452,11 +452,11 @@ its circle, the assembly's. It replays a log from the rows its founding
 carried, each event upcast from the version its entry was written at,
 as the notary stamped it (`$v`), to the latest before evolve sees it
 ([domain events over
-time](../../../../_corpus/doc/architecture.md#domain-events-over-time)),
+time](../../../../_corpus/doc/architecture/record-changes.md#domain-events-over-time)),
 and every e2e scenario folded holds it equal to
 `account.account`, `account.period` and `account.terms`, row for row,
 each commitment as the fold applied it
-([replay equality](../../../../_corpus/doc/architecture.md#replay-equality)).
+([replay equality](../../../../_corpus/doc/architecture/getting-there.md#replay-equality)).
 `_tests/evolve.test.ts` (`cella test slice account`) folds a
 fixture log by its folds and replays it by evolve, and finds the same
 rows; `_tests/against.test.ts` holds that the comparison names
@@ -476,7 +476,7 @@ day, and the settled period closed on that same day.
 
 Each of account's own handlers loads, decides, evolves and appends, as
 expense's do
-([handlers](../../../../_corpus/doc/architecture.md#handlers)), inside
+([handlers](../../../../_corpus/doc/architecture/code.md#handlers)), inside
 the notary's transaction `write` opens. The load reads what the command
 names and the write's verdict date, inside the transaction, since the
 rules judge the whole: every period, the chart, every account a holder
@@ -551,7 +551,7 @@ own, all or nothing as its label declares.
 
 The handlers reach the database only through one port, `Books`
 (`server/ports/`, [ports and
-drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
+drivers](../../../../_corpus/doc/architecture/package.md#ports-and-drivers-laid-out)),
 opened on the write's transaction: to load the periods, the chart or a
 holder's accounts, and the terms a rule makes, each with who writes and
 the verdict date; to append a period, the accounts opened, the accounts
@@ -608,12 +608,12 @@ their rows in that order, one the reader cannot read or that is not
 there left out; `accounts`, `periods`, `terms` and `reports` return
 every one.
 
-A capital account, one with a holder, reads for its holder and for whoever holds `repay-capital`, `record-entry`, `carry-books`, `close-period` or `distribute-surplus`, the powers that read capital (`server/drivers/pg/009-reads.sql`, [the pattern](../../../../_corpus/doc/architecture.md#sql)); every other account, for anyone. The capital grafts' own tables, what is called, paid, drawn and owed, read by the same powers, as `account`. A write's transaction reads every account.
+A capital account, one with a holder, reads for its holder and for whoever holds `repay-capital`, `record-entry`, `carry-books`, `close-period` or `distribute-surplus`, the powers that read capital (`server/drivers/pg/009-reads.sql`, [the pattern](../../../../_corpus/doc/architecture/sql.md)); every other account, for anyone. The capital grafts' own tables, what is called, paid, drawn and owed, read by the same powers, as `account`. A write's transaction reads every account.
 
 Each form declares its fields beside its reader, in
 `server/api/index.ts`, a body's save in its `server/api/body-*.ts`, and
 a command's flags, and its body in the description, are those fields
-([rest](../../../../_corpus/doc/architecture.md#rest)): opening a period
+([rest](../../../../_corpus/doc/architecture/shells.md#rest)): opening a period
 its `month`, `YYYY-MM`, required; closing one none, its record the
 period; and a body's save, an account's, a period's or the terms', core
 body's `saved`, its `snapshot`, `base` and each `contributor`. So `cella
@@ -643,14 +643,14 @@ balance, each account's ledger and each period's entries are
 summed as the panels their overviews open on, and in full in the Ledger
 and Entries tabs this feat gives an account's and a period's page; each
 of its pages is laid out as `panels` ([record page
-layout](../../../../_corpus/doc/architecture.md#record-page-layout)), its
+layout](../../../../_corpus/doc/architecture/the-shell.md#record-page-layout)), its
 Notes, its body, after its panels, a terms' page opening on its clauses
 said as the statutes say them; the
 motion that adopted a terms' rule, `account-motion`'s.
 
 ## Code
 
-Account is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+Account is laid out ([where code lives](../../../../_corpus/doc/architecture/code.md)):
 its folders are its layers. Its package sits at its own folder, its
 `package.json` beside this doc and its `feat.toml`, its code in
 `client/`, `server/` and `shared/`, each file in its layer, its
@@ -688,10 +688,10 @@ its folders are its layers. Its package sits at its own folder, its
 
 ## Queries
 
-The chart's, the books' and the capital terms' published queries ([queries in SQL](../../../../_corpus/doc/architecture.md#queries-in-sql)), `server/drivers/pg/017-queries.sql`, read as their reader reads them, under their row-level policies: `account.adopted_terms`, each capital terms adopted, the policy it copies and the day it applies from; `account.accounts`, each account, held or not, its kind, parent and holder and whether it is frozen; `account.months`, each month of the books and the day it closed; `account.sheets`, each rubric of each statement's sheet, a registry every reader reads alike; and `account.adopted`, each of the statutes' capital terms adopted, the day they apply from, the value of a share, the terms of subscribing and repaying it and the policy they copy. A graft joining the account feat reads it only through them, never its tables ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)); account-motion's guards read `account.adopted_terms` as `cella_guards`, who reads the whole. An entry check, account-transaction's period check, reads a month `FOR SHARE` through `account.months`, so the app role holds `UPDATE` on its `closed`, which Postgres asks of a locking read through a view and which lets it write nothing it cannot already. Its guard query, `account.whole_chart`, reads every account, its kind and whether it holds cash, as its owner, for a guard that judges an entry's accounts past what any actor reads, and only `cella_guards` reads it. The queries are declared among its calls, in `server/api/queries.ts`, and the web shell serves each as any query. No graft reads its tables: a graft's analytical contract reads its contract (below).
+The chart's, the books' and the capital terms' published queries ([queries in SQL](../../../../_corpus/doc/architecture/package.md#queries-in-sql)), `server/drivers/pg/017-queries.sql`, read as their reader reads them, under their row-level policies: `account.adopted_terms`, each capital terms adopted, the policy it copies and the day it applies from; `account.accounts`, each account, held or not, its kind, parent and holder and whether it is frozen; `account.months`, each month of the books and the day it closed; `account.sheets`, each rubric of each statement's sheet, a registry every reader reads alike; and `account.adopted`, each of the statutes' capital terms adopted, the day they apply from, the value of a share, the terms of subscribing and repaying it and the policy they copy. A graft joining the account feat reads it only through them, never its tables ([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)); account-motion's guards read `account.adopted_terms` as `cella_guards`, who reads the whole. An entry check, account-transaction's period check, reads a month `FOR SHARE` through `account.months`, so the app role holds `UPDATE` on its `closed`, which Postgres asks of a locking read through a view and which lets it write nothing it cannot already. Its guard query, `account.whole_chart`, reads every account, its kind and whether it holds cash, as its owner, for a guard that judges an entry's accounts past what any actor reads, and only `cella_guards` reads it. The queries are declared among its calls, in `server/api/queries.ts`, and the web shell serves each as any query. No graft reads its tables: a graft's analytical contract reads its contract (below).
 
-The grafts joining account call the functions it publishes as queries too, each commented `'query: …'` and reading as its caller, a graft's guard as `cella_guards` ([queries in SQL](../../../../_corpus/doc/architecture.md#queries-in-sql)): `account.capital_for`, the terms whose capital clauses govern a day, `account.interest_for`, the rate of interest the capital's terms pay on a day, `account.repayments`, the day each of a capital's repayments falls due, `account.rubric_of`, the rubric of a sheet an account is presented in and `account.subscribe_flaw`, why the capital's terms refuse a subscription of shares on a day. A function of its own that reads its tables and is not published so, a graft is refused a call of.
+The grafts joining account call the functions it publishes as queries too, each commented `'query: …'` and reading as its caller, a graft's guard as `cella_guards` ([queries in SQL](../../../../_corpus/doc/architecture/package.md#queries-in-sql)): `account.capital_for`, the terms whose capital clauses govern a day, `account.interest_for`, the rate of interest the capital's terms pay on a day, `account.repayments`, the day each of a capital's repayments falls due, `account.rubric_of`, the rubric of a sheet an account is presented in and `account.subscribe_flaw`, why the capital's terms refuse a subscription of shares on a day. A function of its own that reads its tables and is not published so, a graft is refused a call of.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes the chart, its periods, the statements' rubrics and the capital terms to the analytics shell, as `account.chart`, `account.periods`, `account.rubrics` and `account.capital_terms`. A capital account is a member's, so the chart shows only the accounts no one holds; what the held ones sum to is account-transaction's. For the statements it publishes three more: `account.spans`, each span of the books with its days and the span before it; `account.placements`, the line each account no one holds is presented in on each sheet, by the longest prefix of its code as `rubric_of` places it; and `account.totals`, each total of a sheet expanded down to its lines, each line with the sign it is added with. `account.chart`, `account.periods`, `account.capital_terms` and `account.placements` are scoped by `circle`, the circle that owns each row; `account.rubrics`, by `id`, and `account.totals`, by `sheet`, `total` and `line`, are shared, as the legal form's, and `account.spans` is shared by `kind` and `since`, each span summed over the periods it holds. For the grafts that sum the journal by account it publishes `account.held`, the accounts members hold under each parent, each parent's codes as a list, shared by `parent`: a held account shows there by its code alone, with no label and no holder, and account-transaction, account-membership-transaction and account-membership-returns-transaction sum each into its parent's code through it, never through the chart's table ([analytical contracts](../../../../_corpus/doc/architecture.md#analytical-contracts)). Each of its views is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture/sql.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes the chart, its periods, the statements' rubrics and the capital terms to the analytics shell, as `account.chart`, `account.periods`, `account.rubrics` and `account.capital_terms`. A capital account is a member's, so the chart shows only the accounts no one holds; what the held ones sum to is account-transaction's. For the statements it publishes three more: `account.spans`, each span of the books with its days and the span before it; `account.placements`, the line each account no one holds is presented in on each sheet, by the longest prefix of its code as `rubric_of` places it; and `account.totals`, each total of a sheet expanded down to its lines, each line with the sign it is added with. `account.chart`, `account.periods`, `account.capital_terms` and `account.placements` are scoped by `circle`, the circle that owns each row; `account.rubrics`, by `id`, and `account.totals`, by `sheet`, `total` and `line`, are shared, as the legal form's, and `account.spans` is shared by `kind` and `since`, each span summed over the periods it holds. For the grafts that sum the journal by account it publishes `account.held`, the accounts members hold under each parent, each parent's codes as a list, shared by `parent`: a held account shows there by its code alone, with no label and no holder, and account-transaction, account-membership-transaction and account-membership-returns-transaction sum each into its parent's code through it, never through the chart's table ([analytical contracts](../../../../_corpus/doc/architecture/sql.md#analytical-contracts)). Each of its views is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

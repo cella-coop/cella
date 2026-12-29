@@ -6,9 +6,9 @@ updated = 2026-12-27
 The web shell (`apps/org/core/shells/web`, `@cella/org`) is the org
 app's SvelteKit server and the pages it serves: the root layout around
 every page, the routes, and the remote functions through which every
-page reads and writes ([web](../../../../../_corpus/doc/architecture.md#web),
-[remote functions](../../../../../_corpus/doc/architecture.md#remote-functions)).
-Its end-to-end scenarios are in `_e2e/` ([tests](../../../../../_corpus/doc/architecture.md#tests)).
+page reads and writes ([web](../../../../../_corpus/doc/architecture/shells.md#web),
+[remote functions](../../../../../_corpus/doc/architecture/package.md#remote-functions)).
+Its end-to-end scenarios are in `_e2e/` ([tests](../../../../../_corpus/doc/architecture/sql.md#tests)).
 
 Its document, `src/app.html`, marks on its root that the browser has
 started to leave the page, `html[data-leaving]`, from its first byte,
@@ -63,7 +63,7 @@ after.
 
 A client with no page reaches the same calls under `/api/`, as JSON and
 as the session's person, a request with no session answered 401
-([remote functions](../../../../../_corpus/doc/architecture.md#remote-functions)):
+([remote functions](../../../../../_corpus/doc/architecture/package.md#remote-functions)):
 
 - `GET /api/<collection>` and `GET /api/<collection>/<id>`, a
   collection's rows and an item, the query string what the page's
@@ -114,7 +114,7 @@ logged. It is answered at once as the real call would be, 200 or 422,
 its `done` naming no entry, its `called` none either, and `dry`, each
 guard the notary registers for the op, `unjudged`, which a dry run
 never runs ([user
-commands](../../../../../_corpus/doc/architecture.md#user-commands)).
+commands](../../../../../_corpus/doc/architecture/shells.md#user-commands)).
 A proof posted to a dry run is refused 400, and its `Idempotency-Key`
 is not read.
 

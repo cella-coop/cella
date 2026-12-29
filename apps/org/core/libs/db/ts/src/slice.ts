@@ -24,7 +24,7 @@ export interface Done {
   forgone?: boolean
   then: Done[]
   // What plugins' effects did once its transaction had committed, each a
-  // write of its own citing it (architecture.md, "How a plugin acts").
+  // write of its own citing it (architecture/plugins.md, "How a plugin acts").
   after?: Done[]
   // The form's fields already written by a write of several that stopped
   // part-way, such as the cells of a week before its first refusal: the
@@ -68,7 +68,7 @@ export interface Form {
 }
 
 // What a form field holds: a text, a list of texts, a file, or one of
-// core's field types, each typed as text (architecture.md, "Rest").
+// core's field types, each typed as text (architecture/shells.md, "Rest").
 export type FieldKind = 'text' | 'texts' | 'file' | 'number' | 'money' | 'date' | 'ref'
 
 export const FIELD_KINDS: readonly FieldKind[] = ['text', 'texts', 'file', 'number', 'money', 'date', 'ref']
@@ -394,11 +394,11 @@ export interface Slice {
   extends?: Record<string, Extension>
   on?: Partial<Record<Permission, Reaction>>
   // Its public domain events: the ops of its own writes a plugin may hook
-  // (architecture.md, "How a plugin acts").
+  // (architecture/plugins.md, "How a plugin acts").
   public?: Permission[]
   // Its verdicts: the ops its labels mark `verdict` (`verdicts` in
   // `@cella/org-commands`), which a record's page judges by their own
-  // guards before it draws them (architecture.md, "Immediate intent").
+  // guards before it draws them (architecture/code.md, "Immediate intent").
   verdicts?: Permission[]
   imports?: Record<string, Importer>
   settings?: Record<string, SettingsPage>

@@ -1144,7 +1144,7 @@ CREATE TRIGGER attach AFTER INSERT ON cella.power
   FOR EACH ROW EXECUTE FUNCTION circle_person.attach();
 
 -- Core's agent check attaches to every command, each with its fold
--- (architecture.md, "Folds"), a power or none, as a vote has none: those
+-- (architecture/commands.md, "Folds"), a power or none, as a vote has none: those
 -- registered before this graft migrated, and every one after.
 INSERT INTO cella.guard (op, fn, owner)
 SELECT DISTINCT f.op, 'circle_person.human(jsonb)'::regprocedure, 'circle-person' FROM cella.fold f

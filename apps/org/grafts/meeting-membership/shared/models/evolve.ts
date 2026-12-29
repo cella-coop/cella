@@ -4,7 +4,7 @@ import { statuses, type Status } from './attendance.ts'
 import type { OnMeeting } from './roll.ts'
 
 // Meeting-membership's state evolved from its own domain events
-// (architecture.md, "One command"): each member's mark at a meeting, by
+// (architecture/record-changes.md, "One command"): each member's mark at a meeting, by
 // the meeting and the member its entry names, read by
 // meeting-membership's own payload keys, `meeting`, `member` and
 // `status`, made on the entry's day by its actor, the last winning. The fold stays the
@@ -39,7 +39,7 @@ export interface Marked {
 // record, on the entry's day by its actor.
 export type Event = { type: 'marked'; n: number; meeting: string; member: string; status: Status; date: string; actor: string }
 
-// Each domain event's version, frozen once written (architecture.md,
+// Each domain event's version, frozen once written (architecture/record-changes.md,
 // "Domain events over time").
 export const versions = { marked: 1 } as const satisfies Versions<Event>
 

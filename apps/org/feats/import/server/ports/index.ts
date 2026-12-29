@@ -16,8 +16,8 @@ export interface Held {
 }
 
 // What import's handlers need of storage, said by what the feat does
-// and never by how a system does it (architecture.md, "Ports and
-// drivers"). Its pg driver, `drivers/pg/runs.ts`, implements it.
+// and never by how a system does it (architecture/package.md, "Ports and
+// drivers, laid out"). Its pg driver, `drivers/pg/runs.ts`, implements it.
 export interface Runs {
   // Reads a run's id and owning circle as the connection it is opened on
   // reads: opened on the reader's, before the write's transaction, null

@@ -58,7 +58,7 @@ INSERT INTO cella.guard (op, fn, owner) VALUES
   ('transaction:transaction:adjust', 'account_transaction.restores(jsonb)', 'account-transaction');
 
 -- Each guard reads the accounts of the entry's lines, so each op binds the
--- account too (architecture.md, "Permission propagation"): each line the
+-- account too (architecture/grafts.md, "Permission propagation"): each line the
 -- payload's `lines` names, the circle of its account read through
 -- account's published query, `account.accounts`, never its table, null
 -- where the actor reads none, asked record-entry, the power by which the

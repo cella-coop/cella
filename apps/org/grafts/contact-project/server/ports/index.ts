@@ -15,8 +15,8 @@ export interface Held {
 }
 
 // What contact-project's handler needs of storage, said by what the
-// graft does and never by how a system does it (architecture.md,
-// "Ports and drivers"). Its pg driver, `drivers/pg/commissions.ts`, implements it.
+// graft does and never by how a system does it (architecture/package.md,
+// "Ports and drivers, laid out"). Its pg driver, `drivers/pg/commissions.ts`, implements it.
 export interface Commissions {
   // Whether the connection it is opened on reads the project and the
   // contact: opened on the reader's, before the write's transaction, false

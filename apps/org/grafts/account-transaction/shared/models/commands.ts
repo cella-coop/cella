@@ -3,7 +3,7 @@ import type { Open } from '@cella/org-account/models'
 import type { Entry } from '@cella/org-transaction/models'
 
 // Each command's label, and whether a call of several items stands or
-// falls together (architecture.md, "Plural calls").
+// falls together (architecture/record-changes.md, "Plural calls").
 export const actions = {
   // an entry carried over from the last tool's books: entries add up in
   // any order, and an account it opens twice keeps the first label; each

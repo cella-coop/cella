@@ -3,7 +3,7 @@
 // judge the whole through the feat's guard query, read in a guard the
 // graft registers and granted to cella_guards alone, and its contributions
 // through the feat's contributions, with no list of exceptions
-// (architecture.md, "Permissions").
+// (architecture/grafts.md, "Permission propagation").
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -88,7 +88,7 @@ test('a graft reading a joined feat\'s table is refused with nothing listed, nam
 // A graft's analytical contract reads as its owner, and Postgres reads a
 // reader's query nested in it as cella_analytics, so it reads a feat it
 // joins through the feat's own contract, never its tables
-// (architecture.md, "Analytical contracts").
+// (architecture/sql.md, "Analytical contracts").
 const totals = `CREATE VIEW ledger.totals AS SELECT l.id, sum(l.amount)::bigint AS amount FROM ledger.line l GROUP BY l.id;
 COMMENT ON VIEW ledger.totals IS 'audience: shared by id';
 `

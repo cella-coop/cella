@@ -8,8 +8,8 @@ export interface Regenerating {
 }
 
 // What document-motion's reaction needs of storage, said by what the
-// graft does and never by how a system does it (architecture.md, "Ports
-// and drivers"). Its pg driver, `drivers/pg/generating.ts`, implements it.
+// graft does and never by how a system does it (architecture/package.md, "Ports
+// and drivers, laid out"). Its pg driver, `drivers/pg/generating.ts`, implements it.
 export interface Generating {
   // The documents generated from the policies of the circle a policy
   // adopted or ended by the action sits in, each with the day the

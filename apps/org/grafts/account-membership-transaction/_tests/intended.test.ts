@@ -1,5 +1,5 @@
 // What this graft's blocks on a member's page show at once as a form's
-// write leaves them (architecture.md, "Immediate intent"): `intended`
+// write leaves them (architecture/code.md, "Immediate intent"): `intended`
 // makes the event Pay repayment's command would log and evolves the
 // repayments shown by it, the same `evolve` replay equality holds equal
 // to the folds: the next repaid on the day, what is repaid and left moved

@@ -1,5 +1,5 @@
 // events: every domain event carries a version, and every version ever
-// written is frozen (_corpus/doc/architecture.md, "Domain events over
+// written is frozen (_corpus/doc/architecture/record-changes.md, "Domain events over
 // time"). A slice's `Event`, in its shared/models, is a union of its
 // domain events, each told by its `type`; beside it, in the same module,
 // its `versions` gives each `type` its version, a literal number. Each
@@ -152,13 +152,13 @@ export function read(repo) {
     // written at, so the log's versions are read where it is replayed.
     const replay = sf.statements.find((st) => ts.isFunctionDeclaration(st) && st.name?.getText(sf) === 'replay')
     if (versions && !(replay?.body && /\bupcast\s*(<[^>]*>)?\s*\(/.test(replay.body.getText(sf)))) {
-      problems.push(`${at}: ${slice} declares \`versions\`, and its \`replay\` beside them calls no \`upcast\`: run each event through \`upcast(versions, upcasters, event, from)\`, \`from\` the version its entry was written at (\`entry.v\`), before evolve (architecture.md, "Domain events over time")`)
+      problems.push(`${at}: ${slice} declares \`versions\`, and its \`replay\` beside them calls no \`upcast\`: run each event through \`upcast(versions, upcasters, event, from)\`, \`from\` the version its entry was written at (\`entry.v\`), before evolve (architecture/record-changes.md, "Domain events over time")`)
     }
     for (const [name, prints] of shapes) {
       const v = declared.get(name)
       if (v === undefined) {
         if (!bad.has(name)) {
-          problems.push(`${at}: ${slice}'s domain event ${name} carries no version: give it one in its \`versions\` (architecture.md, "Domain events over time")`)
+          problems.push(`${at}: ${slice}'s domain event ${name} carries no version: give it one in its \`versions\` (architecture/record-changes.md, "Domain events over time")`)
         }
         continue
       }
@@ -174,7 +174,7 @@ export function read(repo) {
 export function compare(recorded, now) {
   const broken = []
   const added = []
-  const frozen = '(architecture.md, "Domain events over time")'
+  const frozen = '(architecture/record-changes.md, "Domain events over time")'
   for (const [key, versions] of Object.entries(recorded)) {
     const is = now[key]
     if (!is) {

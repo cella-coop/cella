@@ -1,5 +1,5 @@
 // A dry run over HTTP, end to end on a seeded Lanterne through the built
-// shell (architecture.md, "User commands"): a command's post with `?dry`
+// shell (architecture/shells.md, "User commands"): a command's post with `?dry`
 // is answered at once, never asking for a signature, decided as the real
 // call would decide it and rolled back before the notary's submit, so the
 // log holds no entry and no row changes. Thomas dry-runs a submit of

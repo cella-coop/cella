@@ -261,7 +261,7 @@ test('a refused post leaves no gap in the journal\'s ids', async () => {
   assert.equal(Number(ids.count), ids.max, 'the journal runs from je-0001 with no gap')
 })
 
-// Transaction's calls take lists (architecture.md, "Plural calls"): a call
+// Transaction's calls take lists (architecture/record-changes.md, "Plural calls"): a call
 // of several is one entry, signed once, whole as its label declares or, for
 // a post, each item alone where its caller asks, under gapless numbers.
 test('a call of several postings is one entry, whole unless its caller asks each alone, and leaves no gap', async () => {

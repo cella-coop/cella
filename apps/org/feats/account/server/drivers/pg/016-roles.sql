@@ -1,4 +1,4 @@
--- Account roles (architecture.md, "Account roles"): the code of each
+-- Account roles (architecture/locales.md, "Account roles"): the code of each
 -- account the chart keeps by role, the parent of members' capital
 -- accounts among them, is the jurisdiction's, from the chart's jurisdiction
 -- data, `shared/models/jurisdictions/<code>.ts`, which `cella migrate` writes

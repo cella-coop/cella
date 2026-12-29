@@ -1,5 +1,5 @@
 -- How each action that writes this graft's schema applies to the state
--- before it (architecture.md, "Folds"): the receipt its entry stored, by
+-- before it (architecture/commands.md, "Folds"): the receipt its entry stored, by
 -- the file feat's fold of `storing`, as its handler stored it, then
 -- attached.
 
@@ -40,7 +40,7 @@ SELECT cella.lets_fold('expense-file:expense:attach', 1, 'expense_file.fold_atta
 
 -- The version of each domain event of the feats it joins that its
 -- folds make of an entry, which the notary stamps on each entry of the op
--- (architecture.md, "Domain events over time").
+-- (architecture/record-changes.md, "Domain events over time").
 SELECT cella.lets_version('expense:expense:capture', 'stored', 1);
 SELECT cella.lets_version('expense-file:expense:attach', 'stored', 1);
 -- A receipt's fold stores its blob by file's `file.fold_storing`, which

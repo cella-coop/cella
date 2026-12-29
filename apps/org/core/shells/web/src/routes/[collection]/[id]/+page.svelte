@@ -164,7 +164,7 @@
       item,
       // Each slice's own part of the record as drawn, by its name, which a
       // block hands the plugs of a socket it draws, each its owner's
-      // (architecture.md, "How a plugin acts").
+      // (architecture/plugins.md, "How a plugin acts").
       parts: (slice: string): unknown => added.find((a) => a.slice === slice)?.data,
       // Whether a write it predicts is under way on any part of the record
       // drawn, asked by `data`'s own parts: never by the query's current

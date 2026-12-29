@@ -1,6 +1,6 @@
 import { rule, type Day } from '@cella/org-models'
 
-// Person's rules, declared once as data (architecture.md, "Rules,
+// Person's rules, declared once as data (architecture/record-changes.md, "Rules,
 // enforced twice"). Its guards in `server/drivers/pg/` are the authority, run by the
 // notary; its pg driver lists them and compiles each rule to the `WHEN`
 // its guard refuses under, and its conformance test holds the two equal,
@@ -9,7 +9,7 @@ import { rule, type Day } from '@cella/org-models'
 // from which device. Each rule refuses in the words its guard says, its
 // reason and its fix, a `{field}` in them the value read, a device by
 // the first 16 characters of its key, never a person by their address
-// (architecture.md, "Conformance").
+// (architecture/record-changes.md, "Conformance").
 
 // What `person.own_profile` judges: the person the payload names, null
 // where there is none.

@@ -2,7 +2,7 @@ import type { Upcasters, Versions } from '@cella/org-models'
 import { upcast } from '@cella/org-models'
 import type { Line, Run } from './run.ts'
 
-// An import's state evolved from its domain events (architecture.md,
+// An import's state evolved from its domain events (architecture/record-changes.md,
 // "Domain events over time"): a run recorded under the id its entry
 // names, of its kind and its file's name, by the entry's actor on its
 // day, with its counts and each of its lines as the entry keeps them. A
@@ -32,7 +32,7 @@ export type Evolved = Run
 // fold reads it: the run it names, recorded by its actor on its day.
 export type Event = { type: 'recorded'; n: number; run: Evolved }
 
-// Each domain event's version, frozen once written (architecture.md,
+// Each domain event's version, frozen once written (architecture/record-changes.md,
 // "Domain events over time").
 export const versions = { recorded: 1 } as const satisfies Versions<Event>
 

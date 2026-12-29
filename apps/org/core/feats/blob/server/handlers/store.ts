@@ -6,7 +6,7 @@ import { rules, type Attaching } from '../../shared/models/rules.ts'
 import type { Blobs, Open } from '../ports/index.ts'
 
 // A store and an attach are each a load, a decide, an evolve and an
-// append (architecture.md, "Handlers"); the guards still judge the write
+// append (architecture/code.md, "Handlers"); the guards still judge the write
 // as the notary settles it, the authority.
 
 // What a member signs of a blob: what it is, and its bytes in base64, so

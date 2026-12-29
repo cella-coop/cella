@@ -1,7 +1,7 @@
 import { confluent, type Commands } from '@cella/org-commands'
 
 // Each command's label, and whether a call of several items stands or
-// falls together (architecture.md, "Plural calls"): every write of a
+// falls together (architecture/record-changes.md, "Plural calls"): every write of a
 // task's registers and its comments is confluent, so each item of a call
 // stands alone.
 export const actions = {

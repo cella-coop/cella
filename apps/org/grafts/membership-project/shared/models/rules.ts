@@ -1,6 +1,6 @@
 import { rule, type Day } from '@cella/org-models'
 
-// Membership-project's rules, declared once as data (architecture.md,
+// Membership-project's rules, declared once as data (architecture/record-changes.md,
 // "Rules, enforced twice"). Its guards in `server/drivers/pg/` are the authority, run
 // by the notary; its pg driver lists them and compiles each rule to the
 // `WHEN` its guard refuses under, and its conformance test holds the two
@@ -8,7 +8,7 @@ import { rule, type Day } from '@cella/org-models'
 // shares granted from it reads every share of the project, several
 // records: that guard is SQL's alone. Each rule refuses in the words its
 // guard says, its reason and its fix, a `{field}` in them the value read
-// (architecture.md, "Conformance").
+// (architecture/record-changes.md, "Conformance").
 
 // What `membership_project.places` judges: the project the payload names,
 // every field of it null where there is none, and the first person it

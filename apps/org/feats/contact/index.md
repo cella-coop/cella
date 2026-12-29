@@ -84,7 +84,7 @@ company and the invoices intact.
 | `contact:body:save`, its notes | confluent | all or nothing | each save carries the whole merged snapshot, so the later receipt holds every edit before it |
 
 Every command takes a list of items and answers one shape, `Called`
-([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
+([plural calls](../../../../_corpus/doc/architecture/record-changes.md#plural-calls)):
 what applied, the items' values in the call's order; what was refused,
 each item by its place with its reason and fix; and the one entry that
 logged the call. Its label in `shared/models/commands.ts` declares
@@ -98,7 +98,7 @@ always was.
 Each form on a contact's page declares its fields beside its reader,
 in `server/api/index.ts` and `body.ts`, and a command's flags, and its
 body in the description, are those fields
-([rest](../../../../_corpus/doc/architecture.md#rest)): the client
+([rest](../../../../_corpus/doc/architecture/shells.md#rest)): the client
 role's `client`, one of lead, active and inactive, a page's left empty
 or a body's left out setting none; a body's save core body's
 `snapshot`, required, `base` and each `contributor`; and an archive
@@ -170,7 +170,7 @@ details, and nothing else.
 
 Its conditions are contact's rules, declared once as data in
 `shared/models/rules.ts` ([guards from
-rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), in
+rules](../../../../_corpus/doc/architecture/record-changes.md#guards-from-rules)), in
 that order: the contact is there, it is a person, and the erasure is of
 its contact data and of its core person's contact details, each its
 subject and then what it erased. What it erased is JSON the guard
@@ -186,11 +186,11 @@ fix, a `sqlOnly` rule's among them, so a refusal reads the same in the
 preview and from the notary: `mill is a company, and its data is not
 personal. Erase a person's contact data alone.` It names a contact by
 its id only as a company, since a person's id may spell their name
-([conformance](../../../../_corpus/doc/architecture.md#conformance)).
+([conformance](../../../../_corpus/doc/architecture/record-changes.md#conformance)).
 
 Every record names its owning circle, `circle`, a foreign key into
 core's circles ([owning
-circle](../../../../_corpus/doc/architecture.md#sql)): the root's, the
+circle](../../../../_corpus/doc/architecture/sql.md)): the root's, the
 assembly's, unless the write that makes it names another.
 
 `contact:contact:archive`, `contact:contact:update` and
@@ -198,11 +198,11 @@ assembly's, unless the write that makes it names another.
 circle, read by `contact.owning(jsonb)`, the one the body's save
 registers, never over a circle their payload names
 (`circle_person.register_owning`, [permission
-propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
+propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)).
 
 ## Folds
 
-Each action folds by `server/drivers/pg/005-folds.sql` ([folds](../../../../_corpus/doc/architecture.md#folds)):
+Each action folds by `server/drivers/pg/005-folds.sql` ([folds](../../../../_corpus/doc/architecture/commands.md#folds)):
 an add, the contact under the id its entry names, a person contact by
 the address its `values` name, whom core person's fold enters after it
 by the commitments its `entered` carries (`person.fold_contact`), so an
@@ -234,11 +234,11 @@ leaves out. It replays a log
 from the contacts its founding carried, each event upcast from the
 version its entry was written at, as the notary stamped it (`$v`), to
 the latest before evolve sees it ([domain events over
-time](../../../../_corpus/doc/architecture.md#domain-events-over-time)),
+time](../../../../_corpus/doc/architecture/record-changes.md#domain-events-over-time)),
 and every e2e scenario folded
 holds it equal to `contact.contact`, row for row, each commitment as the
 fold applied it
-([replay equality](../../../../_corpus/doc/architecture.md#replay-equality)).
+([replay equality](../../../../_corpus/doc/architecture/getting-there.md#replay-equality)).
 `_tests/evolve.test.ts` (`cella test slice contact`) folds a
 fixture log by these folds and replays it by evolve, and finds the same
 contacts; `_tests/against.test.ts` holds that the comparison
@@ -271,7 +271,7 @@ declares, `update` the caller's too: item by item, each in its own
 savepoint, so a second add of one id in a call is refused as an add
 over an id the coop holds is, and a second write over one contact,
 loaded before the first moved it, as an append over a moved contact. Each item (`server/handlers/contact.ts`) loads, decides,
-evolves and appends, as expense's do ([handlers](../../../../_corpus/doc/architecture.md#handlers)).
+evolves and appends, as expense's do ([handlers](../../../../_corpus/doc/architecture/code.md#handlers)).
 An update, an archive and an erasure load the contact the command names
 as its reader, before the write's transaction, and one not there, or one
 they cannot read, is refused there in the same words, `no contact <id>.
@@ -299,7 +299,7 @@ its saver first, one they cannot read refused as one not there.
 
 The handlers reach the database only through one port, `Contacts`
 (`server/ports/`, [ports and
-drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
+drivers](../../../../_corpus/doc/architecture/package.md#ports-and-drivers-laid-out)),
 opened on the reader's connection for a load and on the write's
 transaction for the rest: to load a contact as evolve holds it with its
 version, read who writes and the verdict date, append what evolve left, read its circle, and lock
@@ -356,14 +356,14 @@ form's post calls its command with one item and answers its write's
 outcome, and a post of `items`, over REST or by `send`, calls it once
 with them all, answering 200 where any applied and 422 where none did,
 each refused item by its place with its reason ([plural
-calls](../../../../_corpus/doc/architecture.md#plural-calls)).
+calls](../../../../_corpus/doc/architecture/record-changes.md#plural-calls)).
 Its notes are its body, one place for them: there is no note field
 beside it, and no Save button, since core body's editor saves at a
 pause and on leaving, by `contact:body:save`. A person
 contact's page
 reads their name, email and phone from core and links their entry in
 People among its related. Its page is laid out as `panels` ([record page
-layout](../../../../_corpus/doc/architecture.md#record-page-layout)): it
+layout](../../../../_corpus/doc/architecture/the-shell.md#record-page-layout)): it
 opens on its Client role, a panel, then its Notes, its body. The two tabs after the first, which this feat chooses, list
 collections scoped to it: the projects it commissioned, in Projects
 (`contact-project`), and the invoices that bill it, in Invoices
@@ -382,7 +382,7 @@ no email is refused; it is labelled by their line, never their name
 
 ## Code
 
-Contact is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+Contact is laid out ([where code lives](../../../../_corpus/doc/architecture/code.md)):
 its folders are its layers. Its package sits at its own folder, its
 `package.json` beside this doc and its `feat.toml`, its code in
 `client/`, `server/` and `shared/`, each file in its layer, its
@@ -427,13 +427,13 @@ contact's form matters to the rate card.
 
 ## Queries
 
-Its published query ([queries in SQL](../../../../_corpus/doc/architecture.md#queries-in-sql)), `contact.named`, a view of `server/drivers/pg/001-contact.sql`, reads each contact by the name and details it goes by, core person's for a person contact, its kind, its client stage and whether it is archived, as its reader reads it, under the row-level policies of its table and of core's people. A graft joining the contact feat reads it only through it, never its table ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): contact-project and contact-invoice do. It is declared among its calls, in `server/api/queries.ts`, its circle, id, kind, name, client role and archiving, its name personal, and the web shell serves it as any query.
+Its published query ([queries in SQL](../../../../_corpus/doc/architecture/package.md#queries-in-sql)), `contact.named`, a view of `server/drivers/pg/001-contact.sql`, reads each contact by the name and details it goes by, core person's for a person contact, its kind, its client stage and whether it is archived, as its reader reads it, under the row-level policies of its table and of core's people. A graft joining the contact feat reads it only through it, never its table ([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)): contact-project and contact-invoice do. It is declared among its calls, in `server/api/queries.ts`, its circle, id, kind, name, client role and archiving, its name personal, and the web shell serves it as any query.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `contact.contacts` to the analytics shell: each contact, by kind, client stage and whether it is archived. A company's name is shared; a person contact is shared by the address core person knows them by, whose name is core's, and no contact details are shared. It is scoped by `circle`, the circle that owns the contact. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture/sql.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `contact.contacts` to the analytics shell: each contact, by kind, client stage and whether it is archived. A company's name is shared; a person contact is shared by the address core person knows them by, whose name is core's, and no contact details are shared. It is scoped by `circle`, the circle that owns the contact. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
 
-It declares one [query](../../../../_corpus/doc/architecture.md#queries-in-sql) of its own beside it, `contact.readable`, in `server/api/readable.ts`: each contact its reader reads, its id and its circle, reading as its reader, by which a command that names a contact loads it as its reader ([handlers](../../../../_corpus/doc/architecture.md#handlers)), and a graft joining it reads it ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
+It declares one [query](../../../../_corpus/doc/architecture/package.md#queries-in-sql) of its own beside it, `contact.readable`, in `server/api/readable.ts`: each contact its reader reads, its id and its circle, reading as its reader, by which a command that names a contact loads it as its reader ([handlers](../../../../_corpus/doc/architecture/code.md#handlers)), and a graft joining it reads it ([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)).
 
 ## Body
 

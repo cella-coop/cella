@@ -35,7 +35,7 @@ of a personal class is erased with its blob, its row kept.
 
 Each of its commands, an upload and a body's save, takes a list of
 items and answers one shape, `Called`
-([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
+([plural calls](../../../../_corpus/doc/architecture/record-changes.md#plural-calls)):
 what applied, the items' values in the call's order; what was refused,
 each item by its place with its reason and fix; and the one entry that
 logged the call. Its label in `shared/models/commands.ts` declares
@@ -47,7 +47,7 @@ entry, signed once; a call of one is the entry it always was.
 Each form declares its fields beside its reader, an upload's in
 `server/api/index.ts` and a body's save's in `server/api/body.ts`, and a
 command's flags, and its body in the description, are those fields
-([rest](../../../../_corpus/doc/architecture.md#rest)): an upload's
+([rest](../../../../_corpus/doc/architecture/shells.md#rest)): an upload's
 `file`, required, a file, which a page uploads and a body posted as
 JSON does not carry; and a body's save core body's fields, `saved`: its
 `snapshot`, required, the `base` it was edited from and each
@@ -66,7 +66,7 @@ a record's files are its attachments, core's
 
 `upload`, and `storing`, the published write a graft's own write calls
 to store a file in it. Each stores by load, decide, evolve and append
-([handlers](../../../../_corpus/doc/architecture.md#handlers)), inside
+([handlers](../../../../_corpus/doc/architecture/code.md#handlers)), inside
 the notary's transaction `write` opens:
 
 - **Load** finds no file: a file is new. It reserves the file's number
@@ -100,7 +100,7 @@ the write of the graft that calls it.
 
 They reach the database only through one port, `Files`
 (`server/ports/`, [ports and
-drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
+drivers](../../../../_corpus/doc/architecture/package.md#ports-and-drivers-laid-out)),
 opened on the reader's connection for a load and on the write's
 transaction for the rest: `load` reads a file as its reader, `claim`
 reserves a file's number and
@@ -136,7 +136,7 @@ unless it is a picture, a PDF or plain text, and sandboxed.
 A file is previewed inside any body by its Ref, `files/<id>`
 (`server/drivers/pg/006-refs.sql`): the feat's plug into core's embed socket, its
 page's `embed` (`client/components/Preview.svelte`;
-[embeds](../../../../_corpus/doc/architecture.md#embeds)), a card of the
+[embeds](../../../../_corpus/doc/architecture/shells.md#embeds)), a card of the
 UI core's own `Card`, `Chip`, `Value` and `Meta`: its name linking to
 its page, its kind, its type and size, and Open in its header, opening
 its bytes, or that they were erased.
@@ -162,7 +162,7 @@ A file keeps a body, its free-form discussion, a Loro snapshot of core body's bl
 
 The conditions of `file.uploads` are file's rules, declared once as data
 in `shared/models/rules.ts` ([guards from
-rules](../../../../_corpus/doc/architecture.md#guards-from-rules)),
+rules](../../../../_corpus/doc/architecture/record-changes.md#guards-from-rules)),
 `file.stored`'s in that order, of the class `none` and about no one,
 which its `WHEN`s write out. The guard says each rule's words, its
 reason and its fix with the values it read, the file by the id the
@@ -178,7 +178,7 @@ rules read and its body's three `sqlOnly`, and
 holds the guard's `WHEN`s equal to its rules compiled and its `THEN`s to
 their words, and refusing and allowing as `decide` does over generated
 states, by the same rule and in the same words
-([conformance](../../../../_corpus/doc/architecture.md#conformance)).
+([conformance](../../../../_corpus/doc/architecture/record-changes.md#conformance)).
 `file.stored` keeps its own words, which an attaching graft's guard
 says.
 
@@ -190,7 +190,7 @@ may select and insert; the guards role may select.
 
 Every record names its owning circle, `circle`, a foreign key into
 core's circles ([owning
-circle](../../../../_corpus/doc/architecture.md#sql)): the root's, the
+circle](../../../../_corpus/doc/architecture/sql.md)): the root's, the
 assembly's, unless the write that makes it names another. An upload
 makes the root's file and names no circle: `file` registers
 `file:file:upload` the root's by design (`circle.register_rootward`),
@@ -198,7 +198,7 @@ so the guard of enabling lets it whatever the root enables.
 
 ## Folds
 
-An upload folds by `server/drivers/pg/004-folds.sql` ([folds](../../../../_corpus/doc/architecture.md#folds)):
+An upload folds by `server/drivers/pg/004-folds.sql` ([folds](../../../../_corpus/doc/architecture/commands.md#folds)):
 the coop's own file under the id its entry names, pointing at the blob
 it names, which blob's `blob.fold_storing` folds, uploaded by the
 entry's actor on its day, with its name, type, size and the bytes its
@@ -211,7 +211,7 @@ its name `redacted` and its bytes null, since a folded scope opens no
 commitment. An upload's entry carries the version of file's `stored` and of core's
 blob's `hosted`, both registered in `004-folds.sql`, since its fold
 makes both ([domain events over
-time](../../../../_corpus/doc/architecture.md#domain-events-over-time)).
+time](../../../../_corpus/doc/architecture/record-changes.md#domain-events-over-time)).
 
 Its evolve (`shared/models/evolve.ts`) makes the files from
 their domain events as these folds do: a file stored under the id its
@@ -233,10 +233,10 @@ its body, which `file:body:save` folds apart, is the body's own and left
 out. It replays a log from the files its founding carried, each event
 upcast from the version its entry was written at, as the notary
 stamped it (`$v`), to the latest before evolve sees it ([domain events
-over time](../../../../_corpus/doc/architecture.md#domain-events-over-time)),
+over time](../../../../_corpus/doc/architecture/record-changes.md#domain-events-over-time)),
 and every e2e scenario folded holds it equal to `file.file`, row for row, each
 commitment as the fold applied it ([replay
-equality](../../../../_corpus/doc/architecture.md#replay-equality)).
+equality](../../../../_corpus/doc/architecture/getting-there.md#replay-equality)).
 `_tests/evolve.test.ts` (`cella test slice file`) folds a
 fixture log by these folds and replays it by evolve, and finds the same
 rows; `_tests/against.test.ts` holds that the comparison names
@@ -258,7 +258,7 @@ Its query by id, `file(db, ids)`, takes the ids it reads and returns
 their files in that order, one the reader cannot read or that is not
 there left out; `files` returns every one, and `content` a file's bytes.
 
-Who reads a file at all, and so its blob's name, type, size and bytes, is `file.opens`'s guard made a row-level policy (`server/drivers/pg/003-reads.sql`, [the pattern](../../../../_corpus/doc/architecture.md#sql)), in place of core's: the coop's own files, whoever reads their circle ([reading](../../core/feats/circle/index.md#reading)); a personal file, the person it concerns, who uploaded it and whoever holds a power a graft registers for its class (`file-membership`). A file its reader may not read is none to them: its page and its content answer 404, and no name or size is shown. Its blob is read only through `blob.held` and `blob.content` for a file its reader reads, so file's policy holds for the bytes too. A write's transaction reads every file.
+Who reads a file at all, and so its blob's name, type, size and bytes, is `file.opens`'s guard made a row-level policy (`server/drivers/pg/003-reads.sql`, [the pattern](../../../../_corpus/doc/architecture/sql.md)), in place of core's: the coop's own files, whoever reads their circle ([reading](../../core/feats/circle/index.md#reading)); a personal file, the person it concerns, who uploaded it and whoever holds a power a graft registers for its class (`file-membership`). A file its reader may not read is none to them: its page and its content answer 404, and no name or size is shown. Its blob is read only through `blob.held` and `blob.content` for a file its reader reads, so file's policy holds for the bytes too. A write's transaction reads every file.
 
 ## Shell
 
@@ -269,7 +269,7 @@ page, its kind, type, size, uploader, whom it concerns and its BLAKE3, and
 a link that opens it; it opens on a File panel, its name, type and size
 with Open at its right, or that its bytes were erased, then its Notes,
 its body (`panels`, [record page
-layout](../../../../_corpus/doc/architecture.md#record-page-layout)).
+layout](../../../../_corpus/doc/architecture/the-shell.md#record-page-layout)).
 The New form's Upload makes a file, no record a page shows before it
 stands, so it shows once it settles ([immediate
 intent](../../core/libs/ui/index.md#immediate-intent)), its button
@@ -284,7 +284,7 @@ columns are the kit's `Table` and `Value` kinds; no raw element, no
 
 ## Code
 
-File is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+File is laid out ([where code lives](../../../../_corpus/doc/architecture/code.md)):
 its folders are its layers. Its package sits at its own folder, its
 `package.json` beside this doc and its `feat.toml`, its code in
 `client/`, `server/` and `shared/`, each file in its layer, its
@@ -308,10 +308,10 @@ pointing at its blob ([the fixture](../../fixtures/lanterne/index.md)).
 
 ## Queries
 
-Its published query ([queries in SQL](../../../../_corpus/doc/architecture.md#queries-in-sql)), `server/drivers/pg/007-queries.sql`, `file.kept`, reads each file the coop keeps, its id, retention class and blob, as its reader reads it, the blob's particulars served behind it by core's `blob.held`, under its row-level policy, so a file its reader may not read is none to it. A graft joining the file feat reads it only through it, never its table ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)). It is declared among its calls, in `server/api/queries.ts`, and the web shell serves it as any query.
+Its published query ([queries in SQL](../../../../_corpus/doc/architecture/package.md#queries-in-sql)), `server/drivers/pg/007-queries.sql`, `file.kept`, reads each file the coop keeps, its id, retention class and blob, as its reader reads it, the blob's particulars served behind it by core's `blob.held`, under its row-level policy, so a file its reader may not read is none to it. A graft joining the file feat reads it only through it, never its table ([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)). It is declared among its calls, in `server/api/queries.ts`, and the web shell serves it as any query.
 
-The grafts joining file call the functions it publishes as queries too, each commented `'query: …'` and reading as its caller, a graft's guard as `cella_guards` ([queries in SQL](../../../../_corpus/doc/architecture.md#queries-in-sql)): `file.stored`, why a file is not the one a write says it stored. A function of its own that reads its tables and is not published so, a graft is refused a call of.
+The grafts joining file call the functions it publishes as queries too, each commented `'query: …'` and reading as its caller, a graft's guard as `cella_guards` ([queries in SQL](../../../../_corpus/doc/architecture/package.md#queries-in-sql)): `file.stored`, why a file is not the one a write says it stored. A function of its own that reads its tables and is not published so, a graft is refused a call of.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `file.classes` to the analytics shell: how many files each class keeps and their size. A file is personal data whole, so only these sums are shared. It is shared by `class`. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture/sql.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `file.classes` to the analytics shell: how many files each class keeps and their size. A file is personal data whole, so only these sums are shared. It is shared by `class`. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

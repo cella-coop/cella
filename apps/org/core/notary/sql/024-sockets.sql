@@ -1,4 +1,4 @@
--- Sockets (architecture.md, "Attachments"): a core feat's command that
+-- Sockets (architecture/plugins.md, "Attachments"): a core feat's command that
 -- writes onto a record of any feat, as blob's attaches to one, allowed by
 -- the record's own feat, its host, which plugs the socket for a kind of
 -- its records by naming which of its own powers covers the write and how

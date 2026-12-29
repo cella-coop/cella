@@ -113,7 +113,7 @@ const adding = (input: Add, open: Open): Write<Added> => ({
   payload: (v) => ({ seat: v.seat, circle: input.circle, member: input.member, role: input.role, motion: input.motion }),
 })
 
-// Seats a person an item, a call of them (architecture.md, "Plural
+// Seats a person an item, a call of them (architecture/record-changes.md, "Plural
 // calls").
 export function addSeat(items: readonly Add[], deps: Deps, open: Open, o: Asked = {}): Promise<Called<Added>> {
   return calling('circle:seat:add', items.map((i) => adding(i, open)), deps, o)

@@ -28,8 +28,8 @@ export interface Tenure {
 }
 
 // What membership-project's handlers need of storage, said by what the
-// graft does and never by how a system does it (architecture.md, "Ports
-// and drivers"). Its pg driver, `drivers/pg/places.ts`, implements it.
+// graft does and never by how a system does it (architecture/package.md, "Ports
+// and drivers, laid out"). Its pg driver, `drivers/pg/places.ts`, implements it.
 export interface Places {
   // Whether the connection it is opened on reads the project: opened on
   // the reader's, before the write's transaction, false where there is

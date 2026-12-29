@@ -2,7 +2,7 @@ import { lazy, icons, collection } from '@cella/org-ui'
 import { states, tones, type Payslip } from '../../shared/models/payslip.ts'
 
 // The feat's collections that other slices extend or list, by their
-// handles, which its bindings share and its views mount (architecture.md,
+// handles, which its bindings share and its views mount (architecture/axioms.md,
 // "IV. Composition").
 
 // Its components, each fetched only by a route that draws it.

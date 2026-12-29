@@ -146,7 +146,7 @@ export async function refusals(db: Db, name: string, circles: (string | null)[])
 
 // Every slice's verdicts, the ops its labels mark `verdict`, which a
 // record's page judges by their own guards before it draws them
-// (architecture.md, "Immediate intent").
+// (architecture/code.md, "Immediate intent").
 const verdictOps = new Set(slices.flatMap((s) => s.verdicts ?? []))
 
 // The writes a collection's pages offer that are verdicts, each by its

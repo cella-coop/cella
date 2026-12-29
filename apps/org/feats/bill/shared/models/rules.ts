@@ -2,7 +2,7 @@ import { rule, type Day } from '@cella/org-models'
 import type { Status } from './bill.ts'
 import { status } from './status.ts'
 
-// Bill's rules, declared once as data (architecture.md, "Rules, enforced
+// Bill's rules, declared once as data (architecture/record-changes.md, "Rules, enforced
 // twice"). Its guards in `server/drivers/pg/001-bill.sql` are the authority, run
 // by the notary; its pg driver lists them and compiles each rule to the
 // `WHEN` its guard refuses under, and its conformance test holds the two

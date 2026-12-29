@@ -63,14 +63,14 @@ export default function imports(t) {
           }
           if (!targets.length || !targets.every((t) => t.startsWith('.') || may(t))) {
             const at = [...byName].find(([, d]) => barrels(place(d)) && place(d).node === appOf(place(dir).node))?.[0] ?? '@cella/plugin'
-            fail(`${file}: imports ${spec}; a plugin imports only its two generated barrels, ${at}${mine[0].slice(1)} and ${at}${mine[1].slice(1)}, its app's core and its own files (architecture.md, "How a plugin acts")`)
+            fail(`${file}: imports ${spec}; a plugin imports only its two generated barrels, ${at}${mine[0].slice(1)} and ${at}${mine[1].slice(1)}, its app's core and its own files (architecture/plugins.md, "How a plugin acts")`)
           }
         }
         for (const r of foreign(spec)) {
           if (!shell && slice(place(r.to)) && (r.sub === './app' || r.sub.startsWith('./app/'))) {
             fail(`${file}: imports ${spec}, the app of ${r.name}; only a shell imports a slice's app, so use its contract, what it shares in ./bindings`)
           } else if (grafting && slice(place(r.to)) && !contract(r.to).includes(r.sub)) {
-            fail(`${file}: imports ${spec}, past the contract of ${r.name}; a graft imports only the contracts of its feats and of its smaller grafts, here ${contract(r.to).join(', ') || 'none'} (architecture.md, "Graft order")`)
+            fail(`${file}: imports ${spec}, past the contract of ${r.name}; a graft imports only the contracts of its feats and of its smaller grafts, here ${contract(r.to).join(', ') || 'none'} (architecture/graft-placement.md, "Graft order")`)
           }
         }
       }

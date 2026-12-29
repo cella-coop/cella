@@ -2,7 +2,7 @@ import type { Upcasters, Versions } from '@cella/org-models'
 import { upcast } from '@cella/org-models'
 
 // Invoice-transaction's state evolved from its own domain events
-// (architecture.md, "One command"): which entry each invoice's event
+// (architecture/record-changes.md, "One command"): which entry each invoice's event
 // posted, its issue, each payment and its void, read by
 // invoice-transaction's own payload keys, `entry`, `invoice` and
 // `payment`, from the invoice feat's issue, payment and void. The invoice
@@ -45,7 +45,7 @@ export type Event =
   | { type: 'billed' | 'credited'; n: number; entry: string; invoice: string }
   | { type: 'received'; n: number; entry: string; invoice: string; payment: number }
 
-// Each domain event's version, frozen once written (architecture.md,
+// Each domain event's version, frozen once written (architecture/record-changes.md,
 // "Domain events over time").
 export const versions = { billed: 1, received: 1, credited: 1 } as const satisfies Versions<Event>
 

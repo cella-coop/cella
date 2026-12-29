@@ -3,7 +3,7 @@ import type { Person } from '../../shared/models/person.ts'
 import { columns } from '../components/devices.ts'
 
 // The feat's collections that other slices extend or list, by their
-// handles, which its bindings share and its views mount (architecture.md,
+// handles, which its bindings share and its views mount (architecture/axioms.md,
 // "IV. Composition").
 
 // Everyone the coop knows.

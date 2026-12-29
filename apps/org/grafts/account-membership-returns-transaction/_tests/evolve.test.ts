@@ -1,4 +1,4 @@
-// Replay equality on a fixture log (architecture.md, "Replay equality"),
+// Replay equality on a fixture log (architecture/getting-there.md, "Replay equality"),
 // on a database holding the app's core, the feats it joins, their lower
 // grafts and this one, in a transaction rolled back after: the log folded
 // by account-membership-returns-transaction's SQL fold and replayed by

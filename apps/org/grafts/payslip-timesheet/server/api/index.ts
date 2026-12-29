@@ -11,8 +11,8 @@ export { against } from '../drivers/pg/replay.ts'
 
 // The graft's write, its handler bound to the Hours port's pg driver, so
 // the shell and a test call it by name and never see the port
-// (architecture.md, "Ports and drivers"). It takes a list of runs and
-// answers what applied and what was refused (architecture.md, "Plural
+// (architecture/package.md, "Ports and drivers, laid out"). It takes a list of runs and
+// answers what applied and what was refused (architecture/record-changes.md, "Plural
 // calls"), named as the payslip feat's command it replaces.
 export const generateRun = (items: Run[], deps: Deps, o: { atomic?: boolean } = {}) => generates.generate(items, deps, postgres, o)
 

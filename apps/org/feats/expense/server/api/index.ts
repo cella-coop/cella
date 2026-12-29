@@ -28,7 +28,7 @@ export const slice: Slice = {
   // whose requests only expand (tools/public.mjs).
   public: ['expense:expense:approve', 'expense:expense:capture', 'expense:expense:reimburse'],
   // Its verdicts, approve, refuse and reimburse, which a record's page
-  // judges by their own guards before it draws them (architecture.md,
+  // judges by their own guards before it draws them (architecture/code.md,
   // "Immediate intent").
   verdicts: verdicts(actions),
   queries: { ...contract, ...queries, readable },

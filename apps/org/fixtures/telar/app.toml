@@ -3,7 +3,7 @@
 # grafts the tree's coop installs, so it runs on the tree's shell; its
 # jurisdiction record is Spain's, which `cella db reset --seed telar`
 # migrates its database under, the slices' data Spain's
-# (_corpus/doc/architecture.md, "The jurisdiction record"; its index.md).
+# (_corpus/doc/architecture/locales.md, "The jurisdiction record"; its index.md).
 coop = "Telar"
 
 feats = [

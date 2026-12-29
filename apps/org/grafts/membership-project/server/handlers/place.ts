@@ -30,7 +30,7 @@ function placedOf(project: string, tenures: Tenure[]): Place | null {
 // One project's members, who leads it and who's on it, independent of who
 // edits it: the lead replaced by the one named, or by no one, and the
 // members replaced by the whole list named. It loads, decides, evolves
-// and appends (architecture.md, "Handlers"), as expense's grafts do: the
+// and appends (architecture/code.md, "Handlers"), as expense's grafts do: the
 // project, as its reader loads it before the write's transaction, one not
 // there or one its actor cannot read refused there, and again with the
 // running tenures of its two roles held for it and the first person

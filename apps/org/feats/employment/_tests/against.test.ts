@@ -1,4 +1,4 @@
-// Replay equality's comparison (architecture.md, "Replay equality"), on
+// Replay equality's comparison (architecture/getting-there.md, "Replay equality"), on
 // no database: `against`, given a fold's rows and commitments as a
 // stand-in connection answers them and a replay of its own, names each
 // worker the two hold unlike, one on one side alone or a column changed,

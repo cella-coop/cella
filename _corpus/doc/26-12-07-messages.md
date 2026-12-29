@@ -13,7 +13,7 @@ updated = 2026-12-22
 > lang system, I think we should design our own translation system." It
 > states cella's requirements first, each from the tree, then the design,
 > weighs prior art as inspiration only, and proposes the
-> [Language](architecture.md#language) diff and the strings stream's
+> [Language](architecture/locales.md#language) diff and the strings stream's
 > replanned stack, applying neither. Its reviewable page is
 > [26-12-07-messages.html](26-12-07-messages.html), beside it.
 
@@ -38,7 +38,7 @@ The stack is six changes, the first of them one slice end to end.
 
 | | |
 |---|---|
-| Architecture | [Language](architecture.md#language) names Paraglide JS 2, a branded `Text` only a message returns, legal documents in their jurisdiction's language, and a *proposed* `cella check strings`. "None of it is in the tree yet." |
+| Architecture | [Language](architecture/locales.md#language) names Paraglide JS 2, a branded `Text` only a message returns, legal documents in their jurisdiction's language, and a *proposed* `cella check strings`. "None of it is in the tree yet." |
 | The strings stream | *Every string a slice shows is a message, and English is whole*: four changes planned on Paraglide (messages, `Text`, the check, the sweep), held on this memo. Its `-wip-4dec` branch holds the same four commits, all empty: no built copy waits. |
 | The language stream | *A person reads cella in their own language and formats, and legal documents in the jurisdiction's*: four changes, the coop's enabled languages and a person's language and formats, legal documents, fr-CA whole, and an install that builds only its enabled languages. None landed. |
 | Formats | `core/libs/ui/…/format.ts` fixes the locale at `en-GB` for days and figures and `fr-FR` for money, written from minor units by string, never a float. |
@@ -54,18 +54,18 @@ tree.
 
 | # | Requirement | From |
 |---|---|---|
-| R1 | **Sealed.** A slice keeps its own messages and reads no other feat's; a graft reads what the feats it joins publish, as it reads their queries. | [I. Sealing](architecture.md#i-sealing), `feat-check` |
-| R2 | **Three axes, passed, never found.** A person's language among the coop's enabled ones, their formats apart from it, and a legal document's jurisdiction's language and formats, whoever opens it. No ambient locale decides a render. | [Three axes](architecture.md#three-axes), the language stream |
-| R3 | **Typed `Text`.** A label takes a `Text` only a message gives, so a literal fails the type check; a message's arguments are typed, a wrong one fails it too. | [Language](architecture.md#language) |
+| R1 | **Sealed.** A slice keeps its own messages and reads no other feat's; a graft reads what the feats it joins publish, as it reads their queries. | [I. Sealing](architecture/axioms.md#i-sealing), `feat-check` |
+| R2 | **Three axes, passed, never found.** A person's language among the coop's enabled ones, their formats apart from it, and a legal document's jurisdiction's language and formats, whoever opens it. No ambient locale decides a render. | [Three axes](architecture/locales.md#three-axes), the language stream |
+| R3 | **Typed `Text`.** A label takes a `Text` only a message gives, so a literal fails the type check; a message's arguments are typed, a wrong one fails it too. | [Language](architecture/locales.md#language) |
 | R4 | **Whole in every enabled language**, refused at build, never patched at run time by English. | `cella check strings` (*proposed*) |
-| R5 | **Refusals said once, kept as data.** A rule's reason and fix are the same in the preview and from the notary, and the log keeps them for good: an entry written today is read in another language in ten years. | [conformance](architecture.md#conformance), [trust](trust.md) |
+| R5 | **Refusals said once, kept as data.** A rule's reason and fix are the same in the preview and from the notary, and the log keeps them for good: an entry written today is read in another language in ten years. | [conformance](architecture/record-changes.md#conformance), [trust](trust.md) |
 | R6 | **A kept reason names no person**, by its arguments' kinds, not by a scan of prose: a refusal takes no argument whose value could be a person's name or a record of one, and the notary refuses a value outside its kind. | `tools/reasons.mjs`, [trust](trust.md) |
-| R7 | **Kept messages evolve as contracts.** An id the log holds never goes and its arguments only expand, a retired feat's too. | [V. Evolution](architecture.md#v-evolution) |
+| R7 | **Kept messages evolve as contracts.** An id the log holds never goes and its arguments only expand, a retired feat's too. | [V. Evolution](architecture/axioms.md#v-evolution) |
 | R8 | **Legal words are fixed at issue.** A corrected translation never alters a document already issued. | invoice's [PDF](../../apps/org/feats/invoice/index.md#the-pdf) |
-| R9 | **Money, numbers and days through the kit's formats**, from minor units and decimal strings, never a float; plurals by the language's rules. | [money](architecture.md#money), `tools/floats.mjs` |
+| R9 | **Money, numbers and days through the kit's formats**, from minor units and decimal strings, never a float; plurals by the language's rules. | [money](architecture/locales.md#money), `tools/floats.mjs` |
 | R10 | **A coop's own words stay its data.** Policies' wordings, roles, circles, views and custom fields are records, never messages; what a coop may rename of cella's words is a declared set of terms. | [policy](../../apps/org/core/feats/policy/index.md) |
 | R11 | **Installed with a feat.** A feat's translations are in its package and arrive and retire with it. | [installing](../../apps/org/core/feats/circle/index.md#installing) |
-| R12 | **Every shell.** The web, the MCP and the CLI shells show the same words; SQL raises a refusal but holds no language. | [IV. Composition](architecture.md#iv-composition) |
+| R12 | **Every shell.** The web, the MCP and the CLI shells show the same words; SQL raises a refusal but holds no language. | [IV. Composition](architecture/axioms.md#iv-composition) |
 | R13 | **Printable.** A language whose legal words the PDF cannot print is refused before it is enabled. | `@cella/org-pdf`'s WinAnsi |
 
 ## The design
@@ -300,12 +300,12 @@ Build cella's own, as above: messages as data (`Text`), a TOML file per
 slice per language, a compiler emitting typed functions and per-language
 renderers, rendering only at an edge handed a `Locale`, refusals kept in
 the log as ids and arguments, legal messages frozen by version, and the
-checks named. It replaces Paraglide in [Language](architecture.md#language)
+checks named. It replaces Paraglide in [Language](architecture/locales.md#language)
 and in the strings stream's first change.
 
 ## The docs diff, proposed
 
-Not applied. [Language](architecture.md#language) would read:
+Not applied. [Language](architecture/locales.md#language) would read:
 
 ```diff
  ### Language

@@ -1,7 +1,7 @@
 import type { Upcasters, Versions } from '@cella/org-models'
 import { upcast } from '@cella/org-models'
 
-// A report's state evolved from its domain events (architecture.md,
+// A report's state evolved from its domain events (architecture/record-changes.md,
 // "Domain events over time"): a member's own report saved under the id
 // its entry names, its title, caption and definition as the entry keeps
 // them, by the entry's actor on its day, or saved again over their own;
@@ -41,7 +41,7 @@ export interface Evolved {
 // its fold reads it: the report it names, saved by its actor on its day.
 export type Event = { type: 'saved'; n: number; report: Evolved }
 
-// Each domain event's version, frozen once written (architecture.md,
+// Each domain event's version, frozen once written (architecture/record-changes.md,
 // "Domain events over time").
 export const versions = { saved: 1 } as const satisfies Versions<Event>
 

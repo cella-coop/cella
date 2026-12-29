@@ -1,5 +1,5 @@
 // A payslip's Approve shows its result at once, in every browser, on a
-// seeded Lanterne through the dev server (architecture.md, "Immediate
+// seeded Lanterne through the dev server (architecture/code.md, "Immediate
 // intent"). Each browser's month is prepared from its workers' approved
 // time; Camille, the manager, opens her payslip of it and presses Approve
 // while the page's posts are held back: the run reads approved at once,

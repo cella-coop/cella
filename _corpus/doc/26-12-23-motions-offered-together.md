@@ -15,7 +15,7 @@ updated = 2026-12-23
 > refusal at the close does to the rest, and ends in the increments
 > that build it.
 
-**Label: proposed** ([labels](architecture.md#labels)): not yet ruled,
+**Label: proposed** ([labels](architecture/labels.md)): not yet ruled,
 and nothing here is built. It adds no concept: a motion already carries
 several actions, each its action `n`, written, judged and carried out
 in order at its close by membership-motion

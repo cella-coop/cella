@@ -1,5 +1,5 @@
 -- How each action that writes this graft's schema applies to the state
--- before it (architecture.md, "Folds"), once the returns feat's fold
+-- before it (architecture/commands.md, "Folds"), once the returns feat's fold
 -- has distributed the split.
 
 -- returns:distribution:distribute: the entry posting the split, as its
@@ -21,7 +21,7 @@ SELECT cella.lets_fold('returns:distribution:distribute', 1, 'returns_transactio
 
 -- The version of each domain event of the feats it joins that its
 -- folds make of an entry, which the notary stamps on each entry of the op
--- (architecture.md, "Domain events over time").
+-- (architecture/record-changes.md, "Domain events over time").
 SELECT cella.lets_version('returns:distribution:distribute', 'posted', 1);
 -- And its own, `booked`, the entry its fold links to the distribution,
 -- which its evolve makes (shared/models/evolve.ts).

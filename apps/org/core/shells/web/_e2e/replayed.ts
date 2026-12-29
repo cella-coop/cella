@@ -1,4 +1,4 @@
-// Replay equality after every scenario (architecture.md, "Replay
+// Replay equality after every scenario (architecture/getting-there.md, "Replay
 // equality"): `cella test e2e` runs this once it has folded a scenario's
 // log, `node replayed.ts <db> <fold>`, and fails the scenario where
 // core's circles', expense's, bill's, membership's, task's, meeting's, invoice's, timesheet's, payslip's, contact's, document's, project's, employment's, motion's, account's, returns', transaction's, file's, import's, report's, field's, blob's or person's state, or expense-file's, expense-project's, expense-transaction's, bill-transaction's, invoice-transaction's, payslip-transaction's, returns-transaction's, account-membership-transaction's, account-transaction's, account-membership-payslip-transaction's, account-membership-returns-transaction's, project-task's, project-timesheet's, payslip-timesheet's, membership-task's, contact-invoice's, contact-project's, invoice-project's, membership-project's, membership-motion's, document-membership's, document-motion's, employment-membership's, motion-returns', document-meeting's, meeting-membership's, meeting-motion's or core's circle-policy's, evolved from
@@ -7,8 +7,8 @@
 // the guard of enabling judges names no circle, or an applied item of a
 // plural entry's does (`cella.items`), and its feat does not
 // register it the root's by design (`circle.rootward`): every powered
-// write of such a feat names its record's circle (architecture.md,
-// "Actions"), so a handler that forgets is found by its first real write.
+// write of such a feat names its record's circle (architecture/commands.md,
+// "Commands"), so a handler that forgets is found by its first real write.
 // Given the database alone, `node replayed.ts <db>`, it reads only what
 // needs no fold, the circles the log's writes name, as `cella test e2e`
 // does for a scenario whose file says why its log cannot fold

@@ -1,5 +1,5 @@
 -- How each action that writes the motion feat's schema applies to the
--- state before it (architecture.md, "Folds"), by the same SQL its handler
+-- state before it (architecture/commands.md, "Folds"), by the same SQL its handler
 -- runs, with the day, the receipt and the values the entry carries; the
 -- proposer's words, a title, a text and a message's body, as their
 -- commitments.
@@ -154,7 +154,7 @@ SELECT cella.lets_fold('motion:policy:adopt', 1, 'motion.fold_adopt(jsonb)', 'mo
 SELECT cella.lets_fold('motion:policy:end', 1, 'motion.fold_end(jsonb)', 'motion');
 
 -- The version of each domain event motion's commands make, which the
--- notary stamps on each of their entries (architecture.md, "Domain
+-- notary stamps on each of their entries (architecture/record-changes.md, "Domain
 -- events over time").
 SELECT cella.lets_version('motion:motion:propose', 'proposed', 1);
 SELECT cella.lets_version('motion:message:post', 'posted', 1);

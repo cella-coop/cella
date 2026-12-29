@@ -1,7 +1,7 @@
 import { confluent, ordered, type Commands } from '@cella/org-commands'
 
 // Each command's label, and whether a call of several items stands or
-// falls together (architecture.md, "Plural calls"): a person's fields,
+// falls together (architecture/record-changes.md, "Plural calls"): a person's fields,
 // a disclosure, an erasure, an enrolment and a revocation are each their
 // own, so one refused keeps none of the others from standing; the
 // founders stand or fall together.

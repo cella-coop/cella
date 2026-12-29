@@ -31,7 +31,7 @@ const bare = <T extends object>(m: Map<string, T>, drop: keyof T) =>
     return [k, rest]
   }))
 
-// Replay equality (architecture.md, "Replay equality"): each way the
+// Replay equality (architecture/getting-there.md, "Replay equality"): each way the
 // instalments `db`, a folded scope, holds differ from `state`, evolved
 // from its log: a plan, what a month withheld or a payment in through pay
 // on one side alone or one whose row is unlike its other, every column

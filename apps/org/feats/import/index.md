@@ -70,7 +70,7 @@ a person's name: a person among the contacts is `a person, line 4`.
 
 Each of its commands, a run's record and a body's save, takes a list of
 items and answers one shape, `Called`
-([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
+([plural calls](../../../../_corpus/doc/architecture/record-changes.md#plural-calls)):
 what applied, the items' values in the call's order; what was refused,
 each item by its place with its reason and fix; and the one entry that
 logged the call. Its label in `shared/models/commands.ts` declares
@@ -83,7 +83,7 @@ root's import records its run so, a call of one.
 Its one form, a body's save, declares its fields beside its reader, in
 `server/api/body.ts`, and the command's flags, and its body in the
 description, are those fields
-([rest](../../../../_corpus/doc/architecture.md#rest)): core body's
+([rest](../../../../_corpus/doc/architecture/shells.md#rest)): core body's
 fields, `saved`, its `snapshot`, required, the `base` it was edited
 from and each `contributor`. A run's record is the root's import's, no
 form's. So `cella import save --help` lists them, and a flag or a field
@@ -92,7 +92,7 @@ none declares is refused before anything is signed.
 ## Handlers
 
 `recordRun` records a run by load, decide, evolve and append
-([handlers](../../../../_corpus/doc/architecture.md#handlers)), inside
+([handlers](../../../../_corpus/doc/architecture/code.md#handlers)), inside
 the notary's transaction `write` opens:
 
 - **Load** finds no run: a run is new. It reserves the run's number
@@ -126,7 +126,7 @@ of its own, all or nothing as its label declares.
 
 The handlers, `recordRun` and the body's save, reach the database only
 through one port, `Runs` (`server/ports/`, [ports and
-drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
+drivers](../../../../_corpus/doc/architecture/package.md#ports-and-drivers-laid-out)),
 opened on the reader's connection for a load and on the write's
 transaction for the rest: `load` reads a run as its reader, `claim` reserves a run's number and
 names its circle, with the verdict date, `append` inserts the run
@@ -147,7 +147,7 @@ An import run keeps a body, its free-form discussion, a Loro snapshot of core bo
 
 The conditions of `import.records` are import's rules, declared once as
 data in `shared/models/rules.ts` ([guards from
-rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), in
+rules](../../../../_corpus/doc/architecture/record-changes.md#guards-from-rules)), in
 that order: the run is there, the write recorded it, by its actor on its
 day, and it is the run the write names. The guard says each rule's
 words, its reason and its fix with the values it read, the run by the
@@ -162,7 +162,7 @@ names. Record the run as it came out.`. The driver,
 conformance import`) holds the guard's `WHEN`s equal to its rules
 compiled and its `THEN`s to their words, and refusing and allowing as
 `decide` does over generated states, by the same rule and in the same
-words ([conformance](../../../../_corpus/doc/architecture.md#conformance)).
+words ([conformance](../../../../_corpus/doc/architecture/record-changes.md#conformance)).
 
 ## Schema
 
@@ -171,13 +171,13 @@ app role may select and insert; the guards role may select.
 
 Every record names its owning circle, `circle`, a foreign key into
 core's circles ([owning
-circle](../../../../_corpus/doc/architecture.md#sql)): the root's, the
+circle](../../../../_corpus/doc/architecture/sql.md)): the root's, the
 assembly's, unless the write that makes it names another.
 
 ## Folds
 
 A record folds by `server/drivers/pg/002-folds.sql`
-([folds](../../../../_corpus/doc/architecture.md#folds)), at version 1:
+([folds](../../../../_corpus/doc/architecture/commands.md#folds)), at version 1:
 the run under the id its entry names, of its kind and its file's name,
 by the entry's actor on its day, with its counts and each of its lines
 as the entry keeps them; the table checks the counts add up, as it did.
@@ -197,10 +197,10 @@ evolved by its own feat. It replays a log from the runs its founding
 carried, their lines carried as their text, each event upcast from the
 version its entry was written at, as the notary stamped it (`$v`), to
 the latest before evolve sees it ([domain events over
-time](../../../../_corpus/doc/architecture.md#domain-events-over-time)),
+time](../../../../_corpus/doc/architecture/record-changes.md#domain-events-over-time)),
 and every e2e scenario folded holds it equal to `import.run`, row for
 row, its lines at every depth ([replay
-equality](../../../../_corpus/doc/architecture.md#replay-equality)).
+equality](../../../../_corpus/doc/architecture/getting-there.md#replay-equality)).
 `_tests/evolve.test.ts` (`cella test slice import`) folds a
 fixture log by this fold and replays it by evolve, and finds the same
 rows; `_tests/against.test.ts` holds that the comparison names
@@ -230,7 +230,7 @@ a dry run, and how many lines settled and were refused; New, a file of a
 kind tried in a dry run or imported; an import's page, which opens on a
 panel of its lines, each with its write, its outcome and its entry or
 reason, then its Notes, its body (`panels`, [record page
-layout](../../../../_corpus/doc/architecture.md#record-page-layout)). `cella import <kind> <file>
+layout](../../../../_corpus/doc/architecture/the-shell.md#record-page-layout)). `cella import <kind> <file>
 --as <address> [--dry-run]` runs the same from the command line
 ([the CLI](../../core/shells/cli/index.md)). New's Run makes an import,
 its lines each settled or refused by a write of its own, no record a
@@ -247,7 +247,7 @@ whether any line was; never a literal in a block's markup.
 
 ## Code
 
-Import is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+Import is laid out ([where code lives](../../../../_corpus/doc/architecture/code.md)):
 its folders are its layers. Its package sits at its own folder, its
 `package.json` beside this doc and its `feat.toml`, its code in
 `client/`, `server/` and `shared/`, each file in its layer, its
@@ -270,4 +270,4 @@ file of each kind.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `import.runs` to the analytics shell: each run, its kind and day, and how many of its records settled and were refused. It is scoped by `circle`, the circle that owns the run. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture/sql.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `import.runs` to the analytics shell: each run, its kind and day, and how many of its records settled and were refused. It is scoped by `circle`, the circle that owns the run. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

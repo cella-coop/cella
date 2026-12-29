@@ -385,7 +385,7 @@ const bodyPort = (F) => `import type { Db } from '@cella/org-db'
 
 // What a ${F}'s body save needs of storage, written by \`cella scaffold
 // body ${F}\` and said by what it does, never by how a system does it
-// (architecture.md, "Ports and drivers, laid out"). Its pg driver,
+// (architecture/package.md, "Ports and drivers, laid out"). Its pg driver,
 // \`drivers/pg/body.ts\`, implements it.
 export interface Bodies {
   // Locks a ${F}'s row and returns the hash of its saved body, empty for

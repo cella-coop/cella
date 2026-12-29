@@ -1,4 +1,4 @@
--- Every record's field socket (architecture.md, "Custom fields"): a feat
+-- Every record's field socket (architecture/plugins.md, "Custom fields"): a feat
 -- whose records take custom fields plugs it for their kind, naming which
 -- of its own powers covers setting a value on them, and field's own
 -- command fills, allowed to whoever holds that power over the record's
@@ -84,7 +84,7 @@ END;
 SELECT cella.lets_fold('field:value:fill', 1, 'field.fold_fill(jsonb)', 'field');
 
 -- The version of each domain event field's commands make, which the
--- notary stamps on each of their entries (architecture.md, "Domain
+-- notary stamps on each of their entries (architecture/record-changes.md, "Domain
 -- events over time").
 SELECT cella.lets_version('field:field:define', 'defined', 1);
 SELECT cella.lets_version('field:value:fill', 'filled', 1);

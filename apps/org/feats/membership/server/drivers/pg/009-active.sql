@@ -25,5 +25,5 @@ RETURN EXISTS (
 SELECT person.register_right('member', 'membership.active(text, date)', 'membership');
 
 -- What the grafts joining membership call, published as its queries
--- (architecture.md, "Queries in SQL").
+-- (architecture/package.md, "Queries in SQL").
 COMMENT ON FUNCTION membership.active(text, date) IS 'query: whether a person is an active member on a day';

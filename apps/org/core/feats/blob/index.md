@@ -9,7 +9,7 @@ bytes, of a retention class and about a subject. It is no record of its
 own: a record holds it, a file of the Drive pointing at it, or an
 attachment tying it to any record by its Ref. Core keeps it so that
 every feat stores bytes the same way and erasure finds them in one
-place ([attachments](../../../../../_corpus/doc/architecture.md#attachments)).
+place ([attachments](../../../../../_corpus/doc/architecture/plugins.md#attachments)).
 
 ## Entities
 
@@ -94,7 +94,7 @@ page as a write of its own collection's, reading its form by
 The command takes a list of items, each a record's Ref and its file,
 and answers `Called`: what applied, each refused item by its place
 with its reason and fix, and the entry that logged the call
-([plural calls](../../../../../_corpus/doc/architecture.md#plural-calls)).
+([plural calls](../../../../../_corpus/doc/architecture/record-changes.md#plural-calls)).
 Its label declares `atomic: false`: each attachment is its own, as two
 uploads are, so one refused keeps none of the others from standing. A
 call of one is the entry it always was. Its api function is
@@ -131,7 +131,7 @@ states, by the same rule and in the same words.
 ## Handlers
 
 A store and an attach each write by load, decide, evolve and append
-([handlers](../../../../../_corpus/doc/architecture.md#handlers)),
+([handlers](../../../../../_corpus/doc/architecture/code.md#handlers)),
 inside the notary's transaction the command calling them opens
 (`server/handlers/store.ts`):
 
@@ -219,7 +219,7 @@ text) RETURNS jsonb`, giving a record's owning circle and the person it
 concerns, null for none there is; `blob.socket` keeps each kind's class
 and `cella.plug` its power and holder. `feat-check` holds the socket and
 the plug equal, and the power the feat's own
-([attachments](../../../../../_corpus/doc/architecture.md#attachments)).
+([attachments](../../../../../_corpus/doc/architecture/plugins.md#attachments)).
 Employment's names `hire-worker` for its workers, of class payroll;
 membership's `file-record`, every person's right, for its members, of
 class profile; motion's `propose` for its motions, of class profile about
@@ -238,7 +238,7 @@ Drive" into it with office's Drive.
 ## Folds
 
 `blob.fold_storing(n, actor, day, payload)` folds a stored blob as
-`storing` makes it ([folds](../../../../../_corpus/doc/architecture.md#folds)):
+`storing` makes it ([folds](../../../../../_corpus/doc/architecture/commands.md#folds)):
 under the id its entry names, uploaded by the entry's actor on its day,
 of the class and about the subject it names, with its type and size;
 the coop's own blob with its name and the bytes its entry keeps, which
@@ -279,12 +279,12 @@ by the host's slice for its op, since its fold makes it, file for an
 upload and expense-file for a receipt, under its own name so that it
 stands apart from file's `stored` on the same entry; and `erased`
 ([domain events over
-time](../../../../../_corpus/doc/architecture.md#domain-events-over-time)).
+time](../../../../../_corpus/doc/architecture/record-changes.md#domain-events-over-time)).
 Every e2e scenario folded holds it equal to `blob.blob` and `blob.attachment`, row
 for row, every column but a blob's hash, its bytes by their md5, a
 personal blob's name and bytes as the fold writes them and their
 commitments as the fold applied them ([replay
-equality](../../../../../_corpus/doc/architecture.md#replay-equality)).
+equality](../../../../../_corpus/doc/architecture/getting-there.md#replay-equality)).
 
 ## Schema
 
@@ -294,7 +294,7 @@ equality](../../../../../_corpus/doc/architecture.md#replay-equality)).
 `blob.largest()`, `blob.stored`, `blob.held`, `blob.content`,
 `blob.attachments`, `blob.lets_attach`, `blob.attaches`. A feat's and a
 graft's SQL may reference `blob.*` as they reference `circle.*` and
-`person.*` ([SQL](../../../../../_corpus/doc/architecture.md#sql)); only
+`person.*` ([SQL](../../../../../_corpus/doc/architecture/sql.md)); only
 blob's own code writes its tables.
 
 ## Tests

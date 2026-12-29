@@ -5,7 +5,7 @@ import { heldFor, roles, type Place } from './commands.ts'
 import type { Pot } from './share.ts'
 
 // Membership-project's state evolved from its own domain events
-// (architecture.md, "One command"): the shares of each project's budget
+// (architecture/record-changes.md, "One command"): the shares of each project's budget
 // granted to members, by the id their entries name, and each project's
 // project members, its lead and the rest, read by membership-project's
 // own payload keys, those written whole replacing the ones before them
@@ -57,7 +57,7 @@ export type Event =
   | { type: 'placed'; n: number; project: string; lead: string | null; members: string[] }
   | { type: 'crewed'; n: number; project: string; lead: string | null; members: string[] }
 
-// Each domain event's version, frozen once written (architecture.md,
+// Each domain event's version, frozen once written (architecture/record-changes.md,
 // "Domain events over time").
 export const versions = { shared: 1, placed: 1, crewed: 1 } as const satisfies Versions<Event>
 

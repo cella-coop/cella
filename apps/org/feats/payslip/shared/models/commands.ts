@@ -1,7 +1,7 @@
 import { confluent, ordered, type Commands } from '@cella/org-commands'
 
 // Each command's label, and whether a call of several items stands or
-// falls together (architecture.md, "Plural calls"): payroll is the coop's
+// falls together (architecture/record-changes.md, "Plural calls"): payroll is the coop's
 // pay to its members, so a call of several runs stands or falls whole.
 export const actions = {
   // fixes a month's payslips from the salaries and the approved time; a

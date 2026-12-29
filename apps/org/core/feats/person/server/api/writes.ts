@@ -6,8 +6,8 @@ import type { Disclose, Enter, Forget, Found, Profile } from '../../shared/model
 
 // The feat's writes, each handler bound to the People port's pg driver,
 // so the shell, a child and a test call them by name and never see the
-// port (architecture.md, "Ports and drivers"). Every command takes a list
-// of items and answers what applied and what was refused (architecture.md,
+// port (architecture/package.md, "Ports and drivers, laid out"). Every command takes a list
+// of items and answers what applied and what was refused (architecture/record-changes.md,
 // "Plural calls"), by the name tools/calls.mjs gives its op.
 
 type Asked = { atomic?: boolean }

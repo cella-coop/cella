@@ -23,13 +23,13 @@ an action naming a version, which the New form picks from the versions
 this graft adds to the motions' `about`.
 
 The graft keeps no table, so it holds no circle of its own ([link
-tables](../../../../_corpus/doc/architecture.md#link-tables)): what a
+tables](../../../../_corpus/doc/architecture/grafts.md#link-tables)): what a
 motion adopts reads where its action and its version both read, each in
 its own feat's circle.
 
 ## Reads
 
-document-motion reads the feats it joins only through their published queries, never their tables ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): motion's `motion.docket`, `motion.actions`, `motion.options` and `motion.messages`, and document's `document.written`, `document.versions`, `document.adopted`, `document.adoptions` and `document.generating`, each reading as its reader. `document_motion.adoption` reads as its reader too, so a reader sees a motion's adoption only where they read both the motion's action and the version it names. Its guards read them too, run as `cella_guards`, whom the feats' row-level policies let read the whole, so a guard judging past what its reader reads needs no feat's guard query.
+document-motion reads the feats it joins only through their published queries, never their tables ([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)): motion's `motion.docket`, `motion.actions`, `motion.options` and `motion.messages`, and document's `document.written`, `document.versions`, `document.adopted`, `document.adoptions` and `document.generating`, each reading as its reader. `document_motion.adoption` reads as its reader too, so a reader sees a motion's adoption only where they read both the motion's action and the version it names. Its guards read them too, run as `cella_guards`, whom the feats' row-level policies let read the whole, so a guard judging past what its reader reads needs no feat's guard query.
 
 ## Guards
 
@@ -54,7 +54,7 @@ document-motion reads the feats it joins only through their published queries, n
 
 `links` reads the document each link names, so `motion:message:post`
 binds the document too ([permission
-propagation](../../../../_corpus/doc/architecture.md#permission-propagation)):
+propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)):
 the graft registers the op's `links` end, each link its payload names,
 by `circle_person.register_binding`, the circle of the document it
 names, or of the version's document, read through document's published
@@ -68,7 +68,7 @@ read is refused as one not there.
 
 Each guard's conditions are document-motion's rules, declared once as
 data in `shared/models/rules.ts` ([guards from
-rules](../../../../_corpus/doc/architecture.md#guards-from-rules)): the
+rules](../../../../_corpus/doc/architecture/record-changes.md#guards-from-rules)): the
 cited motion is there, its action asks to adopt the document, the
 version is there, and it hashes as the action names it, in that order.
 `asks`, over each action a proposal carries, and `links`, over each link
@@ -82,7 +82,7 @@ allowing as `decide` does, in the same words, over generated states.
 motion, the document and the version the payload names, so a refusal
 reads the same in the preview and from the notary: `rate-card-2027@2
 does not hash as mo-1 names it. Adopt a version holding the content the
-members voted on.` ([conformance](../../../../_corpus/doc/architecture.md#conformance)).
+members voted on.` ([conformance](../../../../_corpus/doc/architecture/record-changes.md#conformance)).
 
 An adoption cites its motion: this graft registers
 `document:document:adopt` by `motion.register_cite`, with its power, `adopt-document`, a collective mandate of the motion's circle, and the motion feat,
@@ -105,7 +105,7 @@ the version reads its policies, are the document feat's guard.
 ## Folds
 
 A proposal folds by `server/drivers/pg/007-folds.sql`
-([folds](../../../../_corpus/doc/architecture.md#folds)), at version 1. What a motion asks to adopt is
+([folds](../../../../_corpus/doc/architecture/commands.md#folds)), at version 1. What a motion asks to adopt is
 its action, which the motion feat's fold writes and `adoption` reads, so
 this fold writes nothing: it checks each action to adopt names a version
 and no two name versions of one document, as `document_motion.asks`
@@ -124,10 +124,10 @@ the fold does, and leaves the version's document, which is the document
 feat's, to the fold's check. The entries of `motion:motion:propose`
 carry the version of `adopting`, registered in `007-folds.sql` ([domain
 events over
-time](../../../../_corpus/doc/architecture.md#domain-events-over-time)),
+time](../../../../_corpus/doc/architecture/record-changes.md#domain-events-over-time)),
 and replay equality holds the evolve equal to `adoption`, by each
 motion's and version's count, over every e2e scenario folded ([replay
-equality](../../../../_corpus/doc/architecture.md#replay-equality)).
+equality](../../../../_corpus/doc/architecture/getting-there.md#replay-equality)).
 The graft has no command of its own, so no handler loads, decides,
 evolves and appends: its reaction changes the document feat only by
 calling its published write.
@@ -154,7 +154,7 @@ it adopts in full and the version it would replace, and the documents
 its discussion links; and a document's page. Each reads in a fixed
 number of queries for the call, however many ids it is handed, the
 versions and their documents for every motion together
-([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)).
+([plural calls](../../../../_corpus/doc/architecture/record-changes.md#plural-calls)).
 
 ## Tests
 
@@ -176,7 +176,7 @@ its fold.
 
 ## Code
 
-Document-motion is laid out ([laid out](../../../../_corpus/doc/architecture.md#laid-out)):
+Document-motion is laid out ([laid out](../../../../_corpus/doc/architecture/package.md#laid-out)):
 its folders are its layers: its package sits at its own folder, beside this doc, its code in `client/`, `server/` and `shared/`, each file in its layer,
 and no `src/`.
 
@@ -192,7 +192,7 @@ and no `src/`.
 
 Its reaction reaches the database only through the `Generating` port,
 opened on the connection it is handed
-([ports and drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)).
+([ports and drivers](../../../../_corpus/doc/architecture/package.md#ports-and-drivers-laid-out)).
 Its SQL sits in its pg driver, `server/drivers/pg/`, beside the TypeScript
 that queries it.
 
@@ -212,7 +212,7 @@ that queries it.
 - On a document's page, the motions that adopt its versions. A motion
   inside a document is an embed of its Ref, which the motion feat plugs
   into core's embed socket
-  ([embeds](../../../../_corpus/doc/architecture.md#embeds)); this graft
+  ([embeds](../../../../_corpus/doc/architecture/shells.md#embeds)); this graft
   draws no embed, and joins the two for the versions motions adopt.
 
 - On the New motion form, `Adopt a document version`, with the versions

@@ -9,7 +9,7 @@
 // each export is, and refuses an import of any other in a graft's, a
 // plugin's or another feat's code, through the feat's package or a
 // plugin's client barrel, naming the import, what it is and what to
-// import instead (_corpus/doc/architecture.md, "III. Layering").
+// import instead (_corpus/doc/architecture/axioms.md, "III. Layering").
 
 import { existsSync, readFileSync } from 'node:fs'
 import { basename, dirname, join, relative } from 'node:path'
@@ -113,7 +113,7 @@ export function reached(file, text, faces) {
         : []
     for (const name of names.filter((name) => face.has(name) && !open.has(face.get(name)))) {
       out.push(
-        `${file}:${line}: imports ${name} of ${feat}'s bindings, ${kinds[face.get(name)]}; another slice reaches a feat only through its public models, sockets, plugs and view handles: import a plug ${feat} offers instead, \`offer(…)\` in its bindings, which a plugin or a graft ties to a socket, or a view handle of its views by core's specs (architecture.md, "III. Layering")`,
+        `${file}:${line}: imports ${name} of ${feat}'s bindings, ${kinds[face.get(name)]}; another slice reaches a feat only through its public models, sockets, plugs and view handles: import a plug ${feat} offers instead, \`offer(…)\` in its bindings, which a plugin or a graft ties to a socket, or a view handle of its views by core's specs (architecture/axioms.md, "III. Layering")`,
       )
     }
   }

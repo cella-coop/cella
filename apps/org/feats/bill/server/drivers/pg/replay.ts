@@ -13,7 +13,7 @@ export async function logged(db: Db): Promise<Entry[]> {
   return rows
 }
 
-// Replay equality (architecture.md, "Replay equality"): each way the
+// Replay equality (architecture/getting-there.md, "Replay equality"): each way the
 // bills `db`, a folded scope, holds differ from `state`, evolved from its
 // log: a bill on one side alone, or one whose row, every column but its
 // body, each amount in its currency's minor units, is unlike its other.

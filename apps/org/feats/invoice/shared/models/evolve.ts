@@ -3,7 +3,7 @@ import { whole } from '@cella/org-db'
 import { upcast } from '@cella/org-models'
 import type { Detail, Seller } from './invoice.ts'
 
-// An invoice's state evolved from its domain events (architecture.md,
+// An invoice's state evolved from its domain events (architecture/record-changes.md,
 // "Domain events over time"): an invoice issued as its entry keeps it,
 // on the number its id names in its series, sent once and never once
 // voided, and voided once, its personal values as the commitments the
@@ -72,7 +72,7 @@ export type Event =
   | { type: 'voided'; n: number; invoice: string; day: string; reason: unknown }
   | { type: 'erased'; n: number; invoice: string }
 
-// Each domain event's version, frozen once written (architecture.md,
+// Each domain event's version, frozen once written (architecture/record-changes.md,
 // "Domain events over time").
 export const versions = { issued: 1, sent: 1, voided: 1, erased: 1 } as const satisfies Versions<Event>
 

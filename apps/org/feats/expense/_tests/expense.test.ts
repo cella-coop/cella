@@ -271,7 +271,7 @@ test('a command on an expense its actor cannot read is refused as one on an expe
   settledOf(await once(approve, { expense: made.expense }, as(approver), open))
 })
 
-// A call of several items is one entry, signed once (architecture.md,
+// A call of several items is one entry, signed once (architecture/record-changes.md,
 // "Plural calls"): each item its rules let stand applies where the call is
 // not atomic, none where it is, and its refusals are named by place with
 // their reasons and fixes.

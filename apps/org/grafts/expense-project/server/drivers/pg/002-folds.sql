@@ -1,5 +1,5 @@
 -- How each action that writes this graft's schema applies to the state
--- before it (architecture.md, "Folds").
+-- before it (architecture/commands.md, "Folds").
 
 -- expense-project:expense:rebill: the expense the entry names, filed
 -- under its project, replacing any it was under.
@@ -15,6 +15,6 @@ SELECT cella.lets_fold('expense-project:expense:rebill', 1, 'expense_project.fol
 
 -- The version of its own domain event its fold makes of an entry,
 -- `rebilled`, which the notary stamps on each entry of the op and its
--- evolve makes (architecture.md, "Domain events over time";
+-- evolve makes (architecture/record-changes.md, "Domain events over time";
 -- shared/models/evolve.ts).
 SELECT cella.lets_version('expense-project:expense:rebill', 'rebilled', 1);

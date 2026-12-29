@@ -28,7 +28,7 @@ function unlike(what: string, want: Map<string, Record<string, unknown>>, held: 
   return differ
 }
 
-// Replay equality (architecture.md, "Replay equality"): each way the
+// Replay equality (architecture/getting-there.md, "Replay equality"): each way the
 // entries and months `db`, a folded scope, holds differ from `state`,
 // evolved from its log: an entry or a month on one side alone or one
 // whose row is unlike its other, and a commitment to an entry's minutes

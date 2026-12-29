@@ -1,5 +1,5 @@
 // What a project's page shows at once as a form's write leaves it
-// (architecture.md, "Immediate intent"): `intended` makes the event the
+// (architecture/code.md, "Immediate intent"): `intended` makes the event the
 // write's command would log, from its form's fields, and evolves the
 // project shown by it, the same `evolve` replay equality holds equal to
 // the folds: an archive, a budget its form's amount names, read as its

@@ -7,7 +7,7 @@ Everyone the coop knows, by the address they sign with, and their
 devices. A person is who someone is, whatever they hold: their name, how
 to reach them and the keys that sign their writes. People are org's
 core, as circles are ([people are
-core](../../../../../_corpus/doc/architecture.md#people-are-core)):
+core](../../../../../_corpus/doc/architecture/feats.md#people-are-core)):
 `apps/org/core/feats/person` is a core feat of org's core with SQL, a shell
 slice and actions of its own, and every feat and graft may reference
 its schema, `person`, as it references `circle`. What a person holds is
@@ -100,7 +100,7 @@ thing never verifies another.
 ## Agents
 
 An agent, an AI, is a person of kind `agent`
-([agents](../../../../../_corpus/doc/architecture.md#agents)): an address
+([agents](../../../../../_corpus/doc/architecture/agents.md)): an address
 every entry it makes names, a name, and its own keys, devices as anyone's,
 which the keyring checks as it checks a person's. Its kind is set as it
 comes in and never changes, so a person never becomes an agent, nor an
@@ -171,7 +171,7 @@ brings in with no one there to invite them; everyone after is invited,
 hired or added as a contact.
 
 Its request, `{ founders: [{ address, name, key, alg, label }] }`, is
-public ([V. Evolution](../../../../../_corpus/doc/architecture.md#v-evolution)):
+public ([V. Evolution](../../../../../_corpus/doc/architecture/axioms.md#v-evolution)):
 the founding composes it, so it only expands, fingerprinted member by
 member in `apps/org/public.json`.
 
@@ -228,7 +228,7 @@ for row.
 Each command takes a list of items and answers one shape, `Called`:
 the values of the items that applied, each refused item by its place
 with its reason and fix, and the entry that logged the call, none where
-nothing applied ([plural calls](../../../../../_corpus/doc/architecture.md#plural-calls)). Each but `found` declares on its label that
+nothing applied ([plural calls](../../../../../_corpus/doc/architecture/record-changes.md#plural-calls)). Each but `found` declares on its label that
 a call of several stands item by item, `atomic: false`: a person's
 fields, a disclosure, an erasure, an enrolment and a revocation are each their own,
 so one refused keeps none of the others from standing, and a device
@@ -242,7 +242,7 @@ whose api function takes one item or answers one write's outcome.
 Each form declares its fields beside its reader, in
 `server/api/slice.ts`, and a command's flags, and its body in the
 description, are those fields
-([rest](../../../../../_corpus/doc/architecture.md#rest)): a person's
+([rest](../../../../../_corpus/doc/architecture/shells.md#rest)): a person's
 page's profile its `name`; the Account settings' profile `name`,
 `email` and `phone`, those it changed alone; a disclosure its
 `discloses`, required, `yes` or `no`, from the Account settings for the
@@ -329,7 +329,7 @@ name, email and phone from it.
 
 Every record names its owning circle, `circle`, a foreign key into
 core's circles ([owning
-circle](../../../../../_corpus/doc/architecture.md#sql)): the root's, the
+circle](../../../../../_corpus/doc/architecture/sql.md)): the root's, the
 assembly's, unless the write that makes it names another.
 `person.rights` is a registry and names none. This core knows no
 circle, so it names the column as text: core's graft joining the
@@ -384,7 +384,7 @@ person gains is registered personal by its address, as their name is.
 
 Each guard's conditions are person's rules, declared once as data in
 `shared/models/rules.ts` ([guards from
-rules](../../../../../_corpus/doc/architecture.md#guards-from-rules)), the
+rules](../../../../../_corpus/doc/architecture/record-changes.md#guards-from-rules)), the
 list above in that order but `person.founds`, which reads no term at
 all, refusing person's part of a founding settled alone, so it is
 `sqlOnly`; the
@@ -403,12 +403,12 @@ person registers, five with the columns their rules read and
 each guard's `WHEN`s equal to its rules compiled and its `THEN`s to
 their words, and refusing and allowing as `decide` does, in the same
 words, over generated states
-([conformance](../../../../../_corpus/doc/architecture.md#conformance)).
+([conformance](../../../../../_corpus/doc/architecture/record-changes.md#conformance)).
 
 ## Folds
 
 Each action that writes the feat's schema says how its entry applies to
-the state before it (`server/drivers/pg/007-folds.sql`, [folds](../../../../../_corpus/doc/architecture.md#folds)), at version 1:
+the state before it (`server/drivers/pg/007-folds.sql`, [folds](../../../../../_corpus/doc/architecture/commands.md#folds)), at version 1:
 
 - `person:person:found` (`person.fold_founders`, `server/drivers/pg/008-found.sql`)
   inserts each founder its entry carries under `founders`, by their
@@ -484,12 +484,12 @@ a hire and a person contact register `entered` and `enrolled` in their
 own feat's SQL, since their folds make them, and `erased`, which a
 replay makes from an erasure's `$erasure`, no op registers ([domain
 events over
-time](../../../../../_corpus/doc/architecture.md#domain-events-over-time)).
+time](../../../../../_corpus/doc/architecture/record-changes.md#domain-events-over-time)).
 Every e2e
 scenario folded holds it equal to `person.person` and `person.device`,
 row for row, every column but each one's circle, a personal value as the
 fold writes it and its commitments as the fold applied them ([replay
-equality](../../../../../_corpus/doc/architecture.md#replay-equality)).
+equality](../../../../../_corpus/doc/architecture/getting-there.md#replay-equality)).
 Its handlers make their live writes by it too ([handlers](#handlers)),
 held equal to the folds the same way.
 `_tests/evolve.test.ts` (`cella test slice person`) folds a fixture log
@@ -502,7 +502,7 @@ founding carried.
 
 A person's page runs it too (`intended`), so its two writes show their
 result at once while they are under way ([immediate
-intent](../../../../../_corpus/doc/architecture.md#immediate-intent)): a
+intent](../../../../../_corpus/doc/architecture/code.md#immediate-intent)): a
 rename evolves the person by the profile its entry would log and, where
 evolve sets the name, shows the one its form sends, since the log keeps
 a personal value only as its commitment; a revocation evolves the
@@ -519,7 +519,7 @@ both writes shown and each that predicts none.
 ## Handlers
 
 Each handler is a load, a decide, an evolve and an append
-([handlers](../../../../../_corpus/doc/architecture.md#handlers)), as
+([handlers](../../../../../_corpus/doc/architecture/code.md#handlers)), as
 expense's are; the guards and the keyring still judge the write as the
 notary settles it, the authority. It loads the person or the devices
 the command names and the verdict date, refuses in its guard's words
@@ -615,7 +615,7 @@ named for its op as `tools/calls.mjs` names it: `profile`, `disclose`,
 
 They reach the database only through the `People` port
 (`server/ports/`, [ports and
-drivers](../../../../../_corpus/doc/architecture.md#ports-and-drivers)),
+drivers](../../../../../_corpus/doc/architecture/package.md#ports-and-drivers-laid-out)),
 opened on the actor's connection for a load and on the write's
 transaction for the rest: `load` the person and the devices a command
 names, as evolve holds them, as the connection reads them, `today` the
@@ -633,7 +633,7 @@ Signing is the client's, `@cella/org-sign` in org's core.
 ## Code
 
 Person is laid out ([laid
-out](../../../../../_corpus/doc/architecture.md#laid-out)): its
+out](../../../../../_corpus/doc/architecture/package.md#laid-out)): its
 package sits at its own folder, beside this doc, its code in `client/`, `server/` and `shared/`,
 each file in its layer, and no `src/`.
 
@@ -736,4 +736,4 @@ nothing of it is stored.
 
 ## Analytics
 
-Its [analytical contract](../../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `person.people` to the analytics shell: each person by address, with their name, which erasure redacts. Contact details are not shared. It is scoped by `circle`, the circle that owns the person's row, and by `address`, whose row it is. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../../_corpus/doc/architecture/sql.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `person.people` to the analytics shell: each person by address, with their name, which erasure redacts. Contact details are not shared. It is scoped by `circle`, the circle that owns the person's row, and by `address`, whose row it is. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

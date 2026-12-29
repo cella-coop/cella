@@ -23,7 +23,7 @@ END;
 INSERT INTO cella.guard (op, fn, owner) VALUES ('motion:message:post', 'document_motion.links(jsonb)', 'document-motion');
 
 -- links reads the document each link names, so the op binds the document
--- too (architecture.md, "Permission propagation"): each link the
+-- too (architecture/grafts.md, "Permission propagation"): each link the
 -- payload's `links` names, the circle of the document it names, or of the
 -- version's document, read through document's published queries, never
 -- its tables, null where there is none, asked edit-document, the power

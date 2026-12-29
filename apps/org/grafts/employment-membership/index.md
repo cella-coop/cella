@@ -35,12 +35,12 @@ The app role may select and insert candidacies; the guards role may
 select.
 
 The graft keeps no link table ([link
-tables](../../../../_corpus/doc/architecture.md#link-tables)): a
+tables](../../../../_corpus/doc/architecture/grafts.md#link-tables)): a
 candidacy is a record of its own, a worker's probation and pledge,
 commented `'record: …'`, and no row of it only links a worker to a
 member. So it names its owning circle, `circle`, a foreign key into
 core's circles ([owning
-circle](../../../../_corpus/doc/architecture.md#sql)): the root's,
+circle](../../../../_corpus/doc/architecture/sql.md)): the root's,
 the assembly's, unless the write that makes it names another.
 
 ## Commands
@@ -58,17 +58,17 @@ circle of their contract through employment's `employment.contracts`,
 by `apply-membership`, so the contract's circle is judged as the
 contract holds it, and declares the same `worker` a member by
 `circle_person.register_unbound`, which binds no membership ([permission
-propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
+propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)).
 
 `employment-membership:candidacy:open` judges its power over the
 worker's own circle, read by
 `employment_membership.owning_worker(jsonb)`, the one
 `employment_membership.owning(id)` reads, never over a circle its
 payload names (`circle_person.register_owning`, [permission
-propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
+propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)).
 
 Every command takes a list of items and answers one shape, `Called`
-([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
+([plural calls](../../../../_corpus/doc/architecture/record-changes.md#plural-calls)):
 what applied, the items' values in the call's order; what was refused,
 each item by its place with its reason and fix; and the one entry that
 logged the call. Its label in `shared/models/commands.ts` declares
@@ -97,7 +97,7 @@ their own candidacy by `opens`.
 
 Each guard's conditions are employment-membership's rules, declared
 once as data in `shared/models/rules.ts` ([guards from
-rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), in
+rules](../../../../_corpus/doc/architecture/record-changes.md#guards-from-rules)), in
 the order each guard tries them; a candidacy's span and shares compare
 field by field, as the rules do. The driver, `server/drivers/pg/rules.ts`,
 lists both guards with the columns their rules read, and
@@ -110,12 +110,12 @@ the status it read, and never the worker, whose address is a person's,
 so a refusal reads the same in the preview and from the notary: `the
 applicant was hired on 2026-09-01: an employee applies to join after a
 year's employment, from 2027-09-01. Apply a year after the hire.`
-([conformance](../../../../_corpus/doc/architecture.md#conformance)).
+([conformance](../../../../_corpus/doc/architecture/record-changes.md#conformance)).
 
 ## Folds
 
 `employment-membership:candidacy:open` (`employment_membership.fold_open`,
-`server/drivers/pg/004-folds.sql`, [folds](../../../../_corpus/doc/architecture.md#folds)) inserts the
+`server/drivers/pg/004-folds.sql`, [folds](../../../../_corpus/doc/architecture/commands.md#folds)) inserts the
 candidacy as its entry carries it, opened on the entry's day.
 
 Its evolve, `shared/models/evolve.ts`, makes the same candidacies from
@@ -123,16 +123,16 @@ its own domain event, `opened`, from the candidacies the founding
 carried, one to a worker: a second opening of a worker's candidacy is
 refused, as the candidacy's key refuses it. Its op's entries carry the
 version of `opened`, registered in `004-folds.sql` ([domain events over
-time](../../../../_corpus/doc/architecture.md#domain-events-over-time)),
+time](../../../../_corpus/doc/architecture/record-changes.md#domain-events-over-time)),
 and replay equality holds the evolve equal to the fold over every e2e
 scenario folded and in its slice test ([replay
-equality](../../../../_corpus/doc/architecture.md#replay-equality)).
+equality](../../../../_corpus/doc/architecture/getting-there.md#replay-equality)).
 
 ## Handlers
 
 - `open` (confluent) loads, decides, evolves and appends, as expense's
   grafts' handlers do
-  ([handlers](../../../../_corpus/doc/architecture.md#handlers)), in
+  ([handlers](../../../../_corpus/doc/architecture/code.md#handlers)), in
   `server/handlers/open.ts`. It first loads the worker as its reader,
   before the write's transaction, and one not there, or one the actor
   cannot read, is refused there in the words a worker not yet hired is,
@@ -168,7 +168,7 @@ refused for someone else, and for one who has not applied.
 
 ## Reads
 
-It reads the feats it joins only through their published queries ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)), never their tables: the workers through employment's `employment.contracts` and the members through membership's `membership.roster`, each reading as its reader, so `path` shows a person's hire and membership only to whoever reads them. Its guards, `serves` and `opens`, read them through the same queries as `cella_guards`, who reads every worker and member, so they need no guard query. `_tests/reads.test.ts` holds that a reader in no circle reads no one's path, and a worker reads their own.
+It reads the feats it joins only through their published queries ([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)), never their tables: the workers through employment's `employment.contracts` and the members through membership's `membership.roster`, each reading as its reader, so `path` shows a person's hire and membership only to whoever reads them. Its guards, `serves` and `opens`, read them through the same queries as `cella_guards`, who reads every worker and member, so they need no guard query. `_tests/reads.test.ts` holds that a reader in no circle reads no one's path, and a worker reads their own.
 
 ## Shell
 
@@ -179,7 +179,7 @@ applied. The application itself is offered by membership-motion.
 
 ## Code
 
-Employment-membership is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+Employment-membership is laid out ([where code lives](../../../../_corpus/doc/architecture/code.md)):
 its folders are its layers: its package sits at its own folder, beside this doc, its code in `client/`, `server/` and `shared/`, each file in its
 layer, and no `src/`.
 

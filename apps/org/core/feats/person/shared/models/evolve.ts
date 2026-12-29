@@ -3,7 +3,7 @@ import { upcast } from '@cella/org-models'
 import { fits, type Alg, type Device } from './device.ts'
 import type { Person } from './person.ts'
 
-// Person's state evolved from its domain events (architecture.md, "Replay
+// Person's state evolved from its domain events (architecture/getting-there.md, "Replay
 // equality"): the people the coop knows, by address, and their devices,
 // by key, as person's folds make them (`007-folds.sql`). A person enters
 // by a feat's write, an invitation, a hire or a person contact, which
@@ -123,7 +123,7 @@ export type Event =
   | { type: 'revoked'; n: number; key: string; date: string }
   | { type: 'erased'; n: number; subject: string; classes: string[] }
 
-// Each domain event's version, frozen once written (architecture.md,
+// Each domain event's version, frozen once written (architecture/record-changes.md,
 // "Domain events over time").
 export const versions = { entered: 1, profiled: 1, disclosed: 1, enrolled: 2, revoked: 1, erased: 1 } as const satisfies Versions<Event>
 

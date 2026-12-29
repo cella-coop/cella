@@ -171,7 +171,7 @@ export function toml(repo, path) {
 export const flaws = (repo) => [...unread].filter(([k]) => k.startsWith(`${resolve(repo)}\0`)).map(([, why]) => why)
 
 // A node's manifest file: an app's, apps/<app>, is its app.toml, any
-// other's its feat.toml (architecture.md, "The tree").
+// other's its feat.toml (architecture/tree.md, "The tree").
 export const manifestOf = (dir) => join(dir, dirname(dir) === 'apps' ? 'app.toml' : 'feat.toml')
 // A node's manifest, as `toml` reads it.
 export const manifest = (repo, dir) => toml(repo, manifestOf(rel(repo, dir)))

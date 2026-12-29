@@ -1,4 +1,4 @@
-// Invoice's jurisdiction data (architecture.md, "Jurisdictions in the
+// Invoice's jurisdiction data (architecture/locales.md, "Jurisdictions in the
 // feats"): which of the seller's particulars an invoice must carry, and
 // where a sale's tax rate comes from. `invoice.identified` reads the
 // mentions, and an issue the rate service, from the data the build wrote.

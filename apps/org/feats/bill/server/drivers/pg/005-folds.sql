@@ -1,5 +1,5 @@
 -- How each action that writes the bill feat's schema applies to the state
--- before it (architecture.md, "Folds").
+-- before it (architecture/commands.md, "Folds").
 
 -- bill:bill:record: the bill under the id the entry names, in its circle,
 -- in the currency the entry names, the coop's base where it names none,
@@ -45,7 +45,7 @@ SELECT cella.lets_fold('bill:bill:approve', 1, 'bill.fold_approve(jsonb)', 'bill
 SELECT cella.lets_fold('bill:bill:pay', 1, 'bill.fold_pay(jsonb)', 'bill');
 
 -- The version of each domain event bill's commands make, which the notary
--- stamps on each of their entries (architecture.md, "Domain events over
+-- stamps on each of their entries (architecture/record-changes.md, "Domain events over
 -- time").
 SELECT cella.lets_version('bill:bill:record', 'recorded', 1);
 SELECT cella.lets_version('bill:bill:approve', 'approved', 1);

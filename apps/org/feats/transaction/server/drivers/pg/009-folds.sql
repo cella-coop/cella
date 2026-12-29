@@ -1,5 +1,5 @@
 -- How each action that writes the transaction feat's schema applies to
--- the state before it (architecture.md, "Folds").
+-- the state before it (architecture/commands.md, "Folds").
 
 -- The receipt of the write entry `n` is in: its own, or, for an effect,
 -- the decision's before it, as `cella.receipt()` gave the write.
@@ -51,7 +51,7 @@ SELECT cella.lets_fold('transaction:transaction:pay', 1, 'transaction.fold_post(
 SELECT cella.lets_fold('transaction:transaction:adjust', 1, 'transaction.fold_post(jsonb)', 'transaction');
 
 -- The version of each domain event transaction's commands make, which
--- the notary stamps on each of their entries (architecture.md, "Domain
+-- the notary stamps on each of their entries (architecture/record-changes.md, "Domain
 -- events over time").
 SELECT cella.lets_version('transaction:transaction:post', 'posted', 1);
 SELECT cella.lets_version('transaction:transaction:pay', 'posted', 1);

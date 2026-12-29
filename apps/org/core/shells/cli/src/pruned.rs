@@ -1,7 +1,7 @@
 //! The org app of core alone: every slice above core pruned from the tree
 //! and from the shell's composition root (`tools/prune.mjs`), so that a
 //! core package or the shell depending on one fails to build, migrate or
-//! sign in (architecture.md, "Removing a feat"); and of each feat, and each
+//! sign in (architecture/dependencies.md, "Removing a feat"); and of each feat, and each
 //! graft and plugin with exactly its feats, so that one reaching a slice it
 //! does not join fails the same ("II. Grafting").
 
@@ -91,7 +91,7 @@ const AT_ONCE: usize = 4;
 /// type-checked by svelte-check over the shell, whose `tsconfig.json`
 /// takes in every package's sources, so a feat that builds on another
 /// feat or a graft fails, and a joint that builds on a feat it does not
-/// join (architecture.md, "Removing a feat"). A few at a time; each tree
+/// join (architecture/dependencies.md, "Removing a feat"). A few at a time; each tree
 /// is removed after. Given what a diff touches (`cella check --since`),
 /// only the trees keeping a slice it touches, each feat and joint printed
 /// with why it is checked or left out ([`reach::pruned_reached`]).
@@ -171,7 +171,7 @@ const BUILT_AT_ONCE: usize = 6;
 /// database migrated by that tree's migrate, which finds core's SQL and
 /// the kept slices' alone; then the built server served on it and signed
 /// in to (`tools/pruned.mjs`), so a joint whose build, migration or
-/// sign-in needs a feat it does not join fails, naming it (architecture.md,
+/// sign-in needs a feat it does not join fails, naming it (architecture/axioms.md,
 /// "II. Grafting"). On the dev cluster, a few at a time, each its own
 /// database, `cella_pruned_<n>`, and tree, both removed after. The
 /// joints are those [`serving`] picks.

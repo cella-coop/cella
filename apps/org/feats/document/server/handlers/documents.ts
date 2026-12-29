@@ -5,7 +5,7 @@ import { rules } from '../../shared/models/rules.ts'
 import type { By, Loaded, Open } from '../ports/index.ts'
 
 // What document's handlers share as each loads, decides, evolves and
-// appends (architecture.md, "Handlers"): the document the load must
+// appends (architecture/code.md, "Handlers"): the document the load must
 // find, as its reader loads it, the decide by document's rules, and the command read as the
 // domain event its entry will be. The guards still judge the write as
 // the notary settles it, the authority.

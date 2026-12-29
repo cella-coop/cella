@@ -23,7 +23,7 @@ writes, since only the notary appends. `about` reads the ids of the
 records some settled entries are about, every one of them whoever
 reads, by `cella.named(ns)`: what the shell tells a record's open page
 changed under it, and returns to no reader
-([presence](../../../../../_corpus/doc/architecture.md#presence)).
+([presence](../../../../../_corpus/doc/architecture/the-shell.md#presence)).
 
 ## Activity
 
@@ -46,9 +46,9 @@ record as Restricted, with no id and no link to it, and opens the entry,
 whose page lists the record as Restricted too. The entry's page holds the rest: its op as the log keeps it,
 its receipt, hashes and signatures among its properties, and its deciding
 guards, the panel it opens on (`panels`, with no body, [record page
-layout](../../../../../_corpus/doc/architecture.md#record-page-layout)). An entry keeps
+layout](../../../../../_corpus/doc/architecture/the-shell.md#record-page-layout)). An entry keeps
 nothing of what a write was about but these ids, its op and its actor,
 so the list says no amount, title or name. Its `./app` declares the
 Activity collection and an entry's page by core's specs, `views`,
 which the shell mounts by spec ([the client's
-api](../../../../../_corpus/doc/architecture.md#the-clients-api)).
+api](../../../../../_corpus/doc/architecture/code.md#the-clients-api)).

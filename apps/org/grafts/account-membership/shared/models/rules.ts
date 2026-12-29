@@ -1,6 +1,6 @@
 import { rule } from '@cella/org-models'
 
-// Account-membership's rules, declared once as data (architecture.md,
+// Account-membership's rules, declared once as data (architecture/record-changes.md,
 // "Rules, enforced twice"). Its guards in `server/drivers/pg/001-account-membership.sql`
 // are the authority, run by the notary; its pg driver lists them and
 // compiles each rule to the `WHEN` its guard refuses under, and its
@@ -21,7 +21,7 @@ const own = 'account:own:freeze'
 
 // In the order each guard tries them: the first that refuses says why,
 // in the words its guard says, its reason and its fix, a `{field}` in
-// them the value read (architecture.md, "Conformance").
+// them the value read (architecture/record-changes.md, "Conformance").
 export const rules = [
   rule<Freezing>({
     on: [freeze, own],

@@ -17,7 +17,7 @@ export default async function naming(t) {
     const others = new Set(descendants(appOf(p.node)).map((d) => basename(d)).filter((n) => n !== own))
     for (const file of sources(dir).filter((f) => !relative(dir, f).split('/').includes('_tests'))) {
       for (const { line, feat: other, how } of await names(file, text(file), own, others)) {
-        errors.push(`${file}:${line}: names ${other}, another feat, by ${how}; only plugins and grafts name two feats: move what names both into the plugin or graft joining them, ${[own, other].sort().join('-')} (architecture.md, "I. Sealing")`)
+        errors.push(`${file}:${line}: names ${other}, another feat, by ${how}; only plugins and grafts name two feats: move what names both into the plugin or graft joining them, ${[own, other].sort().join('-')} (architecture/axioms.md, "I. Sealing")`)
       }
     }
   }

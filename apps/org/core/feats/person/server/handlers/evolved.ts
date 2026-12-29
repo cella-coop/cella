@@ -5,7 +5,7 @@ import { events, evolve, type Entry, type Evolved, type Hosted } from '../../sha
 import { rules } from '../../shared/models/rules.ts'
 
 // Each of person's handlers is a load, a decide, an evolve and an append
-// (architecture.md, "Handlers"); the guards and the keyring still judge
+// (architecture/code.md, "Handlers"); the guards and the keyring still judge
 // the write as the notary settles it, the authority.
 
 // A personal value as the notary commits to it as it settles; evolve

@@ -1,6 +1,6 @@
 import { rule, type Day, type Declared } from '@cella/org-models'
 
-// circle-person's rules, declared once as data (architecture.md, "Rules,
+// circle-person's rules, declared once as data (architecture/record-changes.md, "Rules,
 // enforced twice"): those that bring an agent in, compiled into
 // `circle_person.adds`, and the rest. Its other guards are who may act,
 // the authority the notary reads, over the seats, their mandates, the

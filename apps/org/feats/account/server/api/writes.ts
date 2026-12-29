@@ -17,10 +17,10 @@ import type { BodySaveTerms } from '../../shared/models/body-terms.ts'
 
 // The feat's writes, each handler bound to the Books port's pg driver,
 // so the shell, a graft and a test call them by name and never see the
-// port (architecture.md, "Ports and drivers"). `freezing`, `opening` and
+// port (architecture/package.md, "Ports and drivers, laid out"). `freezing`, `opening` and
 // `holding` run inside another write's transaction, as a graft composes
 // them. Each command takes a list of items and answers what applied and
-// what was refused (architecture.md, "Plural calls"), atomic as its
+// what was refused (architecture/record-changes.md, "Plural calls"), atomic as its
 // label declares.
 
 export const freezing = (tx: Db, holder: string) => freezes.freezing(tx, holder, postgres)

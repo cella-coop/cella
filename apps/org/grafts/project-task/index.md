@@ -18,12 +18,12 @@ project stands alone, which is not invalid. Declared by `task`.
   write's transaction, and a creation within a project its project, and
   one not there, or one its actor cannot read, is refused there in the
   trigger's words, `no task <id>`, `no project <id>`
-  ([handlers](../../../../_corpus/doc/architecture.md#handlers)).
+  ([handlers](../../../../_corpus/doc/architecture/code.md#handlers)).
 - `project_task.count`: each project's tasks and how many are done,
   counting what `tasks` lists: a task its reader cannot read is one of
   its tasks, and never one done. It reads as its reader.
 - `project_task.tasks`, a query ([queries in
-  SQL](../../../../_corpus/doc/architecture.md#queries-in-sql)): each
+  SQL](../../../../_corpus/doc/architecture/package.md#queries-in-sql)): each
   filed task of a project its reader reads, with its project, title,
   status, priority, due day, its milestone's title and `n`, its place in
   its project's list, open ones first, then by priority, due day and
@@ -37,7 +37,7 @@ project stands alone, which is not invalid. Declared by `task`.
 The app role may select, insert and update; the guards role may select.
 
 `filing` is a link table ([link
-tables](../../../../_corpus/doc/architecture.md#link-tables)): its rows link a
+tables](../../../../_corpus/doc/architecture/grafts.md#link-tables)): its rows link a
 task to its project, and to one of its milestones, and are no records of
 their own, so it keeps no circle of its own and declares its ends, `task
 = task.task.id, project = project.project.id`. It takes core's policy
@@ -47,7 +47,7 @@ write names the task's circle, the one its power is asked over.
 
 ## Reads
 
-project-task reads the feats it joins only through their published queries, never their tables ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): project's `project.portfolio` and `project.phases`, and task's `task.worklist`, each reading as its reader, and its trigger reads them too. `project_task.tasks` and `project_task.count` read its filings through `circle.linked`, the filings either of whose ends their reader reads, so a project's reader reads every task filed under it, one whose circle they do not read as Restricted, since `task.worklist` shows them no row of it; a reader of a task alone reads no row of its project's list, which only a reader of the project reads ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)). A filing keeps neither end's circle, so a task that moves to another circle stays filed, and each read judges it again against the circle it holds now. Its binding, `project_task.bound`, reads the project's circle from `project.portfolio`, as `cella_guards` where a guard calls it, whom project's row-level policies let read the whole.
+project-task reads the feats it joins only through their published queries, never their tables ([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)): project's `project.portfolio` and `project.phases`, and task's `task.worklist`, each reading as its reader, and its trigger reads them too. `project_task.tasks` and `project_task.count` read its filings through `circle.linked`, the filings either of whose ends their reader reads, so a project's reader reads every task filed under it, one whose circle they do not read as Restricted, since `task.worklist` shows them no row of it; a reader of a task alone reads no row of its project's list, which only a reader of the project reads ([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)). A filing keeps neither end's circle, so a task that moves to another circle stays filed, and each read judges it again against the circle it holds now. Its binding, `project_task.bound`, reads the project's circle from `project.portfolio`, as `cella_guards` where a guard calls it, whom project's row-level policies let read the whole.
 
 ## Commands
 
@@ -63,16 +63,16 @@ a task created on a project's page, the task feat's creation naming its
 circle: `002-powers.sql` registers that end on both ops, the payload's
 `project` read by `project_task.bound(project)`, the project's owning
 circle, with `circle_person.register_binding`, and core's guard on the
-power judges both circles, the task's first ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
+power judges both circles, the task's first ([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)).
 A task created in no project names none, and binds nothing.
 
 `project-task:task:file` judges its power over the task's own circle,
 read by `project_task.owning_task(jsonb)`, never over a circle its
 payload names (`circle_person.register_owning`, [permission
-propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
+propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)).
 
 Its own command takes a list of items and answers one shape, `Called`
-([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
+([plural calls](../../../../_corpus/doc/architecture/record-changes.md#plural-calls)):
 what applied, the items' values in the call's order; what was refused,
 each item by its place with its reason and fix; and the one entry that
 logged the call. Its label in `shared/models/commands.ts` declares
@@ -89,7 +89,7 @@ places one may file under read once for the call.
 Each form declares its fields beside its reader, in
 `server/api/index.ts`, and a command's flags, and its body in the
 description, are those fields
-([rest](../../../../_corpus/doc/architecture.md#rest)): a filing's
+([rest](../../../../_corpus/doc/architecture/shells.md#rest)): a filing's
 `place`, required, `project` or `project#milestone`; and a task made on
 a project's page task's own new task's fields, `created`, which task's
 api exports beside its reader, its `title`, required, `priority` and
@@ -100,7 +100,7 @@ anything is signed.
 
 ## Folds
 
-Both writes fold by `server/drivers/pg/003-folds.sql` ([folds](../../../../_corpus/doc/architecture.md#folds)):
+Both writes fold by `server/drivers/pg/003-folds.sql` ([folds](../../../../_corpus/doc/architecture/commands.md#folds)):
 a filing as the task, project and milestone its entry names, filed again
 moving it; and a creation on a project's page, once the task feat's fold
 has made the task, as the project and milestone its entry carries beside
@@ -111,15 +111,15 @@ own domain event, `filed`, from the filings the founding carried: a
 filing's, and a creation's where it names a project, the last filing of
 a task winning. Both ops' entries carry the version of `filed`,
 registered in `003-folds.sql` ([domain events over
-time](../../../../_corpus/doc/architecture.md#domain-events-over-time)),
+time](../../../../_corpus/doc/architecture/record-changes.md#domain-events-over-time)),
 and replay equality holds the evolve equal to the folds over every e2e
 scenario folded and in its slice test ([replay
-equality](../../../../_corpus/doc/architecture.md#replay-equality)).
+equality](../../../../_corpus/doc/architecture/getting-there.md#replay-equality)).
 
 ## Handlers
 
 `file` and `within` load, evolve and append, as expense's grafts do
-([handlers](../../../../_corpus/doc/architecture.md#handlers)), in
+([handlers](../../../../_corpus/doc/architecture/code.md#handlers)), in
 `server/handlers/file.ts`. Each loads the task and its filing, with the
 verdict date, a task not there refused there, "no task t-404"; reads the
 command as its domain event, `filed`, by the actor on the verdict date,
@@ -147,7 +147,7 @@ a fold would write it, since no command moves one, stays filed under its
 project; its list then shows it Restricted to a reader of its old circle
 alone and whole to a reader of its new one, and `circle.linked` reads
 its filing to a reader of the new circle and no longer to one of the
-old ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
+old ([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)).
 `_tests/evolve.test.ts`: a fixture log folded by its
 folds and replayed by its evolve gives the same filings, row for row,
 from the filings the founding carried. `_tests/file.test.ts`: a task is
@@ -172,7 +172,7 @@ and the form that files it; and its project's id, a hidden field by
 which a project's page jumps in Related to its tasks. On a project's
 page it fills the Tasks tab its owner gives it: the tasks collection
 scoped to the project by that id (`scoped`, [record page
-layout](../../../../_corpus/doc/architecture.md#record-page-layout)),
+layout](../../../../_corpus/doc/architecture/the-shell.md#record-page-layout)),
 its board, filters and grouping as on its page, and under it a new task
 already in the project, under one of its open milestones if chosen. A
 task filed under the project that its reader cannot read shows in the
@@ -182,7 +182,7 @@ Filing a task is its Project property, which the kit shows at once as
 it is picked; adding one is a create, a task the server makes, so it
 shows once it settles and the extension declares no `intends`
 ([immediate
-intent](../../../../_corpus/doc/architecture.md#immediate-intent)).
+intent](../../../../_corpus/doc/architecture/code.md#immediate-intent)).
 
 ## Import
 
@@ -194,7 +194,7 @@ switch, or in a project the coop does not hold, is refused
 
 ## Code
 
-Project-task is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+Project-task is laid out ([where code lives](../../../../_corpus/doc/architecture/code.md)):
 its folders are its layers: its package sits at its own folder, beside this doc, its code in `client/`, `server/` and `shared/`, each file in its
 layer, and no `src/`.
 
@@ -221,4 +221,4 @@ onboarding as a member, are in none.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `project_task.filings` to the analytics shell: which project, and which of its milestones, each task is filed under. It shows each end's circle, `circle`, the task's, and `project_circle`, the project's, and is scoped by `circle`, so a filing shows in its task's circle, never always the assembly's. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture/sql.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `project_task.filings` to the analytics shell: which project, and which of its milestones, each task is filed under. It shows each end's circle, `circle`, the task's, and `project_circle`, the project's, and is scoped by `circle`, so a filing shows in its task's circle, never always the assembly's. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

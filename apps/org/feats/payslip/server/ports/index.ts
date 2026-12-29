@@ -19,8 +19,8 @@ export interface Due {
 }
 
 // What payslip's handlers need of storage, said by what the feat does
-// and never by how a system does it (architecture.md, "Ports and
-// drivers"). Its pg driver, `drivers/pg/payslips.ts`, implements it.
+// and never by how a system does it (architecture/package.md, "Ports and
+// drivers, laid out"). Its pg driver, `drivers/pg/payslips.ts`, implements it.
 export interface Payslips {
   // The one currency of a month's dues, refusing a month whose salaries
   // name several.

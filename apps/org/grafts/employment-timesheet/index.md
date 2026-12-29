@@ -29,7 +29,7 @@ worker is the member the log names, so the graft declares
 `timesheet:entry:log`'s `member` a member
 (`circle_person.register_unbound`): a worker is a person's standing, as a
 member is, and a person is no end ([permission
-propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
+propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)).
 Core's guard on the power judges `log-time` over the entry's circle
 alone, never over the assembly, where every worker's employment is, so a
 worker logs their own time by their right and binds no record of
@@ -40,7 +40,7 @@ correcting, submitting and approving are the timesheet feat's.
 
 The guard's condition is employment-timesheet's rule, declared once as
 data in `shared/models/rules.ts` ([guards from
-rules](../../../../_corpus/doc/architecture.md#guards-from-rules)): the
+rules](../../../../_corpus/doc/architecture/record-changes.md#guards-from-rules)): the
 day falls between the worker's start and their last day, if any, read
 from the worker's one row; where no worker is named there is no start,
 the rule is unknown and refuses nothing. The driver,
@@ -52,7 +52,7 @@ in the same words, over generated states. The guard says its rule's
 words, its reason and its fix with the day the payload names, so a
 refusal reads the same in the preview and from the notary: `the worker
 is not employed on 2025-12-01. Log a day of your employment.`
-([conformance](../../../../_corpus/doc/architecture.md#conformance)).
+([conformance](../../../../_corpus/doc/architecture/record-changes.md#conformance)).
 
 ## Tests
 
@@ -65,7 +65,7 @@ entry's circle alone. Whose the actor is, the
 
 ## Reads
 
-employment-timesheet reads employment only through its published query, `employment.staff`, never its table ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)), and only in its guard, as `cella_guards`, whom employment's row-level policies let read the whole, so it needs no guard query. It shows nothing of its own.
+employment-timesheet reads employment only through its published query, `employment.staff`, never its table ([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)), and only in its guard, as `cella_guards`, whom employment's row-level policies let read the whole, so it needs no guard query. It shows nothing of its own.
 
 ## Calls
 
@@ -73,11 +73,11 @@ The graft declares no command and exports no `./api`: its rules and
 guards are its SQL alone, so it has no call to take a list. It is held
 by `tools/calls.mjs` as it stands, so a call it gains is held plural
 from its first ([plural
-calls](../../../../_corpus/doc/architecture.md#plural-calls)).
+calls](../../../../_corpus/doc/architecture/record-changes.md#plural-calls)).
 
 ## Code
 
-Employment-timesheet is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+Employment-timesheet is laid out ([where code lives](../../../../_corpus/doc/architecture/code.md)):
 its folders are its layers: its package sits at its own folder, beside this doc, its code in `server/` and `shared/`, each file in its
 layer, and no `src/`.
 

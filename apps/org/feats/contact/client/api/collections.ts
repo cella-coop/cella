@@ -2,7 +2,7 @@ import { icons, collection, tabs } from '@cella/org-ui'
 import type { Contact } from '../../shared/models/contact.ts'
 
 // The feat's collections that other slices extend or list, by their
-// handles, which its bindings share and its views mount (architecture.md,
+// handles, which its bindings share and its views mount (architecture/axioms.md,
 // "IV. Composition").
 
 // The feat's client side: the contacts, with a view of the clients among

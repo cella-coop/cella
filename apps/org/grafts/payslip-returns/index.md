@@ -52,7 +52,7 @@ art. 33, 3°, gives the share to every employee). Declared by `returns`.
 Its guard reads the year's salaries and the distribution's parts against
 its work share divided, several records, so it is `sqlOnly`, as
 payslip-returns' driver, `server/drivers/pg/rules.ts`, lists it ([guards
-from rules](../../../../_corpus/doc/architecture.md#guards-from-rules)),
+from rules](../../../../_corpus/doc/architecture/record-changes.md#guards-from-rules)),
 and no rule in `shared/models/rules.ts` judges its command;
 `_tests/conformance.test.ts` (`cella test conformance
 payslip-returns`) holds that it lists every guard the graft registers,
@@ -79,9 +79,9 @@ supported.
 
 ## Reads
 
-`work_share` shows each worker's share to the worker and to whoever reads the distribution, Lanterne's holders of `distribute-surplus`; `division` runs as its owner over every salary, so each share it shows is the one the approval makes, whoever reads it, and keeps of them only the parts its reader reads, by the personal row's test, so called alone it shows no more than `work_share`; it is declared `audience: shared` (`server/drivers/pg/002-reads.sql`, [reading](../../../../_corpus/doc/architecture.md#reading)). A share before an approval is a release by right ([one release path](../../../../_corpus/doc/26-12-18-one-release-path.md)): `work_shares`, a `SECURITY DEFINER` function declared `audience: shared`, reads as its owner, since a worker reads their share whoever reads the distribution, and filters its rows by its own test, the distribution's readers, the worker, a graft's reach and a write, as [reading](../../../../_corpus/doc/architecture.md#reading)'s second way says and `cella check feats` holds it to; `work_share` is a view of it that reads as its reader. It is no total and carries no floor: no one reads another's share but by the right to read the distribution.
+`work_share` shows each worker's share to the worker and to whoever reads the distribution, Lanterne's holders of `distribute-surplus`; `division` runs as its owner over every salary, so each share it shows is the one the approval makes, whoever reads it, and keeps of them only the parts its reader reads, by the personal row's test, so called alone it shows no more than `work_share`; it is declared `audience: shared` (`server/drivers/pg/002-reads.sql`, [reading](../../../../_corpus/doc/architecture/graft-placement.md#reading)). A share before an approval is a release by right ([one release path](../../../../_corpus/doc/26-12-18-one-release-path.md)): `work_shares`, a `SECURITY DEFINER` function declared `audience: shared`, reads as its owner, since a worker reads their share whoever reads the distribution, and filters its rows by its own test, the distribution's readers, the worker, a graft's reach and a write, as [reading](../../../../_corpus/doc/architecture/graft-placement.md#reading)'s second way says and `cella check feats` holds it to; `work_share` is a view of it that reads as its reader. It is no total and carries no floor: no one reads another's share but by the right to read the distribution.
 
-payslip-returns reads the feats it joins only through their published queries, never their tables ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): payslip's `payslip.salaries` and returns' `returns.drafted` and `returns.allotted`. Its guard reads them as `cella_guards`, whom the feats' row-level policies let read the whole, so it needs no feat's guard query; `division` and `work_shares` read them as their owner, every salary of the year and every distribution, since Postgres reads a reader's query nested in an owner's view as the view's reader, but in a definer function as its owner.
+payslip-returns reads the feats it joins only through their published queries, never their tables ([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)): payslip's `payslip.salaries` and returns' `returns.drafted` and `returns.allotted`. Its guard reads them as `cella_guards`, whom the feats' row-level policies let read the whole, so it needs no feat's guard query; `division` and `work_shares` read them as their owner, every salary of the year and every distribution, since Postgres reads a reader's query nested in an owner's view as the view's reader, but in a definer function as its owner.
 
 ## Calls
 
@@ -90,7 +90,7 @@ write that approves. Its read of how a distribution would divide,
 `parts`, takes the distributions it reads and answers each one's parts,
 in their order, in one query for the call. It is held by
 `tools/calls.mjs` ([plural
-calls](../../../../_corpus/doc/architecture.md#plural-calls)).
+calls](../../../../_corpus/doc/architecture/record-changes.md#plural-calls)).
 
 ## Shell
 
@@ -100,7 +100,7 @@ member by member, and to its By basis tab the same against each portion.
 
 ## Code
 
-Payslip-returns is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+Payslip-returns is laid out ([where code lives](../../../../_corpus/doc/architecture/code.md)):
 its folders are its layers: its package sits at its own folder, beside this doc, its code in `client/`, `server/` and `shared/`, each file in its
 layer, and no `src/`.
 

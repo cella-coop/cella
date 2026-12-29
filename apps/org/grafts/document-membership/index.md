@@ -21,7 +21,7 @@ The app role may select, insert and keep a reading's first day; the
 guards role may select.
 
 `reading` is a link table ([link
-tables](../../../../_corpus/doc/architecture.md#link-tables)): its rows
+tables](../../../../_corpus/doc/architecture/grafts.md#link-tables)): its rows
 link a member to a version they read, on a day, and are no records of
 their own, so it keeps no circle of its own and declares its ends,
 `version = document.version.id, member = membership.member.address`. It
@@ -33,11 +33,11 @@ over. A member's texts read their readings through core's
 `circle.linked` too, the readings either of whose ends their reader
 reads ([reading](../../core/feats/circle/index.md#reading)), so a
 reading shows to a reader of the member, its version as Restricted
-([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
+([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)).
 
 ## Reads
 
-document-membership reads the feats it joins only through their published queries, never their tables ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): membership's `membership.roster`, and document's `document.written`, `document.versions` and `document.adopted`, each reading as its reader. `document_membership.texts` reads as its reader too, so it lists a member's text only where its reader reads both the member and the document. A member's texts, `texts`, list after them each reading of the member's of a version its reader cannot read, read through `circle.linked`, as a Restricted row: its document, title, version and adoption null, by its role's words alone, its day the reading's own; the Texts block draws it as Restricted, linking nowhere, and offers it no Mark read. They read only the readings of a member their reader reads; no page lists a version's readers, so a reader of the version alone reads none. `_tests/reads.test.ts` (`cella test slice document-membership`) holds it as a reader of the member alone, of the document alone and of both. Its guard reads them as `cella_guards`, whom the feats' row-level policies let read the whole, so a guard judging past what its reader reads needs no feat's guard query.
+document-membership reads the feats it joins only through their published queries, never their tables ([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)): membership's `membership.roster`, and document's `document.written`, `document.versions` and `document.adopted`, each reading as its reader. `document_membership.texts` reads as its reader too, so it lists a member's text only where its reader reads both the member and the document. A member's texts, `texts`, list after them each reading of the member's of a version its reader cannot read, read through `circle.linked`, as a Restricted row: its document, title, version and adoption null, by its role's words alone, its day the reading's own; the Texts block draws it as Restricted, linking nowhere, and offers it no Mark read. They read only the readings of a member their reader reads; no page lists a version's readers, so a reader of the version alone reads none. `_tests/reads.test.ts` (`cella test slice document-membership`) holds it as a reader of the member alone, of the document alone and of both. Its guard reads them as `cella_guards`, whom the feats' row-level policies let read the whole, so a guard judging past what its reader reads needs no feat's guard query.
 
 ## Commands
 
@@ -53,16 +53,16 @@ its record's own: `001-document-membership.sql` registers the payload's
 document's `document.versions`, by `mark-read`, so the version's circle
 is judged as the version holds it, and declares its `member` by
 `circle_person.register_unbound` ([permission
-propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
+propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)).
 
 `document-membership:version:read` judges its power over the version's
 own circle, read by `document_membership.owning_version(jsonb)`, the
 one `document_membership.owning(id)` reads, never over a circle its
 payload names (`circle_person.register_owning`, [permission
-propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
+propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)).
 
 Every command takes a list of items and answers one shape, `Called`
-([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
+([plural calls](../../../../_corpus/doc/architecture/record-changes.md#plural-calls)):
 what applied, the items' values in the call's order; what was refused,
 each item by its place with its reason and fix; and the one entry that
 logged the call. Its label in `shared/models/commands.ts` declares
@@ -74,7 +74,7 @@ addresses it reads and answers one value for each, in their order.
 
 Marking a text read declares its field beside its reader, and a
 command's flags, and its body in the description, are that field
-([rest](../../../../_corpus/doc/architecture.md#rest)): `version`, the version read, required. So `cella
+([rest](../../../../_corpus/doc/architecture/shells.md#rest)): `version`, the version read, required. So `cella
 document-membership read --help` lists it, and a flag or a field none
 declares is refused before anything is signed.
 
@@ -89,7 +89,7 @@ declares is refused before anything is signed.
 
 The guard's conditions are document-membership's rules, declared once
 as data in `shared/models/rules.ts` ([guards from
-rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), the
+rules](../../../../_corpus/doc/architecture/record-changes.md#guards-from-rules)), the
 list above in that order; a member reads a version once, so the guard
 reads the version and the member's reading of it as one row each. The
 driver, `server/drivers/pg/rules.ts`, lists the guard with the columns its
@@ -100,12 +100,12 @@ compiled and its `THEN`s to their words, and refusing and allowing as
 says its rules' words, their reasons and their fixes with the version
 the payload names, and never the member, so a refusal reads the same
 in the preview and from the notary: `no version internal-rules@9. Name
-a version the coop holds.` ([conformance](../../../../_corpus/doc/architecture.md#conformance)).
+a version the coop holds.` ([conformance](../../../../_corpus/doc/architecture/record-changes.md#conformance)).
 
 ## Folds
 
 A reading folds by `server/drivers/pg/002-folds.sql`
-([folds](../../../../_corpus/doc/architecture.md#folds)), at version 1: the member's reading of the
+([folds](../../../../_corpus/doc/architecture/commands.md#folds)), at version 1: the member's reading of the
 version on the entry's day; one marked already keeps its first day, as
 its handler keeps it.
 
@@ -114,15 +114,15 @@ own domain event, `read`, from the readings the founding carried, a
 member's first reading of a version keeping its day. Its op's entries
 carry the version of `read`, registered in `002-folds.sql` ([domain
 events over
-time](../../../../_corpus/doc/architecture.md#domain-events-over-time)),
+time](../../../../_corpus/doc/architecture/record-changes.md#domain-events-over-time)),
 and replay equality holds the evolve equal to the fold over every e2e
 scenario folded and in its slice test ([replay
-equality](../../../../_corpus/doc/architecture.md#replay-equality)).
+equality](../../../../_corpus/doc/architecture/getting-there.md#replay-equality)).
 
 ## Handlers
 
 `read` loads, decides, evolves and appends, as expense's grafts'
-handlers do ([handlers](../../../../_corpus/doc/architecture.md#handlers)),
+handlers do ([handlers](../../../../_corpus/doc/architecture/code.md#handlers)),
 in `server/handlers/read.ts`. It loads the version the command names,
 with its circle, the member's reading of it and who writes on the
 verdict date, a version not there refused there in the guard's words;
@@ -153,7 +153,7 @@ text whole.
 
 ## Code
 
-Document-membership is laid out ([laid out](../../../../_corpus/doc/architecture.md#laid-out)):
+Document-membership is laid out ([laid out](../../../../_corpus/doc/architecture/package.md#laid-out)):
 its folders are its layers: its package sits at its own folder, beside this doc, its code in `client/`, `server/` and `shared/`, each file in its layer,
 and no `src/`.
 
@@ -167,8 +167,8 @@ and no `src/`.
 | `client/components/` | components | `Texts` |
 | `client/api/views/` | app | its extension of the people collection, which the shell mounts; `./app` |
 
-Its write reaches the database only through the `Reading` port, opened on the reader's connection for what a write loads, an end not there or one its actor cannot read refused there in the words a missing one's refusal gives ([handlers](../../../../_corpus/doc/architecture.md#handlers)), and on the write's transaction for the rest
-([ports and drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)).
+Its write reaches the database only through the `Reading` port, opened on the reader's connection for what a write loads, an end not there or one its actor cannot read refused there in the words a missing one's refusal gives ([handlers](../../../../_corpus/doc/architecture/code.md#handlers)), and on the write's transaction for the rest
+([ports and drivers](../../../../_corpus/doc/architecture/package.md#ports-and-drivers-laid-out)).
 Its SQL sits in its pg driver, `server/drivers/pg/`, beside the TypeScript
 that queries it.
 
@@ -180,7 +180,7 @@ of a version its reader cannot read, as Restricted. Marking it shows it
 read at once, by its extension's `intends`, its own evolve over its own
 data on the person (`intended`); a refusal, as of another member's
 reading, returns it to the reading last read and says why ([immediate
-intent](../../../../_corpus/doc/architecture.md#immediate-intent)).
+intent](../../../../_corpus/doc/architecture/code.md#immediate-intent)).
 
 ## Lanterne
 

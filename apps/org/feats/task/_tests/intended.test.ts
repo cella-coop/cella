@@ -1,5 +1,5 @@
 // What a task's page shows at once as a form's write leaves it
-// (architecture.md, "Immediate intent"): `intended` makes the event the
+// (architecture/code.md, "Immediate intent"): `intended` makes the event the
 // write's command would log and evolves the task shown by it, the same
 // `evolve` replay equality holds equal to the folds; a move, a change, a
 // body's save and a comment it predicts none of; the page's own title,

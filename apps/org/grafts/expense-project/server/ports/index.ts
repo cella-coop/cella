@@ -25,8 +25,8 @@ export interface Project {
 }
 
 // What expense-project's handler needs of storage, said by what the
-// graft does and never by how a system does it (architecture.md, "Ports
-// and drivers"). Its pg driver, `drivers/pg/rebills.ts`, implements it.
+// graft does and never by how a system does it (architecture/package.md, "Ports
+// and drivers, laid out"). Its pg driver, `drivers/pg/rebills.ts`, implements it.
 export interface Rebills {
   // Reads the expense the command names and the project it names, as
   // the connection it is opened on reads them: opened on the reader's,

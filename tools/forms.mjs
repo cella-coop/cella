@@ -1,5 +1,5 @@
 // forms: a command's form reads only the fields it declares
-// (architecture.md, "Rest"), every slice's: core's feats and grafts, feats
+// (architecture/shells.md, "Rest"), every slice's: core's feats and grafts, feats
 // and grafts, and the web shell's root's, read as a slice's, whose import
 // runs a file across the slices. Every action a slice's server mounts,
 // on its collections, its extensions and its settings pages, declares
@@ -77,14 +77,14 @@ export function undeclared(dir, actions) {
   const out = []
   for (const { where, action } of actions) {
     if (!action.fields || typeof action.fields !== 'object') {
-      out.push(`${dir}: ${where}, ${action.op}, declares no fields: a command's form declares the fields it reads, as its action's last argument (architecture.md, "Rest")`)
+      out.push(`${dir}: ${where}, ${action.op}, declares no fields: a command's form declares the fields it reads, as its action's last argument (architecture/shells.md, "Rest")`)
       continue
     }
     for (const [name, f] of Object.entries(action.fields)) {
       if (!KINDS.includes(f?.kind)) {
         out.push(`${dir}: ${where}, ${action.op}, declares ${name} of the kind ${JSON.stringify(f?.kind)}, which is none of ${KINDS.join(', ')}`)
       } else if (f.kind === 'money' && f.currency !== 'base' && !action.fields[f.currency]) {
-        out.push(`${dir}: ${where}, ${action.op}, declares the money ${name} with no currency it is typed in: give it currency, 'base' or the field that carries it (architecture.md, "Money")`)
+        out.push(`${dir}: ${where}, ${action.op}, declares the money ${name} with no currency it is typed in: give it currency, 'base' or the field that carries it (architecture/locales.md, "Money")`)
       }
     }
   }
@@ -120,7 +120,7 @@ export function unread(read, actions) {
     const dot = r.name.indexOf('.')
     const known = kinds.get(r.name) ?? (dot > 0 ? kinds.get(`${r.name.slice(0, dot)}.*`) : undefined)
     if (!known) {
-      out.push(`${r.file}:${r.line}: form.${r.how}('${r.name}') reads a field no action of its slice declares; declare it beside its reader (architecture.md, "Rest")`)
+      out.push(`${r.file}:${r.line}: form.${r.how}('${r.name}') reads a field no action of its slice declares; declare it beside its reader (architecture/shells.md, "Rest")`)
     } else if (r.how === 'file' ? !known.includes('file') : !known.some((k) => k !== 'file')) {
       out.push(`${r.file}:${r.line}: form.${r.how}('${r.name}') reads ${r.name} as ${r.how === 'file' ? 'a file' : 'a text'}, and its slice declares it ${known.join(' or ')}`)
     }

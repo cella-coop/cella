@@ -1,5 +1,5 @@
 -- How each action that writes the meeting feat's schema applies to the
--- state before it (architecture.md, "Folds").
+-- state before it (architecture/commands.md, "Folds").
 
 -- meeting:meeting:schedule: the meeting under the id the entry names, of
 -- its circle, at its time, titled and placed as the entry says, scheduled
@@ -82,7 +82,7 @@ SELECT cella.lets_fold('meeting:meeting:cancel', 1, 'meeting.fold_cancel(jsonb)'
 SELECT cella.lets_fold('meeting:meeting:minute', 1, 'meeting.fold_minute(jsonb)', 'meeting');
 
 -- The version of each domain event its folds make of an entry, which the
--- notary stamps on each entry of the op (architecture.md, "Domain events
+-- notary stamps on each entry of the op (architecture/record-changes.md, "Domain events
 -- over time").
 SELECT cella.lets_version('meeting:meeting:schedule', 'scheduled', 1);
 SELECT cella.lets_version('meeting:item:add', 'added', 1);

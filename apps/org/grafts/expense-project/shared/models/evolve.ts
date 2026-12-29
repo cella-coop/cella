@@ -3,7 +3,7 @@ import { upcast } from '@cella/org-models'
 import type { Filed, Rebill } from './rebill.ts'
 
 // Expense-project's state evolved from its own domain events
-// (architecture.md, "One command"): the project each expense is filed
+// (architecture/record-changes.md, "One command"): the project each expense is filed
 // under, by the expense its entry names, read by expense-project's own
 // payload keys, `expense` and `project`, the last filing of an expense
 // winning. The fold stays the authority: its test holds a log folded by it and
@@ -25,7 +25,7 @@ export interface Entry {
 // Expense-project's domain event: an expense filed under a project.
 export type Event = { type: 'rebilled'; n: number; expense: string; project: string }
 
-// Each domain event's version, frozen once written (architecture.md,
+// Each domain event's version, frozen once written (architecture/record-changes.md,
 // "Domain events over time").
 export const versions = { rebilled: 1 } as const satisfies Versions<Event>
 

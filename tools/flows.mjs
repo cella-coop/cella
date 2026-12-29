@@ -1,5 +1,5 @@
 // cella flows: what a command binds, derived from what its guards read
-// (_corpus/doc/architecture.md, "Permission propagation"). A link binds an end where
+// (_corpus/doc/architecture/grafts.md, "Permission propagation"). A link binds an end where
 // a guard on its op reads it: an op's ends are the feats whose relations
 // its guards read, each guard's body followed through the functions it
 // calls by a qualified name, every overload of each, and through the
@@ -50,7 +50,7 @@ const AUTHORITY = new Set(['circle', 'person'])
 
 // The feat whose record an op a motion carries out reads as its authority,
 // as every op reads the circles and the people, and binds no end by it:
-// each op `motion.register_cite` lists (architecture.md, "Permission
+// each op `motion.register_cite` lists (architecture/grafts.md, "Permission
 // propagation").
 const MOTION = 'motion'
 const carried = (found, op) => (found.cites ?? []).some((c) => c.op === op)
@@ -137,7 +137,7 @@ export function derive(found, feats) {
 }
 
 // Where an op's registered ends differ from those it binds
-// (architecture.md, "Permission propagation"). A binding registers one
+// (architecture/grafts.md, "Permission propagation"). A binding registers one
 // end alone: the feat its member names, where it names one its graft
 // joins, or else the one such feat its function reads; and it binds that
 // end only where its function reads a record of it. One reading no feat
@@ -224,7 +224,7 @@ export function registered(found, flows, feats, pending = new Set(), unpowered =
 }
 
 // Where an op with a power would be judged over a circle its payload
-// names (architecture.md, "Permission propagation"): it registers no
+// names (architecture/grafts.md, "Permission propagation"): it registers no
 // owning resolver (`circle_person.register_owning`), is not the root's by
 // design (`circle.register_rootward`) and `named`, `tools/owned.mjs`'s
 // list, does not hold it as making a record or keyed by a circle. A
@@ -311,12 +311,12 @@ async function main(argv) {
   }
   if (registered.length) {
     console.error(registered.join('\n'))
-    console.error(`flows: ${registered.length} ops register ends other than those they bind (architecture.md, "Permission propagation")`)
+    console.error(`flows: ${registered.length} ops register ends other than those they bind (architecture/grafts.md, "Permission propagation")`)
     process.exit(1)
   }
   if (owned.length) {
     console.error(owned.join('\n'))
-    console.error(`flows: ${owned.length} ops would judge their power over a circle their payload names (architecture.md, "Permission propagation")`)
+    console.error(`flows: ${owned.length} ops would judge their power over a circle their payload names (architecture/grafts.md, "Permission propagation")`)
     process.exit(1)
   }
   const count = `${Object.keys(flows).length} ops bind ${Object.values(flows).reduce((n, e) => n + Object.keys(e).length, 0)} ends`
@@ -328,7 +328,7 @@ async function main(argv) {
     const differ = compare(JSON.parse(readFileSync(file, 'utf8')), flows)
     if (differ.length) {
       console.error(differ.join('\n'))
-      console.error(`flows: ${differ.length} differ from what the guards read; \`cella flows\` writes it again (architecture.md, "Permission propagation")`)
+      console.error(`flows: ${differ.length} differ from what the guards read; \`cella flows\` writes it again (architecture/grafts.md, "Permission propagation")`)
       process.exit(1)
     }
     console.log(`flows: ${count}, as the guards read`)

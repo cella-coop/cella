@@ -2,7 +2,7 @@ import type { Upcasters, Versions } from '@cella/org-models'
 import { upcast } from '@cella/org-models'
 
 // Bill-transaction's state evolved from its own domain events
-// (architecture.md, "One command"): which entry each bill's event
+// (architecture/record-changes.md, "One command"): which entry each bill's event
 // posted, its approval's charge and its payment, read by
 // bill-transaction's own payload keys, `entry` and `bill`, from the bill
 // feat's approval and payment. The bill is the bill feat's evolve's to
@@ -38,7 +38,7 @@ export interface Link {
 // books, and its payment paid from the bank, each by the entry it posted.
 export type Event = { type: 'charged' | 'settled'; n: number; entry: string; bill: string }
 
-// Each domain event's version, frozen once written (architecture.md,
+// Each domain event's version, frozen once written (architecture/record-changes.md,
 // "Domain events over time").
 export const versions = { charged: 1, settled: 1 } as const satisfies Versions<Event>
 

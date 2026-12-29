@@ -17,8 +17,8 @@ export interface By {
 }
 
 // What expense-transaction's handlers need of storage, said by what the
-// graft does and never by how a system does it (architecture.md, "Ports
-// and drivers"). Its pg driver, `drivers/pg/books.ts`, implements it.
+// graft does and never by how a system does it (architecture/package.md, "Ports
+// and drivers, laid out"). Its pg driver, `drivers/pg/books.ts`, implements it.
 export interface Books {
   // Reads what an expense's charge or reimbursement posts: its lines,
   // `expense_transaction.lines`, the currency the expense was claimed in,

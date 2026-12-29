@@ -10,7 +10,7 @@ type Command = keyof typeof actions
 type Asked = { atomic?: boolean }
 
 // A call of items, one write each, of the op they name, the atomic its
-// label declares (architecture.md, "Plural calls"); `none` where the
+// label declares (architecture/record-changes.md, "Plural calls"); `none` where the
 // call holds no item. A layout command's items all cite a motion, its op
 // the motion's, or none does, its op the holder's at once; a call holding
 // both is no call of one op, which `call` throws.

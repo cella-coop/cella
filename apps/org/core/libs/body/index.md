@@ -29,7 +29,7 @@ Its save action declares the fields its form reads by body's own
 declaration, `saved` (`./models`): the `snapshot`, required, the
 `base` it was edited from and each `contributor`, as the editor's
 browser posts them
-([rest](../../../../../_corpus/doc/architecture.md#rest)).
+([rest](../../../../../_corpus/doc/architecture/shells.md#rest)).
 
 A page loads the body only where it draws one: `Body` is fetched as
 the page first draws it (`lazy`, [loading](../ui/index.md#loading)),
@@ -73,7 +73,7 @@ one undo step and one update.
 
 An embed shows a record of any feat inside the blocks, through core's
 one embed socket, typed on a core Ref
-([embeds](../../../../../_corpus/doc/architecture.md#embeds)): the blocks
+([embeds](../../../../../_corpus/doc/architecture/shells.md#embeds)): the blocks
 hold only its kind and id, and the feat whose collection the kind names
 draws it, by the plug its page offers (`EmbedPlug`, `/org-ui`), from
 what its collection's read of one item gives the reader. This library
@@ -113,7 +113,7 @@ is blank (`blank`) where it holds nothing anyone wrote: none, or only
 empty text blocks; a divider or an embed is something written. A
 record's page offers its Notes as a quiet "Add a note" while its body
 is blank ([record page
-layout](../../../../../_corpus/doc/architecture.md#record-page-layout)).
+layout](../../../../../_corpus/doc/architecture/the-shell.md#record-page-layout)).
 
 The database computes it from a Loro snapshot, as a document's version
 generates its `canonical`, `hash` and `plain` columns, by the
@@ -227,7 +227,7 @@ blocks. This is never the live session's: that session, over
 `/<collection>/<record>/body/live`, carries only Loro updates and
 saves, to this browser's own Loro peer, never a caret; a caret is
 carried over the record's own presence stream instead, the shell's
-([presence](../../../../../_corpus/doc/architecture.md#presence)), the
+([presence](../../../../../_corpus/doc/architecture/the-shell.md#presence)), the
 same way a shared cursor is. `EditorState` keeps this browser's own
 caret as it keeps the one it carries through remote edits (`shared`,
 by the block it is in and two Loro cursors), none once it leaves the
@@ -372,7 +372,7 @@ saves nothing itself, since the server signs with none
   them so in its pg driver by `bodyGuards` (`src/api/guards.ts`): who
   contributes and who reads are authority, the hash the save replaced
   concurrency ([guards from
-  rules](../../../../../_corpus/doc/architecture.md#guards-from-rules)). Then the browser
+  rules](../../../../../_corpus/doc/architecture/record-changes.md#guards-from-rules)). Then the browser
   posts `saved` to the
   live address: the session reads the snapshot the record holds now, as
   that editor reads it, counts from it who contributed since, and tells
@@ -480,7 +480,7 @@ digest or its stored payload. The save's fold sets the body by
 it was written, a commitment kept in `cella.commitment` and the body
 left null, as a folded scope opens no commitment, so the folded
 record's state hash matches the source's by its commitment
-([folds](../../../../../_corpus/doc/architecture.md#folds)). Both are org
+([folds](../../../../../_corpus/doc/architecture/commands.md#folds)). Both are org
 core's, beside the notary (`core/notary/sql/020-bodies.sql`), and every
 feat that keeps a body saves and folds through them, so a slice turns
 its body personal by its `cella.personal` row alone. The feat check

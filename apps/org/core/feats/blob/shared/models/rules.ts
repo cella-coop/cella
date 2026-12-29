@@ -1,6 +1,6 @@
 import { rule } from '@cella/org-models'
 
-// Blob's rules, declared once as data (architecture.md, "Rules, enforced
+// Blob's rules, declared once as data (architecture/record-changes.md, "Rules, enforced
 // twice"). Its guard in `server/drivers/pg/` is the authority, run by the notary; its
 // driver lists it and compiles each rule to the `WHEN` it refuses under,
 // and its conformance test holds the two equal.

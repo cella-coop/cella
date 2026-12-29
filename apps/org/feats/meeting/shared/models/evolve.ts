@@ -3,7 +3,7 @@ import { upcast } from '@cella/org-models'
 import type { Detail, Status } from './meeting.ts'
 import { status } from './status.ts'
 
-// A meeting's state evolved from its domain events (architecture.md,
+// A meeting's state evolved from its domain events (architecture/getting-there.md,
 // "Replay equality"): a meeting scheduled, then held or cancelled on a
 // day, its minutes begun on another, and its agenda, each item added at
 // a position, moved and removed while the meeting is scheduled, as its
@@ -87,7 +87,7 @@ export type Event =
   | { type: 'minuted'; n: number; meeting: string; day: string }
   | { type: 'erased'; n: number; meeting: string; item: number }
 
-// Each domain event's version, frozen once written (architecture.md,
+// Each domain event's version, frozen once written (architecture/record-changes.md,
 // "Domain events over time").
 export const versions = { scheduled: 1, added: 1, moved: 1, removed: 1, held: 1, cancelled: 1, minuted: 1, erased: 1 } as const satisfies Versions<Event>
 

@@ -27,7 +27,7 @@ the database holds that record and the ledger's feats' data for it,
 `transaction`'s and `account`'s, each level merged, the most specific
 winning, which `cella migrate --app` reads as `cella registry` would
 make them of it
-([the jurisdiction record](../../../../_corpus/doc/architecture.md#the-jurisdiction-record)).
+([the jurisdiction record](../../../../_corpus/doc/architecture/locales.md#the-jurisdiction-record)).
 A database is migrated under one record and keeps it, so Arbor's is
 always its own, never a Lanterne's changed.
 

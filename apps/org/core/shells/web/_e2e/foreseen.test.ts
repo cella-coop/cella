@@ -1,6 +1,6 @@
 // A verdict drawn unavailable before it is made, by its own guards, in
 // every browser, on a seeded Lanterne through the dev server
-// (architecture.md, "Immediate intent"): Sofia claims 1 200 € of Brand's
+// (architecture/code.md, "Immediate intent"): Sofia claims 1 200 € of Brand's
 // and submits it, beyond the 1 000 € a month Hugo, Brand's lead, may
 // approve. On its page Hugo, who holds approve-expense, sees Approve
 // unavailable but focusable, described by expense-membership's guard's

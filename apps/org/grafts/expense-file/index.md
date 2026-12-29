@@ -13,7 +13,7 @@ L123-22). Declared by `file`.
 file attached once.
 
 `receipt` is a link table ([link
-tables](../../../../_corpus/doc/architecture.md#link-tables)): its rows
+tables](../../../../_corpus/doc/architecture/grafts.md#link-tables)): its rows
 link an expense to the file of its receipt and are no records of their
 own, so it keeps no circle of its own and declares its ends, `expense
 = expense.expense.id, file = file.file.id`. It takes core's policy
@@ -24,7 +24,7 @@ reads read it through core's `circle.linked` instead, the receipts
 either of whose ends their reader reads
 ([reading](../../core/feats/circle/index.md#reading)), so a receipt
 shows to a reader of either end, the other as Restricted
-([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
+([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)).
 
 ## Commands
 
@@ -50,22 +50,22 @@ too, its record's own: the payload's
 `expense` read by `expense_file.owning(id)`, its circle through
 expense's `expense.claims`, by `claim-expense`, so the expense's circle
 is judged as the expense holds it ([permission
-propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
+propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)).
 
 `expense-file:expense:attach` judges its power over the expense's own
 circle, read by `expense_file.owning_expense(jsonb)`, the one
 `expense_file.owning(id)` reads, never over a circle its payload names
 (`circle_person.register_owning`, [permission
-propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
+propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)).
 
 A claim's form declares the expense feat's fields and `file`, the
 receipt a page uploads, and an attach's `file` alone, required, so the
 description names them and a body naming another is refused
-([rest](../../../../_corpus/doc/architecture.md#rest)); a file is left
+([rest](../../../../_corpus/doc/architecture/shells.md#rest)); a file is left
 out of a body posted as JSON.
 
 Every command takes a list of items and answers one shape, `Called`
-([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
+([plural calls](../../../../_corpus/doc/architecture/record-changes.md#plural-calls)):
 what applied, the items' values in the call's order; what was refused,
 each item by its place with its reason and fix; and the one entry that
 logged the call. Its label in `shared/models/commands.ts` declares
@@ -88,7 +88,7 @@ in their order.
 
 The guard's conditions are expense-file's rules, declared once as data
 in `shared/models/rules.ts` ([guards from
-rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), in
+rules](../../../../_corpus/doc/architecture/record-changes.md#guards-from-rules)), in
 that order: the expense is there, the actor's own, neither refused nor
 reimbursed, and the file attached to it. A capture that carries no
 receipt attaches nothing, which is each rule's other way to hold, so the
@@ -105,7 +105,7 @@ over generated states. Each says its rule's words, its reason and its
 fix with the values it read, the expense by its id, its status and the
 file, so a refusal reads the same in the preview and from the notary:
 `ex-0001 is reimbursed. Attach it to an expense still open.`
-([conformance](../../../../_corpus/doc/architecture.md#conformance)).
+([conformance](../../../../_corpus/doc/architecture/record-changes.md#conformance)).
 
 ## Who opens a receipt
 
@@ -124,7 +124,7 @@ Julien, as finance, opens Sofia's receipt; Thomas does not.
 
 ## Reads
 
-It reads the feats it joins only through their published queries ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)), never their tables: an expense through expense's `expense.claims` and a file through file's `file.kept`, each reading as its reader, a receipt's blob by the one `file.kept` names for a file it shows them, and its name, type, size and day by core's `blob.held`. Its guard runs as `cella_guards`, which reads every expense, so it judges the claim the write names, and needs no guard query; `opens` reads the receipt as the app reads it, and a receipt the reader may not read opens to no one.
+It reads the feats it joins only through their published queries ([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)), never their tables: an expense through expense's `expense.claims` and a file through file's `file.kept`, each reading as its reader, a receipt's blob by the one `file.kept` names for a file it shows them, and its name, type, size and day by core's `blob.held`. Its guard runs as `cella_guards`, which reads every expense, so it judges the claim the write names, and needs no guard query; `opens` reads the receipt as the app reads it, and a receipt the reader may not read opens to no one.
 
 Its reads of a receipt read it through `circle.linked`, so a receipt shows to a reader of either end, the end they cannot read as Restricted, by its role's words alone, never its id or its name:
 
@@ -136,7 +136,7 @@ Each reads only a receipt of an expense its reader reads: a reader of the receip
 ## Folds
 
 A claim carrying its receipt and a receipt attached fold by
-`server/drivers/pg/002-folds.sql` ([folds](../../../../_corpus/doc/architecture.md#folds)),
+`server/drivers/pg/002-folds.sql` ([folds](../../../../_corpus/doc/architecture/commands.md#folds)),
 once the expense feat's fold has made the claim: the file its entry
 stored, by the file feat's fold of `storing`, as its handler stored it,
 its name and BLAKE3 as the commitments its payload keeps, then attached
@@ -144,7 +144,7 @@ to the expense it names. A claim without one folds no receipt. Both ops'
 entries carry the version of file's `stored` and of core's blob's
 `hosted`, registered in `002-folds.sql`, since its fold makes both
 ([domain events over
-time](../../../../_corpus/doc/architecture.md#domain-events-over-time)).
+time](../../../../_corpus/doc/architecture/record-changes.md#domain-events-over-time)).
 
 Its evolve, `shared/models/evolve.ts`, makes the same links from its own
 domain event, `receipted`: a claim carrying its receipt, or a receipt
@@ -156,17 +156,17 @@ attached twice. Both ops' entries carry the version of `receipted`,
 registered in `002-folds.sql` beside the others, and replay equality
 holds the evolve equal to the fold over every e2e scenario folded and in
 its slice test ([replay
-equality](../../../../_corpus/doc/architecture.md#replay-equality)).
+equality](../../../../_corpus/doc/architecture/getting-there.md#replay-equality)).
 
 ## Handlers
 
 `capture` and `attach` load, decide, evolve and append, as expense's
-handlers do ([handlers](../../../../_corpus/doc/architecture.md#handlers)),
+handlers do ([handlers](../../../../_corpus/doc/architecture/code.md#handlers)),
 in `server/handlers/receipt.ts`. An attachment loads the expense the
 command names as its reader, before the write's transaction, and an
 expense not there, or one its actor cannot read, is refused there,
 `no expense <id>`, in the same words
-([handlers](../../../../_corpus/doc/architecture.md#handlers)); a
+([handlers](../../../../_corpus/doc/architecture/code.md#handlers)); a
 capture reads the expense it makes inside its transaction. Each reads
 the expense's receipts and the verdict date inside the transaction;
 stores the receipt about the acting member by the file
@@ -204,7 +204,7 @@ an expense they do not read; and as a reader of both, the receipt whole.
 
 ## Code
 
-Expense-file is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+Expense-file is laid out ([where code lives](../../../../_corpus/doc/architecture/code.md)):
 its folders are its layers: its package sits at its own folder, beside this doc, its code in `client/`, `server/` and `shared/`, each file in its layer,
 and no `src/`.
 
@@ -218,7 +218,7 @@ and no `src/`.
 | `client/components/` | components | `Capture` and `Receipts` |
 | `client/api/views/` | app | its extension of the expenses collection, which the shell mounts; `./app` |
 
-`capture` and `attach` reach the database only through the `Receipts` port, opened on the reader's connection for the expense an attachment loads and on the write's transaction for the rest ([ports and drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)).
+`capture` and `attach` reach the database only through the `Receipts` port, opened on the reader's connection for the expense an attachment loads and on the write's transaction for the rest ([ports and drivers](../../../../_corpus/doc/architecture/package.md#ports-and-drivers-laid-out)).
 Its SQL sits in its pg driver, `server/drivers/pg/`, beside the TypeScript
 that queries it.
 
@@ -231,7 +231,7 @@ opening nothing, with another attached. A claim and a receipt
 attached are creates, each a record no page shows before it stands, so
 each shows once it settles and its extension declares no `intends`
 ([immediate
-intent](../../../../_corpus/doc/architecture.md#immediate-intent)).
+intent](../../../../_corpus/doc/architecture/code.md#immediate-intent)).
 
 Its records are the UI core's own `Table` and `Value` kinds; no raw
 element, no `class=` and no `Intl` of its own.

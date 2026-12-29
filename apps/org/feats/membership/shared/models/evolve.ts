@@ -3,7 +3,7 @@ import { upcast } from '@cella/org-models'
 import type { Membership, Status } from './member.ts'
 import { status } from './status.ts'
 
-// A membership's state evolved from its domain events (architecture.md,
+// A membership's state evolved from its domain events (architecture/record-changes.md,
 // "Lifecycles"): a membership invited, in its lifecycle's first status,
 // by an invitation or an application, and moved by its lifecycle's step,
 // which refuses a move from a status not its, as the trigger refuses it;
@@ -55,7 +55,7 @@ export type Event =
   | { type: 'suspended' | 'reinstated' | 'excluded' | 'withdrew'; n: number; member: string; day: string }
   | { type: 'credited'; n: number; member: string; day: string; holds: number }
 
-// Each domain event's version, frozen once written (architecture.md,
+// Each domain event's version, frozen once written (architecture/record-changes.md,
 // "Domain events over time").
 export const versions = { invited: 1, applied: 1, admitted: 1, suspended: 1, reinstated: 1, excluded: 1, withdrew: 1, credited: 1 } as const satisfies Versions<Event>
 

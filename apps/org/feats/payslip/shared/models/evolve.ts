@@ -2,7 +2,7 @@ import type { Upcasters, Versions } from '@cella/org-models'
 import { upcast } from '@cella/org-models'
 import type { Payslip, State } from './payslip.ts'
 
-// A pay run's state evolved from its domain events (architecture.md,
+// A pay run's state evolved from its domain events (architecture/getting-there.md,
 // "Replay equality"): a run prepared by its generation with a payslip
 // for each member its figures name, each figure as its commitment, then
 // approved and paid, each on its entry's day, as its folds set them. A
@@ -73,7 +73,7 @@ export type Event =
   | { type: 'paid'; n: number; month: string; day: string }
   | { type: 'erased'; n: number; month: string; member: string }
 
-// Each domain event's version, frozen once written (architecture.md,
+// Each domain event's version, frozen once written (architecture/record-changes.md,
 // "Domain events over time").
 export const versions = { generated: 1, approved: 1, paid: 1, erased: 1 } as const satisfies Versions<Event>
 

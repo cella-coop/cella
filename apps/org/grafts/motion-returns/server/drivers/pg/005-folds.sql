@@ -1,5 +1,5 @@
 -- How the writes on which motion-returns's state changes apply to the
--- state before them (architecture.md, "Folds"). What a motion asks to
+-- state before them (architecture/commands.md, "Folds"). What a motion asks to
 -- approve is its action, which the motion feat's fold writes, and this
 -- graft's `approval` reads it, so its fold writes nothing.
 
@@ -22,6 +22,6 @@ SELECT cella.lets_fold('motion:motion:propose', 1, 'motion_returns.fold_propose(
 
 -- The version of its own domain event its evolve reads of a proposal,
 -- `approving`, which the notary stamps on each entry of the op beside the
--- motion feat's (architecture.md, "Domain events over time";
+-- motion feat's (architecture/record-changes.md, "Domain events over time";
 -- shared/models/evolve.ts).
 SELECT cella.lets_version('motion:motion:propose', 'approving', 1);

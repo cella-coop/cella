@@ -8,8 +8,8 @@ export interface By {
 }
 
 // What meeting's handlers need of storage, said by what the feat does
-// and never by how a system does it (architecture.md, "Ports and
-// drivers"). Its pg driver, `drivers/pg/meetings.ts`, implements it.
+// and never by how a system does it (architecture/package.md, "Ports and
+// drivers, laid out"). Its pg driver, `drivers/pg/meetings.ts`, implements it.
 export interface Meetings {
   // How many meetings of a circle a day already holds, under its base id
   // or numbered after it, whether the circle, named by its id, is one

@@ -6,7 +6,7 @@ import { confluent, ordered, type Commands } from '@cella/org-commands'
 // places it nowhere: circles never nest.
 //
 // Every command declares whether a call of several items stands or falls
-// together (architecture.md, "Plural calls"): an arrangement replaces the
+// together (architecture/record-changes.md, "Plural calls"): an arrangement replaces the
 // whole layout and what a motion carries stands together, a circle's, a
 // role's and a seat's commands among it, all or nothing; a row set at
 // once is its caller's choice; an icon and a view are each their own.

@@ -23,7 +23,7 @@
 //! a removed one, reaches no other. It reaches every scenario where it
 //! touches any other file outside a slice's package that a scenario may
 //! read, a file in `_e2e/` no scenario imports among them
-//! ([tests](../../../../../../_corpus/doc/architecture.md#tests)). The
+//! ([tests](../../../../../../_corpus/doc/architecture/sql.md#tests)). The
 //! other suites of `cella test --since REV` it picks by the same diff
 //! ([`select`]): the slice tests of the slices sharing a feat with one it
 //! touches, and the guards', the notary's, the CLI's, the tools' and the

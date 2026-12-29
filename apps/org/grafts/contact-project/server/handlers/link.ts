@@ -20,7 +20,7 @@ const loading = (input: Link, open: Open) => async (db: Db): Promise<void> => {
 }
 
 // One project's link to the contact it is for; linking again moves it.
-// It loads, evolves and appends (architecture.md, "Handlers"), as
+// It loads, evolves and appends (architecture/code.md, "Handlers"), as
 // expense's grafts do: the project and its commission loaded, a project
 // not there refused before anything is written, in the words of the
 // graft's trigger; the command read as its domain event, `commissioned`,

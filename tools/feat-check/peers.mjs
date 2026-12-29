@@ -3,7 +3,7 @@
 // a file of its models declaring one, or of its `./bindings`, where its
 // plugs are, imports no package of the tree but its app's core and the
 // feat's own: each import resolved by its name, through an alias or a `#`
-// import, a dependency declared or not (architecture.md, "Plugins").
+// import, a dependency declared or not (architecture/plugins.md, "Plugins").
 
 import { basename, join, relative } from 'node:path'
 import { laidOut, layerOf } from '../layers.mjs'
@@ -37,7 +37,7 @@ export default function peers(t) {
       const layer = layerOf(laid, relative(join(repo, dir), join(repo, file)))
       const declared = layer === 'models' ? [...code.matchAll(/\bsocket\s*(?:<[\s\S]*?>)?\s*\(\s*['"]([^'"]*)['"]\s*,\s*['"]([^'"]*)['"]/g)] : []
       for (const [, feat, name] of declared.filter(([, f]) => f !== own)) {
-        fail(`${file}: declares the socket ${name} under ${feat}'s name; a feat declares its sockets under its own, socket('${own}', '${name}') (architecture.md, "Plugins", Peer-agnostic)`)
+        fail(`${file}: declares the socket ${name} under ${feat}'s name; a feat declares its sockets under its own, socket('${own}', '${name}') (architecture/plugins.md, "Plugins", Peer-agnostic)`)
       }
       if (!declared.length && layer !== 'bindings') {
         continue
@@ -45,7 +45,7 @@ export default function peers(t) {
       const what = declared.length ? 'declares a socket' : 'is of its ./bindings, where its plugs are,'
       for (const [, spec] of code.matchAll(/(?:\bfrom|\bimport)\s*\(?\s*['"]([^'".][^'"]*)['"]/g)) {
         for (const name of new Set(peer(dir, pkg, spec))) {
-          fail(`${file}: ${what} and imports ${spec}, of ${name}; a feat's sockets and plugs name only core's types and its own, so type them with core's or ${own}'s and let a plugin or a graft join ${name} (architecture.md, "Plugins", Peer-agnostic)`)
+          fail(`${file}: ${what} and imports ${spec}, of ${name}; a feat's sockets and plugs name only core's types and its own, so type them with core's or ${own}'s and let a plugin or a graft join ${name} (architecture/plugins.md, "Plugins", Peer-agnostic)`)
         }
       }
     }

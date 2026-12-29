@@ -63,7 +63,7 @@ their own ([rights](#rights)).
 ## Mandates
 
 A mandate is a policy, a sentence a circle adopted by motion
-([policies](../../../../../_corpus/doc/architecture.md#policies)), its
+([policies](../../../../../_corpus/doc/architecture/policies.md)), its
 values marked in it: its grantee, the role it grants to, a circle's role
 (`The {role: lead} role of {circle: web}`), the members of a circle
 (`The members of the {members: web} circle`) or of every circle
@@ -114,7 +114,7 @@ covers the whole coop, every circle's records. One on a role marking
 `{scope: held}` covers no circle's records: it covers the one record
 the holder's tenure is held for ([seats](#seats)), where a write binds
 it as an end ([permission
-propagation](../../../../../_corpus/doc/architecture.md#permission-propagation)),
+propagation](../../../../../_corpus/doc/architecture/grafts.md#permission-propagation)),
 so a mandate scoped `held` on a role held for record A covers a write
 binding A and none binding record B of the same circle, which core's guard judges by `circle_person.held_for`
 ([who may act](../../grafts/circle-person/index.md#who-may-act)). One
@@ -133,7 +133,7 @@ against the circle the write's payload names
 mandate's procedure is what the motions acting under it are decided by,
 and passes down its chain: the motion feat, which knows procedures, holds it to one at least as strict as its
 parent's chain asks and fixes each motion's by it
-([requirements](../../../../../_corpus/doc/architecture.md#policies)). A
+([requirements](../../../../../_corpus/doc/architecture/policies.md)). A
 mandate naming a person (`{person: …}`) is refused, since a person holds
 a role by a tenure and the role holds the mandate, and so is one
 granted to `person` (`{role: person}`), which holds only what the law
@@ -149,7 +149,7 @@ reading whose record its payload concerns, `circle.lets_own(op, fn,
 owner)`, into `circle.own`. The function is an IMMUTABLE `LANGUAGE sql`
 function of the payload alone, `(payload jsonb) RETURNS text`, bound as
 it is created, as a Ref's reading is
-([references](../../../../../_corpus/doc/architecture.md#references)),
+([references](../../../../../_corpus/doc/architecture/feats.md#references)),
 answering a person's address or null; one of any other shape is
 refused as it is registered, and so is an op registered twice.
 `circle.whose(op, payload)` runs it, null for an op registering none,
@@ -159,7 +159,7 @@ act](../../grafts/circle-person/index.md#who-may-act)), so a
 holder-scoped mandate covers a write of an op registering none for no
 one. No slice registers one yet: each registers its own with the hand
 guard of "their own" it retires
-([increments](../../../../../_corpus/doc/architecture.md#every-power-from-a-mandate)).
+([increments](../../../../../_corpus/doc/architecture/commands.md#every-power-from-a-mandate)).
 
 ### Person
 
@@ -173,7 +173,7 @@ data among it. No mandate an org grants may name it
 (`circle_policy.mandate_flaw`): its mandates are the jurisdiction
 pack's alone, which hold none yet
 ([every power from a
-mandate](../../../../../_corpus/doc/architecture.md#every-power-from-a-mandate)).
+mandate](../../../../../_corpus/doc/architecture/commands.md#every-power-from-a-mandate)).
 
 A mandate is issued under a parent and is narrower than it
 ([authority](#authority)): its issuer is the circle whose motion adopted
@@ -383,7 +383,7 @@ grants to the grantee it chooses, a role, a circle's members or every
 circle's, which a template may carry and cella grants to no one, and
 `circle.right` with `circle_person.entitled` go
 ([every power from a
-mandate](../../../../../_corpus/doc/architecture.md#every-power-from-a-mandate)).
+mandate](../../../../../_corpus/doc/architecture/commands.md#every-power-from-a-mandate)).
 
 | Right | Power | Actions |
 |---|---|---|
@@ -434,7 +434,7 @@ of theirs for `read` covers and those a power the feats name covers
 once per query; a write's transaction reads the whole
 (`cella.sees`). A table a person's data is in drops it for its own,
 which `read` opens nothing of
-([architecture](../../../../../_corpus/doc/architecture.md#sql)). One that
+([architecture](../../../../../_corpus/doc/architecture/sql.md)). One that
 names none is a registry, the same in every scope, and takes the policy
 `registry`, which every reader reads. A graft's link table names none
 too and declares its ends, commented `'link: <column> =
@@ -444,11 +444,11 @@ each reading the end's table as its reader, under that end's own
 row-level policies, so a row reads where every end reads; a write's
 transaction reads the whole, and the guards role too. It refuses a link
 declared on a table that names a circle
-([link tables](../../../../../_corpus/doc/architecture.md#link-tables)).
+([link tables](../../../../../_corpus/doc/architecture/grafts.md#link-tables)).
 
 A link shows to whoever reads one of its ends, the end they cannot read
 as Restricted, as a Ref resolves
-([permission propagation](../../../../../_corpus/doc/architecture.md#permission-propagation)),
+([permission propagation](../../../../../_corpus/doc/architecture/grafts.md#permission-propagation)),
 and core gives a graft's query that read: `circle.linked(NULL::<link
 table>)`, the link table's rows any end of which its reader reads. It
 reads them by `circle.linked_as_reader`, which runs as its owner,
@@ -472,7 +472,7 @@ through its feat's published query, as its reader, so it finds no row.
 `circle.unsecured()` names each
 table of a slice not enabled and forced, or with no policy the app role
 reads it by, and `cella migrate` fails a run that leaves any
-([reading](../../../../../_corpus/doc/architecture.md#reading)).
+([reading](../../../../../_corpus/doc/architecture/graft-placement.md#reading)).
 `circle.whole()` says whether the session reads the whole, a write's
 transaction or a session whose role, the one it set or else its login,
 is a superuser: a `SECURITY DEFINER`
@@ -701,7 +701,7 @@ one, its schema and its name joined by two underscores between
 `payslip.months`' two largest. A view's own values replace its
 **floor**, the default its slice's contract declares beside its
 contributions
-([analytical contracts](../../../../../_corpus/doc/architecture.md#analytical-contracts)),
+([analytical contracts](../../../../../_corpus/doc/architecture/sql.md#analytical-contracts)),
 and the values for every view replace the floor of each view the rule
 names none of its own for. A standing rule that names neither for a
 view releases it at its floor, so a rule naming only `payslip.months`
@@ -758,7 +758,7 @@ read none where no rule stands.
 
 The analytics port reads them for each run that reads a counted view, a
 shared total of members' figures
-([analytical contracts](../../../../../_corpus/doc/architecture.md#analytical-contracts)),
+([analytical contracts](../../../../../_corpus/doc/architecture/sql.md#analytical-contracts)),
 and withholds from its reader each cell they could not read every row
 of, where fewer people than the values ask are in it, or one or two of
 them put in more than the values allow, or it sums to nothing, each
@@ -791,10 +791,10 @@ by motion. What the build holds is the **catalogue**,
 `circle.catalogue`, a registry `cella migrate` writes whole from the
 `feat.toml` of each feat it migrates: the feat, its **category**, the
 feats it **requires**, which it is installed with, and whether it is
-`builtin` ([feat flags](../../../../../_corpus/doc/architecture.md#feat-flags)), and the **countries** it keeps
+`builtin` ([feat flags](../../../../../_corpus/doc/architecture/feat-flags.md)), and the **countries** it keeps
 jurisdiction data for, a file each in its models' `jurisdictions/`,
 none where it keeps none ([jurisdictions in the
-feats](../../../../../_corpus/doc/architecture.md#jurisdictions-in-the-feats)). What the coop installed is
+feats](../../../../../_corpus/doc/architecture/locales.md#jurisdictions-in-the-feats)). What the coop installed is
 `circle.installed_feat`, a row a feat, which keeps a retired feat with
 the day it retired, `retired`. Circle's `catalogue(db)` reads the
 catalogue's feats and their countries, as the motion feat's template
@@ -810,12 +810,12 @@ its `app.toml` names, which `cella registry` writes into `built.json`
 beside this doc; `cella migrate` refuses a database that installed a
 feat the list lacks, naming each, so a coop is served only by a build
 carrying every feat it installed, retired or not ([IV.
-Composition](../../../../../_corpus/doc/architecture.md#iv-composition)).
+Composition](../../../../../_corpus/doc/architecture/axioms.md#iv-composition)).
 It refuses too a database whose log holds an entry of an op of a feat
 the list lacks, a graft's counting for each feat it joins, naming each
 feat and how many entries name it: a feat with entries in the log is
 never left out of the build, only retired, so its log still replays
-([V. Evolution](../../../../../_corpus/doc/architecture.md#v-evolution)).
+([V. Evolution](../../../../../_corpus/doc/architecture/axioms.md#v-evolution)).
 
 An install names feats and categories, separated by commas,
 `circle.named(names)` reading them into feats: a name is a feat of the
@@ -1097,7 +1097,7 @@ record on their file or a candidacy, the member's for a record on
 theirs, the version's for a reading, the meeting's for attendance, the
 motion's for a proposal considered and the entry's for one carried
 over, the root's, as every entry is. The graft's own row keeps the
-root's ([SQL](../../../../../_corpus/doc/architecture.md#sql)). That
+root's ([SQL](../../../../../_corpus/doc/architecture/sql.md)). That
 circle is also the one the power guard judges the write over
 (`circle_person.owning_circle`), as none of these ops registers how to
 read it from the record: a mandate scoped to Web covers assigning a
@@ -1201,7 +1201,7 @@ new one.
 ## Settings
 
 `circle.setting` is the registry of settings
-([settings](../../../../../_corpus/doc/architecture.md#settings)): each a
+([settings](../../../../../_corpus/doc/architecture/policies.md#settings)): each a
 name, its default and the slice that registered it by
 `circle.register_setting`, each a switch, `on` or `off`, the first slice to
 register a name owning it: the same slice registering it again changes
@@ -1263,7 +1263,7 @@ particulars, and `circle.setting_value`, a circle's value of a setting
 of `circle.setting` ([settings](#settings)), and `circle.human_only`, the
 commands the assembly's rules keep from agents, by each command's id
 ([human-only
-commands](../../../../../_corpus/doc/architecture.md#human-only-commands)),
+commands](../../../../../_corpus/doc/architecture/agents.md#human-only-commands)),
 each on its rule's days until it is revoked, and
 `circle.feature_group` and `circle.feature`, the coop's layout, its
 groups by id and its features by feat, each one's positions distinct, and
@@ -1289,7 +1289,7 @@ it so, and `circle.assembly()` names it. `circle.circle` is what every
 record's owning circle keys into: each table of a feat or a graft has a
 `circle` column, a foreign key into it, which defaults to
 `circle.assembly()`, the root, where a write names none
-([architecture](../../../../../_corpus/doc/architecture.md#sql)). Triggers keep a
+([architecture](../../../../../_corpus/doc/architecture/sql.md)). Triggers keep a
 mandate's grant fixed and a revocation standing, a right's as a mandate's,
 raising SQLSTATE `09000`. The app role and the guards role,
 `cella_guards`, may select; the app role holds no insert, update or
@@ -1428,7 +1428,7 @@ membership ([who may act](../../grafts/circle-person/index.md#who-may-act)).
 - `lenses(db, person, day)` (`./api`): every circle the person reads,
   those they sit in on the day first, then the rest, each marked
   `sits`, which the coop selector offers as the circle the member is in
-  ([the circle you are in](../../../../../_corpus/doc/architecture.md#the-circle-you-are-in));
+  ([the circle you are in](../../../../../_corpus/doc/architecture/the-shell.md#the-circle-you-are-in));
   for a person who reads no circle, as one who is no member reads none
   ([who reads it](#who-reads-the-structure)), the assembly alone, its
   id and name as `circle.applied()` gives them to whoever may apply,
@@ -1624,7 +1624,7 @@ founding's first policies come with its motion. Every other circle is
 created by a motion.
 
 Its request, `{ circle, name, purpose, procedure, founders }`, is
-public ([V. Evolution](../../../../../_corpus/doc/architecture.md#v-evolution)):
+public ([V. Evolution](../../../../../_corpus/doc/architecture/axioms.md#v-evolution)):
 the founding composes it, so it only expands, fingerprinted member by
 member in `apps/org/public.json`.
 
@@ -1721,7 +1721,7 @@ and `revoking`. Creating a circle places it nowhere: circles never nest.
   ordered, since the same motion's later actions seat people in the
   role and a cap counts the seats on the day.
 - **message**, a post to the channel, is planned, not built, so it is not
-  declared ([commands](../../../../../_corpus/doc/architecture.md#commands)): messages are to merge in any order.
+  declared ([commands](../../../../../_corpus/doc/architecture/commands.md)): messages are to merge in any order.
 - **seat.add** and **seat.remove** begin and end a tenure, where they
   name a role, or a person's membership of a circle, where they name
   none, and so change who may use the powers a mandate grants. A
@@ -1746,7 +1746,7 @@ and `revoking`. Creating a circle places it nowhere: circles never nest.
 Every command, a circle's, a role's and a seat's, the layout's two
 arrangements, the rows' six settings, the icon and a view's save, takes
 a list of items and answers one shape, `Called`
-([plural calls](../../../../../_corpus/doc/architecture.md#plural-calls)):
+([plural calls](../../../../../_corpus/doc/architecture/record-changes.md#plural-calls)):
 what applied, the items' values in the call's order; what was refused,
 each item by its place with its reason and fix; and the one entry that
 logged the call. Its label in `shared/models/commands.ts` declares
@@ -1772,7 +1772,7 @@ one write's outcome.
 The icon's and a view's forms declare their fields beside their
 readers, in `server/api/forms.ts`, and a command's flags, and its body
 in the description, are those fields
-([rest](../../../../../_corpus/doc/architecture.md#rest)): an icon's
+([rest](../../../../../_corpus/doc/architecture/shells.md#rest)): an icon's
 `icon` (a text, empty for none); a view's `collection`, `name` and
 `spec` (its spec as one JSON object, a text), each required, and
 `published` (`true` or `false`). So `cella circle icon --help` lists
@@ -1928,7 +1928,7 @@ The circles' own:
 
 Each guard's conditions are circle's rules, declared once as data in
 `shared/models/rules.ts` ([guards from
-rules](../../../../../_corpus/doc/architecture.md#guards-from-rules)): a
+rules](../../../../../_corpus/doc/architecture/record-changes.md#guards-from-rules)): a
 row's write, a group shown, a menu item hidden or a feature enabled,
 says its value and what it was, each a boolean, that differ, and leaves
 the circle's row as it says; one whose two are the same changes
@@ -1971,7 +1971,7 @@ A mandate's grant and revocation, `granting(tx, policy)` and
 ([its doc](../../grafts/circle-policy/index.md#handlers)).
 
 Every handler loads, decides, evolves and appends
-([handlers](../../../../../_corpus/doc/architecture.md#handlers)): it
+([handlers](../../../../../_corpus/doc/architecture/code.md#handlers)): it
 loads what the command names through the port, as evolve holds it, with
 the actor and the verdict date, reads the command as the domain event
 its entry will be, evolves what it loaded by circle's evolve
@@ -2091,7 +2091,7 @@ refused in the same words, so a refusal never tells that it exists.
 
 They reach the database only through the `Circles` port
 (`server/ports/`, [ports and
-drivers](../../../../../_corpus/doc/architecture.md#ports-and-drivers)),
+drivers](../../../../../_corpus/doc/architecture/package.md#ports-and-drivers-laid-out)),
 opened on the reader's connection for a load and on the write's
 transaction for the rest: `load` reads a circle as its reader reads it,
 `role` a role as the connection it is opened on reads, and `by` the
@@ -2107,7 +2107,7 @@ the grafts call them inside their own transactions, take no port.
 ## Code
 
 Circle is laid out ([laid
-out](../../../../../_corpus/doc/architecture.md#laid-out)): its
+out](../../../../../_corpus/doc/architecture/package.md#laid-out)): its
 package sits at its own folder, beside this doc, its code in `client/`, `server/` and `shared/`,
 each file in its layer, and no `src/`.
 
@@ -2129,7 +2129,7 @@ that queries it.
 
 Each action that writes core's circles says how its entry applies to
 the state before it (`server/drivers/pg/011-folds.sql`,
-[folds](../../../../../_corpus/doc/architecture.md#folds)), at version 1:
+[folds](../../../../../_corpus/doc/architecture/commands.md#folds)), at version 1:
 
 - `circle:circle:create` (`circle.fold_create`) inserts the circle by
   the id, name and purpose its entry carries, and the copies of the
@@ -2181,18 +2181,18 @@ What a policy's adoption and end write here, circle-policy folds
 The roles and the circles a scope begins with are the founding's, whose
 entry carries them with every other row it wrote, so a fold of
 Lanterne's log holds them from its first entry
-([folds](../../../../../_corpus/doc/architecture.md#folds)).
+([folds](../../../../../_corpus/doc/architecture/commands.md#folds)).
 
 Circle's evolve (`shared/models/evolve.ts`) makes the same state from
 the same entries ([layers and
-state](../../../../../_corpus/doc/architecture.md#layers-and-state)):
+state](../../../../../_corpus/doc/architecture/getting-there.md#layers-and-state)):
 `event` reads each entry of the folds above as a domain event, `evolve`
 applies it to the state before it, and `replay` evolves a log in order
 from the circles, roles, seats and layout its founding carried
 (`carried`), each event upcast from the version its entry was written
 at, as the notary stamped it (`$v`), to the latest before evolve sees
 it ([domain events over
-time](../../../../../_corpus/doc/architecture.md#domain-events-over-time)).
+time](../../../../../_corpus/doc/architecture/record-changes.md#domain-events-over-time)).
 Every event is at v1, its version registered for each of circle's ops
 by `cella.lets_version` beside its fold, in `011-folds.sql` to
 `018-found.sql`. The root is made by its founding, `rooted`, an
@@ -2231,7 +2231,7 @@ bundle issue, its mandates, and the grantees a circle, its members or a
 role brings are left out.
 
 Replay equality holds it to its folds
-([replay equality](../../../../../_corpus/doc/architecture.md#replay-equality)):
+([replay equality](../../../../../_corpus/doc/architecture/getting-there.md#replay-equality)):
 `against` (`server/drivers/pg/replay.ts`) compares what evolve holds
 with `circle.circle`, `circle.role`, `circle.member`, `circle.tenure`,
 `circle.feature_group`, `circle.feature`, `circle.known`,
@@ -2290,7 +2290,7 @@ issued what it and its roles hold, and those it issued to. A circle's
 page, its header's crumb its id, opens on its purpose, as the record's
 own words, then its roles summarised, each with its duty, in a panel (it
 keeps no body and is laid out as `panels`, [record page
-layout](../../../../../_corpus/doc/architecture.md#record-page-layout)); its
+layout](../../../../../_corpus/doc/architecture/the-shell.md#record-page-layout)); its
 Roles tab lists its roles, those every working circle
 has among them, each with its duty and the circle it is of, and under
 them the seats membership fills them by. Its four tabs are this core's
@@ -2567,4 +2567,4 @@ mandate for it.
 
 ## Analytics
 
-Core's circles publish no [analytical contract](../../../../../_corpus/doc/architecture.md#analytical-contracts): a shared view is read whole by every reader of a report, and the structure is its members' alone ([who reads it](#who-reads-the-structure)), so a view that showed the circles, roles, mandates, rights, seats or open books' values to the analytics shell would show them to a person who is no member. A report reads open books' values in force through the port's reader, `circle.disclosed` ([the port](../analytics/index.md#the-reader)), not through a view.
+Core's circles publish no [analytical contract](../../../../../_corpus/doc/architecture/sql.md#analytical-contracts): a shared view is read whole by every reader of a report, and the structure is its members' alone ([who reads it](#who-reads-the-structure)), so a view that showed the circles, roles, mandates, rights, seats or open books' values to the analytics shell would show them to a person who is no member. A report reads open books' values in force through the port's reader, `circle.disclosed` ([the port](../analytics/index.md#the-reader)), not through a view.

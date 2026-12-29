@@ -1,6 +1,6 @@
 //! A terminal's device keys, each an Ed25519 seed held in the operating
 //! system's keystore under the service `cella` and the person's address,
-//! never a file, the server never holding it (architecture.md, "User
+//! never a file, the server never holding it (architecture/shells.md, "User
 //! commands"): the Secret Service, the macOS Keychain or the Windows
 //! credential store. In a developer build alone, `CELLA_TEST_KEYSTORE`
 //! names a directory that stands in for it, TEST-ONLY, since no Secret

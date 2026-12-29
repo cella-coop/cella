@@ -12,7 +12,7 @@ both. Declared by `timesheet`.
 
 Its week and its import read the feats it joins only through their published queries, never
 their tables ([permission
-propagation](../../../../_corpus/doc/architecture.md#permission-propagation)):
+propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)):
 employment's `employment.contracts`, whether the worker is employed and who works for the coop,
 project's `project.portfolio`, the projects a week offers, and
 timesheet's `timesheet.logged`, what is logged, each reading as its
@@ -37,12 +37,12 @@ answering its write's outcome (`single`), so the first refusal stops the
 rest and the cells before it stand, as the form says. Its reads of the
 acting worker's weeks take the worker as their scope. It is held by
 `tools/calls.mjs` ([plural
-calls](../../../../_corpus/doc/architecture.md#plural-calls)).
+calls](../../../../_corpus/doc/architecture/record-changes.md#plural-calls)).
 
 The week's form declares its fields beside its reader, in
 `server/api/index.ts`, and the week's flags, and its body in the
 description, are those fields
-([rest](../../../../_corpus/doc/architecture.md#rest)): its `row`s,
+([rest](../../../../_corpus/doc/architecture/shells.md#rest)): its `row`s,
 each a project or `_` for the coop's own time, and its `day`s, each a
 list of texts and required; each cell's hours, a family,
 `cell.<row>.<day>`; and each row's circle, a family, `circle.<row>`.
@@ -76,7 +76,7 @@ adds. This week or the one before; a note or an entry's kind other than
 the row's is not offered there. Each cell's write is a create, an entry the
 server makes, so the week shows what it logged once its writes settle
 and the extension declares no `intends` ([immediate
-intent](../../../../_corpus/doc/architecture.md#immediate-intent)).
+intent](../../../../_corpus/doc/architecture/code.md#immediate-intent)).
 
 ## Import
 
@@ -92,7 +92,7 @@ never rounded, as core's `minutes` reads them
 
 ## Code
 
-Employment-project-timesheet is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+Employment-project-timesheet is laid out ([where code lives](../../../../_corpus/doc/architecture/code.md)):
 its folders are its layers: its package sits at its own folder, beside this doc, its code in `client/`, `server/` and `shared/`, each file in its
 layer, and no `src/`.
 

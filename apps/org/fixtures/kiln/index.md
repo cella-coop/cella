@@ -25,7 +25,7 @@ the ways HMRC lets a line's VAT be rounded, kept consistently (VAT Notice
 under that file, so the database holds the UK's record and the ledger's
 feats' data for the UK, `transaction`'s and `account`'s `gb.ts`, which
 `cella migrate --app` reads as `cella registry` would make them of it
-([the jurisdiction record](../../../../_corpus/doc/architecture.md#the-jurisdiction-record)).
+([the jurisdiction record](../../../../_corpus/doc/architecture/locales.md#the-jurisdiction-record)).
 A database is migrated under one record and keeps it, so Kiln's is
 always its own.
 

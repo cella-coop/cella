@@ -27,7 +27,7 @@ export function description() {
 // The description's fingerprint, its `info.version`, which every answer
 // of a call under `/api/` names in its `cella-description` header, so a
 // client that keeps the description reads it again only when it changed
-// (architecture.md, "Rest"); none where it cannot be read.
+// (architecture/shells.md, "Rest"); none where it cannot be read.
 export const fingerprint = (): Promise<string | null> => description().then(
   (d) => d.info.version,
   () => null,

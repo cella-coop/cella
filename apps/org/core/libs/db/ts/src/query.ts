@@ -2,14 +2,14 @@ import type { Db } from './index.ts'
 import { texts } from './schema.ts'
 
 // A query a slice writes in SQL: a view in its own schema that reads as
-// its reader, which it declares among its calls (architecture.md,
+// its reader, which it declares among its calls (architecture/package.md,
 // "Queries in SQL"). `by` names the columns its argument holds, each a
 // text matched by equality; `columns` those of its rows; `order` those
 // they are ordered by, which may be the view's and not the rows'. `R` is
 // its rows' type, which `ask` returns and no value carries. A query
 // `published` is a view of its slice's analytical contract, which reads
 // as its owner and is read only through the analytics port; `personal`
-// names the columns its contract comments personal (architecture.md,
+// names the columns its contract comments personal (architecture/sql.md,
 // "Analytical contracts").
 export interface Query<R extends object = object> {
   view: string

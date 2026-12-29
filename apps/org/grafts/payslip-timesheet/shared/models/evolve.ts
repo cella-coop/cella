@@ -2,7 +2,7 @@ import type { Upcasters, Versions } from '@cella/org-models'
 import { upcast } from '@cella/org-models'
 
 // Payslip-timesheet's state evolved from its own domain events
-// (architecture.md, "One command"): the minutes each payslip was worked,
+// (architecture/record-changes.md, "One command"): the minutes each payslip was worked,
 // as the commitment the entry that timed it keeps, by its month and
 // member, read by payslip-timesheet's own payload key, `timed`, from the
 // part of the payslip feat's run its fold reads. The run and its payslips
@@ -48,7 +48,7 @@ export type Event =
   | { type: 'timed'; n: number; month: string; payslips: { member: string; minutes: string | null }[] }
   | { type: 'erased'; n: number; member: string }
 
-// Each domain event's version, frozen once written (architecture.md,
+// Each domain event's version, frozen once written (architecture/record-changes.md,
 // "Domain events over time").
 export const versions = { timed: 1, erased: 1 } as const satisfies Versions<Event>
 

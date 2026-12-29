@@ -1,5 +1,5 @@
 -- How each action whose handler is this graft's applies to the state
--- before it (architecture.md, "Folds"): its own rows, the entry it posts
+-- before it (architecture/commands.md, "Folds"): its own rows, the entry it posts
 -- by the transaction feat's `transaction.fold_record`, and the capital
 -- account a subscription opens by the account feat's
 -- `account.fold_holding`, as its handler calls `record` and `holding`. A
@@ -118,7 +118,7 @@ SELECT cella.lets_fold('account:own:withdraw', 1, 'account_membership_transactio
 
 -- The version of each domain event of the feats it joins that its
 -- folds make of an entry, which the notary stamps on each entry of the op
--- (architecture.md, "Domain events over time").
+-- (architecture/record-changes.md, "Domain events over time").
 SELECT cella.lets_version('account:capital:subscribe', 'held', 1);
 SELECT cella.lets_version('account:capital:subscribe', 'posted', 1);
 SELECT cella.lets_version('account:capital:pay', 'posted', 1);

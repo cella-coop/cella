@@ -1,6 +1,6 @@
 import { rule, type Day } from '@cella/org-models'
 
-// Payslip-transaction's rules, declared once as data (architecture.md,
+// Payslip-transaction's rules, declared once as data (architecture/record-changes.md,
 // "Rules, enforced twice"). Its guards in `server/drivers/pg/001-payslip-transaction.sql`
 // are the authority, run by the notary; its pg driver lists them and
 // compiles each rule to the `WHEN` its guard refuses under, and its
@@ -10,7 +10,7 @@ import { rule, type Day } from '@cella/org-models'
 // lacks a line of the event's and one where what it carries beyond them
 // is not a graft's lines in balance, are SQL's alone. Each rule
 // refuses in the words its guard says, its reason and its fix, a
-// `{field}` in them the value read (architecture.md, "Conformance").
+// `{field}` in them the value read (architecture/record-changes.md, "Conformance").
 
 // What `payslip_transaction.accrued` and `.paid` judge: the run of the
 // month the payload names, the posting of its event and its entry's day,

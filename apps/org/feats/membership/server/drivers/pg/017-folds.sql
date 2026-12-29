@@ -1,5 +1,5 @@
 -- How each action that writes the membership feat's schema applies to
--- the state before it (architecture.md, "Folds"), with the day and the
+-- the state before it (architecture/commands.md, "Folds"), with the day and the
 -- values its entry carries, so the triggers its handler's writes fire
 -- fire again. Each runs its handler's SQL but for the rows no settled
 -- write moved: where a handler's write takes a row the lifecycle's
@@ -128,7 +128,7 @@ SELECT cella.lets_fold('membership:member:withdraw', 1, 'membership.fold_ending(
 SELECT cella.lets_fold('membership:member:erase', 1, 'membership.fold_erase(jsonb)', 'membership');
 
 -- The version of each domain event membership's commands make, which the
--- notary stamps on each of their entries (architecture.md, "Domain
+-- notary stamps on each of their entries (architecture/record-changes.md, "Domain
 -- events over time").
 SELECT cella.lets_version('membership:member:invite', 'invited', 1);
 SELECT cella.lets_version('membership:member:apply', 'applied', 1);

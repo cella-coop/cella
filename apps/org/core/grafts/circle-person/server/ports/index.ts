@@ -2,8 +2,8 @@ import type { Db } from '@cella/org-db'
 import type { AgentMandate, Operator, SupportMandate } from '../../shared/models/evolve.ts'
 
 // What circle-person's handlers need of storage to keep an agent's
-// mandate, said by what the graft does (architecture.md, "Ports and
-// drivers"). Its pg driver, `drivers/pg/mandates.ts`, implements it.
+// mandate, said by what the graft does (architecture/package.md, "Ports and
+// drivers, laid out"). Its pg driver, `drivers/pg/mandates.ts`, implements it.
 export interface Mandates {
   // The agent named, with its owning circle, null where it is no agent;
   // its mandate, null where it holds none; who writes and the verdict

@@ -25,7 +25,7 @@ const differs = (what: string, evolved: Map<string, Record<string, unknown>>, he
   return differ
 }
 
-// Replay equality (architecture.md, "Replay equality"): each way the
+// Replay equality (architecture/getting-there.md, "Replay equality"): each way the
 // people and devices `db`, a folded scope, holds differ from `state`,
 // evolved from its log: a person or a device on one side alone or one
 // whose row is unlike its other, every column of `person.person` and

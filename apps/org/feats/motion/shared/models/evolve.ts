@@ -1,7 +1,7 @@
 import type { Upcasters, Versions } from '@cella/org-models'
 import { upcast } from '@cella/org-models'
 
-// The motion feat's state evolved from its domain events (architecture.md,
+// The motion feat's state evolved from its domain events (architecture/record-changes.md,
 // "Domain events over time"): a motion proposed under its id by its
 // procedure, whose method it keeps, its title and text as their
 // commitments, its options, each text as its commitment, and its actions
@@ -200,7 +200,7 @@ export type Event =
   | { type: 'adopted'; n: number; p: Record<string, unknown> }
   | { type: 'erased'; n: number; subject: string; classes: string[] }
 
-// Each domain event's version, frozen once written (architecture.md,
+// Each domain event's version, frozen once written (architecture/record-changes.md,
 // "Domain events over time").
 export const versions = { proposed: 1, posted: 1, voted: 1, cast: 1, closed: 1, adopted: 1, erased: 1 } as const satisfies Versions<Event>
 

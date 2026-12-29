@@ -1,5 +1,5 @@
 -- How each action that writes this graft's schema applies to the state
--- before it (architecture.md, "Folds").
+-- before it (architecture/commands.md, "Folds").
 
 -- membership-task:task:assign: the task given to the member the entry
 -- names, or taken from whoever had it where it names none; the graft's
@@ -22,6 +22,6 @@ SELECT cella.lets_fold('membership-task:task:assign', 1, 'membership_task.fold_a
 
 -- The version of its own domain event its fold makes of an entry,
 -- `assigned`, which the notary stamps on each entry of the op and its
--- evolve makes (architecture.md, "Domain events over time";
+-- evolve makes (architecture/record-changes.md, "Domain events over time";
 -- shared/models/evolve.ts).
 SELECT cella.lets_version('membership-task:task:assign', 'assigned', 1);

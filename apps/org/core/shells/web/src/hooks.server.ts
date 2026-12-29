@@ -148,7 +148,7 @@ export const handle: Handle = async ({ event, resolve }) => {
   }
   // Every answer of a call names the description's fingerprint, so a
   // client that keeps the description, as the cli shell does, reads it
-  // again only when it changed (architecture.md, "Rest").
+  // again only when it changed (architecture/shells.md, "Rest").
   if (event.url.pathname.startsWith('/api/')) {
     const version = await fingerprint()
     if (version) {

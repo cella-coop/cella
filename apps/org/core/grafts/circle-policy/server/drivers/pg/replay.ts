@@ -1,7 +1,7 @@
 import type { Db } from '@cella/org-db'
 import type { Copy, Evolved, Mandate } from '../../../shared/models/evolve.ts'
 
-// Replay equality (architecture.md, "Replay equality"): each way the
+// Replay equality (architecture/getting-there.md, "Replay equality"): each way the
 // mandates and copies `db`, a folded scope, holds differ from `state`,
 // evolved from its log: a mandate a policy granted, or a copy, on one
 // side alone, or a column of it other on the other. Every column of a

@@ -1,5 +1,5 @@
 -- How each action that writes the employment feat's schema applies to
--- the state before it (architecture.md, "Folds").
+-- the state before it (architecture/commands.md, "Folds").
 
 -- employment:worker:hire: the worker and their contract as the entry
 -- carries them, their name as its commitment, hired on the entry's day,
@@ -22,7 +22,7 @@ $$;
 SELECT cella.lets_fold('employment:worker:hire', 1, 'employment.fold_hire(jsonb)', 'employment');
 
 -- The version of each domain event employment's commands make, which the
--- notary stamps on each of their entries (architecture.md, "Domain
+-- notary stamps on each of their entries (architecture/record-changes.md, "Domain
 -- events over time").
 SELECT cella.lets_version('employment:worker:hire', 'hired', 2);
 -- A hire's entry enters a person new to the scope and enrols their first

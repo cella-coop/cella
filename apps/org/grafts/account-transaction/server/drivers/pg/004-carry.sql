@@ -59,7 +59,7 @@ END;
 
 SELECT circle_person.register_binding('account-transaction:entry:carry', 'opened', 'account_transaction.bound(text)', 'carry-books', 'account-transaction');
 
--- Its record's own feat is an end too (architecture.md, "Permission
+-- Its record's own feat is an end too (architecture/grafts.md, "Permission
 -- propagation"): the entry's circle, read from the transaction by the id the payload's `entry`
 -- names through transaction's published query, `transaction.entries`, never its table, null
 -- where there is none, so circle-person's guard judges carry-books over the

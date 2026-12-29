@@ -147,7 +147,7 @@ INSERT INTO cella.guard (op, fn, owner) VALUES
   ('payslip:run:pay', 'payslip_transaction.paid(jsonb)', 'payslip-transaction');
 
 -- Each guard reads the entry the run's approval or payment posted, so each op binds the
--- transaction too (architecture.md, "Permission propagation"): the entry
+-- transaction too (architecture/grafts.md, "Permission propagation"): the entry
 -- the payload's `entry` names, asked post-approved, the power to post on
 -- the assembly's behalf the entry a write carries. Its circle is the
 -- run's it posts, never the entry's own, the assembly's: the entry

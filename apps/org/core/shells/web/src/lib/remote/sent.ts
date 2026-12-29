@@ -6,7 +6,7 @@ import { KEY } from '#lib/server/called.ts'
 // move, an agenda's, a document's edit or a settings page's save; or, for
 // a plural command, its items, each its fields as pairs and the record
 // it is on, and `atomic` where its command leaves it to the caller
-// (architecture.md, "Plural calls"). A write the page kept as it left
+// (architecture/record-changes.md, "Plural calls"). A write the page kept as it left
 // names the idempotency key it went with, `key`, which its replay names
 // again, so the server makes it once.
 export type Sent = { at: Record<string, string>; write: string; key?: string } & ({ fields: [string, string][] } | { items: { fields: [string, string][]; id?: string }[]; atomic?: boolean })

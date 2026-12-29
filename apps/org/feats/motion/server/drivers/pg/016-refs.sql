@@ -1,5 +1,5 @@
 -- A motion is a kind of record a Ref may name, as a body embeds its card
--- (architecture.md, "Embeds").
+-- (architecture/shells.md, "Embeds").
 SELECT cella.lets_refer('motions', 'motion');
 
 -- An option's link is a Ref from its motion, in the role `options`, which

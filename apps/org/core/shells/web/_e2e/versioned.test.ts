@@ -1,5 +1,5 @@
 // A document's Save version shows its result at once, in every browser,
-// on a seeded Lanterne through the dev server (architecture.md,
+// on a seeded Lanterne through the dev server (architecture/code.md,
 // "Immediate intent"). Hugo starts a document, and on its page saves it
 // from New version while the page's posts are held back: its Versions
 // tab reads version 1 at once, before anything reaches the server. Let

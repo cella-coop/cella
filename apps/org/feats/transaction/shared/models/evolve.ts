@@ -3,7 +3,7 @@ import { whole } from '@cella/org-db'
 import { upcast } from '@cella/org-models'
 import type { Side } from './transaction.ts'
 
-// The journal's state evolved from its domain events (architecture.md,
+// The journal's state evolved from its domain events (architecture/record-changes.md,
 // "Domain events over time"): each entry posted under the id its payload
 // names, the journal's next, with the date, label, currency and lines it
 // keeps, a correction naming what it corrects; a person's line with no
@@ -88,7 +88,7 @@ export type Event =
   | { type: 'posted'; n: number; entry: string; posting: Record<string, unknown>; corrects: string | null }
   | { type: 'erased'; n: number; person: string }
 
-// Each domain event's version, frozen once written (architecture.md,
+// Each domain event's version, frozen once written (architecture/record-changes.md,
 // "Domain events over time").
 export const versions = { posted: 1, erased: 1 } as const satisfies Versions<Event>
 

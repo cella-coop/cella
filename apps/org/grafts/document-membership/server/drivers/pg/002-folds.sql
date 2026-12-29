@@ -1,5 +1,5 @@
 -- How each action of document-membership applies to the state before it
--- (architecture.md, "Folds").
+-- (architecture/commands.md, "Folds").
 
 -- document-membership:version:read: the member's reading of the version,
 -- on the entry's day; one marked already keeps its first day, as its
@@ -16,6 +16,6 @@ SELECT cella.lets_fold('document-membership:version:read', 1, 'document_membersh
 
 -- The version of its own domain event its fold makes of an entry,
 -- `read`, which the notary stamps on each entry of the op and its evolve
--- makes (architecture.md, "Domain events over time";
+-- makes (architecture/record-changes.md, "Domain events over time";
 -- shared/models/evolve.ts).
 SELECT cella.lets_version('document-membership:version:read', 'read', 1);

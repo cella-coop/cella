@@ -8,7 +8,7 @@ updated = 2026-12-18
 > A research memo for the dash decision on the agent's key
 > (`cella-mcp-agent-key`), answering the operator's question of 7 Dec:
 > "is there an existing standard for MCP auth?" It weighs three models
-> against [trust](trust.md) and [agents](architecture.md#agents), and
+> against [trust](trust.md) and [agents](architecture/agents.md), and
 > proposes a docs diff it does not apply. Its reviewable page is
 > [26-12-07-mcp-auth.html](26-12-07-mcp-auth.html), beside it.
 
@@ -346,6 +346,6 @@ who holds its key?
   [RFC 8037](https://www.rfc-editor.org/rfc/rfc8037) EdDSA in JOSE,
   [RFC 7523](https://www.rfc-editor.org/rfc/rfc7523) JWT client authentication.
 - Cella: [trust](trust.md), [signatures](signatures.md),
-  [agents](architecture.md#agents), and the stream
+  [agents](architecture/agents.md), and the stream
   `26-11-30-one-cella-cli-an-mcp-shell-and-agents-that-act-as-people-with-operators`,
   changes #2 to #6.

@@ -101,14 +101,14 @@ INSERT INTO cella.power (op, power, amount, owner) VALUES
 -- A candidacy is this graft's own record, in the circle of the contract
 -- it is of, judged there by apply-membership, and binds nothing past it
 -- but its worker, a person, which is no end: it registers no end
--- (architecture.md, "Permission propagation").
+-- (architecture/grafts.md, "Permission propagation").
 SELECT circle_person.register_unbound('employment-membership:candidacy:open', 'worker', 'employment-membership');
 
 GRANT USAGE ON SCHEMA employment_membership TO cella_app, cella_guards;
 GRANT SELECT ON employment_membership.candidacy, employment_membership.path TO cella_app, cella_guards;
 GRANT INSERT ON employment_membership.candidacy TO cella_app;
 
--- Its record's own feat is an end too (architecture.md, "Permission
+-- Its record's own feat is an end too (architecture/grafts.md, "Permission
 -- propagation"): the circle of the worker's contract, read from the employment by the id the payload's `worker`
 -- names through employment's published query, `employment.contracts`, never its table, null
 -- where there is none, so circle-person's guard judges apply-membership over the

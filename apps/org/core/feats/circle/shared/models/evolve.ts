@@ -1,7 +1,7 @@
 import type { Upcasters, Versions } from '@cella/org-models'
 import { upcast } from '@cella/org-models'
 
-// Core's circles evolved from their domain events (architecture.md,
+// Core's circles evolved from their domain events (architecture/getting-there.md,
 // "Layers and state"): the root founded with its founders seated; a
 // circle made, amended and its layout arranged; a
 // role made and amended; a seat added and removed, a role seated in a
@@ -163,7 +163,7 @@ export type Event =
   | { type: 'installed'; n: number; feats: string[]; was: string[] }
   | { type: 'retired'; n: number; feats: string[]; was: string[]; day: string }
 
-// Each domain event's version, frozen once written (architecture.md,
+// Each domain event's version, frozen once written (architecture/record-changes.md,
 // "Domain events over time").
 export const versions = {
   created: 1, rooted: 1, amended: 1, arranged: 1, made: 1, remade: 1, seated: 1, tenured: 1, unseated: 1, joined: 1, left: 1,

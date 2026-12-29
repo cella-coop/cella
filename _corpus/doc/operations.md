@@ -51,7 +51,7 @@ the file they run ([the notary](../../apps/org/core/notary/index.md#bound)).
 
 A scope's reports are read by its analytics shell, a DuckDB 2.0 server
 beside Postgres on the same host
-([architecture](architecture.md#the-analytics-shell)). It logs in to the
+([architecture](architecture/analytics-shell.md)). It logs in to the
 scope's database as `cella_analytics`, which `cella migrate` makes and
 grants the published views, so the host lets that role connect from
 localhost (`pg_hba.conf`) and the server's own user nothing more. `cella
@@ -220,7 +220,7 @@ former member's tombstone with the class and the date it was erased on.
 
 Until launch no scope is live, and a database is rebuilt, not upgraded:
 `cella db reset` drops it, migrates it anew and seeds it from its
-fixture ([architecture](architecture.md#migrations)). From launch,
+fixture ([architecture](architecture/sql.md#migrations)). From launch,
 migrations are append-only by stable ids: `cella migrate` applies those
 a database has not, and refuses a file edited after it was applied. The
 notary changes the same way: its
@@ -228,7 +228,7 @@ version is its own, each new version ships its upgrade script, and a
 migration runs `ALTER EXTENSION cella UPDATE`, so its log, receipts and
 vault stay where they are ([the notary](../../apps/org/core/notary/index.md#build)).
 A migration writes no entry, so an upgrade leaves the log as it was, and
-it verifies after as before ([migrations](architecture.md#migrations)).
+it verifies after as before ([migrations](architecture/sql.md#migrations)).
 
 To upgrade a scope:
 
@@ -273,7 +273,7 @@ https://staging.cella.coop/`. A release that fails any of them never
 deploys and is never tried again, and a deploy only switches
 production to one that passed them all. Exposure is the graft architecture's: a feat a
 scope has not installed, or a circle has not enabled, is in the release
-and not in front of anyone ([flags](architecture.md#flags)).
+and not in front of anyone ([flags](architecture/flags.md)).
 
 `cella release qualify`, at a candidate's commit ([the
 CLI](../../apps/org/core/shells/cli/index.md#commands)), records the

@@ -25,7 +25,7 @@ export default function grafts(t) {
       // A core feat, the circles or the people, is every slice's to read:
       // no graft joins one.
       const cores = new Set([node, ...ancestors(node)].flatMap((n) => coreFeats(n)))
-      parts.filter((part, i) => !joined[i] && cores.has(part)).forEach((part) => fail(`${node}/grafts/${g}: joins ${part}, a core feat, which every feat and graft reads already; no graft joins core (architecture.md, "People are core")`))
+      parts.filter((part, i) => !joined[i] && cores.has(part)).forEach((part) => fail(`${node}/grafts/${g}: joins ${part}, a core feat, which every feat and graft reads already; no graft joins core (architecture/feats.md, "People are core")`))
       parts.filter((part, i) => !joined[i] && !cores.has(part)).forEach((part) => fail(`${node}/grafts/${g}: joins ${part}, which is not a feat below ${node}`))
       // No graft only links a record to a file: a record's files are its
       // attachments, core blob's (tools/linking.mjs).
@@ -74,7 +74,7 @@ export default function grafts(t) {
         }
       }
       if (present.includes(p)) {
-        fail(`${node}/plugins/${p}: the graft ${p} holds this tie; where a plugin would share a graft's name, the graft holds it (architecture.md, "Graft or plugin")`)
+        fail(`${node}/plugins/${p}: the graft ${p} holds this tie; where a plugin would share a graft's name, the graft holds it (architecture/grafts.md, "Graft or plugin")`)
       }
     }
     for (const kid of kids) {

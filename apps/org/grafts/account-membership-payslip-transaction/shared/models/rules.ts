@@ -1,7 +1,7 @@
 import { rule, type Day } from '@cella/org-models'
 
 // Account-membership-payslip-transaction's rules, declared once as data
-// (architecture.md, "Rules, enforced twice"). Its guards in `server/drivers/pg/` are
+// (architecture/record-changes.md, "Rules, enforced twice"). Its guards in `server/drivers/pg/` are
 // the authority, run by the notary; its pg driver lists them and compiles
 // each rule to the `WHEN` its guard refuses under, and its conformance
 // test holds the two equal, and refusing and allowing alike. What a pay
@@ -57,7 +57,7 @@ export const unowed = rule<Planning>({
 
 // In the order its guard tries them: the first that refuses says why,
 // in the words its guard says, its reason and its fix, a `{field}` in
-// them the value read (architecture.md, "Conformance").
+// them the value read (architecture/record-changes.md, "Conformance").
 export const rules = [
   unowed,
   rule<Planning>({

@@ -409,7 +409,7 @@ test('a command on a run or a payslip its actor cannot read is refused as one no
 })
 
 // A call of several runs is one entry, signed once, and stands or falls
-// whole (architecture.md, "Plural calls").
+// whole (architecture/record-changes.md, "Plural calls").
 test('a generation of two months, one with a run already, applies neither and is no entry, each refused by its place', async () => {
   const entries = async () => Number((await db.query<{ n: string }>('SELECT count(*) AS n FROM cella.log')).rows[0].n)
   const before = await entries()

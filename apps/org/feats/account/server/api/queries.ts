@@ -3,7 +3,7 @@ import type { Query } from '@cella/org-db'
 // The chart's, the books' and the capital terms' published queries,
 // each a view reading as its reader, `server/drivers/pg/017-queries.sql`,
 // which a graft joining the account feat reads it through, never its
-// tables, and the web shell serves as any query (architecture.md,
+// tables, and the web shell serves as any query (architecture/package.md,
 // "Queries in SQL", "Permission propagation").
 export const queries: Record<string, Query> = {
   adopted_terms: {

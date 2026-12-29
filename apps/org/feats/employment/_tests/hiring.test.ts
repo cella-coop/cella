@@ -208,7 +208,7 @@ test('an append over a worker another write hired since the load is refused, and
   assert.equal(await exists('SELECT FROM person.device WHERE address = $1', lea), false, 'no device was enrolled')
 })
 
-// A call of several items is one entry, signed once (architecture.md,
+// A call of several items is one entry, signed once (architecture/record-changes.md,
 // "Plural calls"): each hire its handler lets stand applied, and its
 // refusals named by place.
 const entries = async () => Number((await db.query<{ n: string }>('SELECT count(*) AS n FROM cella.log')).rows[0].n)

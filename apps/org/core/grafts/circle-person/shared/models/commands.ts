@@ -1,7 +1,7 @@
 import { ordered, type Commands } from '@cella/org-commands'
 
 // Each command's label, and whether a call of several items stands or
-// falls together (architecture.md, "Plural calls"): each agent's mandate
+// falls together (architecture/record-changes.md, "Plural calls"): each agent's mandate
 // is its own, so one refused keeps none of the others from standing, and
 // so is each device enrolled and each agent brought in; what a motion
 // carries, a support mandate's grant or end, stands or falls whole.

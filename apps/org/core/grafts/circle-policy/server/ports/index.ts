@@ -13,7 +13,7 @@ export interface Loaded {
 }
 
 // What the graft's handlers need of storage, said by what it does and
-// never by how a system does it (architecture.md, "Ports and drivers").
+// never by how a system does it (architecture/package.md, "Ports and drivers, laid out").
 // Its pg driver, `drivers/pg/mandate.ts`, implements it.
 export interface Mandates {
   // Reads a policy's terms and what it and the policy it replaces

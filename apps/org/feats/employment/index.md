@@ -54,7 +54,7 @@ for.
 
 An employee is a member of their working circle while employed
 ([every power from a
-mandate](../../../../_corpus/doc/architecture.md#every-power-from-a-mandate)).
+mandate](../../../../_corpus/doc/architecture/commands.md#every-power-from-a-mandate)).
 A hire names the circle they work in, `working`, and makes them a plain
 member of it, with no role, from the hire's day, by core's published
 circle membership write (`joining`,
@@ -103,7 +103,7 @@ by those records' own commands.
 | `POST /api/employment/end` | ordered | each item alone | `hire-worker` | contends with the time logged and the pay run on the days after the last ([conflicts](../../../../_corpus/doc/conflicts.md#a-workers-time-and-pay-rest-on-their-employment)); each worker's leaving stands alone |
 
 Its command takes a list of items and answers one shape, `Called`
-([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
+([plural calls](../../../../_corpus/doc/architecture/record-changes.md#plural-calls)):
 what applied, the items' values in the call's order; what was refused,
 each item by its place with its reason and fix; and the one entry that
 logged the call. Their labels in `shared/models/commands.ts` declare
@@ -115,7 +115,7 @@ was.
 Each form on a person's page declares its fields beside its reader, in
 `server/api/index.ts`, and a command's flags, and its body in the
 description, are those fields
-([rest](../../../../_corpus/doc/architecture.md#rest)): a hire's
+([rest](../../../../_corpus/doc/architecture/shells.md#rest)): a hire's
 `address`, `name` and `job`, its `contract`, one of permanent,
 fixed-term and apprenticeship, its `start`, a date, its `hours` a week,
 its `working` circle and the first device's `key`, each required, and
@@ -203,7 +203,7 @@ attaches a worker's records.
 
 Each guard's conditions are employment's rules, declared
 once as data in `shared/models/rules.ts` ([guards from
-rules](../../../../_corpus/doc/architecture.md#guards-from-rules)): the
+rules](../../../../_corpus/doc/architecture/record-changes.md#guards-from-rules)): the
 write hired the worker on its day, on the contract it names; the hire
 names a first device; and the leaving set the last day it names, on or
 after the hire and on or after its own day. Two guards judge a hire,
@@ -223,7 +223,7 @@ its reason and its fix, the device by its key's first 16 digits, and
 never the worker, whose address is a person's, so a refusal reads the
 same in the preview and from the notary: `the worker is hired with no
 first device. Hire them with the key of their first device.`
-([conformance](../../../../_corpus/doc/architecture.md#conformance)).
+([conformance](../../../../_corpus/doc/architecture/record-changes.md#conformance)).
 
 ## Schema
 
@@ -237,7 +237,7 @@ and core's people.
 
 Every record names its owning circle, `circle`, a foreign key into
 core's circles ([owning
-circle](../../../../_corpus/doc/architecture.md#sql)): the root's,
+circle](../../../../_corpus/doc/architecture/sql.md)): the root's,
 the assembly's, unless the write that makes it names another. A hire
 makes the root's worker and names no circle: `employment` registers
 `employment:worker:hire` the root's by design
@@ -258,7 +258,7 @@ label, and to the person's name where the hire enters them new.
 ## Folds
 
 `employment:worker:hire` (`employment.fold_hire`, `server/drivers/pg/006-folds.sql`,
-[folds](../../../../_corpus/doc/architecture.md#folds)) inserts the worker and their contract as
+[folds](../../../../_corpus/doc/architecture/commands.md#folds)) inserts the worker and their contract as
 the entry carries them, their name as its commitment, hired on the
 entry's day; core's person folds the person it enters and the device
 it enrols, so a hire's entry carries the version of core's person's
@@ -295,10 +295,10 @@ which no entry names, it leaves out. It replays a log from the workers
 its founding carried, each event upcast from the version its entry was
 written at, as the notary stamped it (`$v`), to the latest before
 evolve sees it ([domain events over
-time](../../../../_corpus/doc/architecture.md#domain-events-over-time)),
+time](../../../../_corpus/doc/architecture/record-changes.md#domain-events-over-time)),
 and every e2e scenario folded holds it equal to
 `employment.worker`, row for row, each commitment as the fold applied
-it ([replay equality](../../../../_corpus/doc/architecture.md#replay-equality)).
+it ([replay equality](../../../../_corpus/doc/architecture/getting-there.md#replay-equality)).
 `_tests/evolve.test.ts` (`cella test slice employment`) folds a
 fixture log by its fold and replays it by evolve, and finds the same
 workers; `_tests/against.test.ts` holds that the comparison
@@ -336,7 +336,7 @@ alone, in its own savepoint, so one item's load sees what the items
 before it wrote, and a second hire of one worker in a call is refused
 as a hire of a worker there is. Each item (`server/handlers/hire.ts`)
 loads, decides, evolves and appends, as expense's claim does
-([handlers](../../../../_corpus/doc/architecture.md#handlers)). The load
+([handlers](../../../../_corpus/doc/architecture/code.md#handlers)). The load
 reads the worker the command names and the write's verdict date, and a
 hire of an address that is a worker's already is refused there. A hire
 makes a worker from none, so its version is that there is none. Decide
@@ -358,7 +358,7 @@ notary settles it, the authority.
 
 The handler reaches the database only through one port, `Staff`
 (`server/ports/`, [ports and
-drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
+drivers](../../../../_corpus/doc/architecture/package.md#ports-and-drivers-laid-out)),
 opened on the write's transaction: to load the worker an address names
 as evolve holds them, with who writes, the verdict date and the root
 circle; to append the worker evolve made, with the circle membership
@@ -410,7 +410,7 @@ form's post calls `hireWorker` with one item and answers its write's outcome,
 and a post of `items`, over REST or by `send`, calls it once with them
 all, answering 200 where any applied and 422 where none did, each
 refused item by its place with its reason ([plural
-calls](../../../../_corpus/doc/architecture.md#plural-calls)). A person's page gains their contract and
+calls](../../../../_corpus/doc/architecture/record-changes.md#plural-calls)). A person's page gains their contract and
 the days it runs among its properties, and all of it, the time it asks
 too, said in a sentence in a Work panel of its overview, whose footer
 opens their Work tab,
@@ -437,14 +437,14 @@ by another feat fills: each plug is drawn with `{ person, data }`, the
 person's address and its owner's own part of the page, what the owner
 serves on core's people, so the owner alone reads its schema and the
 plugin holds only the plug ([how a plugin
-acts](../../../../_corpus/doc/architecture.md#how-a-plugin-acts)). A
+acts](../../../../_corpus/doc/architecture/plugins.md#how-a-plugin-acts)). A
 worker's months are timesheet's, by `timesheet-employment`'s
 `hoursFor`. Without a plugin, or for a person never employed, the
 panels draw nothing.
 
 ## Code
 
-Employment is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+Employment is laid out ([where code lives](../../../../_corpus/doc/architecture/code.md)):
 its folders are its layers. Its package sits at its own folder, its
 `package.json` beside this doc and its `feat.toml`, its code in
 `client/`, `server/` and `shared/`, each file in its layer, its
@@ -475,13 +475,13 @@ day after he left.
 
 ## Queries
 
-Its published queries ([queries in SQL](../../../../_corpus/doc/architecture.md#queries-in-sql)), `server/drivers/pg/008-queries.sql`, read as their reader reads them, under the worker's row-level policies: `employment.staff`, each worker's job, contract, days and weekly minutes by address, their name core person's, and `employment.contracts`, each worker's contract, the day it starts and the day it ends, if it does. A graft joining the employment feat reads it only through them, never its table ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): employment-membership, employment-payslip and employment-timesheet, their guards as `cella_guards`, who reads the whole, so employment publishes no guard query. Whether a worker is employed on a day, or in a month, is `employment.employed` and `employment.employed_in`, which a graft calls. They are declared among its calls, in `server/api/queries.ts`, and the web shell serves each as any query.
+Its published queries ([queries in SQL](../../../../_corpus/doc/architecture/package.md#queries-in-sql)), `server/drivers/pg/008-queries.sql`, read as their reader reads them, under the worker's row-level policies: `employment.staff`, each worker's job, contract, days and weekly minutes by address, their name core person's, and `employment.contracts`, each worker's contract, the day it starts and the day it ends, if it does. A graft joining the employment feat reads it only through them, never its table ([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)): employment-membership, employment-payslip and employment-timesheet, their guards as `cella_guards`, who reads the whole, so employment publishes no guard query. Whether a worker is employed on a day, or in a month, is `employment.employed` and `employment.employed_in`, which a graft calls. They are declared among its calls, in `server/api/queries.ts`, and the web shell serves each as any query.
 
-The grafts joining employment call the functions it publishes as queries too, each commented `'query: …'` and reading as its caller, a graft's guard as `cella_guards` ([queries in SQL](../../../../_corpus/doc/architecture.md#queries-in-sql)): `employment.employed`, whether a worker is employed on a day and `employment.employed_in`, and in any day of a month. A function of its own that reads its tables and is not published so, a graft is refused a call of.
+The grafts joining employment call the functions it publishes as queries too, each commented `'query: …'` and reading as its caller, a graft's guard as `cella_guards` ([queries in SQL](../../../../_corpus/doc/architecture/package.md#queries-in-sql)): `employment.employed`, whether a worker is employed on a day and `employment.employed_in`, and in any day of a month. A function of its own that reads its tables and is not published so, a graft is refused a call of.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `employment.workers` to the analytics shell: each worker's job, contract and days, by address; their name is core's person's. It is scoped by `circle`, the circle that owns the worker's row, and by `address`, whose row it is. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture/sql.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `employment.workers` to the analytics shell: each worker's job, contract and days, by address; their name is core's person's. It is scoped by `circle`, the circle that owns the worker's row, and by `address`, whose row it is. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
 
-It declares one [query](../../../../_corpus/doc/architecture.md#queries-in-sql) of its own beside it, `employment.readable`, in `server/api/readable.ts`: each worker its reader reads, their address and their circle, reading as its reader, by which a command that names a worker loads them as its reader ([handlers](../../../../_corpus/doc/architecture.md#handlers)), and a graft joining it reads it ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
+It declares one [query](../../../../_corpus/doc/architecture/package.md#queries-in-sql) of its own beside it, `employment.readable`, in `server/api/readable.ts`: each worker its reader reads, their address and their circle, reading as its reader, by which a command that names a worker loads them as its reader ([handlers](../../../../_corpus/doc/architecture/code.md#handlers)), and a graft joining it reads it ([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)).
 Under the worker's row-level policies, as `employment.staff`, a person who has left reads their own row through it and no other.

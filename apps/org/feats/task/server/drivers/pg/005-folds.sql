@@ -1,5 +1,5 @@
 -- How each action that writes the task feat's schema applies to the
--- state before it (architecture.md, "Folds").
+-- state before it (architecture/commands.md, "Folds").
 
 -- task:task:create: the task under the id the entry names, its title as
 -- its commitment, its priority, due day and status as the entry says,
@@ -107,7 +107,7 @@ SELECT cella.lets_fold('task:comment:resolve', 1, 'task.fold_comment_resolve(jso
 SELECT cella.lets_fold('task:comment:react', 1, 'task.fold_comment_react(jsonb)', 'task');
 
 -- The version of each domain event task's commands make, which the
--- notary stamps on each of their entries (architecture.md, "Domain
+-- notary stamps on each of their entries (architecture/record-changes.md, "Domain
 -- events over time").
 SELECT cella.lets_version('task:task:create', 'created', 1);
 SELECT cella.lets_version('task:task:move', 'moved', 1);

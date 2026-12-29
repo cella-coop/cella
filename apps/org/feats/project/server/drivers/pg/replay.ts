@@ -20,7 +20,7 @@ function compare(want: Map<string, object>, held: Map<string, Record<string, unk
   }
 }
 
-// Replay equality (architecture.md, "Replay equality"): each way the
+// Replay equality (architecture/getting-there.md, "Replay equality"): each way the
 // projects `db`, a folded scope, holds differ from `state`, evolved from
 // its log: a project or a milestone on one side alone, or one whose row,
 // every column but a project's body, its budget in its currency's minor

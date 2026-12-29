@@ -9,7 +9,7 @@ ALTER EXTENSION cella UPDATE;
 -- PL/pgSQL function they call by its schema-qualified name, and those
 -- call in turn, as a fold writes only its own slice's schema and
 -- another's by the fold that slice publishes of the write its handler
--- called (architecture.md, "Folds"). A stable or immutable function, a
+-- called (architecture/commands.md, "Folds"). A stable or immutable function, a
 -- read, adds none, and nor do the notary's own schemas or the catalog.
 -- The log's first entry, the founding, carries every slice, so it spans
 -- every schema `cella.state` lists. The notary calls it at commit, as the

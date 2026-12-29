@@ -86,7 +86,7 @@ function keeping<T, L>(w: Write<T, L>, open: Open): Write<T, L> {
 
 // A change the motion carries out, a circle's or a role's terms or the
 // layout, kept as `keeping` keeps it, called as a list of one, the
-// atomic its op's label declares (architecture.md, "Plural calls"),
+// atomic its op's label declares (architecture/record-changes.md, "Plural calls"),
 // answering that write's outcome; core's other commands it carries out
 // are called so by `single`, since a close's effects write one item at a
 // time.

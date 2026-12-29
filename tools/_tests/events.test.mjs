@@ -79,7 +79,7 @@ test('each event is read once, at its version, by each type it takes, its shape 
 test('an event with no version is refused', () => {
   const { repo } = tree({ versions: '{ created: 1, done: 1 } as const' })
   assert.deepEqual(read(repo).problems, [
-    'apps/org/feats/task/shared/models/evolve.ts: task\'s domain event dropped carries no version: give it one in its `versions` (architecture.md, "Domain events over time")',
+    'apps/org/feats/task/shared/models/evolve.ts: task\'s domain event dropped carries no version: give it one in its `versions` (architecture/record-changes.md, "Domain events over time")',
   ])
 })
 

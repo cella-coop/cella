@@ -2,7 +2,7 @@ import type { Upcasters, Versions } from '@cella/org-models'
 import { upcast } from '@cella/org-models'
 import { stages, type Contact, type Kind, type Stage } from './contact.ts'
 
-// A contact's state evolved from its domain events (architecture.md,
+// A contact's state evolved from its domain events (architecture/record-changes.md,
 // "Domain events over time"): a contact added under its id with the
 // fields its entry names, each later write setting the fields it names
 // and leaving the rest as they were, an archive and an erase archiving
@@ -73,7 +73,7 @@ export type Event =
   | { type: 'archived'; n: number; contact: string }
   | { type: 'erased'; n: number; contact: string }
 
-// Each domain event's version, frozen once written (architecture.md,
+// Each domain event's version, frozen once written (architecture/record-changes.md,
 // "Domain events over time").
 export const versions = { added: 1, set: 1, archived: 1, erased: 1 } as const satisfies Versions<Event>
 

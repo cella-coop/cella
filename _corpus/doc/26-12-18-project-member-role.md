@@ -49,7 +49,7 @@ it against the project an op binds.
 - **Core's contract.** A tenure gains the record it is held for, a
   Ref, and a mandate's scope one more value; core's guard judges that
   scope by the record an op binds, which the graft ops already register
-  ([permission propagation](architecture.md#permission-propagation)).
+  ([permission propagation](architecture/grafts.md#permission-propagation)).
   The contract only expands.
 - **membership-project.** Its lead and member rows become tenures,
   written by calling core's published tenure write, so the graft keeps

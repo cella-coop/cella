@@ -1,7 +1,7 @@
 import type { Db } from '@cella/org-db'
 import type { Tabling } from '../../../shared/models/evolve.ts'
 
-// Replay equality (architecture.md, "Replay equality"): each way the
+// Replay equality (architecture/getting-there.md, "Replay equality"): each way the
 // tablings `db`, a folded scope, holds differ from `state`, evolved from
 // its log: a tabling on one side alone, or of another meeting or motion
 // on its other. Where `only` names meetings,

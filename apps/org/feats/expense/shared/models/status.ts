@@ -1,7 +1,7 @@
 import { lifecycle } from '@cella/org-models'
 import type { Lifecycle } from '@cella/org-ui/models'
 
-// An expense's lifecycle (architecture.md, "Lifecycles"), in the board's
+// An expense's lifecycle (architecture/record-changes.md, "Lifecycles"), in the board's
 // order: the way forward, then the way out. Claiming makes an expense, a
 // draft, its column's DEFAULT, and is no move; a draft is edited in place,
 // an update leaving it a draft no move, its figures changing only then.

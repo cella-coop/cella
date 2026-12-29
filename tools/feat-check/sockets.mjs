@@ -2,7 +2,7 @@
 // `const <name> = socket(…)` in a feat's models is plugged, `plug(<arg>, …)`,
 // by a plugin or a graft joining the feat, its argument traced to the
 // socket the feat declares. Field and attachments sockets, which core's
-// stores fill, are their own checks' (architecture.md, "II. Grafting").
+// stores fill, are their own checks' (architecture/axioms.md, "II. Grafting").
 
 import { existsSync, statSync } from 'node:fs'
 import { basename, dirname, join, relative, resolve } from 'node:path'
@@ -112,7 +112,7 @@ export default function sockets(t) {
       const code = text(file).replace(/\/\/.*$/gm, '')
       for (const [, name, sname] of code.matchAll(/\bconst\s+([\w$]+)\s*(?::[^=\n]*)?=\s*socket\s*(?:<[\s\S]*?>)?\s*\(\s*['"][^'"]*['"]\s*,\s*['"]([^'"]*)['"]/g)) {
         if (!joints.some((j) => j.feats.includes(own) && j.plugs.has(`${file}#${name}`))) {
-          errors.push(`${file}: declares the socket ${sname}, ${name}, which no plugin of plugins/ and no graft joining ${own} plugs; a feat adds a socket only when a joint fills it, so remove it, or add the plugin or graft that plugs it, plug(${name}, …) (architecture.md, "II. Grafting")`)
+          errors.push(`${file}: declares the socket ${sname}, ${name}, which no plugin of plugins/ and no graft joining ${own} plugs; a feat adds a socket only when a joint fills it, so remove it, or add the plugin or graft that plugs it, plug(${name}, …) (architecture/axioms.md, "II. Grafting")`)
         }
       }
     }

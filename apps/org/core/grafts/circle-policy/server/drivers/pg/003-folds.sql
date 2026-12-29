@@ -1,5 +1,5 @@
 -- How a policy's adoption and end apply to the circles before them
--- (architecture.md, "Folds"): a function of the entry alone, which takes
+-- (architecture/commands.md, "Folds"): a function of the entry alone, which takes
 -- its ids from the entry, runs the same SQL as its handler, through the
 -- circles' writes, and refuses a result that is not what the entry says.
 
@@ -92,7 +92,7 @@ SELECT cella.lets_fold('motion:policy:adopt', 1, 'circle_policy.fold_granting(js
 SELECT cella.lets_fold('motion:policy:end', 1, 'circle_policy.fold_revoking(jsonb)', 'circle-policy');
 
 -- The version of each domain event its folds make of the motion feat's
--- entries, which the notary stamps on each (architecture.md, "Domain
+-- entries, which the notary stamps on each (architecture/record-changes.md, "Domain
 -- events over time"); its evolve reads them (shared/models/evolve.ts).
 SELECT cella.lets_version('motion:policy:adopt', 'granted', 1);
 SELECT cella.lets_version('motion:policy:end', 'revoked', 1);

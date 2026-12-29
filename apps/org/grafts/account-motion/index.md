@@ -19,7 +19,7 @@ which this graft reads.
   motion is the op's whole authority: it holds no power of its own and
   binds no end, the policy its guards read among them, so
   `tools/guarded.mjs` lists it apart, in `unpowered`, with why
-  ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
+  ([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)).
 - It registers by `motion.register_cite` the actions a passed motion
   carries into the books once it admits or excludes a member,
   `account:account:freeze`, `account:capital:subscribe` and
@@ -36,7 +36,7 @@ The app role and the guards role may use the schema.
 
 ## Reads
 
-account-motion reads the feats it joins only through their published queries, never their tables ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): motion's `motion.docket` and `motion.actions`, and account's `account.adopted_terms`, each reading as its reader, so its reads of the terms a motion adopted show a motion only to whoever reads it. Its guards read them too, run as `cella_guards`, whom the feats' row-level policies let read the whole, so a guard judging past what its reader reads needs no feat's guard query.
+account-motion reads the feats it joins only through their published queries, never their tables ([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)): motion's `motion.docket` and `motion.actions`, and account's `account.adopted_terms`, each reading as its reader, so its reads of the terms a motion adopted show a motion only to whoever reads it. Its guards read them too, run as `cella_guards`, whom the feats' row-level policies let read the whole, so a guard judging past what its reader reads needs no feat's guard query.
 
 ## Guards
 
@@ -87,7 +87,7 @@ account-motion reads the feats it joins only through their published queries, ne
 
 Each guard's conditions are account-motion's rules, declared once as
 data in `shared/models/rules.ts` ([guards from
-rules](../../../../_corpus/doc/architecture.md#guards-from-rules)): the
+rules](../../../../_corpus/doc/architecture/record-changes.md#guards-from-rules)): the
 cited motion is there. Whether it admitted or excluded the member, or
 adopted the rule the terms copy, reads its actions, several records, and
 is `sqlOnly`; so are `asks` and `subscribes` whole, which read every
@@ -102,7 +102,7 @@ lists each guard the graft registers, and `_tests/conformance.test.ts`
 equal to its rules compiled and its `THEN`s to their words, refusing and
 allowing as `decide` does over generated states, by the same rule and
 in the same words
-([conformance](../../../../_corpus/doc/architecture.md#conformance)).
+([conformance](../../../../_corpus/doc/architecture/record-changes.md#conformance)).
 
 ## Reaction
 
@@ -117,7 +117,7 @@ The graft declares no command of its own, so no label of its declares
 `atomic`; its reaction calls the account feat's plural write with one
 item. Its read of adoptions takes the ids it reads, of terms or of
 motions, and answers one list for each, in their order, read in one
-query ([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)).
+query ([plural calls](../../../../_corpus/doc/architecture/record-changes.md#plural-calls)).
 
 ## Tests
 
@@ -135,7 +135,7 @@ them.
 
 ## Code
 
-Account-motion is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+Account-motion is laid out ([where code lives](../../../../_corpus/doc/architecture/code.md)):
 its folders are its layers: its package sits at its own folder, beside this doc, its code in `client/`, `server/` and `shared/`, each file in its layer,
 and no `src/`.
 
@@ -149,7 +149,7 @@ and no `src/`.
 | `client/api/views/` | app | its extension of the terms and motions collections, which the shell mounts; `./app` |
 
 `adopted` asks the `Policies` port, opened on the connection it is
-handed, whether to write at all ([ports and drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)).
+handed, whether to write at all ([ports and drivers](../../../../_corpus/doc/architecture/package.md#ports-and-drivers-laid-out)).
 Its SQL sits in its pg driver, `server/drivers/pg/`, beside the TypeScript
 that queries it.
 

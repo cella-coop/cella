@@ -1,13 +1,13 @@
 import { rule } from '@cella/org-models'
 
-// Task's rules, declared once as data (architecture.md, "Rules, enforced
+// Task's rules, declared once as data (architecture/record-changes.md, "Rules, enforced
 // twice"). Its guards in `server/drivers/pg/007-comment.sql` are the authority,
 // run by the notary; its pg driver lists them and compiles each rule to
 // the `WHEN` its guard refuses under, and its conformance test holds the
 // two equal, and refusing and allowing alike. A guard judges a write as
 // it leaves the comment, so a rule reads that, the payload and who wrote
 // it. Each rule refuses in the words its guard says, its reason and its
-// fix, a `{field}` in them the value read (architecture.md, "Conformance").
+// fix, a `{field}` in them the value read (architecture/record-changes.md, "Conformance").
 
 // What `task.posts` judges: the comment the payload names, as the write
 // leaves it, every field of it null where there is none, and what the

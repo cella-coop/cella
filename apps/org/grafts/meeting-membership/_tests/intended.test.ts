@@ -1,5 +1,5 @@
 // What meeting-membership's attendance on a meeting's page shows at once
-// as its forms' writes leave it (architecture.md, "Immediate intent"):
+// as its forms' writes leave it (architecture/code.md, "Immediate intent"):
 // `intended` makes the event Mark myself's or Record's command would log
 // and evolves the mark shown by it, the same `evolve` replay equality
 // holds equal to the folds: the member marked so, the last mark winning,

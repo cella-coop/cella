@@ -16,8 +16,8 @@ export interface Meeting {
 }
 
 // What meeting-membership's writes need of storage, said by what the
-// graft does and never by how a system does it (architecture.md, "Ports
-// and drivers"). Its pg driver, `drivers/pg/marking.ts`, implements it.
+// graft does and never by how a system does it (architecture/package.md, "Ports
+// and drivers, laid out"). Its pg driver, `drivers/pg/marking.ts`, implements it.
 export interface Marking {
   // Reads the meeting a mark names, none where there is no such meeting,
   // the member's mark at it as evolve holds it, null where they have

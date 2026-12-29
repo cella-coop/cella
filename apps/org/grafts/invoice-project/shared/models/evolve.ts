@@ -3,7 +3,7 @@ import { upcast } from '@cella/org-models'
 import type { Charged } from './charge.ts'
 
 // Invoice-project's state evolved from its own domain events
-// (architecture.md, "One command"): the project each invoice charges, by
+// (architecture/record-changes.md, "One command"): the project each invoice charges, by
 // the invoice its entry names, read by invoice-project's own payload
 // keys, `invoice` and `project`, the last link of an invoice winning. The
 // invoice is the invoice feat's evolve's to make and the project
@@ -34,7 +34,7 @@ export interface Charge {
 // charges, or moved to it.
 export type Event = { type: 'charged'; n: number; invoice: string; project: string }
 
-// Each domain event's version, frozen once written (architecture.md,
+// Each domain event's version, frozen once written (architecture/record-changes.md,
 // "Domain events over time").
 export const versions = { charged: 1 } as const satisfies Versions<Event>
 

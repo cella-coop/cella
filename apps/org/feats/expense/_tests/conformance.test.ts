@@ -13,7 +13,7 @@
 // (core models' `replays`); and over generated states, each verdict's
 // check before showing, the dry run the notary judges, answers as the
 // notary does when the write is made, refusals and passes alike, in the
-// same reason and fix (architecture.md, "Immediate intent"). Run by
+// same reason and fix (architecture/code.md, "Immediate intent"). Run by
 // `cella test conformance expense`.
 
 import { after, before, test } from 'node:test'
@@ -268,7 +268,7 @@ test('its fixture log replays through every upcaster chain into evolve', () => {
 // each, approve, refuse and reimburse are made first as the page's dry
 // run the notary judges (`dry` with `judged`), then signed and submitted
 // on an expense alike, and the two answer alike: applied by both, or
-// refused by both with the same reason and fix (architecture.md,
+// refused by both with the same reason and fix (architecture/code.md,
 // "Immediate intent").
 const scope = 'verdicts.example'
 const amount = 180_00

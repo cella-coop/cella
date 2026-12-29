@@ -356,7 +356,7 @@ test('an append over a month another write approved since its load is refused', 
   await db.query('RESET session_replication_role')
 })
 
-// A call of several items is one entry, signed once (architecture.md,
+// A call of several items is one entry, signed once (architecture/record-changes.md,
 // "Plural calls"): each log, correction and submission stands alone, so
 // each item that stands applies and each refused one is named by its
 // place; a call of approvals is approved whole unless its caller asks

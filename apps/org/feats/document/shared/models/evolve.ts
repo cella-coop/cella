@@ -1,7 +1,7 @@
 import type { Upcasters, Versions } from '@cella/org-models'
 import { upcast } from '@cella/org-models'
 
-// A document's state evolved from its domain events (architecture.md,
+// A document's state evolved from its domain events (architecture/record-changes.md,
 // "Domain events over time"): a document started under its id, with its
 // title, in its circle, and its opening update; each update appended,
 // version saved, comment made, adoption and generation under the numbers
@@ -150,7 +150,7 @@ export type Event =
   | { type: 'generated'; n: number; actor: string; date: string; p: Record<string, unknown> }
   | { type: 'erased'; n: number; author: string }
 
-// Each domain event's version, frozen once written (architecture.md,
+// Each domain event's version, frozen once written (architecture/record-changes.md,
 // "Domain events over time").
 export const versions = { started: 1, edited: 1, saved: 1, commented: 1, adopted: 1, generated: 1, erased: 1 } as const satisfies Versions<Event>
 

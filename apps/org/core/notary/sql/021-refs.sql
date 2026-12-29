@@ -1,4 +1,4 @@
--- The reference index (architecture.md, "References"): one row per Ref a
+-- The reference index (architecture/feats.md, "References"): one row per Ref a
 -- record stores, from, to, role and the entry that stored it. A Ref is a
 -- record's kind, the collection it is a row of, and its id, written
 -- `<kind>/<id>` as the record's address is, `tasks/t-3`. The log alone

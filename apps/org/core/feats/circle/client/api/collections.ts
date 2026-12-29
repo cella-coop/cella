@@ -3,7 +3,7 @@ import { tones, type Circle, type Standing } from '../../shared/models/circle.ts
 import { cap, covers } from '../components/words.ts'
 
 // The feat's collections that other slices extend or list, by their
-// handles, which its bindings share and its views mount (architecture.md,
+// handles, which its bindings share and its views mount (architecture/axioms.md,
 // "IV. Composition").
 
 // The circles, none within another, as a gallery.

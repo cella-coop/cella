@@ -10,12 +10,12 @@ import type { Pay, Repay, Subscribe, Withdraw } from '../../shared/models/capita
 
 // The graft's writes and reactions, each handler bound to the Holdings
 // port's pg driver, so the shell, a graft and a test call them by name
-// and never see the port (architecture.md, "Ports and drivers").
+// and never see the port (architecture/package.md, "Ports and drivers, laid out").
 // `paying`, `subscribing`, `withdrawing` and `withdrawingOwn` are the
 // writes another composes, one item each, as a run's payment pays a
 // subscription in.
 // Each command takes a list of items and answers what applied and what
-// was refused (architecture.md, "Plural calls"), atomic as the account
+// was refused (architecture/record-changes.md, "Plural calls"), atomic as the account
 // feat's label declares, and is named by the function its op names.
 type Asked = { atomic?: boolean }
 

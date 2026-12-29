@@ -51,7 +51,7 @@ const differs = (what: string, evolved: Map<string, Record<string, unknown>>, he
   return differ
 }
 
-// Replay equality (architecture.md, "Replay equality"): each way the
+// Replay equality (architecture/getting-there.md, "Replay equality"): each way the
 // blobs and attachments `db`, a folded scope, holds differ from `state`,
 // evolved from its log: a blob or an attachment on one side alone or one
 // whose row is unlike its other, every column of `blob.blob` but its hash,

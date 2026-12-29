@@ -43,7 +43,7 @@ const canon = (v: unknown): string =>
       ? `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${canon((v as Record<string, unknown>)[k])}`).join(',')}}`
       : JSON.stringify(v ?? null)
 
-// Replay equality (architecture.md, "Replay equality"): each way the
+// Replay equality (architecture/getting-there.md, "Replay equality"): each way the
 // circles, roles, seats, layout, features, installs and views `db`, a
 // folded scope, holds differ from `state`, evolved from its log: a row
 // on one side alone, or one whose columns are unlike its other's, named

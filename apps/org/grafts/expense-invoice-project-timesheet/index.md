@@ -19,9 +19,9 @@ makes `expense_invoice_project_timesheet` and its thresholds, and
 feat's.
 
 It keeps no link table ([link
-tables](../../../../_corpus/doc/architecture.md#link-tables)): the
+tables](../../../../_corpus/doc/architecture/grafts.md#link-tables)): the
 threshold `server/drivers/pg/001` makes is a record of its own, a
 project's watch, commented `'record: …'`, and names its owning circle,
 `circle`, a foreign key into core's circles ([owning
-circle](../../../../_corpus/doc/architecture.md#sql)), until
+circle](../../../../_corpus/doc/architecture/sql.md)), until
 `server/drivers/pg/002` drops it.

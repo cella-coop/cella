@@ -37,7 +37,7 @@ function unlike(what: string, want: Map<string, Record<string, unknown>>, held: 
 const by = <R extends object>(rows: R[], key: (r: R) => string, json: string[] = []) =>
   new Map(rows.map((r) => [key(r), { ...r, ...Object.fromEntries(json.map((c) => [c, canon((r as Record<string, unknown>)[c])])) } as Record<string, unknown>]))
 
-// Replay equality (architecture.md, "Replay equality"): each way the
+// Replay equality (architecture/getting-there.md, "Replay equality"): each way the
 // motions, options, actions, stances, ballots and messages `db`, a folded scope, holds
 // differ from `state`, evolved from its log: a row on one side alone or
 // one unlike its other, a message's mentions and links left out, each

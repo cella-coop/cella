@@ -1,5 +1,5 @@
 // names: the rule "Only plugins and grafts name two feats" (AGENTS.md,
-// "I. Sealing"; architecture.md, "I. Sealing"). Imports, SQL files and UI
+// "I. Sealing"; architecture/axioms.md, "I. Sealing"). Imports, SQL files and UI
 // extensions across feats are refused already, by the tree's edges,
 // sql-check and the shell's registry; this holds a feat's TypeScript too,
 // outside its _tests/: no literal of it is another feat's op,

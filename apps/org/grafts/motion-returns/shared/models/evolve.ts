@@ -2,7 +2,7 @@ import type { Upcasters, Versions } from '@cella/org-models'
 import { upcast } from '@cella/org-models'
 
 // Motion-returns' state evolved from its own domain events
-// (architecture.md, "One command"): what `approval` reads of each
+// (architecture/record-changes.md, "One command"): what `approval` reads of each
 // proposal, each action of the `distribution` kind by its motion and its
 // place among the motion's actions, `n`, and the distribution it names,
 // read of `motion:motion:propose` by the part of the entry its fold
@@ -37,7 +37,7 @@ export interface Moved {
 // it names, or none.
 export type Event = { type: 'approving'; n: number; motion: string; approves: { n: number; distribution: string | null }[] }
 
-// Each domain event's version, frozen once written (architecture.md,
+// Each domain event's version, frozen once written (architecture/record-changes.md,
 // "Domain events over time").
 export const versions = { approving: 1 } as const satisfies Versions<Event>
 

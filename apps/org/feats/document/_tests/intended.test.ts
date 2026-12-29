@@ -1,5 +1,5 @@
 // What a document's page shows at once as its New version's save leaves
-// it (architecture.md, "Immediate intent"): `intended` makes the event
+// it (architecture/code.md, "Immediate intent"): `intended` makes the event
 // the write's command would log and evolves the document shown by it, the
 // same `evolve` replay equality holds equal to the folds: the next
 // version, numbered after the latest, dated the day, named by the draft's

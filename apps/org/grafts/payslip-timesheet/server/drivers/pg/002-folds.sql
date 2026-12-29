@@ -1,5 +1,5 @@
 -- How each action that writes this graft's slices applies to the state
--- before it (architecture.md, "Folds"), once the payslip feat's fold has
+-- before it (architecture/commands.md, "Folds"), once the payslip feat's fold has
 -- prepared the run.
 
 -- payslip:run:generate: the minutes each payslip was worked, as the entry
@@ -18,6 +18,6 @@ SELECT cella.lets_fold('payslip:run:generate', 1, 'payslip_timesheet.fold_genera
 
 -- The version of its own domain event its fold makes of an entry,
 -- `timed`, which the notary stamps on each entry of the op and its
--- evolve makes (architecture.md, "Domain events over time";
+-- evolve makes (architecture/record-changes.md, "Domain events over time";
 -- shared/models/evolve.ts).
 SELECT cella.lets_version('payslip:run:generate', 'timed', 1);

@@ -1,8 +1,8 @@
--- The project feat's published queries (architecture.md, "Queries in
+-- The project feat's published queries (architecture/package.md, "Queries in
 -- SQL"): each project and each milestone as its reader reads it, under
 -- the tables' own row-level policies, which a graft joining the project
 -- feat reads it through, never its tables; a guard, run as cella_guards,
--- reads the whole through them (architecture.md, "Permission
+-- reads the whole through them (architecture/grafts.md, "Permission
 -- propagation").
 CREATE VIEW project.portfolio WITH (security_invoker = true) AS
 SELECT p.id, p.circle, p.title, p.started, p.due, p.currency, p.budget, p.archived
@@ -31,5 +31,5 @@ BEGIN ATOMIC
 END;
 
 -- What the grafts joining project call, published as its queries
--- (architecture.md, "Queries in SQL").
+-- (architecture/package.md, "Queries in SQL").
 COMMENT ON FUNCTION project.pinned(text) IS 'query: a project as project.portfolio shows it, its row read FOR SHARE';

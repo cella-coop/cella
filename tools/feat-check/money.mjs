@@ -26,7 +26,7 @@ export default function money(t) {
     }
     for (const file of files) {
       for (const { line, how, fix } of floats(file, text(file), names)) {
-        errors.push(`${file}:${line}: reads ${how}, through a JavaScript float; ${fix}, never parseFloat, Number or a unary plus (architecture.md, "Money")`)
+        errors.push(`${file}:${line}: reads ${how}, through a JavaScript float; ${fix}, never parseFloat, Number or a unary plus (architecture/locales.md, "Money")`)
       }
     }
   }

@@ -191,7 +191,7 @@ test('an append over a task another write moved since its load is refused', asyn
   assert.equal((await row(made.task)).status, 'review', 'the other write stands')
 })
 
-// A call of several items is one entry, signed once (architecture.md,
+// A call of several items is one entry, signed once (architecture/record-changes.md,
 // "Plural calls"): each of task's register writes stands alone, so each
 // item that stands applies and each refused one is named by its place.
 const entries = async () => Number((await db.query<{ n: string }>('SELECT count(*) AS n FROM cella.log')).rows[0].n)

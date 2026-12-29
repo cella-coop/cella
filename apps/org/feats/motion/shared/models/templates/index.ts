@@ -5,7 +5,7 @@ import * as tables from './tables.ts'
 
 // A coop's template: the ordered list of actions a motion starts from,
 // generated from four parameters, the form's defaults as the register
-// keeps them and the catalogue's countries (architecture.md, "Templates";
+// keeps them and the catalogue's countries (architecture/policies.md, "Templates";
 // this feat's doc, "Templates"). A pure function: the same parameters,
 // version and defaults give the same list and the same hash on every run.
 

@@ -11,9 +11,9 @@ export { against } from '../drivers/pg/replay.ts'
 
 // The graft's write and its reaction, each handler bound to the
 // Candidacies port's pg driver, so the shell, a graft and a test call
-// them by name and never see the port (architecture.md, "Ports and
-// drivers"). The write takes a list of items and answers what applied
-// and what was refused (architecture.md, "Plural calls"), each item
+// them by name and never see the port (architecture/package.md, "Ports and
+// drivers, laid out"). The write takes a list of items and answers what applied
+// and what was refused (architecture/record-changes.md, "Plural calls"), each item
 // alone, as its label declares.
 export const openCandidacy = (items: Open[], deps: Deps, o: { atomic?: boolean } = {}) => opens.open(items, deps, postgres, o)
 export const opened = (request: unknown, deps: Deps) => opens.opened(request, deps, postgres)

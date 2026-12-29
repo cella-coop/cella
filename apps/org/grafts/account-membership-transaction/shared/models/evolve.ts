@@ -6,7 +6,7 @@ import type { Called } from './capital.ts'
 import type { Account } from './draw.ts'
 
 // Account-membership-transaction's state evolved from its own domain
-// events (architecture.md, "One command"): a member's capital, their
+// events (architecture/record-changes.md, "One command"): a member's capital, their
 // subscription, payments in, draws, repayments and withdrawal, read by
 // its own payload keys from the writes whose handler is this graft's.
 // The capital account a subscription opens is the account feat's evolve's
@@ -115,7 +115,7 @@ export type Event =
   | { type: 'withdrawn'; n: number; member: string; entry: string; currency: string; cancelled: Committed | null; repayments: { n: number; due: string; cents: number }[] }
   | { type: 'erased'; n: number; member: string }
 
-// Each domain event's version, frozen once written (architecture.md,
+// Each domain event's version, frozen once written (architecture/record-changes.md,
 // "Domain events over time").
 export const versions = { subscribed: 1, paid: 1, drew: 1, repaid: 1, withdrawn: 1, erased: 1 } as const satisfies Versions<Event>
 

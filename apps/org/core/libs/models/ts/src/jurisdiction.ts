@@ -1,5 +1,5 @@
 // A feat's jurisdiction data for one country, keyed by level
-// (architecture.md, "Jurisdictions in the feats"): the country, by its
+// (architecture/locales.md, "Jurisdictions in the feats"): the country, by its
 // ISO 3166-1 code, whole in the feat's shape; a state or province by its
 // ISO 3166-2 code, and a locality by its law's name after its state's or
 // its country's code and a slash, each setting only what it changes of

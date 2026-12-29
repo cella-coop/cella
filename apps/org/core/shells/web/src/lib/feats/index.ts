@@ -19,6 +19,6 @@ export const feats: App[] = [...installed, root]
 
 // The plugins' client sides, each its plugs into its host's sockets, as
 // the registry writes them for each plugin whose feats the coop installs;
-// the root's layout hands them down (architecture.md, "How a plugin
+// the root's layout hands them down (architecture/plugins.md, "How a plugin
 // acts").
 export { plugins } from './registry.ts'

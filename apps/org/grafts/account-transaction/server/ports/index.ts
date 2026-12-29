@@ -7,8 +7,8 @@ export interface By {
 }
 
 // What account-transaction's handler needs of storage, said by what the
-// graft does and never by how a system does it (architecture.md, "Ports
-// and drivers"). Its pg driver, `drivers/pg/entries.ts`, implements it.
+// graft does and never by how a system does it (architecture/package.md, "Ports
+// and drivers, laid out"). Its pg driver, `drivers/pg/entries.ts`, implements it.
 export interface Entries {
   // The circle a journal entry is booked in and the date it is booked
   // on, null where the journal holds no such entry, with who writes and

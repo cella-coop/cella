@@ -1,5 +1,5 @@
 -- How each action that writes this graft's schema applies to the state
--- before it (architecture.md, "Folds"), once the expense feat's fold has
+-- before it (architecture/commands.md, "Folds"), once the expense feat's fold has
 -- moved the expense.
 
 -- The entry an expense's approval or reimbursement posted, as its payload
@@ -36,7 +36,7 @@ SELECT cella.lets_fold('expense:expense:reimburse', 1, 'expense_transaction.fold
 
 -- The version of each domain event of the feats it joins that its
 -- folds make of an entry, which the notary stamps on each entry of the op
--- (architecture.md, "Domain events over time").
+-- (architecture/record-changes.md, "Domain events over time").
 SELECT cella.lets_version('expense:expense:approve', 'posted', 1);
 SELECT cella.lets_version('expense:expense:reimburse', 'posted', 1);
 -- And its own, `charged` and `paid`, the entry its fold links to the

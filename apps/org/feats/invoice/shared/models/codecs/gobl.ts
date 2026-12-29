@@ -5,7 +5,7 @@
 
 import { country as built, subdivision, thousandths, type Rounding } from '@cella/org-db'
 import { address, amount, lines, minor, percent, plain, rate, schema, tax, times, type Category, type Inbox, type Invoice as Gobl, type Line as GoblLine, type Tax } from '@cella/org-gobl'
-import { stack } from '@cella/org-vat'
+import { levies, stack } from '@cella/org-vat'
 import type { Printed } from '../invoice.ts'
 import type { Address, Party } from '@cella/org-gobl'
 
@@ -130,21 +130,43 @@ const taxId = (vat: string, country: string) => {
 const categorised: Record<string, string> = { VAT: 'VAT', GST: 'GST', HST: 'HST', QST: 'PST', PST: 'PST', RST: 'PST' }
 
 // The categories an invoice's taxes take in GOBL: its VAT's, and each
-// stacked levy's by its key, with the name it prints.
+// stacked levy's by its key, with the name it prints; and, by a rate in
+// thousandths of a percent, the VAT's category of a line at a rate a levy
+// of the country takes as its standard, where it is not its VAT's own.
 export interface Codes {
   vat: string
   stacked: Record<string, { code: string; name: string }>
+  rated?: Record<number, string>
 }
 
 // A jurisdiction's categories, the build's where none is named: Quebec's
-// GST and its QST as PST, Ontario's HST, France's VAT.
+// GST and its QST as PST, Ontario's HST, France's VAT. A line's VAT takes
+// the category of the levy of its country, among every province's the VAT
+// library holds, whose standard rate it bears: in Canada the GST's at 5%,
+// an HST's at 13%, 14% and 15%, so a Quebec coop's line delivered in
+// Ontario carries its VAT as HST.
 export function coded(of: string = subdivision ?? built): Codes {
   const [vat, ...more] = stack(of)
+  const country = of.split('-')[0]
+  const own = categorised[vat.name] ?? 'VAT'
+  const rated = Object.entries(levies)
+    .filter(([at]) => at === country || at.startsWith(`${country}-`))
+    .map(([, [first]]) => [thousandths(first.standard), categorised[first.name] ?? 'VAT'] as const)
+    .filter(([, k]) => k !== own)
   return {
-    vat: categorised[vat.name] ?? 'VAT',
+    vat: own,
     stacked: Object.fromEntries(more.map((l) => [l.levy, { code: categorised[l.name] ?? l.name, name: l.name }])),
+    ...(rated.length ? { rated: Object.fromEntries(rated) } : {}),
   }
 }
+
+// The category a line's VAT at `rate`, in percent, takes: the levy's whose
+// standard rate it is, else its VAT's own, 0% among them.
+const vatOf = (codes: Codes, rate: string) => codes.rated?.[thousandths(rate)] ?? codes.vat
+
+// Every category a line's VAT may take: its VAT's own, and each other
+// levy's of its country, Canada's GST and HST.
+const vatCodes = (codes: Codes) => new Set([codes.vat, ...Object.values(codes.rated ?? {})])
 
 // The categories UBL carries, as EN 16931 lays it out: one tax a line,
 // the VAT, under which a GST or an HST travels, and no levy stacked on it.
@@ -167,23 +189,25 @@ export interface Endpoints {
 const inbox = (p: Participant): Inbox[] => [{ key: 'peppol', scheme: p.scheme, code: p.id }]
 
 // The categories of a standard's taxes, each a GOBL category: its VAT by
-// rate, then each levy stacked on it, by the category it takes, its rates
-// those of every levy in it.
+// the category each rate takes, Canada's GST and HST apart, in the order
+// of their rates, then each levy stacked on it, by the category it takes,
+// its rates those of every levy in it.
 function categories(s: Standard, codes: Codes, c: string): Category[] {
-  const own: Category[] = s.vat === null ? [] : [{ code: codes.vat, rates: s.taxed.map((t) => ({ base: amount(t.base, c), percent: percent(t.rate), amount: amount(t.tax, c) })), amount: amount(s.taxed.reduce((n, t) => n + t.tax, 0), c) }]
-  const by = new Map<string, NonNullable<Standard['levied']>>()
+  const vats = new Map<string, ByRate[]>()
+  for (const t of s.vat === null ? [] : s.taxed) {
+    const k = vatOf(codes, t.rate)
+    vats.set(k, [...(vats.get(k) ?? []), t])
+  }
+  const by = new Map<string, ByRate[]>()
   for (const t of s.levied ?? []) {
     const k = stackedCode(codes, t.levy)
     by.set(k, [...(by.get(k) ?? []), t])
   }
-  return [
-    ...own,
-    ...[...by].map(([code, ts]) => ({
-      code,
-      rates: ts.map((t) => ({ base: amount(t.base, c), percent: percent(t.rate), amount: amount(t.tax, c) })),
-      amount: amount(ts.reduce((n, t) => n + t.tax, 0), c),
-    })),
-  ]
+  return [...vats, ...by].map(([code, ts]) => ({
+    code,
+    rates: ts.map((t) => ({ base: amount(t.base, c), percent: percent(t.rate), amount: amount(t.tax, c) })),
+    amount: amount(ts.reduce((n, t) => n + t.tax, 0), c),
+  }))
 }
 
 // The category a stacked levy takes, refused where the jurisdiction
@@ -199,7 +223,8 @@ function stackedCode(codes: Codes, levy: string): string {
 // An invoice as a GOBL invoice: `country` is the coop's, which an address
 // that names none is in; `at`, each party's Peppol endpoint, where it
 // travels over Peppol; `codes`, the categories its taxes take, its
-// jurisdiction's, the build's where none is named. A levy stacked on a
+// jurisdiction's, the build's where none is named, each line's VAT in the
+// category of the levy whose standard rate it bears. A levy stacked on a
 // line is a tax of its own beside the line's VAT, in its own category,
 // and the invoice's tax is its VAT and every levy stacked on it; one
 // whose lines bear a levy and that names no tax is refused, for its
@@ -213,7 +238,7 @@ export function toGobl(s: Standard, country: string, at?: Endpoints, codes: Code
   }
   const each = s.lines.map((l, n): GoblLine => {
     const taxes: Tax[] = [
-      ...(vatted ? [{ cat: codes.vat, percent: percent(l.vat_rate) }] : []),
+      ...(vatted ? [{ cat: vatOf(codes, l.vat_rate), percent: percent(l.vat_rate) }] : []),
       ...(l.stacked ?? []).map((t) => ({ cat: stackedCode(codes, t.levy), percent: percent(t.rate) })),
     ]
     return {
@@ -404,7 +429,10 @@ function lined(l: GoblLine, at: string, taken: readonly string[]) {
 // in; and what its payment terms and notes hold beyond its one due day,
 // due whole, and its one general note, what it bills for. `codes` are the
 // categories its taxes take, its jurisdiction's, the build's where none
-// is named: Quebec's GST and its QST, as PST, which it reads as the QST.
+// is named: Quebec's GST and its QST, as PST, which it reads as the QST,
+// and Canada's GST and HST, each read as a line's VAT and judged apart, a
+// line bearing both refused, and one whose VAT is in a category other than
+// the one its rate's levy takes, 13% under GST.
 export function fromGobl(doc: Gobl, mode: Rounding, country: string, codes: Codes = coded()): Standard {
   if (doc.$schema !== schema) {
     throw new Unmapped(`it is not a GOBL invoice, ${schema}`)
@@ -416,7 +444,8 @@ export function fromGobl(doc: Gobl, mode: Rounding, country: string, codes: Code
   const vatted = doc.totals.tax !== undefined
   // Each stacked category, the levy it is read as, and its name.
   const levyOf = new Map(Object.entries(codes.stacked).map(([levy, k]) => [k.code, { levy, name: k.name }]))
-  const taken = [codes.vat, ...levyOf.keys()]
+  const vatting = vatCodes(codes)
+  const taken = [...vatting, ...levyOf.keys()]
   const carried = doc.lines.map((l, n): Carried => {
     const at = `line ${n + 1}`
     if (holds(l.i) && l.i !== n + 1) {
@@ -433,9 +462,12 @@ export function fromGobl(doc: Gobl, mode: Rounding, country: string, codes: Code
     if (read(`${at}'s total`, () => minor(l.total, c)) !== sum) {
       throw new Unmapped(`${at}'s total, ${l.total}, is not its sum, ${l.sum}`)
     }
-    const vat = (l.taxes ?? []).filter((t) => t.cat === codes.vat)
+    const vat = (l.taxes ?? []).filter((t) => vatting.has(t.cat))
     if (vat.length > 1) {
-      throw new Unmapped(`${at} is taxed twice by VAT`)
+      const other = vat.find((t) => t.cat !== vat[0].cat)
+      throw new Unmapped(other
+        ? `${at} bears both the ${vat[0].cat} and the ${other.cat}, and a line bears one of them`
+        : `${at} is taxed twice by ${vat[0].cat}`)
     }
     // A line carries VAT, at a rate, exactly where its invoice names VAT:
     // an untaxed line is never read as one at 0%, nor one at 0% as untaxed.
@@ -449,7 +481,11 @@ export function fromGobl(doc: Gobl, mode: Rounding, country: string, codes: Code
     if (own && !holds(own.percent)) {
       throw new Unmapped(`${at}'s VAT names no rate`)
     }
-    const stacked = (l.taxes ?? []).filter((t) => t.cat !== codes.vat && holds(t)).map((t) => {
+    const vat_rate = own ? read(`${at}'s VAT`, () => rate(own.percent ?? '')) : '0'
+    if (own && own.cat !== vatOf(codes, vat_rate)) {
+      throw new Unmapped(`${at} carries its VAT at ${percent(vat_rate)} as ${own.cat}, and a line at that rate bears the ${vatOf(codes, vat_rate)}`)
+    }
+    const stacked = (l.taxes ?? []).filter((t) => !vatting.has(t.cat) && holds(t)).map((t) => {
       const { levy, name } = levyOf.get(t.cat)!
       if (!holds(t.percent)) {
         throw new Unmapped(`${at}'s ${name} names no rate`)
@@ -470,7 +506,7 @@ export function fromGobl(doc: Gobl, mode: Rounding, country: string, codes: Code
       quantity,
       unit_price,
       amount: sum,
-      vat_rate: own ? read(`${at}'s VAT`, () => rate(own.percent ?? '')) : '0',
+      vat_rate,
       ...(stacked.length ? { stacked } : {}),
     }
   })
@@ -548,9 +584,13 @@ export function fromGobl(doc: Gobl, mode: Rounding, country: string, codes: Code
     if (other) {
       throw new Unmapped(`it carries a tax, ${other.code}, the invoice keeps no field for`)
     }
-    const vats = categories.filter((k) => k.code === codes.vat)
-    if (vats.length !== 1) {
-      throw new Unmapped(vats.length ? 'it lists its VAT twice' : 'it lists no VAT by rate')
+    const vats = categories.filter((k) => vatting.has(k.code))
+    const again = vats.find((k, i) => vats.findIndex((u) => u.code === k.code) !== i)
+    if (again) {
+      throw new Unmapped(`it lists its ${again.code} twice`)
+    }
+    if (!vats.length) {
+      throw new Unmapped('it lists no VAT by rate')
     }
     // A category's rates, each one its lines carry, once, its base those
     // lines' sum and its tax their tax, every rate its lines carry listed.
@@ -575,7 +615,24 @@ export function fromGobl(doc: Gobl, mode: Rounding, country: string, codes: Code
         throw new Unmapped(`its lines carry ${word} at ${percent(unlisted)}, and it lists no ${word} at that rate`)
       }
     }
-    judged(vats[0], by, 'VAT')
+    // Its VAT by the category each rate takes, Canada's GST and HST each
+    // judged apart, each one its lines carry listed.
+    const byCode = new Map<string, Map<string, { base: number; tax: number }>>()
+    for (const [r, t] of by) {
+      const k = vatOf(codes, r)
+      byCode.set(k, (byCode.get(k) ?? new Map()).set(r, t))
+    }
+    for (const k of vats) {
+      const lined = byCode.get(k.code)
+      if (!lined) {
+        throw new Unmapped(`it lists its ${k.code}, and none of its lines carry it`)
+      }
+      judged(k, lined, k.code)
+    }
+    const unlisted = [...byCode.keys()].find((k) => !vats.some((v) => v.code === k))
+    if (unlisted) {
+      throw new Unmapped(`its lines carry the ${unlisted}, and it lists no ${unlisted} by rate`)
+    }
     says("its taxes' sum", listing?.sum, taxes)
     for (const [code, { levy, name }] of levyOf) {
       const cats = categories.filter((k) => k.code === code)

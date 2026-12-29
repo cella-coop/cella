@@ -265,18 +265,20 @@ test('a Canadian invoice is e-invoiced through GOBL, each levy its own tax, and 
   const s = standard(p)
   const quebec = coded('CA-QC')
   const doc = toGobl(s, 'CA', undefined, quebec)
-  // Canada's business number has no prefix, the GST and the QST are each
-  // their own category, as GOBL's Canadian regime names them, the QST a
-  // provincial sales tax, and the QST number is the seller's identity.
+  // Canada's business number has no prefix, the GST, the HST and the QST
+  // are each their own category, as GOBL's Canadian regime names them, the
+  // brochures' 13% the HST of Ontario, where they are delivered, and the
+  // QST a provincial sales tax, and the QST number is the seller's identity.
   assert.deepEqual(doc.supplier.tax_id, { country: 'CA', code: '000000000RT0001' })
   assert.deepEqual(doc.supplier.identities, [{ type: 'QST', code: '0000000000TQ0001' }])
   assert.deepEqual(doc.lines.map((l) => l.taxes), [
     [{ cat: 'GST', percent: '5%' }, { cat: 'PST', percent: '9.975%' }],
-    [{ cat: 'GST', percent: '13%' }],
+    [{ cat: 'HST', percent: '13%' }],
   ])
   assert.deepEqual(doc.totals.taxes, {
     categories: [
-      { code: 'GST', rates: [{ base: '4000.00', percent: '5%', amount: '200.00' }, { base: '300.00', percent: '13%', amount: '39.00' }], amount: '239.00' },
+      { code: 'GST', rates: [{ base: '4000.00', percent: '5%', amount: '200.00' }], amount: '200.00' },
+      { code: 'HST', rates: [{ base: '300.00', percent: '13%', amount: '39.00' }], amount: '39.00' },
       { code: 'PST', rates: [{ base: '4000.00', percent: '9.975%', amount: '399.00' }], amount: '399.00' },
     ],
     sum: '638.00',
@@ -284,12 +286,22 @@ test('a Canadian invoice is e-invoiced through GOBL, each levy its own tax, and 
   assert.equal(doc.totals.tax, '638.00')
   assert.equal(doc.totals.payable, '4938.00')
   assert.deepEqual(fromGobl(doc, 'half-away-from-zero', 'CA', quebec), s, 'it round-trips through GOBL')
+  // A line's GST and HST are each judged by the levy whose rate it bears:
+  // the brochures' HST labelled GST, the website's GST labelled HST and a
+  // line bearing both are refused, naming the line and its rate.
+  const [website, shipped] = doc.lines
+  const relabelled = (n: number, taxes: NonNullable<typeof website.taxes>) => ({ ...doc, lines: doc.lines.map((l, i) => (i === n ? { ...l, taxes } : l)) })
+  assert.throws(() => fromGobl(relabelled(1, [{ cat: 'GST', percent: '13%' }]), 'half-away-from-zero', 'CA', quebec), (e) => e instanceof Unmapped && /line 2 carries its VAT at 13% as GST, and a line at that rate bears the HST/.test(e.message))
+  assert.throws(() => fromGobl(relabelled(0, [{ cat: 'HST', percent: '5%' }, website.taxes![1]]), 'half-away-from-zero', 'CA', quebec), (e) => e instanceof Unmapped && /line 1 carries its VAT at 5% as HST, and a line at that rate bears the GST/.test(e.message))
+  assert.throws(() => fromGobl(relabelled(1, [...shipped.taxes!, { cat: 'GST', percent: '5%' }]), 'half-away-from-zero', 'CA', quebec), (e) => e instanceof Unmapped && /line 2 bears both the HST and the GST/.test(e.message))
   // What its levies say is judged against its lines, never set aside.
-  const [gst, qst] = doc.totals.taxes?.categories ?? []
-  const off = { ...doc, totals: { ...doc.totals, taxes: { categories: [gst, { ...qst, amount: '398.00' }], sum: '638.00' } } }
+  const [gst, hst, qst] = doc.totals.taxes?.categories ?? []
+  const off = { ...doc, totals: { ...doc.totals, taxes: { categories: [gst, hst, { ...qst, amount: '398.00' }], sum: '638.00' } } }
   assert.throws(() => fromGobl(off, 'half-away-from-zero', 'CA', quebec), /its QST category's amount, 398\.00, is not its lines', 399\.00/)
-  const unlisted = { ...doc, totals: { ...doc.totals, taxes: { categories: [gst], sum: '638.00' } } }
+  const unlisted = { ...doc, totals: { ...doc.totals, taxes: { categories: [gst, hst], sum: '638.00' } } }
   assert.throws(() => fromGobl(unlisted, 'half-away-from-zero', 'CA', quebec), /its lines carry the QST, and it lists no QST by rate/)
+  const merged = { ...doc, totals: { ...doc.totals, taxes: { categories: [{ ...gst, rates: [...gst.rates, ...hst.rates], amount: '239.00' }, qst], sum: '638.00' } } }
+  assert.throws(() => fromGobl(merged, 'half-away-from-zero', 'CA', quebec), /its GST category's amount, 239\.00, is not its lines', 200\.00/)
   const short = { ...doc, totals: { ...doc.totals, tax: '239.00' } }
   assert.throws(() => fromGobl(short, 'half-away-from-zero', 'CA', quebec), /its tax, 239\.00, is not its lines' VAT and the levies stacked on it each rounded alone, 638\.00/)
   // Read in a jurisdiction that stacks no QST, the PST is no tax it keeps.

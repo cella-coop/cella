@@ -1,6 +1,6 @@
 +++
 title = "Invoice"
-updated = 2026-12-28
+updated = 2026-12-31
 +++
 
 What the coop bills: issue an invoice, send it, record what is paid
@@ -785,8 +785,12 @@ invoice, through the [GOBL core library](../../core/libs/gobl/index.md):
   value-added tax's `VAT`, Canada's GST and HST their own, `GST` and
   `HST`, and a provincial sales tax stacked on the GST, Quebec's QST and
   British Columbia's, Saskatchewan's and Manitoba's, `PST`, as GOBL's
-  Canadian regime names them, its taxes by category and rate and its tax
-  their sum, the day
+  Canadian regime names them, each line's VAT in the category of the levy
+  whose standard rate it bears, so a Quebec coop's line delivered in
+  Ontario, bearing the HST at 13%, carries its VAT as `HST` beside its
+  other lines' `GST`, and a rate no levy of the country takes as its
+  standard, 0% among them, in the build's own; its taxes by category and
+  rate and its tax their sum, the day
   it is due for the whole total, and what it bills for as its `general`
   note; a standard whose lines bear a levy and that names no tax is
   refused (`Unmapped`), since its totals would leave the levy out.
@@ -794,8 +798,11 @@ invoice, through the [GOBL core library](../../core/libs/gobl/index.md):
   with why (`Unmapped`), and rounds nothing, each tax in a category
   `codes` names, a levy stacked on a line read as the jurisdiction's
   levy of that category, Quebec's PST as its QST, and judged as its VAT
-  is, by rate, by category and in the sum of its taxes, a line taxed twice
-  in one category, a line bearing a levy where the document names no tax,
+  is, by rate, by category and in the sum of its taxes, Canada's `GST`
+  and `HST` each read as a line's VAT and judged apart, a line taxed twice
+  in one category, a line bearing both the GST and the HST, a line's VAT
+  in a category other than the one its rate's levy takes, as 13% under
+  `GST` or 5% under `HST`, a line bearing a levy where the document names no tax,
   which is never read as untaxed, a levy's category it does not list and
   a category listed twice refused: each line's sum must be its
   quantity times its unit price with no rounding, its total its sum and
@@ -869,8 +876,11 @@ UBL names both endpoints, which `fromUbl` refuses, since the invoice
 keeps no field for them, and reads back the same invoice without them
 (`cella test e2e standards`). Ruche's first invoice, its website's line bearing the GST and
 the QST and its brochures' the HST alone, maps to GOBL and back, its
-business number a `tax_id` under CA, its QST number an identity, its GST
-and its QST each a category, `GST` and `PST`, and its tax both; a QST
+business number a `tax_id` under CA, its QST number an identity, its
+GST, its HST and its QST each a category, `GST`, `HST` and `PST`, the
+brochures' 13% under `HST` alone, and its tax all three; its brochures'
+HST labelled `GST`, its website's GST labelled `HST` and a line bearing
+both are refused, naming the line and its rate; a QST
 whose category says other than its lines, a QST its categories leave
 out, a tax that is not the sum of its levies and a PST read where the
 jurisdiction stacks none are refused; its UBL and its Peppol message are

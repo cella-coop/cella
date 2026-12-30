@@ -1,6 +1,6 @@
 +++
 title = "Web shell"
-updated = 2026-12-27
+updated = 2026-12-28
 +++
 
 The web shell (`apps/org/core/shells/web`, `@cella/org`) is the org
@@ -9,6 +9,11 @@ every page, the routes, and the remote functions through which every
 page reads and writes ([web](../../../../../_corpus/doc/architecture/shells.md#web),
 [remote functions](../../../../../_corpus/doc/architecture/package.md#remote-functions)).
 Its end-to-end scenarios are in `_e2e/` ([tests](../../../../../_corpus/doc/architecture/sql.md#tests)).
+A scenario that drives it in a browser waits, after each `goto`, for
+the root layout's mark that the page has hydrated (`html[data-hydrated]`,
+`hydrated` in `_e2e/browser.ts`) before it opens a panel or a menu: one
+opened on the server's markup opens natively and never reads what it
+offers, a View panel's grouping left `:reading`.
 
 Its document, `src/app.html`, marks on its root that the browser has
 started to leave the page, `html[data-leaving]`, from its first byte,

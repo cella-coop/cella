@@ -282,10 +282,14 @@ async function make(source) {
 // database is marked a copy of one of the front's templates and the front
 // owns it; Postgres refuses the front any other. It ends whatever still
 // connects to the copy, as a
-// killed run's server may for a moment after it: `WITH (FORCE)` ends a
-// backend only of a role whose privileges the front holds, so the front
-// first takes the copy role's, never to set it, once that role may no
-// longer act as `cella_app`, so the front never holds `cella_app`'s.
+// killed run's server may for a moment after it: the front may end a
+// backend only of a role whose privileges it holds, so it first takes the
+// copy role's, never to set it, once that role may no longer act as
+// `cella_app`, so the front never holds `cella_app`'s. It closes the copy
+// to new connections, ends the copy role's own, and drops it without
+// `WITH (FORCE)`, which refuses the front outright where an autovacuum
+// worker, which no role holds, is in the copy; a plain drop ends that
+// worker itself.
 async function drop(db, name) {
   if (!COPY.test(name)) {
     throw new Error(`refused to drop ${name}: no copy's name`)
@@ -305,7 +309,9 @@ async function drop(db, name) {
       await db.query(`REVOKE cella_app FROM ${id(name)}`)
       await db.query(`GRANT ${id(name)} TO CURRENT_USER WITH INHERIT TRUE, SET FALSE`)
     }
-    await db.query(`DROP DATABASE ${id(name)} WITH (FORCE)`)
+    await db.query(`ALTER DATABASE ${id(name)} ALLOW_CONNECTIONS false`)
+    await db.query('SELECT pg_terminate_backend(pid, 5000) FROM pg_stat_activity WHERE datname = $1 AND usename = $1', [name])
+    await db.query(`DROP DATABASE ${id(name)}`)
   }
   if (role) {
     await db.query(`DROP ROLE ${id(name)}`)

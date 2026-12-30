@@ -1,6 +1,6 @@
 +++
 title = "Operations"
-updated = 2026-12-26
+updated = 2026-12-30
 +++
 
 # Operations
@@ -274,6 +274,104 @@ deploys and is never tried again, and a deploy only switches
 production to one that passed them all. Exposure is the graft architecture's: a feat a
 scope has not installed, or a circle has not enabled, is in the release
 and not in front of anyone ([flags](architecture/flags.md)).
+
+The full suite over main fails on main's code alone, each other cause a
+fault to fix where it lies, never by a retry, a longer timeout or a
+skip. From 27 Dec its red runs had these causes, beside a demo copy's
+refused drop and a page's panels and menus opened before it hydrates,
+the WebKit run of `record-menu` among them (main@1321, @1332, @1338):
+
+- **The cli's doctests**, `cargo test -p cella-cli --doc`, failed three
+  runs (main@1336, @1338 at its first try, @1339): rustdoc found nine
+  rlibs of the shared target missing, the same nine each time. The
+  host's sweep trims the merge pass's target to its share, the units
+  no build has read longest first, while a run apart still builds in
+  it: its cargo works in the run's own tree, outside the target's
+  checkout, under a unit the sweep does not know, so nothing keeps the
+  target, and a doctest reads its deps' rlibs only at the run's end.
+  At main@1339 the sweep's pass at 03:48 CET took 1.0G from the target
+  while the run, started at 03:17, still built in it. The fix is the
+  host's: the sweep keeps a target any cargo, rustc or rustdoc builds
+  in by its `CARGO_TARGET_DIR`.
+- **`left`**, a drop left in flight by a reload, failed in Chromium
+  (main@1321) and Firefox (main@1332): the dropped card is not shown in
+  the active list within 30 seconds of the reload. Of the causes left
+  on main and not the host's, it failed the most runs, and its fault
+  is the test's: it dropped the drop's held answer as soon as Camille
+  chose Leave, while the page she leaves still ran, so the kit's `post`
+  sent the drop once more past the hold and her browser signed it
+  there; the board she landed on, read before that signature, drew the
+  card in Next with no draft left to replay. The test holds each answer
+  until the reload has landed on the next document, as a reload drops
+  what its page waited on.
+- **`telar`** failed twice on main's code: seven of the form's 47
+  defaults left untaken (main@1321), and a policy worded otherwise than
+  `cta-es:open-books` reads (main@1338), which main@1339 fixes.
+- **`install`** expected Spain's, France's and the US's data where
+  pack-uk adds Britain's (main@1338), which main@1339 fixes.
+- **`perf`**: the record route ready in 2401 ms against its 1500 ms
+  budget under the box's load (main@1321), which perf's reference load
+  measured beside it answers since main@1331.
+- **The four-hour deadline** stopped two runs with no verdict: main@1321
+  at its retry, and main@1333, held by the box's load of 65 to 97 on
+  16 cores, its e2e on one worker.
+- **The qualify of main@1339** (17a1201f, from 03:49 CET on 29 Dec)
+  failed six e2e scenarios: `editor` ("shows the rate card, and the
+  version a motion adopts", a timeout), `new`, `authority-walk`
+  ("before any close: the chain, Sofia's powers and refusals"),
+  `crowd`, `states` (a timeout in Chromium) and `sent` (a timeout in
+  Chromium and Firefox). Five fell between 05:00 and 07:15 CET, while
+  the box's load stood at 78 to 104 with 26 to 36% of its time stalled
+  on memory. Its note counts `editor` in WebKit the one failure, failed
+  again at its run alone, and the other five flakes, each passing at
+  its run alone. On 29 Dec from 19:53 CET they ran on main's code in
+  all three browsers, three scenarios at once, until the run was
+  stopped: `editor`, `authority-walk` and `crowd` ten times each, `new`
+  six times, and `sent` and `states` not at all. How many of those runs
+  had the load under 30 on 16 cores throughout is unrecorded, so none
+  counts as a run at a quiet load. Every failure was the same: the
+  scenario's one shell server answered its browsers nothing for 30
+  seconds, a page's load, a click's post or a draft's save timing out
+  in the browsers it drove then, and each fell while the box stood at a
+  load of 35 to 58, 57 to 70% of its time stalled on its cores.
+  `authority-walk` failed four of ten, in its walk before any close,
+  each while `editor` ran on both other workers, and its six others
+  passed in 55 to 108 s; `editor` passed nine of ten, its tenth failing
+  in Chromium's comments beside three `crowd` runs; `crowd` passed ten
+  of ten and `new` six of six. On 30 Dec from 00:27 to
+  01:18 CET, `sent` and `states` ran ten times each and `new` four
+  times more, one at a time on main's code in all three browsers, the
+  load read every ten seconds: every run passed. Of `sent`'s ten, eight
+  ran with the load under 30 throughout and two at up to 35 and 52; of
+  `states`', five under 30 and five at up to 30 to 36; of `new`'s four,
+  one under 30 and three at up to 34, 49 and 71. From 08:30 CET on 30
+  Dec they ran again the same way, one at a time, each run started once
+  the load had stood under 30 for 30 seconds, until each of the six had
+  ten runs at a quiet load, the load under 30 throughout:
+
+  - `authority-walk`: ten runs at a quiet load, all passed, in 130 to
+    150 s, its walk before any close among them; three above it, at up
+    to 32, 39 and 124, all passed.
+  - `editor`: ten runs at a quiet load, all passed, in 236 to 271 s,
+    its rate card and the version a motion adopts among them; two above
+    it, at up to 31 and 53, both passed.
+  - `crowd`: ten runs at a quiet load, all passed, in 128 to 135 s; none
+    above it.
+  - `new`: one run of 00:27 CET and nine after 08:30 CET at a quiet
+    load, all passed, the nine in 158 to 174 s; three above it, the
+    three of 00:27 CET, all passed.
+  - `states`: five runs of 00:27 CET and five after 08:30 CET at a
+    quiet load, all passed, the five in 83 to 91 s; six above it, the
+    five of 00:27 CET and one at up to 31, all passed.
+  - `sent`: eight runs of 00:27 CET and two after 08:30 CET at a quiet
+    load, all passed, the two in 81 and 87 s; two above it, the two of
+    00:27 CET, both passed.
+
+  So each of the six passed ten runs of ten at a quiet load, and every
+  failure whose load was read fell above it, the qualify's five at 78
+  to 104 and those of 29 Dec at 35 to 58: the cause of each is the
+  box's load, which is the suite's to bound, never the test's, and none
+  of the six has a fault of main's code or its test to fix here.
 
 `cella release qualify`, at a candidate's commit ([the
 CLI](../../apps/org/core/shells/cli/index.md#commands)), records the
@@ -885,9 +983,13 @@ left, and a stopped front ends its copies before it goes, so an
 upgrade, which builds the template again, leaves no copy older than it.
 A copy ends whatever still connects to it: as the front drops a copy it
 takes the privileges of the copy's role, never to set it, once that
-role may no longer act as `cella_app`, so its drop ends a backend that
-role holds open, as a killed run's server may for a moment after it,
-and the front never holds `cella_app`'s.
+role may no longer act as `cella_app`, so it ends a backend that role
+holds open, as a killed run's server may for a moment after it, and the
+front never holds `cella_app`'s. It closes the copy to new connections,
+ends its role's, and drops it without `WITH (FORCE)`: forced, Postgres
+refuses the whole drop to a role that is no superuser where an
+autovacuum worker, which no role holds, is in the copy, while a plain
+drop ends that worker itself.
 
 Every page of a demo build wears its banner, never dismissed, one fixed
 strip along the viewport's foot, which pads the page it sits on by its

@@ -34,7 +34,7 @@ import { statuses } from '@cella/org-expense/models'
 import { LANE } from '@cella/org-ui/models'
 import { people } from '@cella/org-person/api'
 import { source } from '#lib/server/slices.ts'
-import { eachBrowser, serve, signIn } from './browser.ts'
+import { eachBrowser, hydrated, serve, signIn } from './browser.ts'
 import { choose, chosen } from './controls.ts'
 
 const julien = 'julien@lanterne.example'
@@ -181,6 +181,9 @@ eachBrowser((browserName, launch) => {
         await settled()
         // Across circles, as the rows it is held to are read whole.
         await page.goto(`${base}${path}${path.includes('?') ? '&' : '?'}across=1`)
+        // A View panel opened before the page hydrates opens natively and
+        // never reads what it offers, its grouping left `:reading`.
+        await hydrated(page)
         // Not `networkidle` alone: no browser promises a quiet network
         // within the window a test can wait. The View panel is what
         // every caller reads next.

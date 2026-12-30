@@ -278,9 +278,35 @@ and not in front of anyone ([flags](architecture/flags.md)).
 The full suite over main fails on main's code alone, each other cause a
 fault to fix where it lies, never by a retry, a longer timeout or a
 skip. From 27 Dec its red runs had these causes, beside a demo copy's
-refused drop and a page's panels and menus opened before it hydrates,
-the WebKit run of `record-menu` among them (main@1321, @1332, @1338):
+refused drop and a page's panels and menus opened before it hydrates
+(main@1321, @1332, @1338):
 
+- **`record-menu` in WebKit** failed seven runs over main (main at
+  c08d3504, 0b504813, 36b7584a, 9cf677a9, 5c60493e, 17a1201f and
+  55539c2b, after the hydration fix too). Six fell on the tasks' board,
+  just after Camille moves Next's first card to Active from its menu:
+  the next card's menu, or its Move to, shut as it opened, or never
+  showed, the focus left on the page's body. The fault was the board's.
+  Once a card's move stood, the board drew the card back in the column
+  it left for half a second, until the read the move brings landed.
+  The board's swimlanes are projects, so the card's swimlane grew and
+  shrank, and every card under it jumped. WebKit tells of a scroll late:
+  the scroll that focusing the next card made came after its menu had
+  opened, found that card moved, and shut the menu, which shuts at a
+  scroll that moves its target. Chromium and Firefox told of the scroll
+  before the key that opened the menu. The card now stays where its
+  moves left it until that read lands (`MoveState`'s `column`, [the
+  UI](../../apps/org/core/libs/ui/index.md)), and a test of the kit
+  holds it. On 30 Dec ten runs in WebKit alone on main's code, at a
+  load of 14 to 32 on 16 cores, all passed, the card drawn back in
+  each one traced, so the jump was seen and the failure itself was
+  not; then ten runs on the fix, in all three browsers, at a load of 15
+  to 56, all passed, WebKit's in 45 to 90 s, and in the two traced on
+  it the moved card was never drawn back. The seventh, at 36b7584a,
+  fell on the expenses' board before any move, Hugo's right click
+  showing no menu; a menu opened before the page hydrates, which
+  6635da00 fixed, is its likeliest cause, and it did not recur in these
+  runs.
 - **The cli's doctests**, `cargo test -p cella-cli --doc`, failed three
   runs (main@1336, @1338 at its first try, @1339): rustdoc found nine
   rlibs of the shared target missing, the same nine each time. The

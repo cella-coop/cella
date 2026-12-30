@@ -1,6 +1,6 @@
 +++
 title = "UI"
-updated = 2026-12-27
+updated = 2026-12-30
 +++
 
 The shell's design system (`@cella/org-ui`): the tokens, the one shell,
@@ -654,8 +654,10 @@ draws.
   through the card's own `intend` as a property's write does: the card
   is drawn at once in the column it entered, marked as moving (pending
   past 100 ms, moving past 400 ms), its column's count with it; once
-  the write stands the rows read again draw it settled; refused or
-  failed, it returns to the column it left with a mark whose tooltip
+  the write stands the rows read again draw it settled, and until they
+  land it stays where its moves left it, never drawn back in the column
+  the page read it in before them, so the cards under it never jump;
+  refused or failed, it returns to the column it left with a mark whose tooltip
   gives the guard's reason, and the live region says "Not moved to
   <column>: <reason>." where it had said "Moving to <column>." on the
   drop, never "Dropped in" before the notary answers, and "Moved to

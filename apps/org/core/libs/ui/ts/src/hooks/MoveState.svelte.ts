@@ -11,13 +11,19 @@ import type { WriteState } from './WriteState.svelte.ts'
 // past 400 ms, through its own intent and the kit's write path,
 // `WriteState`'s `intend`, as a property's write is; once it stands the
 // rows read again draw it settled, and refused or failed it returns to
-// the column it left and says why. A card posts one move at a time, a
+// the column it left and says why. Between a move's answer and the read
+// it brings the card stays where its moves left it, never drawn back in
+// the column the page read it in before them, as a record's part stays
+// (`RecordState`'s `shown`), so a card under it never jumps. A card posts one move at a time, a
 // newer one superseding one still waiting. A move whose write decides
 // itself where the card lands (`decides`) is drawn moving in the column
 // it left, since the browser cannot know where it lands. The live region
 // the drag speaks by says how each move ended.
 export class MoveState {
   #cards = new SvelteMap<string, IntentState<string>>()
+  // Each card's column as the page read it when its moves began, until a
+  // read past it comes: plain, since letting it go changes nothing drawn.
+  #from = new Map<string, string>()
   readonly #writes: WriteState
   readonly #drag: DragState
   // Where its moves are kept, the board's page and collection.
@@ -36,11 +42,23 @@ export class MoveState {
   }
 
   // The column the card is drawn in on a board grouped by `by`: the one
-  // its move entered while the move is under way, else the one the page
-  // read, `read`.
+  // its move entered while the move is under way; once its moves have
+  // ended, the one they left it in (stood, the one entered; not, the one
+  // it left) while the page still reads `read` as the column it read as
+  // they began; else the one the page read, `read`. The first read past
+  // that one lets the moves go, so a later move by another, back into
+  // that column, is drawn as read.
   column(id: string, by: string, read: string): string {
-    const held = this.held(id, by)
-    return held?.writing ? held.value : read
+    const k = key(id, by)
+    const held = this.#cards.get(k)
+    if (!held || held.writing) {
+      return held ? held.value : read
+    }
+    if (this.#from.has(k) && this.#from.get(k) === read) {
+      return held.value
+    }
+    this.#from.delete(k)
+    return read
   }
 
   // Moves the card `id` on the field `by` from the column `from` into
@@ -58,6 +76,11 @@ export class MoveState {
       this.#cards.set(key(id, by), held)
     } else if (!held.writing) {
       held.intent.confirm(from)
+    }
+    // The column the page read the card in as its moves began, which a
+    // move made while another flies leaves.
+    if (!held.writing) {
+      this.#from.set(key(id, by), from)
     }
     const card = held
     // Pinned to the page it was made on, however long it waits.

@@ -1,6 +1,6 @@
 +++
 title = "Where a graft sits"
-updated = 2026-12-28
+updated = 2026-12-29
 +++
 
 # Where a graft sits
@@ -316,6 +316,18 @@ makes is held to it by tooling, never by hand:
   keyed one. A definer function that returns a scalar, as
   a capital account's `holds` does, says no more than whether and takes
   no declaration; a guard is never a definer ([trust](../trust.md#guards)).
+- **A function that runs as its owner and declares its audience is the
+  app's to call.** A `SECURITY DEFINER` function commented `audience: …`
+  reads past every row-level policy and shares what its comment declares
+  with whoever calls it, and Postgres lets PUBLIC call any function:
+  where it is made, its migration revokes `EXECUTE` from `PUBLIC` and
+  grants it to `cella_app`, and to whatever else calls it, `cella_guards`
+  where a guard does, a guard's or a view's call checked as its caller.
+  `sql-check` holds a `REVOKE` or a `GRANT` to the overload it names,
+  each argument's type read as Postgres resolves it, whatever its
+  spelling; naming no arguments at all, it names the sole function of
+  that name, and Postgres itself refuses it where more than one overload
+  exists.
 
 `cella check feats` refuses each statically: `tools/sql-check.mjs`
 reads every policy a slice's migrations leave standing, and refuses a

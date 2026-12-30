@@ -15,7 +15,7 @@ Organizations with 250+ headcount or members. Fully delegated governance, profes
 
 Cooperatives owned by their customers — retail, housing, credit unions, utilities, insurance. Members are the people who use the cooperative's services.
 
-**Primary modules:** Membership, Governance, Allocation | **Related:** [§2.2 Multi-stakeholder coops](#22-multi-stakeholder-cooperatives) (multi-class variant), [§6.2 Large membership associations](#62-large-membership-associations) (similar scale, different sector)
+**Primary modules:** Membership, Governance, Allocation | **Related:** [§2.2 Multi-stakeholder coops](02-medium-private.md#22-multi-stakeholder-cooperatives) (multi-class variant), [§6.2 Large membership associations](06-large-civil.md#62-large-membership-associations) (similar scale, different sector)
 
 ### Context
 

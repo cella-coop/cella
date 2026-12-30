@@ -13,7 +13,7 @@ Bodies with 50-250 members or participants. Larger scale, more formal committee 
 
 Sub-national government bodies — county, regional, or provincial assemblies.
 
-**Primary modules:** Governance | **Related:** [§7.1 Municipal councils](#71-municipal-councils) (same model, smaller)
+**Primary modules:** Governance | **Related:** [§7.1 Municipal councils](07-small-gov.md#71-municipal-councils) (same model, smaller)
 
 ### Context
 
@@ -81,7 +81,7 @@ Budget oversight at regional level — larger budgets, more complex appropriatio
 
 Citizen assemblies specifically focused on allocating portions of public budgets. May be city-wide or neighborhood-level.
 
-**Primary modules:** Governance | **Related:** [§7.2 Citizen assemblies](#72-citizen-assemblies) (similar deliberative format), [§7.1 Municipal councils](#71-municipal-councils) (commissioning body)
+**Primary modules:** Governance | **Related:** [§7.2 Citizen assemblies](07-small-gov.md#72-citizen-assemblies) (similar deliberative format), [§7.1 Municipal councils](07-small-gov.md#71-municipal-councils) (commissioning body)
 
 ### Context
 

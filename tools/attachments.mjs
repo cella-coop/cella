@@ -1,5 +1,5 @@
 // attachments: the rule "An attachments socket names one of its own
-// feat's powers" (AGENTS.md, "Placement"; architecture/plugins.md, "Attachments").
+// feat's powers" (architecture/plugins.md, "Attachments").
 // A feat's records take attachments through an attachments socket,
 // `attachments(kind, power, class)` from core blob's models, in its own
 // models: its kind, its power and its class written as words, so that

@@ -29,7 +29,7 @@ project stands alone, which is not invalid. Declared by `task`.
   its project's list, open ones first, then by priority, due day and
   id. It reads as its reader, the filings through core's
   `circle.linked`, so it shows a filing to a reader of either end
-  ([reading](../../../core/feats/circle/index.md#reading)): a task whose
+  ([reading](../../core/feats/circle/index.md#reading)): a task whose
   circle its reader does not read is a Restricted row, its id, title,
   status, priority and due day null, its milestone's title kept, the
   filing's own, after the tasks they read.

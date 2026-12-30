@@ -188,7 +188,7 @@ A mandate for `import` that marks a key, a source and the slices it
 writes is a batch mandate, one-off and scoped to one batch: its grantee,
 the circle or the role the import is run for, holds it for the one
 batch the key signs, from that source into those slices
-([imports](../notary/index.md#imports)). Its adoption copies the three
+([imports](../../notary/index.md#imports)). Its adoption copies the three
 into `circle.batch`, by `circle.batch_terms`, beside its mandate, which
 keeps them as it keeps its grant; `circle.batch_for(key)`, which the
 circles register as the notary's importer, gives the batch mandate

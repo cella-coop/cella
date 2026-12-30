@@ -15,7 +15,7 @@ Organizations with 50-250 headcount. Multiple teams or departments, some delegat
 
 Worker cooperatives in manufacturing, construction, facilities management, logistics, or other non-services sectors. Same democratic ownership as services cooperatives but with different operational characteristics.
 
-**Primary modules:** Allocation, Governance | **Related:** [§1.1 Services worker coops](#11-professional-services-worker-cooperatives) (same model, smaller/services), [§2.2 Multi-stakeholder coops](#22-multi-stakeholder-cooperatives) (more complex governance)
+**Primary modules:** Allocation, Governance | **Related:** [§1.1 Services worker coops](01-small-private.md#11-professional-services-worker-cooperatives) (same model, smaller/services), [§2.2 Multi-stakeholder coops](#22-multi-stakeholder-cooperatives) (more complex governance)
 
 ### Context
 
@@ -89,7 +89,7 @@ Worker cooperatives in manufacturing, construction, facilities management, logis
 
 Cooperatives with multiple classes of members — typically workers, customers/beneficiaries, investors, and community supporters — each with defined governance rights. Also covers **social enterprises and community businesses** (community pubs, energy cooperatives, work integration social enterprises) which share most structural characteristics.
 
-**Primary modules:** Allocation, Governance, Membership | **Related:** [§1.1 Worker coops](#11-professional-services-worker-cooperatives) (single-class variant), [§3.1 Consumer coops](#31-consumer-cooperatives) (consumer-class dominated)
+**Primary modules:** Allocation, Governance, Membership | **Related:** [§1.1 Worker coops](01-small-private.md#11-professional-services-worker-cooperatives) (single-class variant), [§3.1 Consumer coops](03-large-private.md#31-consumer-cooperatives) (consumer-class dominated)
 
 ### Context
 
@@ -169,7 +169,7 @@ Cooperatives with multiple classes of members — typically workers, customers/b
 
 Cooperatives of farmers, growers, or ranchers who pool resources for purchasing, processing, marketing, or distribution. Members are independent agricultural businesses.
 
-**Primary modules:** Allocation, Billing | **Related:** [§1.3 Producer/freelancer coops](#13-producer-and-freelancer-cooperatives) (same model, smaller/non-agricultural)
+**Primary modules:** Allocation, Billing | **Related:** [§1.3 Producer/freelancer coops](01-small-private.md#13-producer-and-freelancer-cooperatives) (same model, smaller/non-agricultural)
 
 ### Context
 

@@ -1,6 +1,6 @@
 // fields: the rule "A field socket names only core's field types, and one
-// of its own feat's powers" (AGENTS.md, "Placement"; architecture/plugins.md,
-// "Custom fields"). A feat's records take custom fields through a field
+// of its own feat's powers" (architecture/plugins.md, "Custom fields").
+// A feat's records take custom fields through a field
 // socket, `fields(kind, types, power)` from core field's models, in its
 // own models: its kind and its power written as words and its types as a
 // list of words, each one of core's, which core field's `types` lists.

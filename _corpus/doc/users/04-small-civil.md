@@ -89,7 +89,7 @@ Informal or semi-formal groups operating shared enterprises or projects with fla
 
 Resident-owned housing where tenants collectively govern their building or estate. Members are the people who live there. Common across Northern Europe, with deep traditions in Germany (Wohnungsgenossenschaften), Scandinavia (bostadsrättsförening), and growing interest in UK community-led housing.
 
-**Primary modules:** Governance, Membership | **Related:** [§4.1 Collectives](#41-collectives) (similar governance challenges), [§6.2 Large membership associations](#62-large-membership-associations) (larger housing associations)
+**Primary modules:** Governance, Membership | **Related:** [§4.1 Collectives](#41-collectives) (similar governance challenges), [§6.2 Large membership associations](06-large-civil.md#62-large-membership-associations) (larger housing associations)
 
 ### Context
 

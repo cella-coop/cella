@@ -72,6 +72,17 @@ test('a dropped card is drawn at once in the column it entered, and settles ther
   assert.deepEqual(said, ['Moved to Doing.'])
 })
 
+test('a card whose move stood stays where it went until the rows read again, never drawn back in the column it left', async () => {
+  const { moves, posted } = board()
+  const moving = moves.move('t1', 'move', 'state', 'Todo', 'Doing', false, 'board')
+  await settled()
+  posted[0]!.answer(stood(3))
+  await moving
+  assert.equal(moves.column('t1', 'state', 'Todo'), 'Doing', 'the page still reads it in Todo, and it stays in Doing')
+  assert.equal(moves.column('t1', 'state', 'Doing'), 'Doing', 'the rows read again put it in Doing')
+  assert.equal(moves.column('t1', 'state', 'Todo'), 'Todo', 'moved back by another since, it is drawn as read')
+})
+
 test('a refused drop returns the card to the column it left and says why', async () => {
   const { moves, writes, posted, said } = board()
   const moving = moves.move('t1', 'move', 'state', 'Todo', 'Review', false, 'board')

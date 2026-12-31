@@ -43,8 +43,8 @@ may write. Each rule is stated once, on the page this skill links.
 
 ## Every doc
 
-1. Present tense, saying what the thing is; a feat's change updates its
-   `index.md` and its `updated` ([docs](../../../_corpus/doc/conventions.md#docs)).
+1. Present tense, saying what the thing is; a slice's change updates its
+   `index.md` and its `updated`, which `cella check updated` holds ([docs](../../../_corpus/doc/conventions.md#docs)).
 2. Design said by its principles
    ([design](../../../_corpus/doc/conventions.md#design)).
 3. The spelling `cella check spelling` holds

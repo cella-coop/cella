@@ -359,6 +359,8 @@ pub enum Part {
     Spelling,
     /// Every doc heading a tool in tools/ cites, and every link a doc makes, resolves
     Cites,
+    /// A slice whose code a commit since main changes says, in its index.md, an updated no older than that commit's day
+    Updated,
     /// The landing site's copy check, astro check over it, its build, the figure fixture's, the diagrams' type check, then the site's tools' tests
     Site,
     /// The docs shell's spelling, astro check over it, its build and its internal links, then the docs' tools' tests

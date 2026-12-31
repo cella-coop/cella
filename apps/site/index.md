@@ -1,6 +1,6 @@
 +++
 title = "Site"
-updated = 2026-12-21
+updated = 2026-12-31
 +++
 
 `apps/site` (`@cella/site`) is cella's landing site: an
@@ -407,6 +407,18 @@ says what came of it, failed it says so; with no endpoint set, as in
 the dev server, it sends nothing and only shows what it would say. So
 a release refuses a form that posts nowhere, naming what to set or
 telling the page to drop it, rather than tell a visitor it sent.
+
+Outside production a form sends no mail to an address outside
+cella.coop: a sign-up or a message reaches Listmonk or the contact
+endpoint, which mail it, so a test from the dev server, a preview or a
+local build given an endpoint would mail a stranger. The release alone
+is production, which it says by `PUBLIC_SITE_SCOPE=production` beside
+its endpoints, never by the host the page is served from. Every other
+build refuses, before anything leaves, a send whose email field holds an
+address whose domain is not cella.coop, a subdomain's among them, and
+says so in the form's status, naming the address and the fix: an
+address such as `hello+test@cella.coop`. That message is the build's,
+never shown in production, and no text of the site's.
 
 ## The address
 

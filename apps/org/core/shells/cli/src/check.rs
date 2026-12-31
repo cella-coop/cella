@@ -37,6 +37,7 @@ pub fn run(
             Part::Brand,
             Part::Spelling,
             Part::Cites,
+            Part::Updated,
         ];
         if apart {
             parts.extend([Part::Site, Part::Docs]);
@@ -133,6 +134,11 @@ pub fn run(
                 let mut cmd = repo.node("cites.mjs");
                 cmd.arg(&repo.root);
                 steps.run("cites", &mut [cmd], last_line)?;
+            }
+            Part::Updated => {
+                let mut cmd = repo.node("updated.mjs");
+                cmd.arg(&repo.root);
+                steps.run("updated", &mut [cmd], last_line)?;
             }
             Part::Lock => pnpm::check(repo)?,
             Part::Site => site::check(repo, steps)?,

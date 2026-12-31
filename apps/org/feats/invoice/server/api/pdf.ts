@@ -44,7 +44,10 @@ const siren = (s: string) => s.replace(/\s/g, '').replace(/(\d{3})(?=\d)/g, `$1$
 const small: Style = { size: 8, grey: 0.35 }
 
 // The mentions the seller's papers carry: its name, form and capital, seat,
-// SIREN and registry (R123-237), and VAT number (242 nonies A, I, 2°).
+// SIREN and registry (R123-237), and VAT number (242 nonies A, I, 2°), in
+// Quebec its QST registration number beside its GST/HST number (Act
+// respecting the Québec sales tax, s. 201), each number under the name
+// its jurisdiction prints it by.
 function mentions(p: Printed): string[] {
   const s = p.seller
   const named = [s.name, s.form && (s.capital ? `${s.form} with a share capital of ${s.capital}` : s.form)].filter(Boolean).join(', ')
@@ -53,7 +56,8 @@ function mentions(p: Printed): string[] {
     s.seat && `Registered office: ${s.seat}`,
     s.siren && `SIREN ${siren(s.siren)}`,
     s.rcs && `Trade register RCS ${s.rcs}`,
-    s.vat && `EU VAT number ${s.vat}`,
+    s.vat && `${p.numbers.vat ?? 'VAT number'} ${s.vat}`,
+    s.qst && `${p.numbers.qst ?? 'QST registration number'} ${s.qst}`,
   ].filter((m): m is string => !!m)
 }
 
@@ -136,7 +140,8 @@ export function pdf(p: Printed): Uint8Array {
     y -= 13
   }
 
-  // Each line: what, how many, at what price and VAT rate, and its amount
+  // Each line: what, how many, at what price and VAT rate, and each levy
+  // stacked on it at its own, and its amount
   // (242 nonies A, I, 8°).
   y = header(page, y - 12)
   for (const l of i.lines) {
@@ -149,17 +154,18 @@ export function pdf(p: Printed): Uint8Array {
     text.forEach((t, n) => page.text(columns.description, y - n * 12, t, { size: 9.5 }))
     page.text(columns.quantity, y, decimal(l.quantity), { size: 9.5, align: 'right' })
     page.text(columns.price, y, money(l.unit_price, i.currency), { size: 9.5, align: 'right' })
-    page.text(columns.rate, y, `${decimal(l.vat_rate)}%`, { size: 9.5, align: 'right' })
+    page.text(columns.rate, y, [l.vat_rate, ...l.stacked.map((s) => s.rate)].map((r) => `${decimal(r)}%`).join(' + '), { size: 9.5, align: 'right' })
     page.text(columns.amount, y, money(l.amount, i.currency), { size: 9.5, align: 'right' })
     y -= tall
     page.rule(margin, y + 8, right, y + 8, 0.3, 0.8)
   }
 
-  // The totals: net, the VAT at each rate on its base, and the total due
+  // The totals: net, the VAT at each rate on its base, then each levy
+  // stacked on it, each by the name it prints, and the total due
   // (242 nonies A, I, 10° bis).
   const sums: [string, string, boolean][] = [
     ['Total excl. VAT', money(i.net, i.currency), false],
-    ...p.taxed.map((t): [string, string, boolean] => [`VAT ${decimal(t.rate)}% on ${money(t.base, i.currency)}`, money(t.tax, i.currency), false]),
+    ...p.taxed.map((t): [string, string, boolean] => [`${t.name} ${decimal(t.rate)}% on ${money(t.base, i.currency)}`, money(t.tax, i.currency), false]),
     ['Total incl. VAT', money(i.total, i.currency), true],
   ]
   const lines = terms(p).flatMap((t) => wrap(t, room, { size: 8.5 }))

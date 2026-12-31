@@ -28,15 +28,20 @@ COMMENT ON COLUMN invoice.invoices.paid IS 'money: currency';
 COMMENT ON COLUMN invoice.invoices.owed IS 'money: currency';
 COMMENT ON COLUMN invoice.invoices.credit IS 'money: currency';
 
+-- Each invoice's tax by levy and rate: its VAT, `vat`, at each line's own
+-- rate, and each levy stacked on it at its own.
 CREATE VIEW invoice.taxes AS
-SELECT t.invoice, t.rate, t.base, t.tax, i.circle, i.currency::text AS currency
+SELECT t.invoice, t.rate, t.base, t.tax, i.circle, i.currency::text AS currency, t.levy
 FROM invoice.invoice i
 CROSS JOIN LATERAL (
-  SELECT l.invoice, invoice.percent(l.vat_rate) AS rate, sum(cella.minor(l.amount))::bigint AS base,
-         sum(cella.line_vat(cella.minor(l.amount), l.vat_rate))::bigint AS tax
-  FROM invoice.line l
-  WHERE l.invoice = i.id
-  GROUP BY l.invoice, l.vat_rate
+  SELECT x.invoice, x.levy, invoice.percent(x.rate) AS rate, sum(cella.minor(x.amount))::bigint AS base,
+         sum(cella.line_vat(cella.minor(x.amount), x.rate))::bigint AS tax
+  FROM (
+    SELECT l.invoice, 'vat' AS levy, l.vat_rate AS rate, l.amount FROM invoice.line l WHERE l.invoice = i.id
+    UNION ALL
+    SELECT s.invoice, s.levy, s.rate, l.amount FROM invoice.stacked s JOIN invoice.line l ON l.invoice = s.invoice AND l.n = s.n WHERE s.invoice = i.id
+  ) x
+  GROUP BY x.invoice, x.levy, x.rate
 ) t;
 COMMENT ON VIEW invoice.taxes IS 'audience: scoped by circle';
 COMMENT ON COLUMN invoice.taxes.base IS 'money: currency';

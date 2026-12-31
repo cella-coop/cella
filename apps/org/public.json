@@ -203,6 +203,7 @@
     "currency": "6b68015991a9d04d",
     "day": "795e330354d30dc1",
     "label": "c0b77ae60478203b",
+    "levies": "5d5a4c71e08e64f1",
     "member": "81a103b917f9b671",
     "net": "bb8a49e9637db095",
     "receipt": "3c1b7b363b581e13",
@@ -229,7 +230,8 @@
     "due": "ae8a3bb7227ff900",
     "label": "c0b77ae60478203b",
     "lines": "06c762aa386b06d0",
-    "series": "2b08beb217cb6270"
+    "series": "2b08beb217cb6270",
+    "stacked": "d6f6967fbea48ec7"
   },
   "invoice:invoice:payment": {
     "amount": "4da8f772f028c983",

@@ -30,7 +30,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { BARRELS, BASES, BUILT, CLIENT, DATA, RECORD, SERVER, based, countriesOf, currencies, edged, follows, handle, judged, jurisdictionData, lacking, parse, read, registry, unmatched } from '../registry.mjs'
-import { rates } from '../../apps/org/core/libs/vat/ts/src/index.ts'
+import { levies } from '../../apps/org/core/libs/vat/ts/src/index.ts'
 
 const tool = new URL('../registry.mjs', import.meta.url).pathname
 
@@ -517,7 +517,7 @@ test('the tree\'s feats under Spain\'s record hold Spain\'s data, the journal\'s
   const app = parse(readFileSync(join(repo, 'apps/org/app.toml'), 'utf8'))
   const spain = jurisdictionData(repo, { ...app, jurisdiction: { country: 'ES', currency: 'EUR', fiscal_year: '01-01' } })
   assert.deepEqual(spain.errors, [])
-  assert.deepEqual(Object.keys(spain.data).sort(), ['account', 'invoice', 'transaction'])
+  assert.deepEqual(Object.keys(spain.data).sort(), ['account', 'expense', 'invoice', 'transaction'])
   assert.deepEqual(spain.data.account, { codes: { 'paid-capital': '100' } })
   assert.equal(spain.data.transaction.codes.bank, '572')
   assert.equal(spain.data.transaction.codes['vat-collected'], '477')
@@ -526,7 +526,7 @@ test('the tree\'s feats under Spain\'s record hold Spain\'s data, the journal\'s
   assert.deepEqual(france.data, JSON.parse(readFileSync(join(repo, DATA), 'utf8')))
   const view = spawnSync(process.execPath, [tool, '--view', 'ES', repo], { encoding: 'utf8' })
   assert.equal(view.status, 0, view.stderr)
-  assert.deepEqual(Object.keys(JSON.parse(view.stdout)).sort(), ['account', 'invoice', 'transaction'])
+  assert.deepEqual(Object.keys(JSON.parse(view.stdout)).sort(), ['account', 'expense', 'invoice', 'transaction'])
 })
 
 test('Telar\'s app.toml makes a build of its own, refused nothing, its libraries\' country Spain, whose standard VAT rate a line left without one takes', () => {
@@ -539,7 +539,7 @@ test('Telar\'s app.toml makes a build of its own, refused nothing, its libraries
   const lib = based(telar.jurisdiction.currency, telar.jurisdiction.rounding, shown, telar.jurisdiction.country)
   assert.match(lib, /^export const country = 'ES'$/m)
   assert.match(lib, /^export const base = 'EUR'$/m)
-  assert.equal(rates[telar.jurisdiction.country].standard, '21')
+  assert.equal(levies[telar.jurisdiction.country][0].standard, '21')
 })
 
 test('Arbor\'s app.toml makes a build of its own, refused nothing, its libraries\' country the United States and its base the dollar, the ledger\'s data the US codes', () => {
@@ -559,6 +559,7 @@ test('Arbor\'s app.toml makes a build of its own, refused nothing, its libraries
   assert.equal(us.data.transaction.codes.supplier, '2000')
   assert.equal(us.data.account.codes['paid-capital'], '3100')
   assert.deepEqual(us.data.invoice, { mentions: ['name', 'seat'], taxed: [], rates: 'cdtfa' }, 'California\'s level names its rate service over the country\'s none')
+  assert.equal(us.data.expense.categories[0].code, '6200')
 })
 
 test('the tree\'s feats under the UK\'s record hold the UK\'s data, the journal\'s and the chart\'s, invoice\'s mentions, and its registry view lists them', () => {
@@ -566,17 +567,18 @@ test('the tree\'s feats under the UK\'s record hold the UK\'s data, the journal\
   const app = parse(readFileSync(join(repo, 'apps/org/app.toml'), 'utf8'))
   const uk = jurisdictionData(repo, { ...app, jurisdiction: { country: 'GB', currency: 'GBP', fiscal_year: '01-01' } })
   assert.deepEqual(uk.errors, [])
-  assert.deepEqual(Object.keys(uk.data).sort(), ['account', 'invoice', 'transaction'])
+  assert.deepEqual(Object.keys(uk.data).sort(), ['account', 'expense', 'invoice', 'transaction'])
   assert.deepEqual(uk.data.account, { codes: { 'paid-capital': '3000' } })
   assert.equal(uk.data.transaction.codes.bank, '1200')
   assert.equal(uk.data.transaction.codes['vat-collected'], '2200')
   assert.deepEqual(uk.data.invoice, { mentions: ['name', 'seat'], taxed: ['vat'], rates: null })
+  assert.deepEqual(uk.data.expense.categories.map((c) => c.code), ['6200', '6210', '6300', '6400', '6410'], 'expense charges the UK\'s overheads')
   assert.ok(uk.data.account.codes['paid-capital'].startsWith(uk.data.transaction.codes.capital), 'share capital begins with the capital role\'s code')
   const france = jurisdictionData(repo, app)
   assert.deepEqual(Object.keys(uk.data.transaction.codes).sort(), Object.keys(france.data.transaction.codes).sort())
   const view = spawnSync(process.execPath, [tool, '--view', 'GB', repo], { encoding: 'utf8' })
   assert.equal(view.status, 0, view.stderr)
-  assert.deepEqual(JSON.parse(view.stdout), { account: { GB: uk.data.account }, invoice: { GB: uk.data.invoice }, transaction: { GB: uk.data.transaction } })
+  assert.deepEqual(JSON.parse(view.stdout), { account: { GB: uk.data.account }, expense: { GB: uk.data.expense }, invoice: { GB: uk.data.invoice }, transaction: { GB: uk.data.transaction } })
 })
 
 test('Kiln\'s app.toml makes a build of its own, refused nothing, its libraries\' country the UK and their base the pound, whose standard VAT rate a line left without one takes', () => {
@@ -590,7 +592,34 @@ test('Kiln\'s app.toml makes a build of its own, refused nothing, its libraries\
   const lib = based(kiln.jurisdiction.currency, kiln.jurisdiction.rounding, shown, kiln.jurisdiction.country)
   assert.match(lib, /^export const country = 'GB'$/m)
   assert.match(lib, /^export const base = 'GBP'$/m)
-  assert.equal(rates[kiln.jurisdiction.country].standard, '20')
+  assert.equal(levies[kiln.jurisdiction.country][0].standard, '20')
+})
+
+test('Ruche\'s app.toml makes a build of its own, refused nothing, its libraries\' country Canada and province Quebec, its base the Canadian dollar, the ledger\'s data the Canadian codes', () => {
+  const repo = fileURLToPath(new URL('../..', import.meta.url))
+  const shown = 'apps/org/fixtures/ruche/app.toml'
+  const ruche = parse(readFileSync(join(repo, shown), 'utf8'))
+  assert.equal(ruche.coop, 'Ruche')
+  assert.deepEqual(registry(read(repo), ruche, shown).errors, [])
+  assert.deepEqual(judged(ruche.jurisdiction, shown, currencies(repo)), [])
+  assert.deepEqual([ruche.jurisdiction.subdivision, ruche.jurisdiction.locality], ['CA-QC', 'Montréal'])
+  const lib = based(ruche.jurisdiction.currency, ruche.jurisdiction.rounding, shown, ruche.jurisdiction.country, ruche.jurisdiction.subdivision)
+  assert.match(lib, /^export const country = 'CA'$/m)
+  assert.match(lib, /^export const subdivision: string \| null = 'CA-QC'$/m)
+  assert.match(lib, /^export const base = 'CAD'$/m)
+  assert.deepEqual(levies['CA-QC'].map((l) => [l.levy, l.standard]), [['vat', '5'], ['qst', '9.975']])
+  const ca = jurisdictionData(repo, ruche)
+  assert.deepEqual(ca.errors, [])
+  assert.equal(ca.data.transaction.codes.bank, '1010')
+  assert.equal(ca.data.transaction.codes['vat-collected'], '2200')
+  assert.deepEqual(ca.data.transaction.taxes, { qst: { collected: '2210', deductible: '1260' } }, 'Quebec\'s level names the accounts of the QST it stacks')
+  assert.equal(ca.data.account.codes['paid-capital'], '3100')
+  assert.deepEqual(ca.data.invoice, {
+    mentions: ['name', 'seat'], taxed: ['vat'], rates: null,
+    levied: { qst: ['qst'] }, numbers: { vat: 'GST/HST registration number', qst: 'QST registration number' },
+  }, 'Quebec\'s level asks the QST number where a line carries the QST, and names each number as the PDF prints it')
+  assert.deepEqual(ca.data.expense.categories.map((c) => c.code), ['6200', '6210', '6300', '6400', '6410'], 'expense charges Canada\'s customary codes, no French one')
+  assert.match(based('EUR', 'half-away-from-zero', 'apps/org/app.toml', 'FR'), /^export const subdivision: string \| null = null$/m)
 })
 
 test('an app.toml installing a feat that keeps jurisdiction data and holds none for its country is refused, naming the feat and the country, and one keeping none passes', () => {
@@ -632,7 +661,7 @@ test('the tree\'s feats keeping jurisdiction data hold France\'s, Spain\'s and t
   assert.deepEqual(lacking(repo, app, 'FR'), [])
   assert.deepEqual(lacking(repo, app, 'ES'), [])
   assert.deepEqual(lacking(repo, app, 'GB'), [])
-  assert.deepEqual(lacking(repo, app, 'DE').map((e) => e.split(' ')[0]), ['invoice', 'account', 'transaction'])
+  assert.deepEqual(lacking(repo, app, 'DE').map((e) => e.split(' ')[0]), ['invoice', 'account', 'transaction', 'expense'])
 })
 
 // The plugin task-motion's tie, its source as written: its plugs, each

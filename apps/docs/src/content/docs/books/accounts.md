@@ -22,6 +22,11 @@ A member's page shows their **Draw limit** among its figures and, under **Member
 
 In Lanterne the chart is part of the French one: `512` is the bank at Crédit Coopératif, its one cash account; each member holds a capital account under `1013`, from `101301` to `101310`; Paul's `101311` is frozen since he left.
 
+In a coop whose province adds a second sales tax, the chart holds an
+account for each tax: a Quebec coop has `2200` for the GST or HST it
+owes and `2210` for the QST, and `1250` and `1260` for what each is
+owed back.
+
 There is no form to add an account by hand. A member's capital account opens when they subscribe, and books carried over from another tool open the accounts they name ([imports](/work/imports/)).
 
 ## How to open a month

@@ -133,12 +133,13 @@ BEGIN ATOMIC
   ) x;
 END;
 
--- The particulars a rule names: the nine values it may mark, each by
+-- The particulars a rule names: the ten values it may mark, each by
 -- its name in the rule and its column.
 CREATE FUNCTION circle.particular_names() RETURNS text[]
 LANGUAGE sql IMMUTABLE
 RETURN ARRAY['particulars_name', 'particulars_legal_name', 'particulars_form', 'particulars_capital',
-             'particulars_siren', 'particulars_rcs', 'particulars_vat', 'particulars_seat', 'particulars_logo'];
+             'particulars_siren', 'particulars_rcs', 'particulars_vat', 'particulars_qst', 'particulars_seat',
+             'particulars_logo'];
 
 -- What is wrong with an XML document as its parser reads it, or null
 -- when it is one: well formed, each prefix it uses declared. The reason
@@ -408,12 +409,12 @@ END;
 -- Sets the coop's particulars the rule `ref` marks, on its days, each
 -- as written, a value it marks not being null. Returns the row it made.
 CREATE FUNCTION circle.particularise(ref text, name text, legal_name text, form text, capital text, siren text, rcs text,
-                                     vat text, seat text, logo text, "from" date, until date) RETURNS bigint
+                                     vat text, qst text, seat text, logo text, "from" date, until date) RETURNS bigint
 LANGUAGE sql
 BEGIN ATOMIC
-  INSERT INTO circle.particulars (policy, name, legal_name, form, capital, siren, rcs, vat, seat, logo, "from", until)
+  INSERT INTO circle.particulars (policy, name, legal_name, form, capital, siren, rcs, vat, qst, seat, logo, "from", until)
   VALUES (particularise.ref, particularise.name, particularise.legal_name, particularise.form, particularise.capital,
-          particularise.siren, particularise.rcs, particularise.vat, particularise.seat, particularise.logo,
+          particularise.siren, particularise.rcs, particularise.vat, particularise.qst, particularise.seat, particularise.logo,
           particularise."from", particularise.until)
   RETURNING id;
 END;

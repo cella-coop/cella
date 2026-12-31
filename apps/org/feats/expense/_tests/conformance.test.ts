@@ -183,9 +183,10 @@ test('with its CHECK on the status dropped, expense.expense lets an undeclared s
   assert.ok(named.includes('expense.status: a row undeclared is let stand, which the lifecycle does not declare'), named.join('\n'))
 })
 
-// Each domain event at every version, v1 for each today, on two
-// expenses: one captured, submitted, approved and reimbursed, one
-// captured, submitted, refused and erased.
+// Each domain event at every version, on three expenses: one captured at
+// v1, submitted, approved and reimbursed, one captured at v1, submitted,
+// refused and erased, and a Quebec one captured at v2, its QST a levy of
+// its own beside the GST, and edited at v2, its QST kept apart.
 const [claimant, decider] = people
 const label = { $commit: 'a1'.repeat(32) }
 const receipt = { $commit: 'c3'.repeat(32) }
@@ -250,6 +251,44 @@ const log: Logged<Event>[] = [
   { v: 1, event: { type: 'submitted', expense: 'ex-0002', day: '2026-10-24' } },
   { v: 1, event: { type: 'refused', expense: 'ex-0002', day: '2026-10-25', decider: claimant } },
   { v: 1, event: { type: 'erased', expense: 'ex-0002' } },
+  {
+    v: 2,
+    event: {
+      type: 'captured',
+      n: 9,
+      expense: 'ex-0003',
+      circle: 'root',
+      member: claimant,
+      day: '2026-10-27',
+      category: '6200',
+      currency: 'CAD',
+      net: 10000,
+      vat: 500,
+      levies: [{ levy: 'qst', cents: 998 }],
+      amount: 11498,
+      label,
+      receipt: null,
+    },
+  },
+  {
+    v: 2,
+    event: {
+      type: 'updated',
+      n: 10,
+      expense: 'ex-0003',
+      circle: 'root',
+      member: claimant,
+      day: '2026-10-27',
+      category: '6200',
+      currency: 'CAD',
+      net: 12000,
+      vat: 600,
+      levies: [{ levy: 'qst', cents: 1197 }],
+      amount: 13797,
+      label,
+      receipt,
+    },
+  },
 ]
 
 test('its fixture log replays through every upcaster chain into evolve', () => {
@@ -258,6 +297,8 @@ test('its fixture log replays through every upcaster chain into evolve', () => {
   assert.equal(expenses.get('ex-0001')?.status, 'reimbursed')
   assert.deepEqual([expenses.get('ex-0001')?.category, expenses.get('ex-0001')?.net, expenses.get('ex-0001')?.receipt?.commitment], ['6256', 16000, receipt.$commit], 'its edit stands')
   assert.equal(expenses.get('ex-0002')?.label.commitment, null)
+  assert.equal(expenses.get('ex-0001')?.levies, null, 'a claim at v1 names no levy')
+  assert.deepEqual(expenses.get('ex-0003')?.levies, [{ levy: 'qst', cents: 1197 }], 'a claim and its edit at v2 keep its QST apart')
 })
 
 // Each verdict's check before showing, over generated states: an expense

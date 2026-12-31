@@ -46,7 +46,7 @@ async function judging(to: string, { s }: Loaded, port: Invoices, access: Access
     const held = await port.delivery(m.key)
     return { message: m, delivering: { access: access.name, to: written(receiver), profile: m.profile, key: m.key }, received: held?.at ?? null }
   } catch (e) {
-    throw e instanceof Unsendable ? refusal(e.message, 'Correct it, or send it without a Peppol address.') : e
+    throw e instanceof Unsendable ? refusal(e.message, e.fix ?? 'Correct it, or send it without a Peppol address.') : e
   }
 }
 

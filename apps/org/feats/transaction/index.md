@@ -68,38 +68,80 @@ lane's coinage, in the ranges UK bookkeeping keeps, `1` assets, `2`
 liabilities, `3` capital and reserves, `4` income and `5` to `9` costs;
 a society holds no legal reserve the law requires, so `legal-reserve` is
 its general reserve, and `work-share` is the dividend it owes its
-members of a year's profits. A
+members of a year's profits. Canada fills it in
+`shared/models/jurisdictions/ca.ts` with the United States' customary
+codes: no law sets its chart either; `vat-collected` is the GST or the
+HST a sale collects, `vat-deductible` the input tax credits the state
+owes and `vat-due` the net tax a filed return leaves owed or owed back;
+`work-share` is the patronage refunds payable, and `social` the source
+deductions withheld and the employer's own. No province's code for a
+role differs from the country's; Quebec, British Columbia, Saskatchewan
+and Manitoba each name the accounts of the levy they stack on the GST
+([taxes](#taxes)). A
 country's file is its `Levels` (`@cella/org-models`), keyed by level:
 the country, by its ISO 3166-1 code, whole in the shape; a state or
 province, by its ISO 3166-2 code, and a locality, by its name after its
 state's or its country's code and a slash, each setting only what it
 changes of the level above. The registry merges the levels a coop's
-record names, the most specific winning. France's codes, Spain's and the
-United States' and the UK's:
+record names, the most specific winning. France's codes, Spain's, the
+United States', the UK's and Canada's:
 
-| Role | What it is | France | Spain | United States | UK |
-|---|---|---|---|---|---|
-| `bank` | the bank, where money comes in and goes out | `512` | `572` | `1010` | `1200` |
-| `supplier` | what the coop owes its suppliers | `401` | `400` | `2000` | `2100` |
-| `customer` | what its customers owe it | `411` | `430` | `1200` | `1100` |
-| `sales` | what it earns by its services | `706` | `705` | `4000` | `4000` |
-| `vat-collected` | the VAT it charges, owed to the state | `44571` | `477` | `2200` | `2200` |
-| `vat-deductible` | the VAT it paid, owed back by the state | `44566` | `472` | `1250` | `2201` |
-| `vat-due` | the VAT a filed return leaves owed to the state, or owed back by it | `44551` | `4750` | `2210` | `2202` |
-| `staff` | what it owes its staff: pay, and expenses they paid | `421` | `465` | `2100` | `2220` |
-| `social` | what it owes the social security bodies | `431` | `476` | `2150` | `2210` |
-| `wages` | its staff's gross pay | `641` | `640` | `6000` | `7000` |
-| `social-charges` | the employer's social contributions | `645` | `642` | `6100` | `7010` |
-| `result` | the year's result | `120` | `129` | `3900` | `3200` |
-| `legal-reserve` | the legal reserve | `1061` | `112` | `3600` | `3100` |
-| `reserves` | the other reserves, the development fund among them | `1068` | `113` | `3700` | `3110` |
-| `work-share` | the work share owed to the staff | `424` | `5261` | `2300` | `2310` |
-| `interest-due` | interest on capital owed to the members | `457` | `5260` | `2310` | `2300` |
-| `capital` | share capital, which every capital account's code begins with | `101` | `10` | `31` | `30` |
-| `capital-unpaid` | capital subscribed and called, not yet paid | `1012` | `1030` | `3110` | `3010` |
-| `capital-called` | what the members owe of the capital called | `4562` | `5580` | `1400` | `1150` |
-| `capital-repayable` | what the coop owes a departed member of their capital | `4567` | `502` | `2400` | `2320` |
-| `member-current` | members' current accounts, their draws | `455` | `551` | `2500` | `1170` |
+| Role | What it is | France | Spain | United States | UK | Canada |
+|---|---|---|---|---|---|---|
+| `bank` | the bank, where money comes in and goes out | `512` | `572` | `1010` | `1200` | `1010` |
+| `supplier` | what the coop owes its suppliers | `401` | `400` | `2000` | `2100` | `2000` |
+| `customer` | what its customers owe it | `411` | `430` | `1200` | `1100` | `1200` |
+| `sales` | what it earns by its services | `706` | `705` | `4000` | `4000` | `4000` |
+| `vat-collected` | the VAT it charges, owed to the state | `44571` | `477` | `2200` | `2200` | `2200` |
+| `vat-deductible` | the VAT it paid, owed back by the state | `44566` | `472` | `1250` | `2201` | `1250` |
+| `vat-due` | the VAT a filed return leaves owed to the state, or owed back by it | `44551` | `4750` | `2210` | `2202` | `2230` |
+| `staff` | what it owes its staff: pay, and expenses they paid | `421` | `465` | `2100` | `2220` | `2100` |
+| `social` | what it owes the social security bodies | `431` | `476` | `2150` | `2210` | `2150` |
+| `wages` | its staff's gross pay | `641` | `640` | `6000` | `7000` | `6000` |
+| `social-charges` | the employer's social contributions | `645` | `642` | `6100` | `7010` | `6100` |
+| `result` | the year's result | `120` | `129` | `3900` | `3200` | `3900` |
+| `legal-reserve` | the legal reserve | `1061` | `112` | `3600` | `3100` | `3600` |
+| `reserves` | the other reserves, the development fund among them | `1068` | `113` | `3700` | `3110` | `3700` |
+| `work-share` | the work share owed to the staff | `424` | `5261` | `2300` | `2310` | `2300` |
+| `interest-due` | interest on capital owed to the members | `457` | `5260` | `2310` | `2300` | `2310` |
+| `capital` | share capital, which every capital account's code begins with | `101` | `10` | `31` | `30` | `31` |
+| `capital-unpaid` | capital subscribed and called, not yet paid | `1012` | `1030` | `3110` | `3010` | `3110` |
+| `capital-called` | what the members owe of the capital called | `4562` | `5580` | `1400` | `1150` | `1400` |
+| `capital-repayable` | what the coop owes a departed member of their capital | `4567` | `502` | `2400` | `2320` | `2400` |
+| `member-current` | members' current accounts, their draws | `455` | `551` | `2500` | `1170` | `2500` |
+
+### Taxes
+
+Each tax a jurisdiction levies is a levy, keyed as the [VAT core
+library](../../core/libs/vat/index.md#levies) keys it. Its value-added
+tax, `vat`, posts to the roles `vat-collected` and `vat-deductible`;
+each levy it stacks on it names its own accounts in the data, `taxes`,
+by its key: `collected`, the account a sale's tax is owed in, and
+`deductible`, the one a purchase's is owed back in, or none where no
+credit recovers it, so a purchase's tax of it is its cost and its bill
+charges it with its category. `transaction.levy_code(levy, kind)` gives
+a levy's code, its `vat` the roles' and any other's from `taxes`,
+refusing a levy the data maps no `collected` account to, and a null
+`deductible` where it has none; `transaction.levies()` lists each levy's
+codes. Every graft that posts a document's tax posts each levy to its
+own account by it, as invoice-transaction posts a sale's, and
+bill-transaction and expense-transaction a purchase's.
+
+| Province | Levy | `collected` | `deductible` |
+|---|---|---|---|
+| `CA-QC` | `qst`, the QST | `2210` | `1260`, input tax refunds |
+| `CA-BC`, `CA-SK`, `CA-MB` | `pst`, the PST or RST | `2220` | none |
+
+The return, `transaction.taxes`, reads what each levy's accounts moved
+by month: what it `collected` on sales, what is `deductible`, owed back
+on purchases, and what is `owed`, the first less the second, one row
+per month and levy, each levy filed apart, the GST's to the Canada
+Revenue Agency, the QST's to Revenu Québec and a retail sales tax's to
+its province. A seller in British Columbia, Saskatchewan or Manitoba
+collects its retail sales tax on its sales into `2220`, its own row of
+the return, `collected` and `owed`; what a purchase pays of it, a bill's
+or an expense's, is charged with its category as its cost and moves no
+account the return reads.
 
 ## Lifecycle
 
@@ -736,7 +778,7 @@ its folders are its layers. Its package sits at its own folder, its
 
 | Folder | Layer | Holds |
 |---|---|---|
-| `shared/models/` | models | the entry, its lines, a payment and a correction, its domain events and their evolve, its actions, its body's save, the account roles and the jurisdiction data's shape with France's codes, Spain's, the United States' and the UK's and the codes the UK's VAT return sums, its rules, a VAT return's boxes with their codec to HMRC's body, `codecs/mtd.ts`, and the accounts drawn from the codes, `accounts.ts`, with their codec to iXBRL, `codecs/ixbrl.ts`; `./models` |
+| `shared/models/` | models | the entry, its lines, a payment and a correction, its domain events and their evolve, its actions, its body's save, the account roles and the jurisdiction data's shape with France's codes, Spain's, the United States', the UK's and Canada's, the codes the UK's VAT return sums, its rules, a VAT return's boxes with their codec to HMRC's body, `codecs/mtd.ts`, and the accounts drawn from the codes, `accounts.ts`, with their codec to iXBRL, `codecs/ixbrl.ts`; `./models` |
 | `server/ports/` | interfaces | `Entries`, what its handlers need of storage, and `Filing`, what filing a VAT return needs of HMRC |
 | `server/handlers/` | handlers | `record`, `codes`, `post`, `pay`, `adjust`, a body's save, `file` and `accounts`, each handed its ports |
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations and its analytical contract; the `Entries` port over `transaction.*`, its reads of the journal, of an entry's body, of a VAT return and of the accounts, its rules compiled to its guards' SQL, and its folded journal compared for replay equality |
@@ -748,7 +790,7 @@ its folders are its layers. Its package sits at its own folder, its
 
 ## Queries
 
-The journal's published queries ([queries in SQL](../../../../_corpus/doc/architecture/package.md#queries-in-sql)), `server/drivers/pg/012-queries.sql`, read each entry and each line as their reader reads them, under their row-level policies: `transaction.entries`, each entry, its date and its label, and `transaction.lines`, each line, its account, side and amount. A graft joining the journal reads it only through them, never its tables ([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)). Its guard queries, `transaction.journal_entries` and `transaction.journal_lines`, read every entry and every line as their owner, for a guard that judges the books past what any actor reads, as a correction's cash or the legal reserve, and only `cella_guards` reads them. The queries are declared among its calls, in `server/api/queries.ts`, and the web shell serves each as any query.
+The journal's published queries ([queries in SQL](../../../../_corpus/doc/architecture/package.md#queries-in-sql)), `server/drivers/pg/012-queries.sql`, read each entry and each line as their reader reads them, under their row-level policies: `transaction.entries`, each entry, its date and its label, and `transaction.lines`, each line, its account, side and amount; and `transaction.taxes`, the return, each levy's tax collected, deductible and owed by month ([taxes](#taxes)). A graft joining the journal reads it only through them, never its tables ([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)). Its guard queries, `transaction.journal_entries` and `transaction.journal_lines`, read every entry and every line as their owner, for a guard that judges the books past what any actor reads, as a correction's cash or the legal reserve, and only `cella_guards` reads them. The queries are declared among its calls, in `server/api/queries.ts`, and the web shell serves each as any query.
 
 A graft calls `transaction.amount` too, an entry's amount, what its debits add up to, whole for whoever calls it: a function that runs as its owner and declares what it shares, `'audience: shared by entry: …'`, which the app alone may call ([queries in SQL](../../../../_corpus/doc/architecture/package.md#queries-in-sql)).
 

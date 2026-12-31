@@ -1,0 +1,26 @@
+# Each member, a worker-member since the founding, each holding ten
+# shares of 100 CAD.
+
+[[member]]
+address = "camille@ruche.example"
+role = "developer"
+status = "active"
+since = 2026-09-01
+shares = 10
+invited = 2026-09-01
+
+[[member]]
+address = "youssef@ruche.example"
+role = "designer"
+status = "active"
+since = 2026-09-01
+shares = 10
+invited = 2026-09-01
+
+[[member]]
+address = "mei@ruche.example"
+role = "project manager"
+status = "active"
+since = 2026-09-01
+shares = 10
+invited = 2026-09-01

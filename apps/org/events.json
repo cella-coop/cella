@@ -671,6 +671,21 @@
       "net": "12886f9d00055adf",
       "receipt": "91f83bfe3af4ce05",
       "vat": "e1d644cc799fd39c"
+    },
+    "2": {
+      "amount": "12886f9d00055adf",
+      "category": "473287f8298dba71",
+      "circle": "473287f8298dba71",
+      "currency": "473287f8298dba71",
+      "day": "473287f8298dba71",
+      "expense": "473287f8298dba71",
+      "label": "48c8db9d735cbc64",
+      "levies?": "d88e9b3175bb65cb",
+      "member": "473287f8298dba71",
+      "n": "12886f9d00055adf",
+      "net": "12886f9d00055adf",
+      "receipt": "91f83bfe3af4ce05",
+      "vat": "e1d644cc799fd39c"
     }
   },
   "expense:erased": {
@@ -706,6 +721,21 @@
       "day": "473287f8298dba71",
       "expense": "473287f8298dba71",
       "label": "48c8db9d735cbc64",
+      "member": "473287f8298dba71",
+      "n": "12886f9d00055adf",
+      "net": "12886f9d00055adf",
+      "receipt": "91f83bfe3af4ce05",
+      "vat": "e1d644cc799fd39c"
+    },
+    "2": {
+      "amount": "12886f9d00055adf",
+      "category": "473287f8298dba71",
+      "circle": "473287f8298dba71",
+      "currency": "473287f8298dba71",
+      "day": "473287f8298dba71",
+      "expense": "473287f8298dba71",
+      "label": "48c8db9d735cbc64",
+      "levies?": "d88e9b3175bb65cb",
       "member": "473287f8298dba71",
       "n": "12886f9d00055adf",
       "net": "12886f9d00055adf",
@@ -793,6 +823,21 @@
       "n": "12886f9d00055adf",
       "net": "12886f9d00055adf",
       "seller": "13ab0cf7377c72aa",
+      "series": "473287f8298dba71",
+      "total": "12886f9d00055adf",
+      "vat": "e1d644cc799fd39c"
+    },
+    "2": {
+      "bill_address": "b23a6a8439c0dde5",
+      "bill_to": "b23a6a8439c0dde5",
+      "currency": "473287f8298dba71",
+      "due": "473287f8298dba71",
+      "invoice": "473287f8298dba71",
+      "issued": "473287f8298dba71",
+      "label": "473287f8298dba71",
+      "n": "12886f9d00055adf",
+      "net": "12886f9d00055adf",
+      "seller": "f3c4c95e40ff57bd",
       "series": "473287f8298dba71",
       "total": "12886f9d00055adf",
       "vat": "e1d644cc799fd39c"

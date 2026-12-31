@@ -163,7 +163,9 @@ test('a command’s help lists its flags, the fields its form declares, each wit
   for (const [flag, kind] of [['day', 'date'], ['label', 'text'], ['category', 'text'], ['net', 'money'], ['vat', 'money'], ['receipt', 'text']]) {
     assert.match(help.out, new RegExp(`^ {2}--${flag} <${kind}>`, 'm'), `--${flag} is listed as a ${kind}`)
   }
-  assert.match(help.out, /^ {2}--category <text> {2}required, one of 6251, /m)
+  // Its categories are its jurisdiction's data, which only the database
+  // knows: the flag lists none, and capture refuses one outside them.
+  assert.match(help.out, /^ {2}--category <text> {2}required$/m)
   assert.match(help.out, /^ {2}--net <money> {2}required, in the base currency$/m)
   assert.match(help.out, /^ {2}--expense <id> {2}the record it is on/m)
   const before = await entries()

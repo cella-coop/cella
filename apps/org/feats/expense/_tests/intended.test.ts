@@ -22,6 +22,7 @@ const draft: Expense = {
   currency: 'EUR',
   net: 150_00,
   vat: 30_00,
+  levies: null,
   total: 180_00,
   receipt: 'ticket.pdf',
   status: 'draft',
@@ -69,7 +70,10 @@ test('an edit shows the fields its form sends, read as its command reads them, t
   })
   assert.equal(intended('update', draft, { ...sofia, fields: { ...fields, vat: '0' } })?.vat, null, 'a VAT of nothing is none, as its command reads it')
   assert.equal(intended('update', draft, { ...sofia, fields: { ...fields, net: 'lots' } }), null, 'an amount its command refuses is predicted by none')
-  assert.equal(intended('update', draft, { ...sofia, fields: { ...fields, category: '999' } }), null, 'a category that is none is predicted by none')
+  // Its page reads what its form offers with it, the categories its
+  // jurisdiction charges an expense to.
+  const offered = { today: sofia.day, categories: [{ code: '6251', label: 'Travel' }, { code: '6256', label: 'Missions' }], vat: 'VAT', levies: [] }
+  assert.equal(intended('update', { ...draft, offered }, { ...sofia, fields: { ...fields, category: '999' } }), null, 'a category its page offers none of is predicted by none')
 })
 
 test('a move its lifecycle does not make from the status shown is predicted by none, its refusal the answer\'s', () => {

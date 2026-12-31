@@ -3,11 +3,13 @@
 -- when the invoice issues (`circle.particulars()`), its legal name and
 -- beside it, a value they mark none of being null; `invoice.identified`
 -- refuses an issue without any but the capital, and the VAT number where
--- no line carries VAT.
+-- no line carries VAT. The QST registration number is kept only where the
+-- particulars mark one, so a seller that has none keeps the seller it had.
 CREATE FUNCTION invoice.seller() RETURNS jsonb LANGUAGE sql STABLE
 RETURN (
   SELECT jsonb_build_object('name', p.legal_name, 'form', p.form, 'capital', p.capital, 'siren', p.siren,
                             'rcs', p.rcs, 'vat', p.vat, 'seat', p.seat)
+         || CASE WHEN p.qst IS NULL THEN '{}'::jsonb ELSE jsonb_build_object('qst', p.qst) END
   FROM (SELECT) one LEFT JOIN circle.particulars() p ON true);
 
 -- Kept with the invoice as it issues, so a seat that moves or a form that

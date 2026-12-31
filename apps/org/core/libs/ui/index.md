@@ -99,17 +99,17 @@ ink. Components read roles, never shades:
   alone, keeping its word; a tone's text is never dimmed, since it
   clears 4.5:1 on its tint only at full strength: a calendar entry's
   time wears it as its title does;
-- locale: the app's, `locale` in `models/format.ts`, en-GB, or en-US where
-  the build's country, `country` in `models/jurisdiction.ts`, is the
-  United States, writes
+- locale: the app's, `locale` in `models/format.ts`, en-GB, or en-US
+  and en-CA where the build's country, `country` in
+  `models/jurisdiction.ts`, is the United States or Canada, writes
   every day (16 Oct 2026) and is how a date field reads and types one
-  (16/10/2026; 10/16/2026 in en-US), whatever the browser's language, and
+  (16/10/2026; 10/16/2026 in en-US, 2026-10-16 in en-CA), whatever the browser's language, and
   so does a calendar. An amount is whole
   minor units of its document's currency, `base` (the coop's, which `cella registry`
   writes into `models/jurisdiction.ts` from `app.toml`'s jurisdiction, as
   `cella.base()` reads it) unless it names another: `money(minor, currency?)` writes it
-  the French way, 1 234,56 €, 5 000 ISK, or in the United States the
-  American, $1,234.56, formatting its decimal string
+  the French way, 1 234,56 €, 5 000 ISK, or in the United States and
+  Canada the North American, $1,234.56, formatting its decimal string
   (`decimalOf`, by `places`, the currency's exponent) so no float holds
   it, and `sign(currency?)` is how a form's label names the currency,
   "Amount, €". A money cell of a list, a table, a calendar, an ordered

@@ -19,11 +19,14 @@ CREATE UNIQUE INDEX ON invoice_transaction.posting (invoice, event) WHERE event 
 -- The lines an invoice's issue or void posts, each role to its code in
 -- the jurisdiction's chart (`transaction.code`): an issue debits clients
 -- (`customer`, 411 in France) by the total and credits services
--- (`sales`, 706) by the net and VAT collected (`vat-collected`, 44571)
--- by the VAT; a void's credit note reverses it. Each function here reads
--- the invoice feat and the journal through their published queries,
--- `invoice.booked`, `invoice.received`, `transaction.entries` and
--- `transaction.lines`, as its reader reads them.
+-- (`sales`, 706) by the net and each levy's collected account by its tax
+-- (`transaction.levy_code`): the VAT collected (`vat-collected`, 44571)
+-- by the VAT, and each levy the jurisdiction stacks on it, Quebec's QST
+-- beside the GST, its own; a void's credit note reverses it. Each
+-- function here reads the invoice feat and the journal through their
+-- published queries, `invoice.booked`, `invoice.levied`,
+-- `invoice.received`, `transaction.entries` and `transaction.lines`, as
+-- its reader reads them.
 CREATE FUNCTION invoice_transaction.lines(ref text, event text)
 RETURNS TABLE (account text, side text, cents bigint)
 LANGUAGE sql STABLE
@@ -32,10 +35,14 @@ BEGIN ATOMIC
          CASE WHEN lines.event = 'void' THEN (CASE x.side WHEN 'debit' THEN 'credit' ELSE 'debit' END) ELSE x.side END,
          x.cents
   FROM invoice.booked i
-  CROSS JOIN LATERAL (VALUES
-    (transaction.code('customer'), 'debit', cella.minor(i.total)),
-    (transaction.code('sales'), 'credit', cella.minor(i.net)),
-    (transaction.code('vat-collected'), 'credit', cella.minor(i.vat))
+  CROSS JOIN LATERAL (
+    SELECT transaction.code('customer'), 'debit', cella.minor(i.total)
+    UNION ALL
+    SELECT transaction.code('sales'), 'credit', cella.minor(i.net)
+    UNION ALL
+    SELECT transaction.levy_code(t.levy, 'collected'), 'credit', t.cents
+    FROM invoice.levied t
+    WHERE t.id = i.id AND t.cents > 0
   ) x (account, side, cents)
   WHERE i.id = ref AND x.cents IS NOT NULL;
 END;

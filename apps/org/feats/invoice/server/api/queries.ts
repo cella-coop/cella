@@ -25,6 +25,12 @@ export const queries: Record<string, Query> = {
     columns: ['name', 'next', 'until', 'circle'],
     order: ['name'],
   },
+  levied: {
+    view: 'invoice.levied',
+    by: ['id'],
+    columns: ['id', 'levy', 'cents', 'circle'],
+    order: ['levy'],
+  },
   billing: {
     view: 'invoice.billing',
     by: [],

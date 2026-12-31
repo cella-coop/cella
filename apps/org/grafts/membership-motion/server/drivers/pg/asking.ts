@@ -113,7 +113,8 @@ export async function organization(db: Db): Promise<Organization> {
             'The coop''s particulars change only by a motion of ' || coalesce(a.name, 'the assembly')
               || ', which adopts them as a policy: no one''s own write changes them' AS refused,
             nullif(current_setting('cella.scope', true), '') AS scope,
-            nullif(current_setting('cella.timezone', true), '') AS timezone
+            nullif(current_setting('cella.timezone', true), '') AS timezone,
+            (SELECT j.subdivision FROM cella.jurisdiction j) AS subdivision
      FROM (SELECT) one LEFT JOIN circle.applied() a ON true`,
   )
   return rows[0]

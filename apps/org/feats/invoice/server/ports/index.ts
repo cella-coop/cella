@@ -20,6 +20,9 @@ export interface Priced {
   unit_price: number
   amount: number
   vat_rate: string
+  // Each levy stacked on its VAT, by its key and its rate as its text,
+  // where it bears any.
+  stacked?: { levy: string; rate: string }[]
 }
 
 // What an issue needs before evolve makes it: its number, spent from its
@@ -81,6 +84,11 @@ export interface Delivery {
 // never by how a system does it (architecture/package.md, "Ports and drivers, laid out").
 // Its pg driver, `drivers/pg/invoices.ts`, implements it.
 export interface Invoices {
+  // The jurisdiction whose levies a line bears, by its province's ISO
+  // 3166-2 code where the coop's record names one, else its country's, as
+  // the database's jurisdiction record holds it (the VAT core library's
+  // `stack`).
+  levying(): Promise<string>
   // The rate service the build's data names, by its driver's name, null
   // where it names none, and the verdict date, as the connection reads
   // them.

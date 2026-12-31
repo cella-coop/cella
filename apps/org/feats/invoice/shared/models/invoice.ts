@@ -1,5 +1,5 @@
 import type { Tone } from '@cella/org-ui'
-import type { Line, Taxed } from '@cella/org-vat'
+import type { Line, Stacked, Taxed } from '@cella/org-vat'
 
 export type Standing = 'unpaid' | 'partial' | 'paid' | 'overpaid' | 'voided'
 
@@ -40,6 +40,16 @@ export interface Lined {
   unit_price: number
   amount: number
   vat_rate: string
+  // Each levy stacked on its VAT, by its key, and its rate in percent.
+  stacked: { levy: string; rate: string }[]
+}
+
+// An invoice's tax of one levy, in minor units: its VAT, `vat`, or a levy
+// its jurisdiction stacks on it, by its key, with the name it prints.
+export interface Levied {
+  levy: string
+  name: string
+  tax: number
 }
 
 export interface Received {
@@ -83,6 +93,8 @@ export interface Detail extends Listed {
   vat: number | null
   reason: string | null
   lines: Lined[]
+  // Its tax by levy, the VAT first, then each levy stacked on it.
+  levied: Levied[]
   payments: Received[]
   // The sales tax read at its destination, null where it was not taxed so.
   rated: Rated | null
@@ -96,6 +108,9 @@ export interface Issuing {
   // Whether the coop's data names a rate service, so an issue may name
   // the sale's destination and tax its lines there.
   destination: boolean
+  // The levies the coop's jurisdiction taxes a line with, the VAT first,
+  // each by its key, the name a form labels it by and its standard rate.
+  levies: { levy: string; name: string; standard: string }[]
 }
 
 export interface Issue {
@@ -108,6 +123,10 @@ export interface Issue {
   // YYYY-MM-DD; thirty days after issue when absent.
   due?: string
   lines: Line[]
+  // Each levy its jurisdiction stacks on a line's VAT that the line bears,
+  // Quebec's QST beside the GST, by the line's number from 1; a line bears
+  // none it is not named for.
+  stacked?: Stacked[]
   // Where the sale is delivered, which taxes the lines it names at the
   // rate the coop's rate service gives there; none where the coop's data
   // names no service.
@@ -223,7 +242,8 @@ export interface Voided {
 // invoice when it issues (`invoice.seller`); a value they mark none of is
 // null and not printed, and `invoice.identified` issues no invoice
 // without any but the capital, and the VAT number where no line carries
-// VAT.
+// VAT. Its QST registration number is kept only where the particulars
+// mark one, and asked where a line carries the QST.
 export interface Seller {
   name: string | null
   form: string | null
@@ -231,6 +251,7 @@ export interface Seller {
   siren: string | null
   rcs: string | null
   vat: string | null
+  qst?: string | null
   seat: string | null
 }
 
@@ -239,6 +260,13 @@ export interface Seller {
 // issued, and a payment is a fact about it.
 export interface Printed {
   invoice: Detail
-  taxed: Taxed[]
+  // Its tax by levy and rate, the VAT first, each levy with the name it
+  // prints.
+  taxed: (Taxed & { name: string })[]
   seller: Seller
+  // The name each of the seller's registration numbers prints under, by
+  // its particular's key, as the jurisdiction's data names it
+  // (`numbers`): in Quebec "GST/HST registration number" and "QST
+  // registration number".
+  numbers: Partial<Record<'vat' | 'qst', string>>
 }

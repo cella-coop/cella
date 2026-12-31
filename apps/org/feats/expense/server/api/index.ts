@@ -1,11 +1,11 @@
 // The feat's public writes, POST /api/expense/<op> once the server exists,
 // the write specs and form readers a graft composes, its reads, and its
 // slice, which the shell mounts.
-import { plural, today, type Slice } from '@cella/org-db'
+import { plural, type Slice } from '@cella/org-db'
 import { verdicts } from '@cella/org-commands'
 import { actions } from '../../shared/models/commands.ts'
 import { capture, refuse, submit, update } from './writes.ts'
-import { expense, expenses, listing } from '../drivers/pg/expense.ts'
+import { expense, expenses, listing, offered } from '../drivers/pg/expense.ts'
 import * as forms from './forms.ts'
 import { contract } from './contract.ts'
 import { queries } from './queries.ts'
@@ -35,8 +35,11 @@ export const slice: Slice = {
   collections: {
     expenses: {
       list: listing,
-      about: async (db) => ({ today: await today(db) }),
-      item: withBody(async (db, id) => (await expense(db, [id]))[0] ?? null),
+      about: offered,
+      item: withBody(async (db, id) => {
+        const e = (await expense(db, [id]))[0]
+        return e ? { ...e, offered: await offered(db) } : null
+      }),
       index: async (db) => (await expenses(db)).map((e) => ({ id: e.id, title: e.label, sub: `${e.id}, ${e.status}` })),
       body: bodyMount,
       actions: {

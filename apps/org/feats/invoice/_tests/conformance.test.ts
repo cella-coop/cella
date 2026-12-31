@@ -75,8 +75,9 @@ test('over generated states, the compiled SQL refuses and allows as decide does,
   }
 })
 
-// Each domain event at every version, v1 for each today, on two
-// invoices: one issued, sent and erased, one issued and voided.
+// Each domain event at every version, on three invoices: one issued at
+// v1, sent and erased, one issued at v1 and voided, and one issued at v2
+// by a Quebec seller keeping its QST registration number.
 const seller: Seller = { name: 'Atelier Lanterne', form: 'SCOP SARL', capital: '10000', siren: '852123456', rcs: 'Paris', vat: 'FR12852123456', seat: '12 rue des Lanternes, Paris' }
 const name = { $commit: 'a1'.repeat(32) }
 const address = { $commit: 'b2'.repeat(32) }
@@ -123,6 +124,25 @@ const log: Written<Event>[] = [
     },
   },
   { v: 1, event: { type: 'voided', n: 5, invoice: 'F2026-0011', day: '2026-10-27', reason } },
+  {
+    v: 2,
+    event: {
+      type: 'issued',
+      n: 6,
+      invoice: 'A2026-0001',
+      series: 'A2026',
+      issued: '2026-10-28',
+      due: '2026-11-27',
+      bill_to: name,
+      bill_address: address,
+      seller: { ...seller, siren: null, rcs: null, vat: '000000000 RT0001', qst: '0000000000 TQ0001' },
+      label: 'Website build',
+      currency: 'CAD',
+      net: 400000,
+      vat: 59900,
+      total: 459900,
+    },
+  },
 ]
 
 test('its fixture log replays through every upcaster chain into evolve', () => {
@@ -130,4 +150,6 @@ test('its fixture log replays through every upcaster chain into evolve', () => {
   const invoices = replays({ versions, upcasters, fold }, log)
   assert.equal(invoices.get('F2026-0010')?.bill_to.commitment, null)
   assert.equal(invoices.get('F2026-0011')?.voided, '2026-10-27')
+  assert.equal(invoices.get('A2026-0001')?.seller.qst, '0000000000 TQ0001')
+  assert.equal(invoices.get('F2026-0010')?.seller.qst, undefined, 'a v1 issue keeps no QST number')
 })

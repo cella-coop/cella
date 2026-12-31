@@ -1,7 +1,8 @@
 import { atomic, call, personal, refusal, type Called, type Db, type Deps, type Write } from '@cella/org-db'
 import { day, decide, words, type Moves } from '@cella/org-models'
+import { unlevied } from '@cella/org-vat'
 import { actions } from '../../shared/models/commands.ts'
-import { event, evolve, versions, type Act, type Acted, type Capture, type Captured, type Evolved, type Update, type Updated } from '../../shared/models/expense.ts'
+import { event, evolve, summed, versions, type Act, type Acted, type Capture, type Captured, type Evolved, type Update, type Updated } from '../../shared/models/expense.ts'
 import { held, rules, type Written } from '../../shared/models/rules.ts'
 import { status } from '../../shared/models/status.ts'
 import type { By, Open } from '../ports/index.ts'
@@ -26,7 +27,7 @@ const happened = (op: Command, payload: Record<string, unknown>, by: By) =>
 // payload names its own currency and its whole amount, as each handler's
 // does, but an edit's, which names those it was asked for.
 const written = (op: Command, s: Evolved, by: By, asked?: { currency: string; amount: number }): Written => {
-  const total = s.net + (s.vat ?? 0)
+  const total = summed(s)
   const when = (d: string | null) => (d === null ? null : day(d))
   return {
     named: s.id,
@@ -60,13 +61,26 @@ const decided = (op: Command, s: Evolved, by: By, asked?: { currency: string; am
   return s
 }
 
+// A category its jurisdiction's data offers none of, refused, naming
+// those it does.
+const charged = async (port: ReturnType<Open>, category: string): Promise<void> => {
+  const offered = await port.categories()
+  if (!offered.some((c) => c.code === category)) {
+    throw refusal(`the jurisdiction charges no expense to ${category}`, `Name one of its categories: ${offered.map((c) => `${c.code} ${c.label}`).join(', ')}.`)
+  }
+}
+
 // The member's label and receipt stand as commitments the notary makes
 // as it settles; evolve reads only that they are there.
 const pending = { $commit: '' }
 
 // Captures a member's expense as a draft, in the circle it names, or the
 // root's, and in the currency it names, or the coop's base: its number
-// reserved, evolved from none, judged by the rules, then inserted.
+// reserved, evolved from none, judged by the rules, then inserted. Its
+// category is refused first where its jurisdiction's data offers none of
+// that code, and the levies it names on its VAT where its jurisdiction
+// does not stack them, before a number is spent; a claim naming none
+// keeps no `levies`, so its entry is what it was before levies were held.
 // `expense.captures` checks again it is the actor's own and spent on a
 // day that has come; the expense-membership graft's trigger that the
 // actor is an active member.
@@ -76,10 +90,16 @@ export const capturing = (input: Capture, open: Open): Write<Captured> => ({
   state: async (tx) => {
     const op = 'expense:expense:capture'
     const port = open(tx)
+    await charged(port, input.category)
+    const levies = input.levies?.length ? input.levies : null
+    const wrong = levies && unlevied(levies, await port.levying())
+    if (wrong) {
+      throw refusal(wrong.reason, wrong.fix)
+    }
     const { by, ...claim } = await port.claim(input.circle ?? null)
     const made: Captured = {
       ...claim, currency: input.currency ?? claim.currency, member: input.member, day: input.day, category: input.category,
-      net: input.net, vat: input.vat, amount: input.net + (input.vat ?? 0),
+      net: input.net, vat: input.vat, ...(levies ? { levies } : {}), amount: summed({ net: input.net, vat: input.vat, levies }),
     }
     const e = happened(op, { ...made, label: pending, receipt: input.receipt == null ? null : pending }, by)
     const next = decided(op, evolve(null, e!), by)
@@ -87,8 +107,8 @@ export const capturing = (input: Capture, open: Open): Write<Captured> => ({
     return made
   },
   // The label and the receipt are the member's own: the log commits to
-  // them, and the vault keeps them. Its figures, before VAT and the VAT,
-  // the log keeps as they are, for its fold.
+  // them, and the vault keeps them. Its figures, before VAT, the VAT and
+  // each levy stacked on it, the log keeps as they are, for its fold.
   payload: (v) => ({
     ...v,
     label: personal('expense.expense.label', input.member, input.label),
@@ -105,7 +125,8 @@ export async function capture(items: readonly Capture[], deps: Deps, open: Open,
 // circle, claimant and currency the claim's: loaded as its reader,
 // evolved by the edit, judged by the rules, and written only where it is
 // still a draft, so one over a draft submitted since changes no row and
-// is refused. `expense.updates` checks again it is the actor's own
+// is refused. Its category and levies are refused first as a claim's
+// are. `expense.updates` checks again it is the actor's own
 // draft, spent on a day that has come, in its currency and for its
 // total; an edit is no move, so the draft stays a draft.
 export const updating = (input: Update, open: Open): Write<Updated, Evolved> => ({
@@ -115,10 +136,17 @@ export const updating = (input: Update, open: Open): Write<Updated, Evolved> => 
   state: async (tx, _, s) => {
     const op = 'expense:expense:update'
     const port = open(tx)
+    await charged(port, input.category)
+    const levies = input.levies?.length ? input.levies : null
+    const wrong = levies && unlevied(levies, await port.levying())
+    if (wrong) {
+      throw refusal(wrong.reason, wrong.fix)
+    }
     const by = await port.by()
     const made: Updated = {
       expense: s.id, circle: s.circle, member: s.member, day: input.day, category: input.category,
-      currency: input.currency ?? s.currency, net: input.net, vat: input.vat, amount: input.net + (input.vat ?? 0),
+      currency: input.currency ?? s.currency, net: input.net, vat: input.vat, ...(levies ? { levies } : {}),
+      amount: summed({ net: input.net, vat: input.vat, levies }),
     }
     const e = happened(op, { ...made, label: pending, receipt: input.receipt == null ? null : pending }, by)
     // Judged in the draft's own currency, which its append keeps, against
@@ -180,7 +208,7 @@ const moving = (op: Moving, input: Act, open: Open): Write<Acted, Evolved> => ({
     if (!(await port.append(next, s.status))) {
       throw refusal(`${s.id} moved on since it was read`)
     }
-    return { expense: s.id, circle: s.circle, currency: s.currency, amount: s.net + (s.vat ?? 0), day: by.today }
+    return { expense: s.id, circle: s.circle, currency: s.currency, amount: summed(s), day: by.today }
   },
   payload: (v) => ({ ...v }),
 })

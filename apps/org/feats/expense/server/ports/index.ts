@@ -1,5 +1,6 @@
 import type { Db } from '@cella/org-db'
 import type { Evolved, Status } from '../../shared/models/expense.ts'
+import type { Category } from '../../shared/models/jurisdiction.ts'
 
 // Who writes, and the write's verdict date, as the notary reads them.
 export interface By {
@@ -37,6 +38,12 @@ export interface Expenses {
   load(expense: string): Promise<Evolved | null>
   // Who writes and the verdict date, as the write's transaction reads them.
   by(): Promise<By>
+  // The jurisdiction whose levies its expenses bear, as the database's
+  // record names it, its province where it names one (`CA-QC`).
+  levying(): Promise<string>
+  // The categories the build's jurisdiction charges an expense to, as
+  // its data holds them.
+  categories(): Promise<Category[]>
   // Writes the expense evolve left: a claim, `from` null, inserted with
   // the member's own words; a move only where the expense is still in
   // `from`, the status it was loaded in. False where it changed no row.

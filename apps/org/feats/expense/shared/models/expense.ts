@@ -1,36 +1,34 @@
 import type { Move, Moves, Upcasters, Versions } from '@cella/org-models'
+import type { Levied } from '@cella/org-vat'
 import { minor as typedMinor, whole } from '@cella/org-db'
 import { upcast } from '@cella/org-models'
 import { status } from './status.ts'
 import { actions } from './commands.ts'
+import type { Category } from './jurisdiction.ts'
 
 // In the board's order: the way forward, then the way out.
 export type Status = (typeof status.states)[number]['value']
 export const statuses: Status[] = status.states.map((s) => s.value)
 
-// What an expense may be charged to: accounts of class 6 of the French
-// chart, by code.
-export const categories = [
-  { code: '6251', label: 'Travel' },
-  { code: '6256', label: 'Missions' },
-  { code: '6257', label: 'Receptions' },
-  { code: '606', label: 'Supplies' },
-  { code: '626', label: 'Post, telecoms and software' },
-] as const
-
-// An expense, amounts in cents: before VAT, the deductible VAT and the
-// total; and where it stands.
+// An expense, amounts in cents: before VAT, the deductible VAT, each levy
+// stacked on it and the total; and where it stands.
 export interface Expense {
   id: string
   member: string
   day: string
   label: string
   category: string
+  // Its category's label, as the build's jurisdiction data names its
+  // code, where a read gives it and the data labels it.
+  named?: string | null
   // Its currency, the coop's base unless it says otherwise, which its
   // amounts are in, in minor units.
   currency: string
   net: number
   vat: number | null
+  // Each levy its jurisdiction stacks on its VAT, by its key, its tax and
+  // its name as a read gives it, `QST`; null where it bears none.
+  levies: (Levied & { name?: string })[] | null
   total: number
   receipt: string | null
   status: Status
@@ -38,6 +36,20 @@ export interface Expense {
   decided: string | null
   decider: string | null
   reimbursed: string | null
+  // What its draft's form offers, as a new claim's does, on its own page
+  // alone, which reads it with the expense.
+  offered?: Offered
+}
+
+// What a new claim's form offers: its default day, the categories its
+// jurisdiction charges an expense to, the name of the coop's VAT, and
+// each levy its jurisdiction stacks on it, by its key and name, `qst` and
+// `QST` in Quebec.
+export interface Offered {
+  today: string
+  categories: Category[]
+  vat: string
+  levies: { levy: string; name: string }[]
 }
 
 // A member's claim, as the shell's form sends it. The label is their own
@@ -49,6 +61,9 @@ export interface Capture {
   category: string
   net: number
   vat: number | null
+  // Each levy its jurisdiction stacks on its VAT, by its key and its tax as
+  // the receipt prints it, `qst` in Quebec; none where it is left out.
+  levies?: Levied[] | null
   // The currency its figures are in; the coop's base where it names none.
   currency?: string | null
   receipt: string | null
@@ -59,7 +74,8 @@ export interface Capture {
 
 // A claim as its entry keeps it: its id, circle, claimant, day and
 // category, its currency, and its figures in that currency's minor units,
-// before VAT, the VAT and the total.
+// before VAT, the VAT, each levy stacked on it, a member left out where
+// none is, and the total.
 export interface Captured {
   expense: string
   circle: string
@@ -69,6 +85,7 @@ export interface Captured {
   currency: string
   net: number
   vat: number | null
+  levies?: Levied[]
   amount: number
 }
 
@@ -83,6 +100,8 @@ export interface Update {
   category: string
   net: number
   vat: number | null
+  // Each levy its jurisdiction stacks on its VAT, as a claim names it.
+  levies?: Levied[] | null
   // The currency its figures are in, the draft's own, which is all an
   // edit may name; the draft's where it names none.
   currency?: string | null
@@ -148,11 +167,19 @@ export type Event =
 
 // Each domain event's version, frozen once written (architecture/record-changes.md,
 // "Domain events over time").
-export const versions = { captured: 1, updated: 1, submitted: 1, approved: 1, refused: 1, reimbursed: 1, erased: 1 } as const satisfies Versions<Event>
+export const versions = { captured: 2, updated: 2, submitted: 1, approved: 1, refused: 1, reimbursed: 1, erased: 1 } as const satisfies Versions<Event>
 
 // Each domain event's steps from one version to the next, one pure
-// function each; none while every event is at v1.
-export const upcasters: Upcasters<Event> = Object.freeze({})
+// function each: a claim or an edit at v1 named no levy stacked on its
+// VAT, which v2 leaves out where there is none, so it reads at v2
+// unchanged.
+const unlevied = (e: Readonly<Record<string, unknown>>) => e
+export const upcasters: Upcasters<Event> = Object.freeze({ captured: [unlevied], updated: [unlevied] })
+
+// What an expense comes to in minor units: before VAT, its VAT and each
+// levy stacked on it.
+export const summed = (s: { net: number; vat: number | null; levies?: readonly Levied[] | null }): number =>
+  s.net + (s.vat ?? 0) + (s.levies ?? []).reduce((t, l) => t + l.cents, 0)
 
 // The version entry `entry`'s event of `type` was written at, as the
 // notary stamped it; refused where the entry holds none, as a log made
@@ -179,6 +206,7 @@ export interface Evolved {
   currency: string
   net: number
   vat: number | null
+  levies: Levied[] | null
   receipt: Committed | null
   status: Status
   submitted: string | null
@@ -243,8 +271,8 @@ export function event(entry: Entry, base: string): Event | null {
 
 // The figures an entry claims, refused where they do not make the total
 // it names, as its fold refuses them.
-const figures = (e: { n: number; expense: string; net: number; vat: number | null; amount: number; currency: string }, verb: string): void => {
-  const made = e.net + (e.vat ?? 0)
+const figures = (e: { n: number; expense: string; net: number; vat: number | null; levies?: readonly Levied[] | null; amount: number; currency: string }, verb: string): void => {
+  const made = summed(e)
   if (made !== e.amount) {
     throw new Error(`expense: entry ${e.n} ${verb} ${e.expense} for ${e.amount} minor units of ${e.currency}, but its figures come to ${made}`)
   }
@@ -279,6 +307,7 @@ export function evolve(s: Evolved | null, e: Event): Evolved {
       currency: e.currency,
       net: e.net,
       vat: e.vat,
+      levies: e.levies ?? null,
       receipt: commitment(e.receipt, e.n, 'receipt'),
       status: status.states[0].value,
       submitted: null,
@@ -302,7 +331,7 @@ export function evolve(s: Evolved | null, e: Event): Evolved {
         return c?.commitment ? [{ field, n: c.n, commitment: c.commitment }] : []
       })
       return {
-        ...s, day: e.day, label, category: e.category, currency: e.currency, net: e.net, vat: e.vat, receipt: commitment(e.receipt, e.n, 'receipt'),
+        ...s, day: e.day, label, category: e.category, currency: e.currency, net: e.net, vat: e.vat, levies: e.levies ?? null, receipt: commitment(e.receipt, e.n, 'receipt'),
         replaced: [...(s.replaced ?? []), ...was],
       }
     }
@@ -349,6 +378,15 @@ const currency = (r: Record<string, unknown>, n: number): string => {
   return r.currency
 }
 
+// A carried row's levies, null where it bears none, refused as an earlier
+// shape where the row holds no such column, as the fold refuses it.
+const levied = (r: Record<string, unknown>, n: number): Levied[] | null => {
+  if (!Object.hasOwn(r, 'levies')) {
+    throw stale(n, r.id, 'with no levies')
+  }
+  return (r.levies ?? null) as Levied[] | null
+}
+
 // The expenses the log's founding, its first entry, carries, as evolve
 // holds them, each in the currency its row names; a row naming none is
 // of an earlier shape, and refused. None for any other entry.
@@ -372,6 +410,7 @@ export function carried(entry: Entry): Evolved[] {
       currency: currency(r, entry.n),
       net: minor(r.net, entry.n, r.id) as number,
       vat: minor(r.vat, entry.n, r.id),
+      levies: levied(r, entry.n),
       receipt: commitment(r.receipt, entry.n, 'receipt'),
       status: r.status as Status,
       submitted: (r.submitted ?? null) as string | null,
@@ -458,7 +497,7 @@ export function intended(action: string, s: Expense, by: { actor: string; day: s
     const v = by.fields?.[name]
     return typeof v === 'string' ? v : ''
   }
-  const payload = op === 'expense:expense:update' ? edit(s, typed) : { expense: s.id }
+  const payload = op === 'expense:expense:update' ? edit(s, typed, Object.keys(by.fields ?? {})) : { expense: s.id }
   if (!payload) {
     return null
   }
@@ -469,25 +508,34 @@ export function intended(action: string, s: Expense, by: { actor: string; day: s
   }
   const { circle: _, label: __, receipt: ___, replaced: ____, ...next } = evolve({ ...s, circle: '', label: { commitment: null, n: 0 }, receipt: null }, e)
   const words = e.type === 'updated' ? { label: typed('label'), receipt: typed('receipt').trim() || null } : {}
-  return { ...s, ...next, total: next.net + (next.vat ?? 0), ...words }
+  return { ...s, ...next, total: summed(next), ...words }
 }
 
 // The payload an edit's command would log from its form's fields, as its
 // reader reads them (`server/api/forms.ts`): amounts typed in the base
-// currency, by string, the VAT none where it is nothing; its words stand
+// currency, by string, the VAT none where it is nothing, and each field
+// it sends beyond a claim's own a levy stacked on its VAT, by its key,
+// as `levying` names them, left out where it is nothing; its words stand
 // as commitments, which the notary makes. Null where its command would
-// refuse the fields: a category that is none, an amount not typed so.
-function edit(s: Expense, typed: (name: string) => string): Record<string, unknown> | null {
+// refuse the fields: a category its page offers none of, an amount not
+// typed so.
+const claim = new Set(['day', 'label', 'category', 'net', 'vat', 'receipt'])
+
+function edit(s: Expense, typed: (name: string) => string, sent: readonly string[]): Record<string, unknown> | null {
   const category = typed('category')
-  if (!categories.some((c) => c.code === category)) {
+  if (s.offered && !s.offered.categories.some((c) => c.code === category)) {
     return null
   }
   try {
     const net = typedMinor(typed('net'))
     const v = typed('vat').trim()
     const vat = v && !/^[\s0.,]*$/.test(v) ? typedMinor(v) : null
+    const levies = sent.filter((k) => !claim.has(k)).flatMap((levy) => {
+      const t = typed(levy).trim()
+      return t && !/^[\s0.,]*$/.test(t) ? [{ levy, cents: typedMinor(t) }] : []
+    })
     const receipt = typed('receipt').trim() ? { $commit: '' } : null
-    return { expense: s.id, circle: '', member: s.member, day: typed('day'), category, currency: s.currency, net, vat, amount: net + (vat ?? 0), label: { $commit: '' }, receipt }
+    return { expense: s.id, circle: '', member: s.member, day: typed('day'), category, currency: s.currency, net, vat, ...(levies.length ? { levies } : {}), amount: summed({ net, vat, levies }), label: { $commit: '' }, receipt }
   } catch {
     return null
   }

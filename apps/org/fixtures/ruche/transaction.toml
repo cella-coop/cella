@@ -1,0 +1,77 @@
+# The journal, amounts in cents. Every entry balances, and each line names
+# its account by its code in the Canadian chart, which the
+# account-transaction graft resolves. A sale in Quebec carries the GST,
+# 5 %, owed in GST/HST payable, 2200, and the QST, 9.975 %, stacked on it
+# and owed apart, in QST payable, 2210.
+
+# Each member pays in their ten shares of 100 CAD.
+[[entry]]
+id = "je-0001"
+date = 2026-09-01
+label = "Members' capital paid in at the founding"
+
+[[entry.line]]
+account = "1010"
+debit = 300000
+
+[[entry.line]]
+account = "3101"
+credit = 100000
+
+[[entry.line]]
+account = "3102"
+credit = 100000
+
+[[entry.line]]
+account = "3103"
+credit = 100000
+
+# A website built for 4 000 CAD: 200 CAD of GST and 399 CAD of QST.
+[[entry]]
+id = "je-0002"
+date = 2026-09-15
+label = "Website for a housing coop"
+
+[[entry.line]]
+account = "1200"
+debit = 459900
+
+[[entry.line]]
+account = "4000"
+credit = 400000
+
+[[entry.line]]
+account = "2200"
+credit = 20000
+
+[[entry.line]]
+account = "2210"
+credit = 39900
+
+[[entry]]
+id = "je-0003"
+date = 2026-09-30
+label = "The housing coop pays for its website"
+
+[[entry.line]]
+account = "1010"
+debit = 459900
+
+[[entry.line]]
+account = "1200"
+credit = 459900
+
+# An illustrator's bill, 600 CAD, owed until the coop pays it: a small
+# supplier, registered for neither tax, who charges none.
+[[entry]]
+id = "je-0004"
+date = 2026-10-05
+label = "Illustrations for the housing coop's website"
+
+[[entry.line]]
+account = "6200"
+debit = 60000
+
+[[entry.line]]
+account = "2000"
+credit = 60000

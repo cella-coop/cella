@@ -15,7 +15,7 @@ Expenses are what the coop's workers spend for it from their own pocket and clai
 An expense's page is titled by what it was for, with its number (such as ex-0001) beneath. It shows:
 
 - **Properties**: status, category, the receipt reference, the member who claimed it, and who approved or refused it.
-- **Claim**: **Before VAT**, **VAT** and **Claimed**, the day it was spent, and how far it has come, for example "A draft: submit it to claim it." or "Approved on *(day)*, waiting to be reimbursed."
+- **Claim**: **Before VAT**, **VAT**, each tax the coop's province adds on it, such as Quebec's **QST**, and **Claimed**, the day it was spent, and how far it has come, for example "A draft: submit it to claim it." or "Approved on *(day)*, waiting to be reimbursed."
 - **Draft**: while it is a draft, and only to the member who claimed it, its fields to edit (see below).
 - **Billed on to**: the project it was spent for, if any (see below).
 - **Notes**: the expense's discussion.
@@ -27,8 +27,8 @@ An expense's page is titled by what it was for, with its number (such as ex-0001
 
 1. In **Expenses**, open the new expense form.
 2. Fill in **What for** and **Spent on** (today by default; it cannot be a future day).
-3. Pick the **Category**: Travel, Missions, Receptions, Supplies, or Post, telecoms and software. Each is the account the expense is charged to.
-4. Give the **Amount before VAT** and any **Deductible VAT**.
+3. Pick the **Category**, the account the expense is charged to. The form offers your country's: in France, Travel, Missions, Receptions, Supplies, or Post, telecoms and software; in Canada and the United States, Travel, Meals and entertainment, Office supplies, Telephone, internet and postage, or Software and subscriptions; in Spain, Travel and other services, Receptions, Supplies, or Utilities and telecoms.
+4. Give the **Amount before VAT** and any **Deductible VAT**. In Canada the VAT is the GST or HST, and where the province adds a tax of its own, such as Quebec's **QST**, give what the receipt shows of it in its own field; leave it empty if the receipt shows none.
 5. Attach the **Receipt**, a photo or PDF, if you have it to hand. Where the coop has not installed [files](/work/files/), you type a reference to the receipt instead.
 6. Select **Add expense**. It is saved as a draft.
 7. When it is ready, open it and select **Submit**, or drag its card to **submitted**.
@@ -37,7 +37,7 @@ Once submitted, its figures never change.
 
 ## How to edit a draft
 
-1. Open the draft. Its **Draft** panel holds what you claimed: **What for**, **Spent on**, **Category**, **Amount before VAT**, **Deductible VAT** and **Receipt**.
+1. Open the draft. Its **Draft** panel holds what you claimed: **What for**, **Spent on**, **Category**, **Amount before VAT**, **Deductible VAT**, each tax the coop's province adds on it, such as Quebec's **QST**, and **Receipt**, its categories those of the coop's country.
 2. Change what you need and select **Change draft**.
 
 The page shows the change at once: the title, the amounts and the day read what you typed. If it is refused, the page goes back to what was saved and a mark after its fields says why. Only the member who claimed it sees the panel, and only while it is a draft: once it is submitted, it is gone.
@@ -58,7 +58,7 @@ Your inbox lists each expense submitted by someone else that you may approve tod
 2. Select **Approve** or **Refuse**, or drag the card to that column.
 3. Once it is approved, whoever reimburses selects **Reimburse**, or drags it to **reimbursed**, when the money has left the bank.
 
-Approving charges the expense to its category and records what is owed to the member; reimbursing pays that from the bank. No one decides their own expense.
+Approving charges the expense to its category and records what is owed to the member, every tax included. Each tax the coop claims back goes to its own account, in Quebec the GST to `1250` and the QST to `1260`, and is filed apart; a tax nothing claims back, such as British Columbia's PST, is charged to the category with the expense; reimbursing pays that from the bank. No one decides their own expense.
 
 ## Who may
 
@@ -95,6 +95,7 @@ For example, Chloé's taxi back from the Nuvola workshop was refused by Malik, M
 | "*(project)* was archived on *(day)*" | "File it under a live project." |
 | "*(op)* is a command only a person makes, by the coop's rule *(policy)*, and the actor is an agent" | A person makes it, or a motion of the assembly ending the rule lets an agent make it. |
 | "no expense *(number)*" | "Name an expense the coop holds." You also see this for an expense you cannot read. |
+| "the jurisdiction stacks no levy *(tax)* on its VAT" | The coop's province adds no such tax; give the expense only the taxes it does. |
 | "*(expense)* moved on since it was read" | Someone else moved it first; reload the page. |
 
 ## Where it connects

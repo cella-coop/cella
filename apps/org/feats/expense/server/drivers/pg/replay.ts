@@ -39,7 +39,7 @@ export async function against(db: Db, state: Map<string, Evolved>, only?: string
   const ids = only ?? null
   const { rows } = await db.query<Record<string, unknown> & { id: string }>(
     `SELECT e.circle, e.id, e.member, to_char(e.day, 'YYYY-MM-DD') AS day, e.label, e.category, e.currency,
-       cella.minor(e.net) AS net, cella.minor(e.vat) AS vat, e.receipt, e.status,
+       cella.minor(e.net) AS net, cella.minor(e.vat) AS vat, e.levies, e.receipt, e.status,
        to_char(e.submitted, 'YYYY-MM-DD') AS submitted, to_char(e.decided, 'YYYY-MM-DD') AS decided, e.decider,
        to_char(e.reimbursed, 'YYYY-MM-DD') AS reimbursed
      FROM expense.expense e WHERE $1::text[] IS NULL OR e.id = ANY ($1) ORDER BY e.id`,
@@ -50,8 +50,9 @@ export async function against(db: Db, state: Map<string, Evolved>, only?: string
   const evolved = [...state.values()].filter((e) => !ids || ids.includes(e.id))
   for (const e of evolved) {
     const row = held.get(e.id)
-    const want = JSON.stringify(written(e), Object.keys(written(e)).sort())
-    const got = row ? JSON.stringify(row, Object.keys(written(e)).sort()) : 'nothing'
+    const keys = [...Object.keys(written(e)), 'levy', 'cents'].sort()
+    const want = JSON.stringify(written(e), keys)
+    const got = row ? JSON.stringify(row, keys) : 'nothing'
     if (want !== got) {
       differ.push(`${e.id}: evolved ${want}, folded ${got}`)
     }

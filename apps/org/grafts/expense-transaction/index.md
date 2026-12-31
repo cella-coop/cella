@@ -26,6 +26,17 @@ For a French SCOP's chart:
 | approval (charge) | its category (`6xx`), before VAT; `44566` deductible VAT, the VAT | `421`, what is owed the member, the total |
 | reimbursement (payment) | `421`, the total | `512` the bank, the total |
 
+The charge debits the tax levy by levy, from expense's `expense.levied`,
+each to the account the journal's data names it owed back in,
+`transaction.levy_code(levy, 'deductible')`: the VAT to `vat-deductible`,
+and in Quebec the GST to `1250`, input tax credits, and the QST to
+`1260`, input tax refunds, each apart, so each takes its own place in the
+return, `transaction.taxes` ([taxes](../../feats/transaction/index.md#taxes)).
+A levy no credit recovers, British Columbia's, Saskatchewan's and
+Manitoba's retail sales tax, names no such account: its tax is charged
+with the category, a cost of the expense, and the return does not read
+it. What is owed the member is the total, every levy included.
+
 ## Schema
 
 `expense_transaction` (`server/drivers/pg/`): `posting`, the entry, the expense and the
@@ -179,7 +190,7 @@ books alone, none; and as a reader of both, every line whole. From the entry's s
 
 ## Reads
 
-It reads the feats it joins only through their published queries ([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)), never their tables: an expense through expense's `expense.booked`, its total in cents among its columns, and its currency, which the Books port's `load` reads, through `expense.claims`, and an entry's lines through transaction's `transaction.lines`, each reading as its reader, so `lines` and `posts` answer for a reader only what they read. Its guards, `charged` and `paid`, read the expense they judge through `expense.booked` and the entry it posted through the journal's guard query, `transaction.journal_entries`, which only `cella_guards` reads.
+It reads the feats it joins only through their published queries ([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)), never their tables: an expense through expense's `expense.booked`, its total in cents among its columns, and its tax by levy through `expense.levied`, and its currency, which the Books port's `load` reads, through `expense.claims`, and an entry's lines through transaction's `transaction.lines`, each reading as its reader, so `lines` and `posts` answer for a reader only what they read. Its guards, `charged` and `paid`, read the expense they judge through `expense.booked` and the entry it posted through the journal's guard query, `transaction.journal_entries`, which only `cella_guards` reads.
 
 Its read of an expense's postings reads them through `circle.linked`, so a posting shows to a reader of either end, the end they cannot read as Restricted, by its role's words alone, never its id or its title: an expense's postings, on its page, show an entry its reader cannot read as one Restricted row after those they read, its event alone, its id, day, account, side and amount null, drawn in its Postings tab as a Restricted row linking nowhere and in its Related as Restricted, its charge or its payment; none of its amounts shows. It reads only the postings of an expense its reader reads, through `expense.booked`, and each entry and its lines through transaction's `transaction.entries` and `transaction.lines`, as their reader reads them. Its read of an entry's postings, `posts`, reads them from the entry's side through `circle.linked` too, each of an entry its reader reads, through `transaction.entries`, and the expense each posts through `expense.booked`, as its reader reads it: an entry's page shows, in its Related, the expense it posts, linked to its page, and an expense its reader cannot read as Restricted, linking nowhere, its charge or its reimbursement alone, its id null; no title, party or amount of it shows. So a reader of the books alone reads the expense an entry posts as Restricted, and a reader of the expense alone, who reads no posting of the expense from the entry's side, since they cannot read the entry, reads its entry as Restricted on the expense's page. `_tests/reads.test.ts` (`cella test slice expense-transaction`) holds both sides as a reader of the expense alone, of the books alone and of both.
 

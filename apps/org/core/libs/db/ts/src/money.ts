@@ -3,12 +3,12 @@
 // It refuses more decimals than the currency has, and never rounds, as
 // the notary's `cella.parse` refuses them (core/notary's index.md).
 
-import { base, country, rounding } from './jurisdiction.ts'
+import { base, country, rounding, subdivision } from './jurisdiction.ts'
 
 // The coop's base currency, which a document carries unless it says
-// otherwise, the mode it rounds money by and its country, generated from
-// its jurisdiction.
-export { base, country, rounding }
+// otherwise, the mode it rounds money by, its country and its province or
+// state, if it names one, generated from its jurisdiction.
+export { base, country, rounding, subdivision }
 
 // The modes money is rounded by to a whole minor unit, as the notary's
 // `cella.rounding_modes()` names them.

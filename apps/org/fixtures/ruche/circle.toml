@@ -1,0 +1,35 @@
+# Ruche's one circle, its assembly, the general meeting: every
+# worker-member, one vote, each seated since the founding.
+
+[[circle]]
+id = "ag"
+name = "Assembly"
+icon = "hand-palm"
+assembly = true
+purpose = "every worker-member, one vote: articles and by-laws, admissions, accounts and patronage refunds"
+
+[[member]]
+circle = "ag"
+person = "camille@ruche.example"
+since = 2026-09-01
+
+[[member]]
+circle = "ag"
+person = "youssef@ruche.example"
+since = 2026-09-01
+
+[[member]]
+circle = "ag"
+person = "mei@ruche.example"
+since = 2026-09-01
+
+# The feats it installed at its founding: the books and the payments, the
+# invoices, and its workers' employment and expenses.
+[install]
+feats = "finance, invoice, employment, expense"
+
+# What the assembly enables: the books, the invoices and bills they post,
+# and its workers' employment and the expenses they claim.
+[[enable]]
+circle = "ag"
+features = "account, transaction, invoice, bill, employment, expense"

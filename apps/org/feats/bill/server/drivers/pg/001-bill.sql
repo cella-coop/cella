@@ -52,13 +52,30 @@ CREATE TABLE bill.line (
   CHECK (cella.minor(amount) = cella.line_amount(quantity, cella.minor(unit_price)))
 );
 
+-- Each levy a line bears beside its VAT, where its jurisdiction stacks one
+-- on it (the VAT library's levies): Quebec's QST beside the GST, by its
+-- key, `qst`, and its rate in percent to the thousandth. Its tax is the
+-- line's amount at that rate, rounded by `cella.line_vat` on its own, and
+-- the bill's `vat` holds every levy's. A line's VAT, the first levy, is
+-- its own `vat_rate`, never a row here.
+CREATE TABLE bill.stacked (
+  circle text NOT NULL DEFAULT circle.assembly() REFERENCES circle.circle,
+  bill text NOT NULL,
+  n integer NOT NULL,
+  levy text NOT NULL CHECK (levy ~ '^[a-z]+$' AND levy <> 'vat'),
+  rate numeric(6, 3) NOT NULL CHECK (rate >= 0),
+  PRIMARY KEY (bill, n, levy),
+  FOREIGN KEY (bill, n) REFERENCES bill.line
+);
+
 -- A rate as bill reads it out: with two decimals where it has no third,
 -- `20.00`, and with its three where it has, `8.875`.
 CREATE FUNCTION bill.percent(rate numeric) RETURNS numeric
 LANGUAGE sql IMMUTABLE
 RETURN CASE WHEN rate = round(rate, 2) THEN round(rate, 2) ELSE round(rate, 3) END;
 
--- A bill's net is the sum of its lines, and its VAT the sum of their VAT.
+-- A bill's net is the sum of its lines, and its VAT the sum of their tax,
+-- each line's VAT and every levy stacked on it.
 -- Deferred, as its lines follow it.
 CREATE FUNCTION bill.adds_up() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE
@@ -77,7 +94,9 @@ BEGIN
   INTO net, vat, lines, taxed
   FROM bill.bill b
   LEFT JOIN LATERAL (
-    SELECT sum(cella.minor(x.amount)) AS amount, sum(cella.line_vat(cella.minor(x.amount), x.vat_rate)) AS vat
+    SELECT sum(cella.minor(x.amount)) AS amount,
+           sum(cella.line_vat(cella.minor(x.amount), x.vat_rate)
+             + coalesce((SELECT sum(cella.line_vat(cella.minor(x.amount), s.rate)) FROM bill.stacked s WHERE s.bill = x.bill AND s.n = x.n), 0)) AS vat
     FROM bill.line x WHERE x.bill = b.id
   ) l ON true
   WHERE b.id = ref;
@@ -141,15 +160,31 @@ CREATE TRIGGER moves BEFORE UPDATE OF circle, id, supplier, reference, issued, d
 CREATE TRIGGER moves BEFORE UPDATE OR DELETE ON bill.line
   FOR EACH ROW EXECUTE FUNCTION bill.moves();
 
--- A bill's VAT by rate, in cents: the net of its lines at each rate and
--- the tax on it, each line's rounded by `cella.line_vat`, so the rates add
--- up to the bill's `vat`.
+-- A line's stacked levies are recorded with it and never change either.
+CREATE FUNCTION bill.stays_stacked() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  RAISE EXCEPTION 'the levies on the lines of % never change once recorded', OLD.bill
+    USING ERRCODE = 'triggered_action_exception';
+END
+$$;
+
+CREATE TRIGGER stays_stacked BEFORE UPDATE OR DELETE ON bill.stacked
+  FOR EACH ROW EXECUTE FUNCTION bill.stays_stacked();
+
+-- A bill's tax by levy and rate, in cents: the net of its lines at each
+-- rate of each levy and the tax on it, the VAT, `vat`, at each line's own
+-- rate and each levy stacked on it at its own, each line's rounded by
+-- `cella.line_vat`, so the levies and rates add up to the bill's `vat`.
 CREATE VIEW bill.taxed WITH (security_invoker = true) AS
-SELECT l.bill, bill.percent(l.vat_rate) AS rate,
-       sum(cella.minor(l.amount))::bigint AS base,
-       sum(cella.line_vat(cella.minor(l.amount), l.vat_rate))::bigint AS tax
-FROM bill.line l
-GROUP BY l.bill, l.vat_rate;
+SELECT t.bill, t.levy, bill.percent(t.rate) AS rate,
+       sum(cella.minor(t.amount))::bigint AS base,
+       sum(cella.line_vat(cella.minor(t.amount), t.rate))::bigint AS tax
+FROM (
+  SELECT l.bill, 'vat' AS levy, l.vat_rate AS rate, l.amount FROM bill.line l
+  UNION ALL
+  SELECT s.bill, s.levy, s.rate, l.amount FROM bill.stacked s JOIN bill.line l ON l.bill = s.bill AND l.n = s.n
+) t
+GROUP BY t.bill, t.levy, t.rate;
 
 -- Each guard's WHENs are bill's rules, shared/models/rules.ts,
 -- compiled by its driver; _tests/conformance.test.ts holds them
@@ -209,7 +244,7 @@ INSERT INTO cella.guard (op, fn, owner) VALUES
 
 GRANT USAGE ON SCHEMA bill TO cella_app, cella_guards;
 GRANT SELECT ON ALL TABLES IN SCHEMA bill TO cella_app, cella_guards;
-GRANT INSERT ON bill.bill, bill.line TO cella_app;
+GRANT INSERT ON bill.bill, bill.line, bill.stacked TO cella_app;
 GRANT UPDATE (status, approved, approver, paid) ON bill.bill TO cella_app;
 GRANT USAGE ON SEQUENCE bill.number TO cella_app;
 

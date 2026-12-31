@@ -18,4 +18,10 @@ export const queries: Record<string, Query> = {
     columns: ['entry', 'n', 'account', 'side', 'amount', 'circle'],
     order: ['n'],
   },
+  taxes: {
+    view: 'transaction.taxes',
+    by: [],
+    columns: ['month', 'levy', 'collected', 'deductible', 'owed'],
+    order: ['month', 'levy'],
+  },
 }

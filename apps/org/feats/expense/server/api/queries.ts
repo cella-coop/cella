@@ -12,6 +12,12 @@ export const queries: Record<string, Query> = {
     columns: ['id', 'category', 'net', 'vat', 'total', 'decided', 'reimbursed', 'circle'],
     order: ['id'],
   },
+  levied: {
+    view: 'expense.levied',
+    by: ['id'],
+    columns: ['id', 'levy', 'cents', 'circle'],
+    order: ['levy'],
+  },
   claims: {
     view: 'expense.claims',
     by: [],

@@ -1,0 +1,29 @@
+# Everyone Ruche knows, by the address they sign with: its three founders,
+# each with one device.
+
+[[person]]
+address = "camille@ruche.example"
+name = "Camille Tremblay"
+
+[[person]]
+address = "youssef@ruche.example"
+name = "Youssef Haddad"
+
+[[person]]
+address = "mei@ruche.example"
+name = "Mei Lin Gagnon"
+
+[[device]]
+address = "camille@ruche.example"
+label = "laptop"
+enrolled = 2026-09-01
+
+[[device]]
+address = "youssef@ruche.example"
+label = "laptop"
+enrolled = 2026-09-01
+
+[[device]]
+address = "mei@ruche.example"
+label = "phone"
+enrolled = 2026-09-01

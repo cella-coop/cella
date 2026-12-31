@@ -735,6 +735,9 @@ importers:
       '@cella/org-ui':
         specifier: workspace:*
         version: link:../../core/libs/ui/ts
+      '@cella/org-vat':
+        specifier: workspace:*
+        version: link:../../core/libs/vat/ts
       svelte:
         specifier: 5.57.2
         version: 5.57.2

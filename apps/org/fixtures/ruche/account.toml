@@ -1,0 +1,156 @@
+# The accounts: a chart in the four-digit numbering Canadian small
+# businesses keep, assets from 1000, liabilities from 2000, equity from
+# 3000, income from 4000 and expenses from 6000, the codes the ledger's
+# feats map their roles to in Canada, and the months they are kept in, amounts
+# in cents. A cash account, the bank, says `cash = true`; a member's
+# capital account names its member as `holder`, under the members'
+# capital, 3100. Every month of the year from the founding is open.
+
+[[account]]
+code = "1010"
+label = "Bank"
+kind = "asset"
+cash = true
+
+[[account]]
+code = "1200"
+label = "Accounts receivable"
+kind = "asset"
+
+[[account]]
+code = "1250"
+label = "GST/HST input tax credits"
+kind = "asset"
+
+[[account]]
+code = "1260"
+label = "QST input tax refunds"
+kind = "asset"
+
+[[account]]
+code = "1400"
+label = "Capital called, owed by members"
+kind = "asset"
+
+[[account]]
+code = "2000"
+label = "Accounts payable"
+kind = "liability"
+
+[[account]]
+code = "2100"
+label = "Wages payable"
+kind = "liability"
+
+[[account]]
+code = "2150"
+label = "Source deductions payable"
+kind = "liability"
+
+[[account]]
+code = "2200"
+label = "GST/HST payable"
+kind = "liability"
+
+[[account]]
+code = "2210"
+label = "QST payable"
+kind = "liability"
+
+[[account]]
+code = "2300"
+label = "Patronage refunds payable"
+kind = "liability"
+
+[[account]]
+code = "2310"
+label = "Interest on shares payable"
+kind = "liability"
+
+[[account]]
+code = "2400"
+label = "Capital owed to former members"
+kind = "liability"
+
+[[account]]
+code = "2500"
+label = "Members' current accounts"
+kind = "asset"
+
+[[account]]
+code = "3100"
+label = "Members' capital"
+kind = "equity"
+
+[[account]]
+code = "3101"
+label = "Capital — Camille Tremblay"
+kind = "equity"
+parent = "3100"
+holder = "camille@ruche.example"
+
+[[account]]
+code = "3102"
+label = "Capital — Youssef Haddad"
+kind = "equity"
+parent = "3100"
+holder = "youssef@ruche.example"
+
+[[account]]
+code = "3103"
+label = "Capital — Mei Lin Gagnon"
+kind = "equity"
+parent = "3100"
+holder = "mei@ruche.example"
+
+[[account]]
+code = "3110"
+label = "Subscribed capital, called but unpaid"
+kind = "equity"
+
+[[account]]
+code = "3600"
+label = "General reserve"
+kind = "equity"
+
+[[account]]
+code = "3700"
+label = "Other reserves"
+kind = "equity"
+
+[[account]]
+code = "3900"
+label = "Net income for the year"
+kind = "equity"
+
+[[account]]
+code = "4000"
+label = "Service revenue"
+kind = "income"
+
+[[account]]
+code = "6000"
+label = "Wages"
+kind = "expense"
+
+[[account]]
+code = "6100"
+label = "Employer contributions"
+kind = "expense"
+
+[[account]]
+code = "6200"
+label = "Contract labor"
+kind = "expense"
+
+[[period]]
+month = "2026-09"
+
+[[period]]
+month = "2026-10"
+
+[[period]]
+month = "2026-11"
+
+[[period]]
+month = "2026-12"

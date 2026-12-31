@@ -3,7 +3,10 @@
 -- the build's jurisdiction data asks: in France its legal name, form, seat,
 -- SIREN and registry, and its VAT number where a line carries VAT (VAT
 -- directive 2006/112/EC, art. 226; code de commerce L441-9 and R123-237),
--- in the United States its legal name and seat; none of them blank,
+-- in the United States its legal name and seat, in Quebec its QST
+-- registration number where a line carries the QST (Act respecting the
+-- Québec sales tax, s. 201), each levy whose number the data names a
+-- mention where a line carries it (`levied`); none of them blank,
 -- holding nothing but white space. Each particular's words and their order
 -- are the same whichever data asks it. An issued
 -- invoice is corrected only by a void, so a missing mention is kept out
@@ -30,18 +33,27 @@ BEGIN ATOMIC
       CASE WHEN coalesce(i.bill_to, '') !~ '\S' THEN 'the name it bills' END,
       CASE WHEN coalesce(i.bill_address, '') !~ '\S' THEN 'the address it bills' END
     ], NULL) || coalesce((
-      SELECT array_agg(w.words || CASE WHEN d.data -> 'mentions' ? w.key THEN '' ELSE ', as a line carries VAT' END ORDER BY w.n)
+      SELECT array_agg(w.words || CASE WHEN d.data -> 'mentions' ? w.key THEN ''
+                                       WHEN t.levy IS NOT NULL THEN ', as a line carries ' || upper(t.levy)
+                                       ELSE ', as a line carries VAT' END ORDER BY w.n)
       FROM (VALUES
         (1, 'name', 'the seller''s legal name (particulars_legal_name)'),
         (2, 'form', 'the seller''s legal form (particulars_form)'),
         (3, 'seat', 'the seller''s seat (particulars_seat)'),
         (4, 'siren', 'the seller''s SIREN (particulars_siren)'),
         (5, 'rcs', 'the seller''s registry (particulars_rcs)'),
-        (6, 'vat', 'the seller''s VAT number (particulars_vat)')
+        (6, 'vat', 'the seller''s VAT number (particulars_vat)'),
+        (7, 'qst', 'the seller''s QST number (particulars_qst)')
       ) AS w (n, key, words)
+      LEFT JOIN LATERAL (
+        SELECT min(s.levy) AS levy
+        FROM invoice.stacked s
+        WHERE s.invoice = i.id AND s.rate > 0 AND d.data -> 'levied' -> s.levy ? w.key
+      ) t ON true
       WHERE coalesce(i.seller ->> w.key, '') !~ '\S'
         AND (d.data -> 'mentions' ? w.key
-          OR d.data -> 'taxed' ? w.key AND EXISTS (SELECT FROM invoice.line l WHERE l.invoice = i.id AND l.vat_rate > 0))
+          OR d.data -> 'taxed' ? w.key AND EXISTS (SELECT FROM invoice.line l WHERE l.invoice = i.id AND l.vat_rate > 0)
+          OR t.levy IS NOT NULL)
     ), '{}') AS missing
   ) m ON true;
 END;

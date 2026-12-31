@@ -65,9 +65,12 @@ Spain, the euro and a calendar year, and the ledger's data for Spain
 United States, its state California, `US-CA`, and its locality Oakland,
 the dollar and a calendar year, and the ledger's data for the country
 with California's level merged over it
-([Arbor](../../../apps/org/fixtures/arbor/index.md)), and Kiln's the UK,
+([Arbor](../../../apps/org/fixtures/arbor/index.md)), Kiln's the UK,
 by its ISO 3166-1 code `GB`, the pound sterling and a calendar year, and
-the ledger's data for the UK ([Kiln](../../../apps/org/fixtures/kiln/index.md)).
+the ledger's data for the UK ([Kiln](../../../apps/org/fixtures/kiln/index.md)),
+and Ruche's Canada, its province Quebec, `CA-QC`, and its locality
+Montréal, the Canadian dollar and a calendar year, the ledger's data
+Canada's ([Ruche](../../../apps/org/fixtures/ruche/index.md)).
 
 - *enforced* (`cella check registry`, `cella migrate`): a build names its
   jurisdiction, with a country and any state or province in ISO 3166's
@@ -85,7 +88,7 @@ and Canada come first:
 | Indirect tax | The EEA's VAT, e-invoicing to EN 16931 over Peppol; the UK's VAT with Making Tax Digital, filed through HMRC's API by a port and a driver; US sales tax by destination, its rates filled by a rate service's driver, no rate tables shipped, California's by its tax agency's free service through `invoice`'s `Rates` port ([sales tax](../../../apps/org/feats/invoice/index.md#sales-tax)); Canada's GST or HST with PST or QST. |
 | Currency | EUR, NOK, CHF, ISK (no decimals, the test of the exponent table), GBP, USD and CAD. |
 | Languages | English and French first, then Spanish; French is Quebec's requirement. |
-| Peppol | One network covers the EEA, the UK's public sector and Canada. |
+| Peppol | One network covers the EEA, the UK's public sector and Canada. EN 16931 carries one tax a line, so a Canadian line bearing the GST or the HST alone travels over it as its VAT, and one bearing the QST or a PST stacked on the GST travels as GOBL, each levy its own tax ([codecs](../../../apps/org/feats/invoice/index.md#codecs)). |
 | Coop law | National in the EEA, societies registered with the FCA under the 2014 act in the UK, state law with Subchapter T in the US, federal and provincial acts in Canada. No open standard models it, so it stays cella's. |
 
 ## Jurisdictions in the feats
@@ -96,8 +99,8 @@ pack folder holds a country.
 
 | | |
 |---|---|
-| Core | The jurisdiction record, its hierarchy, the currencies with their exponents, the rounding modes, and the VAT lib (`core/libs/vat`), which holds each country's VAT rates, France's, Spain's and the UK's, and the United States' none. |
-| Each feat | Its models declare the shape, `models/jurisdiction.ts`, and each jurisdiction fills it, `models/jurisdictions/<code>.ts`: `transaction`'s `fr.ts` holds the codes its account roles post to and its `es.ts`, `us.ts` and `gb.ts` Spain's, the United States' and the UK's, the UK's with the codes its VAT return sums and its accounts gather, `account`'s `fr.ts` the TMO art. 14's ceiling on the capital's interest is drawn from, each half-year's rate citing its notice, and its `us.ts`, at its `US-CA` level, the ceiling California's law sets outright, `invoice`'s the seller's particulars an invoice carries in each country and, in its `us.ts` at its `US-CA` level, the rate service a sale's tax is read from at its destination, `payslip/…/fr.ts` the contributions ([on disk](on-disk.md)). |
+| Core | The jurisdiction record, its hierarchy, the currencies with their exponents, the rounding modes, and the VAT lib (`core/libs/vat`), which holds each country's VAT rates, France's, Spain's and the UK's, the United States' none and Canada's, the GST, with each province's own where it levies one beside it or in its place, the HST or the QST summed with it. |
+| Each feat | Its models declare the shape, `models/jurisdiction.ts`, and each jurisdiction fills it, `models/jurisdictions/<code>.ts`: `transaction`'s `fr.ts` holds the codes its account roles post to and its `es.ts`, `us.ts`, `gb.ts` and `ca.ts` Spain's, the United States', the UK's and Canada's, the UK's with the codes its VAT return sums and its accounts gather, `account`'s `fr.ts` the TMO art. 14's ceiling on the capital's interest is drawn from, each half-year's rate citing its notice, and its `us.ts`, at its `US-CA` level, the ceiling California's law sets outright, `invoice`'s the seller's particulars an invoice carries in each country and, in its `us.ts` at its `US-CA` level, the rate service a sale's tax is read from at its destination, `expense`'s the categories an expense may be charged to, each an expense account of the country's chart, `payslip/…/fr.ts` the contributions ([on disk](on-disk.md)). |
 | A pack | `fr` is a registry view of what each installed feat holds for France, `cella registry --view FR`, not a folder. |
 | Ledger exports | SAF-T or FEC, and XBRL, live in the ledger's feats, keyed by jurisdiction: the UK's accounts in iXBRL are `transaction`'s, drawn from the codes its `gb.ts` names ([accounts](../../../apps/org/feats/transaction/index.md#accounts)). |
 | A national feature | Spain's Verifactu is a feat, its own records and their chain, tied to `invoice` by a `verifactu-invoice` plugin. Verifactu requires invoice, so the plugin runs in the invoice's transaction ([plugins](plugins.md)). |
@@ -182,7 +185,7 @@ build carries only what it uses.
 
 | | |
 |---|---|
-| Jurisdictions | The coop's jurisdiction record is a build input, in `app.toml` beside its feats, and the build holds only those jurisdictions' data. Lanterne's names France ([the jurisdiction record](#the-jurisdiction-record)), and the registry reads only France's files; Telar's, its fixture's own, names Spain, and its database holds only Spain's data; Arbor's names the United States, California and Oakland, and its database holds the country's data with California's merged over it; Kiln's names the UK, and its database holds only the UK's. A feat that keeps jurisdiction data and holds none for the coop's country is refused, by the build and by an install by motion alike. |
+| Jurisdictions | The coop's jurisdiction record is a build input, in `app.toml` beside its feats, and the build holds only those jurisdictions' data. Lanterne's names France ([the jurisdiction record](#the-jurisdiction-record)), and the registry reads only France's files; Telar's, its fixture's own, names Spain, and its database holds only Spain's data; Arbor's names the United States, California and Oakland, and its database holds the country's data with California's merged over it; Kiln's names the UK, and its database holds only the UK's; Ruche's names Canada, Quebec and Montréal. A feat that keeps jurisdiction data and holds none for the coop's country is refused, by the build and by an install by motion alike. |
 | Languages | A person chooses from the set the coop offers, so messages are shaken to that set and loaded on demand. |
 | Formats | Never shaken: `Intl` has them all. |
 

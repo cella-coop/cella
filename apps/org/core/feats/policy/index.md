@@ -28,9 +28,10 @@ and graft reads it. What joins it to the circles is core's graft
   defaults, `server/drivers/pg/002-scop-sarl-fr.sql` the SCOP SARL's,
   `server/drivers/pg/004-cta-es.sql` the Spanish cooperativa de
   trabajo asociado's, `server/drivers/pg/005-worker-coop-ca.sql`
-  California's worker cooperative corporation's and
+  California's worker cooperative corporation's,
   `server/drivers/pg/007-society-gb.sql` Great Britain's co-operative
-  society's. *Accepted*: a form's
+  society's and `server/drivers/pg/008-worker-coop-qc.sql` Quebec's
+  worker cooperative's. *Accepted*: a form's
   rights leave its defaults, each the law prescribes held as a legal
   mandate of the pack, a dated row of `policy.legal` naming as its
   grantee the members of the root circle, the members of every circle

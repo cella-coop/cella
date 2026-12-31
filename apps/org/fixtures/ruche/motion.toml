@@ -1,0 +1,232 @@
+# The founding assembly, on 1 September 2026, adopted the articles and
+# by-laws: every default of its legal form, Quebec's worker cooperative
+# (`worker-coop-qc`), each worded as the form offers it and
+# taking it, and mandates and a rule of its own: a member records
+# suppliers' bills, another approves one and a member pays suppliers, each
+# up to 2 000 CAD a write, any member issues invoices, and a share is
+# worth 100 CAD, ten of them each member's least.
+
+[[motion]]
+id = "m-2026-001"
+circle = "ag"
+proposer = "camille@ruche.example"
+title = "Found Ruche and adopt its articles and by-laws"
+procedure = "consent"
+proposed = 2026-09-01
+deadline = 2026-09-01
+closed = 2026-09-01
+body = """
+The founders adopt the articles and by-laws of Ruche, a worker cooperative \
+under Quebec's Cooperatives Act, as its legal \
+form's defaults read, let any member record a supplier's bill, and \
+approve one or pay a supplier up to 2 000 CAD without asking first, and \
+let any member issue the coop's invoices.
+"""
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "procedure", wording = "By {procedure: consent}, a motion is decided by {method: consent}, with a quorum of {quorum: none}: it passes if no member on its roll objects at its close", friendly = "A motion passes if no one objects.", takes = "worker-coop-qc:consent" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "procedure", wording = "By {procedure: majority}, a motion is decided by a {method: majority} of the votes cast, with a quorum of {quorum: none}: it passes with more for than against", friendly = "A motion passes with more for than against.", takes = "worker-coop-qc:majority" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "procedure", wording = "By {procedure: two-thirds}, a motion is decided by a {method: majority} of {share: 2/3} of the votes cast, with a quorum of {quorum: none}", takes = "worker-coop-qc:two-thirds" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "procedure", wording = "By {procedure: election}, a person is elected or removed by a {method: majority} of the votes cast, with a quorum of {quorum: none}, by {ballot: secret} ballot", takes = "worker-coop-qc:election" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "procedure", wording = "By the {label: ordinary assembly}'s procedure, {procedure: ordinary}, a motion is decided by a {method: majority} of the votes cast, with a quorum of {quorum: 1/3} of the members on its roll", takes = "worker-coop-qc:ordinary" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "procedure", wording = "By the {label: extraordinary assembly}'s procedure, {procedure: extraordinary}, which amends the statutes, a motion is decided by a {method: majority} of {share: 2/3} of the votes cast, with a quorum of {quorum: 1/2} of the members on its roll", takes = "worker-coop-qc:extraordinary" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "mandate", wording = "The members of {members: every} circle hold {power: propose}, to propose a motion of the circle and close it", takes = "worker-coop-qc:propose" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "mandate", wording = "The members of {members: every} circle hold {power: discuss}, to discuss the circle's motions, write in its channel and draw up its meetings' agendas", takes = "worker-coop-qc:discuss" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "mandate", wording = "The members of {members: every} circle hold {power: read}, to read the records of their {scope: own} circle", takes = "worker-coop-qc:read" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "mandate", wording = "The {circle: ag} circle holds {power: admit-member}, to admit members, by motion", takes = "worker-coop-qc:admit-member" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "mandate", wording = "The {circle: ag} circle holds {power: suspend-member}, to suspend a member or reinstate one, by motion", takes = "worker-coop-qc:suspend-member" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "mandate", wording = "The {circle: ag} circle holds {power: exclude-member}, to exclude a member, by motion", takes = "worker-coop-qc:exclude-member" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "mandate", wording = "The {circle: ag} circle holds {power: adopt-policy}, to adopt policies, the statutes' among them, by motion", protected = "extraordinary", takes = "worker-coop-qc:adopt-policy" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "mandate", wording = "The {circle: ag} circle holds {power: end-policy}, to end policies, by motion", protected = "extraordinary", takes = "worker-coop-qc:end-policy" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "mandate", wording = "The {circle: ag} circle holds {power: approve-distribution}, to approve a year's distribution, by motion", takes = "worker-coop-qc:approve-distribution" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "mandate", wording = "The {circle: ag} circle holds {power: adopt-document}, to adopt a document's version, by motion", takes = "worker-coop-qc:adopt-document" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "mandate", wording = "The {circle: ag} circle holds {power: seat-member}, to give and end seats, by motion", protected = "extraordinary", takes = "worker-coop-qc:seat-member" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "mandate", wording = "The {circle: ag} circle holds {power: create-circle}, to create a circle, by motion", takes = "worker-coop-qc:create-circle" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "mandate", wording = "The {circle: ag} circle holds {power: amend-circle}, to change a circle's name, purpose or procedure, by motion", takes = "worker-coop-qc:amend-circle" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "mandate", wording = "The {circle: ag} circle holds {power: arrange-features}, to arrange any circle's features, by motion", takes = "worker-coop-qc:arrange-features" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "mandate", wording = "The {circle: ag} circle holds {power: install-feats}, to install feats in the coop, by motion", takes = "worker-coop-qc:install-feats" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "right", wording = "Every {right: person} holds {power: withdraw-membership}, to withdraw their own membership", protected = "extraordinary", takes = "worker-coop-qc:withdraw-membership" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "right", wording = "Every {right: person} holds {power: erase-own-data}, to erase their own personal data once they have left", protected = "extraordinary", takes = "worker-coop-qc:erase-own-data" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "right", wording = "Every {right: person} holds {power: keep-profile}, to keep their own profile and contact details", protected = "extraordinary", takes = "worker-coop-qc:keep-profile" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "right", wording = "Every {right: person} holds {power: keep-devices}, to enrol and revoke their own devices", protected = "extraordinary", takes = "worker-coop-qc:keep-devices" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "right", wording = "Every {right: person} holds {power: upload-file}, to upload a file of the coop's", protected = "extraordinary", takes = "worker-coop-qc:upload-file" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "right", wording = "Every {right: person} holds {power: accept-invitation}, to take up their invitation to join", protected = "extraordinary", takes = "worker-coop-qc:accept-invitation" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "right", wording = "Every {right: person} holds {power: file-record}, to file a record of their own", protected = "extraordinary", takes = "worker-coop-qc:file-record" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "right", wording = "Every {right: person} holds {power: mark-read}, to mark a text the coop adopted read", protected = "extraordinary", takes = "worker-coop-qc:mark-read" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "right", wording = "Every {right: person} holds {power: record-import}, to record an import of their own", protected = "extraordinary", takes = "worker-coop-qc:record-import" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "right", wording = "Every {right: member} holds {power: draw-account}, to draw on their own account within its draw limit", protected = "extraordinary", takes = "worker-coop-qc:draw-account" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "right", wording = "Every {right: member} holds {power: spread-capital}, to spread what they owe for their shares over their pay", protected = "extraordinary", takes = "worker-coop-qc:spread-capital" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "right", wording = "Every {right: member} holds {power: mark-attendance}, to mark their own attendance at a meeting", protected = "extraordinary", takes = "worker-coop-qc:mark-attendance" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "right", wording = "Every {right: member} holds {power: save-report}, to save a report of their own", protected = "extraordinary", takes = "worker-coop-qc:save-report" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "right", wording = "Every {right: employee} holds {power: log-time}, to log, correct and submit their own time", protected = "extraordinary", takes = "worker-coop-qc:log-time" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "right", wording = "Every {right: employee} holds {power: claim-expense}, to claim their expenses and file their receipts", protected = "extraordinary", takes = "worker-coop-qc:claim-expense" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "right", wording = "Every {right: employee} holds {power: apply-membership}, to apply to join once they have worked a year, which the assembly must rule on", protected = "extraordinary", takes = "worker-coop-qc:apply-membership" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "rule", wording = "A share is worth {account_share: 100 CAD | more is stricter}. Each member subscribes at least {account_minimum: 10 | more is stricter} shares, and may pay them in at most {account_instalments: 12 | less is stricter} monthly instalments. A member who leaves is repaid their shares at their nominal value from {account_delay: 12 | more is stricter} months after the exit, in {account_repayments: 1 | more is stricter} repayment", friendly = "A share costs 100 CAD; each member holds at least 10, and one who leaves is repaid a year after." }
+
+# A member records a supplier's bill as it comes, and another approves it,
+# which charges it to the books.
+[[motion.action]]
+kind = "policy"
+args = { kind = "mandate", wording = "The members of {members: every} circle hold {power: record-bill}, to record suppliers' bills" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "mandate", wording = "The members of {members: every} circle hold {power: approve-bill}, to approve suppliers' bills, up to {limit: 2 000 CAD} a write" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "mandate", wording = "The members of {members: every} circle hold {power: pay-supplier}, to pay suppliers, up to {limit: 2 000 CAD} a write" }
+
+# A member approves another's expense, which charges it to the books, and
+# reimburses it from the bank.
+[[motion.action]]
+kind = "policy"
+args = { kind = "mandate", wording = "The members of {members: every} circle hold {power: approve-expense}, to approve members' expenses, up to {limit: 2 000 CAD} a write" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "mandate", wording = "The members of {members: every} circle hold {power: reimburse-expense}, to reimburse members' expenses, up to {limit: 2 000 CAD} a write" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "right", wording = "Every {right: person} holds {power: keep-agents}, to grant, renew and revoke the mandates of the agents they answer for", protected = "extraordinary", takes = "worker-coop-qc:keep-agents" }
+
+# Whoever approves a bill or an expense, pays a supplier or reimburses a
+# member posts its entry in the books with it, on the assembly's behalf, which post-approved lets them do and
+# no more.
+[[motion.action]]
+kind = "policy"
+args = { kind = "mandate", wording = "The members of {members: every} circle hold {power: post-approved}, to post in the books the entries of the bills and expenses it approves and pays" }
+
+# Any member issues the coop's invoices, and the issue posts its entry in
+# the books with it.
+[[motion.action]]
+kind = "policy"
+args = { kind = "mandate", wording = "The members of {members: every} circle hold {power: issue-invoice}, to issue invoices" }
+
+[[motion.vote]]
+member = "camille@ruche.example"
+stance = "consent"
+at = 2026-09-01
+
+[[motion.vote]]
+member = "youssef@ruche.example"
+stance = "consent"
+at = 2026-09-01
+
+[[motion.vote]]
+member = "mei@ruche.example"
+stance = "consent"
+at = 2026-09-01

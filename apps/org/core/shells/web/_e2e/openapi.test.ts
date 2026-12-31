@@ -334,7 +334,10 @@ test('a command whose form declares its fields is described by them, each by its
   assert.deepEqual(kinds, { day: 'date', label: 'text', category: 'text', net: 'money', vat: 'money', receipt: 'text' }, 'capture’s fields by their kinds; a file is left out of a JSON body')
   assert.deepEqual([...fields.required].sort(), ['category', 'day', 'label', 'net'])
   assert.equal(fields.additionalProperties, false)
-  assert.ok(fields.properties.category!.enum?.includes('6251'), 'a choice by its values')
+  assert.equal(fields.properties.category!.enum, undefined, 'expense’s categories are its jurisdiction’s data, which only the database knows and its handler refuses outside')
+  const bill = doc.paths['/api/bill/record']!.post!
+  const billed = (bill.requestBody!.content['application/json']!.schema.oneOf[0] as { properties: { fields: Fields } }).properties.fields
+  assert.ok(billed.properties.category!.enum?.includes('606'), 'a choice by its values')
   assert.match((op as Op & { description: string }).description, /Its fields are those its form declares, each by its kind, x-cella-kind: day, label, category, net, vat, receipt/)
   const before = (await su.query<{ n: number }>('SELECT count(*)::int AS n FROM cella.log')).rows[0]!.n
   const sent = await shell.posted('expense', 'capture', { fields: { day: '2026-10-24', label: 'Train', category: '6251', net: '12', note: 'late' } }, thomas)

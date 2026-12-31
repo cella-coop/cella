@@ -32,7 +32,8 @@ const issued: Detail = {
   sent: null,
   voided: null,
   reason: null,
-  lines: [{ id: 'l-1', n: 1, description: 'Print preparation', quantity: '1', unit_price: 1000_00, amount: 1000_00, vat_rate: '20' }],
+  lines: [{ id: 'l-1', n: 1, description: 'Print preparation', quantity: '1', unit_price: 1000_00, amount: 1000_00, vat_rate: '20', stacked: [] }],
+  levied: [{ levy: 'vat', name: 'VAT', tax: 200_00 }],
   payments: [{ id: 'p-1', receipt: 1, at: '2041-01-25', amount: 200_00, method: 'transfer', reference: 'VIR-1' }],
   rated: null,
 }

@@ -5,8 +5,14 @@
 
   // A supplier's bill as it came: who sent it and their number for it, the
   // date it bears, what it is charged to, and its lines, its amounts
-  // computed in SQL from them.
+  // computed in SQL from them, each levy stacked on the VAT at a rate of
+  // its own.
   let { about }: { rows: Listed[]; about: Recording } = $props()
+
+  // The coop's VAT, its first levy, and each levy its jurisdiction stacks
+  // on it, as Quebec's QST on the GST, a rate of its own on each line.
+  const vat = $derived(about.levies[0])
+  const stacked = $derived(about.levies.slice(1))
 
   const bill = useRecord()
   const options = categories.map((c) => ({ value: c.code, label: `${c.label}, ${c.code}` }))
@@ -23,7 +29,10 @@
     <Field label="Line {i + 1}" name="description" placeholder="Description" required wide />
     <Field label="Quantity" name="quantity" value="1" required />
     <Field label="Unit price, {sign()}" name="unit_price" placeholder="1200.00" required />
-    <Field label="VAT %" name="vat_rate" value="20" required />
+    <Field label="{vat?.name ?? 'VAT'} %" name="vat_rate" value={vat?.standard} required />
+    {#each stacked as levy (levy.levy)}
+      <Field label="{levy.name} %" name="{levy.levy}_rate" value={levy.standard} />
+    {/each}
     {#if bill.lines.length > 1}
       <Button lead={verb('Remove line')} onclick={() => bill.remove(line.key)}>Remove line</Button>
     {/if}

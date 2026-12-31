@@ -1,5 +1,6 @@
 import { atomic, call, refusal, type Called, type Db, type Deps, type Write } from '@cella/org-db'
 import { day, decide, words, type Declared, type Moves } from '@cella/org-models'
+import { unstacked } from '@cella/org-vat'
 import { actions } from '../../shared/models/commands.ts'
 import type { Act, Acted, Incoming, Recorded } from '../../shared/models/bill.ts'
 import { event, evolve, versions, type Evolved } from '../../shared/models/evolve.ts'
@@ -71,7 +72,10 @@ const decided = (op: Command, s: Evolved, by: By): Evolved => {
 type Kept = { supplier: string; reference: string; issued: string; due: string; label: string; category: string; priced: Priced[] }
 
 // Records a supplier's bill and its lines, as the actor on the verdict
-// date: priced and numbered by the load, in the circle it names, or the
+// date, a levy stacked on a line it does not hold, one its jurisdiction,
+// the one its database's record names, does not stack or one named twice
+// on a line refused first, as the VAT core library's `unstacked` reads
+// them: priced and numbered by the load, in the circle it names, or the
 // root's, evolved from none, judged by the rules, then inserted. The same
 // supplier's reference recorded again, before its load or since, merges
 // into the bill already recorded, and writes nothing new.
@@ -83,6 +87,12 @@ export const recording = (input: Incoming, open: Open): Write<Recorded> => {
     state: async (tx) => {
       const op = 'bill:bill:record'
       const port = open(tx)
+      if (input.stacked?.length) {
+        const wrong = unstacked(input.stacked, input.lines.length, await port.levying())
+        if (wrong) {
+          throw refusal(wrong.reason, wrong.fix)
+        }
+      }
       const loaded = await port.claim(input)
       if (loaded.merged) {
         kept = null

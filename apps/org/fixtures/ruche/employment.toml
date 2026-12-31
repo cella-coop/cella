@@ -1,0 +1,24 @@
+# Everyone Ruche employs: its three worker-members, each hired the day
+# the coop was founded, full time. As employees they claim their
+# expenses by right.
+
+[[worker]]
+address = "camille@ruche.example"
+job = "developer"
+contract = "permanent"
+start = 2026-09-01
+hours = 35
+
+[[worker]]
+address = "youssef@ruche.example"
+job = "designer"
+contract = "permanent"
+start = 2026-09-01
+hours = 35
+
+[[worker]]
+address = "mei@ruche.example"
+job = "project manager"
+contract = "permanent"
+start = 2026-09-01
+hours = 35

@@ -29,7 +29,7 @@ const recorded: Detail = {
   approved: null,
   approver: null,
   paid: null,
-  lines: [{ id: 'l-1', n: 1, description: 'Flyers', quantity: '1', unit_price: 400_00, amount: 400_00, vat_rate: '20' }],
+  lines: [{ id: 'l-1', n: 1, description: 'Flyers', quantity: '1', unit_price: 400_00, amount: 400_00, vat_rate: '20', stacked: [] }],
   taxed: [],
 }
 const hugo = { actor: 'hugo@intended.example', day: '2041-02-01' }

@@ -31,15 +31,21 @@ BEGIN
 END
 $$;
 
--- An invoice's VAT by rate, in cents (CGI, annexe II, art. 242 nonies A,
--- I, 10° bis): the net of its lines at each rate and the tax on it, each
--- line's tax rounded by `cella.line_vat` as `issue` sums it, so the
--- rates add up to the invoice's `vat`.
+-- An invoice's tax by levy and rate, in cents (CGI, annexe II, art. 242
+-- nonies A, I, 10° bis): the net of its lines at each rate of each levy
+-- and the tax on it, the VAT, `vat`, at each line's own rate and each levy
+-- stacked on it at its own, each line's tax rounded by `cella.line_vat`
+-- as `issue` sums it, so the levies and rates add up to the invoice's
+-- `vat`.
 CREATE VIEW invoice.taxed WITH (security_invoker = true) AS
-SELECT l.invoice, invoice.percent(l.vat_rate) AS rate,
-       sum(cella.minor(l.amount))::bigint AS base,
-       sum(cella.line_vat(cella.minor(l.amount), l.vat_rate))::bigint AS tax
-FROM invoice.line l
-GROUP BY l.invoice, l.vat_rate;
+SELECT t.invoice, t.levy, invoice.percent(t.rate) AS rate,
+       sum(cella.minor(t.amount))::bigint AS base,
+       sum(cella.line_vat(cella.minor(t.amount), t.rate))::bigint AS tax
+FROM (
+  SELECT l.invoice, 'vat' AS levy, l.vat_rate AS rate, l.amount FROM invoice.line l
+  UNION ALL
+  SELECT s.invoice, s.levy, s.rate, l.amount FROM invoice.stacked s JOIN invoice.line l ON l.invoice = s.invoice AND l.n = s.n
+) t
+GROUP BY t.invoice, t.levy, t.rate;
 
 GRANT SELECT ON invoice.taxed TO cella_app, cella_guards;

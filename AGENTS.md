@@ -185,7 +185,7 @@ Composition and Evolution ([the axioms](_corpus/doc/architecture/axioms.md)).
 - *enforced* (`sql-check`, `feat-check`): every document row and payload carries one currency ([money](_corpus/doc/architecture/locales.md#money)).
 - The site's text is the operator's: no agent writes `apps/site/src/content/**`; draft in `apps/site/src/drafts/**` ([whose words](apps/site/index.md#whose-words)).
 - The guide's pages are agents' words, and a change to a feat updates each page naming it ([whose words](apps/docs/index.md#whose-words)).
-- *enforced* (`cella check updated`): a slice's change updates its `index.md` and its `updated`, but a commit marked `Behaviour: none` ([docs](_corpus/doc/conventions.md#docs)).
+- *enforced* (`cella check updated`): a slice's change updates its `index.md` and its `updated`, but a commit marked `Behavior: unchanged` ([docs](_corpus/doc/conventions.md#docs)).
 - Docs are present-tense ([docs](_corpus/doc/conventions.md#docs)).
 - Cella's design is said by its principles, never by another product as the reference ([design](_corpus/doc/conventions.md#design)).
 - Write "coop" and "coops", never hyphenated; `cella check spelling` refuses it ([spelling](_corpus/doc/conventions.md#spelling)).

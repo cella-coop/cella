@@ -22,8 +22,9 @@ a change whose commits since main change a slice's code while its doc
 says an `updated` older than the day of that change, a commit's day
 its author's date, which a rebase keeps; it names the slice, its doc
 and the day to write. A change to a slice's tests or its markdown alone
-is no change of its code, and a commit that changes no behaviour, a
-rename or a comment, says so by the trailer `Behaviour: none` and is
+is no change of its code, and a commit that changes no behavior, a
+rename or a comment, says so by the trailer `Behavior: unchanged`,
+that one spelling and value alone, and is
 passed over. No tool sees a doc's tense, nor whether its text still
 tells the truth; review holds both. The docs and the code disagreeing
 is a question for the operator, never something to reconcile silently.

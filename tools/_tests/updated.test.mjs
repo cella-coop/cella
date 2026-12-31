@@ -2,7 +2,8 @@
 // changes a feat's code while its index.md's `updated` is older than the
 // commit's day is refused by the slice, its doc and the day to write; the
 // same change with the day written passes, as does one to its tests or its
-// docs alone, or one carrying `Behaviour: none`. A graft, a plugin and a
+// docs alone, or one carrying `Behavior: unchanged`, while one carrying
+// `Behaviour: none` is refused as any other. A graft, a plugin and a
 // nested feat are slices as a feat is, and a change not yet committed is
 // today's. Each case is a repository of its own, its main the base.
 
@@ -12,7 +13,7 @@ import { spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { NONE, TRAILER, sliceOf, updatedOf } from '../updated.mjs'
+import { TRAILER, UNCHANGED, sliceOf, updatedOf } from '../updated.mjs'
 
 const tool = new URL('../updated.mjs', import.meta.url).pathname
 const doc = (updated) => `+++\ntitle = "Expense"\nupdated = ${updated}\n+++\n\nAn expense.\n`
@@ -88,14 +89,23 @@ test('a change to its tests or its docs alone passes', () => {
   assert.equal(out.status, 0, out.stderr)
 })
 
-test(`a commit carrying \`${TRAILER}: ${NONE}\` is passed over, and one without it not`, () => {
+test(`a commit carrying \`${TRAILER}: ${UNCHANGED}\` is passed over, and one without it not`, () => {
   const { commit, check } = repo()
-  commit('2026-12-20', { [`${F}/server/handlers/add.ts`]: '// a comment\nexport {}\n' }, `${TRAILER}: ${NONE}\nAssisted-by: Claude:claude-opus-5-5`)
+  commit('2026-12-20', { [`${F}/server/handlers/add.ts`]: '// a comment\nexport {}\n' }, `${TRAILER}: ${UNCHANGED}\nAssisted-by: Claude:claude-opus-5-5`)
   assert.equal(check().status, 0)
   commit('2026-12-21', { [`${F}/server/handlers/add.ts`]: 'export const add = 2\n' }, 'Assisted-by: Claude:claude-opus-5-5')
   const out = check()
   assert.equal(out.status, 1)
   assert.match(out.stderr, /write updated = 2026-12-21/)
+})
+
+test('a commit carrying `Behaviour: none` is refused as any other, naming the trailer to write', () => {
+  const { commit, check } = repo()
+  commit('2026-12-20', { [`${F}/server/handlers/add.ts`]: '// a comment\nexport {}\n' }, 'Behaviour: none\nAssisted-by: Claude:claude-opus-5-5')
+  const out = check()
+  assert.equal(out.status, 1)
+  assert.match(out.stderr, /write updated = 2026-12-20/)
+  assert.match(out.stderr, /the trailer `Behavior: unchanged`/)
 })
 
 test('a graft with no updated is refused, and a code change outside every slice passes', () => {

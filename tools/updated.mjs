@@ -9,10 +9,12 @@
 // A commit's day is its author's date, which a rebase and the merge
 // queue's trial keep, so a version gated green stays so; a change not yet
 // committed, tracked or not yet added, is today's. A commit carrying the
-// trailer `Behaviour: none` says it changes no behaviour, a rename or a
-// comment, and is passed over. Main is the forge's, origin/main, where the
-// checkout has it, else the local main (tools/site-text-check.mjs); on
-// main itself there is nothing since it, and the check passes.
+// trailer `Behavior: unchanged` says it changes no behavior, a rename or a
+// comment, and is passed over; that one spelling and value alone, so a
+// commit carrying `Behaviour: none` is judged as any other. Main is the
+// forge's, origin/main, where the checkout has it, else the local main
+// (tools/site-text-check.mjs); on main itself there is nothing since it,
+// and the check passes.
 //
 //   node tools/updated.mjs <repo root>
 
@@ -22,9 +24,9 @@ import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { base } from './site-text-check.mjs'
 
-// The trailer of a commit that changes no behaviour, and its one value
-export const TRAILER = 'Behaviour'
-export const NONE = 'none'
+// The trailer of a commit that changes no behavior, and its one value
+export const TRAILER = 'Behavior'
+export const UNCHANGED = 'unchanged'
 // What the registry writes into a slice, not code anyone edits
 const WRITTEN = new Set(['apps/org/core/feats/circle/built.json'])
 const SLICE = /^apps\/[^/]+\/(?:core\/)?(?:(?:feats|grafts|plugins)\/[^/]+\/)+/
@@ -69,7 +71,7 @@ export function changes(root, from) {
     .map((entry) => {
       const [head, ...files] = entry.trim().split('\n')
       const [sha, day, said = ''] = head.split('\t')
-      const quiet = said.split(',').some((v) => v.trim().toLowerCase() === NONE)
+      const quiet = said.split(',').some((v) => v.trim() === UNCHANGED)
       return { sha, day, quiet, files: files.filter(Boolean) }
     })
   const open = [
@@ -110,7 +112,7 @@ export const reason = ({ slice, doc, updated, day, by }) =>
   `${slice}: its code changed on ${day} (${by ? by.slice(0, 12) : 'not yet committed'}), and ${doc} ` +
   (updated ? `says updated = ${updated}` : 'says no updated') +
   `. Bring its doc to the code and write updated = ${day} in its frontmatter, ` +
-  `or, for a commit that changes no behaviour, end its message with the trailer \`${TRAILER}: ${NONE}\` ` +
+  `or, for a commit that changes no behavior, end its message with the trailer \`${TRAILER}: ${UNCHANGED}\` ` +
   '(conventions.md, "Docs").'
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {

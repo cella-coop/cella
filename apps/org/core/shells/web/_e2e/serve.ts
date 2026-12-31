@@ -94,7 +94,7 @@ export class Shell {
     await this.su.query(`ALTER ROLE cella_app IN DATABASE ${this.su.escapeIdentifier(this.su.database ?? '')} SET cella.clock = '${date}'`)
     const port = await free()
     this.#base = `http://127.0.0.1:${port}`
-    const run: NodeJS.ProcessEnv = { ...process.env, PORT: String(port), HOST: '127.0.0.1', PROTOCOL_HEADER: 'x-forwarded-proto' }
+    const run: NodeJS.ProcessEnv = { ...process.env, PORT: String(port), HOST: '127.0.0.1', PROTOCOL_HEADER: 'x-forwarded-proto', CELLA_DUE: '0' }
     delete run.DATABASE_URL
     delete run.CELLA_DEV
     delete run.CELLA_SESSION_KEY_FILE

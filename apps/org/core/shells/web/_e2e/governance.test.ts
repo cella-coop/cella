@@ -12,7 +12,9 @@
 // the days the grant applies, so a circle whose mandate ends before it
 // is passed over and one whose bounded mandate holds it is not; and a
 // lead approves the
-// time of their own circle alone, the treasurer everyone's. Run by `cella test` on a fresh database.
+// time of their own circle alone, the treasurer everyone's; and the
+// motions nobody closed close themselves at their deadline, signed by the
+// scope, carrying what they passed. Run by `cella test` on a fresh database.
 // tier: smoke
 
 import { test as runTest } from 'node:test'
@@ -30,6 +32,7 @@ import { single, done, type Deps } from '@cella/org-db'
 import { fixture, random, sha256, signer } from '@cella/org-sign'
 import { reader, scope, sign } from './lanterne.ts'
 import { reacting } from '../src/lib/server/slices.ts'
+import { sweep } from '../src/lib/server/due.ts'
 
 // Timesheet's commands, each called with one item, answering its write's outcome.
 const approve = single(timesheetApi.approvePeriod)
@@ -473,6 +476,49 @@ test('a call of two proposals is one entry taking two numbers, a call with one r
 
   const read = await motionApi.motion(reader(app, camille), [b, 'm-2099-999', a])
   assert.deepEqual(read.map((m) => [m.id, m.given.length]), [[b, 0], [a, 1]], 'the motions asked, in their order, one not there left out')
+})
+
+// A motion nobody closes closes itself at its deadline (motion's index.md,
+// "At its deadline"): the server's sweep closes it as the scope, with no
+// person's write, the close the shell runs, carrying what it passed.
+test('at their deadline the motions nobody closed close themselves, signed by the scope: Chloé\'s suspension carried out, a motion objected to deciding nothing, and none closed twice', async () => {
+  await on('2027-02-08')
+  const suspension = settled(await put({ kind: 'suspend', args: { member: chloe }, deadline: '2027-02-15', body: '' }, as(camille)))
+  await consented(suspension.motion)
+  const open = await all<{ id: string }>(`SELECT id FROM motion.motion WHERE closed IS NULL AND deadline = '2027-02-15' AND id <> $1 ORDER BY id`, [suspension.motion])
+  const objected = open[0].id
+  settled(await vote({ motion: objected, member: yusuf, stance: 'object' }, as(yusuf)))
+  await sweep(reader(app, ''), (actor) => ({ db: reader(app, actor) }))
+  const still = await all<{ n: string }>('SELECT count(*) AS n FROM motion.motion WHERE closed IS NULL AND id = ANY($1)', [[suspension.motion, ...open.map((o) => o.id)]])
+  assert.equal(still[0].n, String(open.length + 1), 'none closes before its deadline')
+
+  await on('2027-02-15')
+  const before = await head()
+  const swept = await sweep(reader(app, ''), (actor) => ({ db: reader(app, actor) }))
+  assert.ok(swept.length >= open.length + 1, JSON.stringify(swept))
+  assert.ok(swept.every((d) => d.op === 'motion:motion:close' && d.state === 'settled'), JSON.stringify(swept.map((d) => [d.state, d.reason])))
+  const closes = await all<{ actor: string; motion: string; scoped: boolean }>(
+    `SELECT l.actor, l.form ->> 'motion' AS motion, r.device = cella.notary_key() AS scoped
+     FROM cella.log l JOIN cella.receipt r ON r.n = l.receipt WHERE l.n > $1 AND l.op = 'motion:motion:close'`,
+    [before],
+  )
+  assert.ok(closes.every((c) => c.actor === scope && c.scoped), 'every close is the scope\'s, signed by its key in office')
+  assert.ok([suspension.motion, ...open.map((o) => o.id)].every((m) => closes.some((c) => c.motion === m)))
+  assert.equal(await status(chloe), 'suspended', 'the close carried out the suspension it passed')
+  const carried = await all<{ op: string; actor: string }>(
+    `SELECT e.op, e.actor FROM cella.log e JOIN cella.log c ON c.n = e.cause WHERE c.op = 'motion:motion:close' AND c.form ->> 'motion' = $1`,
+    [suspension.motion],
+  )
+  assert.deepEqual(carried, [{ op: 'membership:member:suspend', actor: scope }], 'its effect acts for the scope, who closed it')
+  assert.deepEqual(
+    await one('SELECT passes FROM motion.tally($1)', [objected]),
+    { passes: false },
+    'the motion objected to fails',
+  )
+  assert.equal((await one<{ n: string }>(`SELECT count(*) AS n FROM cella.log e JOIN cella.log c ON c.n = e.cause WHERE c.form ->> 'motion' = $1`, [objected])).n, '0', 'and decides nothing')
+
+  assert.deepEqual(await sweep(reader(app, ''), (actor) => ({ db: reader(app, actor) })), [], 'nothing is due once closed')
+  assert.match(reason(await close({ motion: suspension.motion }, as(camille))), /closed on 2027-02-15/, 'a member\'s close after the scope\'s finds it closed')
 })
 
 test('the log verifies', async () => {

@@ -208,3 +208,10 @@ export async function effects(db: Db, motion: string, cutoff: number | null): Pr
   )
   return { close: n, effects: rows }
 }
+
+// The motions still open past their deadline, by id, the oldest deadline
+// first (`motion.due`), which the server closes as the scope.
+export async function due(db: Db): Promise<string[]> {
+  const { rows } = await db.query<{ id: string }>('SELECT id FROM motion.due()')
+  return rows.map((r) => r.id)
+}

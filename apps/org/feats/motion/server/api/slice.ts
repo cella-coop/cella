@@ -4,7 +4,7 @@ import { actions } from '../../shared/models/commands.ts'
 import { kinds as policyKinds } from '@cella/org-policy'
 import { defaults, register } from '@cella/org-policy/api'
 import { castBallot, close, postMessage, propose, ranked, vote } from './writes.ts'
-import { authors, motion, motions, kinds, listing, procedures } from '../drivers/pg/motion.ts'
+import { authors, due, motion, motions, kinds, listing, procedures } from '../drivers/pg/motion.ts'
 import type { Stance } from '../../shared/models/motion.ts'
 import * as forms from './forms.ts'
 import { contract } from './contract.ts'
@@ -32,6 +32,9 @@ export const slice: Slice = {
   // before it draws them (architecture/code.md, "Immediate intent").
   verdicts: verdicts(actions),
   queries: { ...contract, ...queries, readable },
+  // A motion still open past its deadline closes itself, the scope
+  // closing it (index.md, "At its deadline").
+  due: { collection: 'motions', write: 'close', ids: due },
   collections: {
     motions: {
       list: listing,

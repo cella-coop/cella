@@ -1,12 +1,25 @@
-import type { Handle } from '@sveltejs/kit/hooks'
-import { CELLA_RELEASE } from '$app/env/private'
-import { reading } from '#lib/server/db.ts'
+import type { Handle, ServerInit } from '@sveltejs/kit/hooks'
+import { building } from '$app/env'
+import { CELLA_DUE, CELLA_RELEASE } from '$app/env/private'
+import { reading, using } from '#lib/server/db.ts'
 import { entered } from '@cella/org-log/api'
 import { copy } from '#lib/server/device.ts'
 import { ends, holds, renew, touch } from '#lib/server/leases.ts'
 import { safe } from '#lib/server/back.ts'
 import { end, ended, read } from '#lib/server/session.ts'
 import { fingerprint } from '#lib/server/described.ts'
+import { sweeping } from '#lib/server/due.ts'
+import { lent } from '@cella/org-db'
+
+// The writes due, made as the scope as the server starts and every minute
+// after (index.md, "Due writes"): a motion still open past its deadline
+// closes itself. A build prerendering pages sweeps nothing, nor a server
+// whose `CELLA_DUE` is "0".
+export const init: ServerInit = () => {
+  if (CELLA_DUE && !building) {
+    sweeping(lent((fn) => using(null, fn)).db, (actor) => lent((fn) => using(actor, fn)))
+  }
+}
 
 const themes = ['light', 'dark', 'system'] as const
 

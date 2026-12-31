@@ -25,6 +25,23 @@ again from the back-forward cache. A record page's presence reads it as it start
 its script has hydrated it opens no stream the browser would cut off
 as the document goes.
 
+## Due writes
+
+The server makes one kind of write of its own accord: the close of a
+motion at its deadline, which the scope signs itself
+([at its deadline](../../../feats/motion/index.md#at-its-deadline)).
+As it starts (`init` in `hooks.server.ts`) and every minute after, it
+sweeps (`sweep` in `src/lib/server/due.ts`): for each slice listing a
+`due`, it asks its `ids` as no reader, then runs, for each id, the write
+the collection's pages run, an extension's where one replaces it, one
+write each, as the scope, `Deps.scope`, with the reactions to it in its
+transaction ([db](../../libs/db/index.md)). A write refused, as a
+motion a member closed meanwhile is, or one that fails is logged and
+asked again at the next sweep, and one sweep runs at a time. A server whose `CELLA_DUE` is `0` sweeps nothing, as the end-to-end
+scenarios' servers run (`_e2e/serve.ts`), so a motion a scenario
+leaves open past its deadline stays open. The
+governance scenario runs `sweep` as the server does.
+
 ## The founding page
 
 A scope whose log is empty has no one to sign in, so every page asked

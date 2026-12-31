@@ -123,6 +123,11 @@ export interface Deps {
   // rollback, as a record's page judges a verdict before it draws it
   // (architecture/code.md, "Immediate intent").
   dry?: { device: string; judged?: boolean }
+  // Set for the scope's own write, the one no person signs
+  // (notary/index.md, "The scope's own action"): `actor` is the scope's
+  // address, `sign` is never asked, and `write` begins it with
+  // `cella.begin_as_scope`, which signs it with the key in office.
+  scope?: boolean
 }
 
 // The entry a dry run's write that would apply names: none, since the
@@ -282,7 +287,7 @@ export async function write<T, L = void>(deps: Deps, w: Write<T, L>): Promise<Se
       )
     }
     const request = plain(caused(w.request, deps.cause))
-    const proof = await deps.sign(w.op, request)
+    const proof = deps.scope ? null : await deps.sign(w.op, request)
     const logged: Write<T, L> = { ...w, payload: (v) => operated(kept(w.payload(v), deps.cause), deps.operator) }
     return await retrying(async () => {
       const l = await loading(deps.db, w)
@@ -410,13 +415,27 @@ function operated(payload: Record<string, unknown>, operator: string | undefined
   return { ...payload, operator }
 }
 
-async function transact<T, L>(db: Db, deps: Deps, w: Write<T, L>, l: Loaded<L>, request: unknown, proof: Proof): Promise<Settled<T>> {
+// Begins a write signed by the actor's device with `cella.begin`, or the
+// scope's own, which `signed` is null for, with `cella.begin_as_scope`,
+// which signs the request with the key in office and returns the
+// envelope `cella.submit` takes, its proof.
+async function beginning(db: Db, op: Permission, actor: string, request: unknown, signed: Proof | null): Promise<Proof> {
+  if (signed) {
+    await db.query('SELECT cella.begin($1, $2, $3)', [op, actor, { request, ...signed }])
+    return signed
+  }
+  const { rows } = await db.query<{ envelope: Proof }>('SELECT cella.begin_as_scope($1, $2) AS envelope', [op, request])
+  const { device, salt, nonce, sig } = rows[0].envelope
+  return { device, salt, nonce, sig }
+}
+
+async function transact<T, L>(db: Db, deps: Deps, w: Write<T, L>, l: Loaded<L>, request: unknown, signed: Proof | null): Promise<Settled<T>> {
   const { actor } = deps
   // The transaction reads as the actor, and as a write's once `begin` has
   // checked its signature: its state change sees the whole state, as the
   // guards do.
   await db.query(`SELECT set_config('cella.actor', $1, true)`, [actor])
-  await db.query('SELECT cella.begin($1, $2, $3)', [w.op, actor, { request, ...proof }])
+  const proof = await beginning(db, w.op, actor, request, signed)
   const value = await stating(w, l, db, proof)
   // Deferred checks, such as an entry balancing, refuse before the
   // verdict rather than at commit, after it.
@@ -503,6 +522,9 @@ export async function call<T, L = void>(deps: Deps, op: Permission, atomic: bool
     const called: Called<T> = out.state === 'settled' ? { applied: [out.value], refused: [], entry: out.entry } : { applied: [], refused: [apart.get(out) ?? refused(0, new Error(out.reason))], entry: null }
     alone.set(called, out)
     return called
+  }
+  if (deps.scope) {
+    throw new Error(`a call of ${writes.length} items of ${op} is the scope's: the scope signs one write at a time`)
   }
   if (deps.effect || deps.cause !== undefined) {
     throw new Error(`a call of ${writes.length} items of ${op} is an effect's: an effect writes one item at a time`)

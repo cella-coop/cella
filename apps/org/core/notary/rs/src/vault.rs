@@ -100,7 +100,7 @@ fn unwrap(subject: &str, class: &str, year: i32, sealed: &[u8], id: &[u8]) -> ([
 }
 
 /// N bytes from Postgres's strong random source.
-fn random<const N: usize>() -> [u8; N] {
+pub(crate) fn random<const N: usize>() -> [u8; N] {
     let mut bytes = [0u8; N];
     // SAFETY: writes exactly N bytes into a buffer of N bytes.
     let ok = unsafe { pg_sys::pg_strong_random(bytes.as_mut_ptr().cast(), N) };

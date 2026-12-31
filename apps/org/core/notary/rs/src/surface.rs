@@ -18,6 +18,7 @@
 //! | `cella.receipt()` | function | the transaction's receipt number |
 //! | `cella.begin(op, actor, signed)` | function | opens a write once its signature and nonce check: the transaction may write the registered state tables, reads as a write's where the keyring holds its device and commits only with its verdict |
 //! | `cella.rehearse(op, actor, device)` | function | opens a dry run's write, unsigned: its state may be written, it reads as its reader and no `submit` settles it |
+//! | `cella.begin_as_scope(op, request)` | function | opens the scope's own write: signs the request as the scope with the key in office, on an op `cella.scope_acts` lists alone, begins it as `begin` does and returns the envelope `submit` takes |
 //! | `cella.writing()` | function | whether this transaction reads as a write's: one `begin` opened, its signature checked and its device the keyring's |
 //! | `cella.submit(op, payload, actor, signed)` | function | checks the write was begun, the member's signature, that the payload restates the request where it carries the same field, the device and the nonce, runs the op's guards, signs the receipt and appends the verdict |
 //! | `cella.item(place)` | function | opens the item at `place` of the call begun, first in its own savepoint: the rows the trigger counts until it is judged are its |
@@ -29,6 +30,7 @@
 //! | `cella.submit_import(batch)` | function | appends the import's batch in one go, each entry signed by the import key, checked for its shape and its provenance (`import::provenance`), judged by no guard |
 //! | `cella.cause()` | function | the entry the effect being judged follows, for guards |
 //! | `cella.action()`, `cella.actor()`, `cella.device()` | functions | the action being judged, for guards |
+//! | `cella.by_scope()` | function | whether the write being judged is the scope's own, for guards |
 //! | `cella.verify_log()` | function | `log::Chain` over the whole log and its receipts, each under the signer that names it, and each write's effects, and each signed head by the signatures whose algorithms it knows, a page at a time |
 //! | `cella.verify_log(after)` | function | the same from entry `after`'s hash, a checkpoint's, over the entries after it |
 //! | `cella.signed(n, request)` | function, the owner's | `sign::request_digest`: whether a request is what receipt `n`'s member signed, under the salt it keeps |
@@ -40,6 +42,7 @@
 //! | `cella.guard`, `cella.guard_text`, `cella.keyring`, `cella.power`, `cella.follows`, `cella.lets_follow(cause, op, owner, required)` | tables, function | the registries: guards per op, the keyring, the power each op needs, which op may follow which as its effect and whether its cause requires it |
 //! | `cella.event_version`, `cella.lets_version(op, event, version)` | table, function | the version of each domain event an op makes, which the notary stamps on each entry of the op as `$v` |
 //! | `cella.enrols`, `cella.lets_enrol(op)` | table, function | the ops whose write enrols the device that signs it: begun with a device the keyring does not hold yet, it reads as its reader |
+//! | `cella.scope_acts`, `cella.lets_scope_act(op)` | table, function | the ops the scope signs itself with its key in office; `begin` and `submit` refuse its key on any other |
 //! | `cella.state`, `cella.notarise(tab)`, `cella.notarised()` | table, function, trigger | the registered state tables, each refusing a row no begun transaction writes |
 //! | `cella.span` | table | the registry of the one function naming the slices an entry may write, which the notary asks at commit |
 //! | `cella.retention`, `cella.personal` | tables | the retention classes and their clocks; the columns holding personal data, each feat's own |
@@ -703,6 +706,16 @@ fn rehearse(op: &str, actor: &str, device: &[u8]) {
     notary::rehearse(op, actor, device);
 }
 
+/// Opens the scope's own write, the one kind no person signs: refused,
+/// naming the op, for an op `cella.scope_acts` does not list; otherwise
+/// signs `request` as the scope with the key in office, its actor the
+/// scope's address and its device the key's public half, begins the write
+/// with that envelope as `begin` does and returns it, for `submit`.
+#[pg_extern(volatile)]
+fn begin_as_scope(op: &str, request: JsonB) -> JsonB {
+    notary::begin_as_scope(op, &request)
+}
+
 /// Whether this transaction reads as a write's: one `begin` opened, its
 /// signature checked and its device the keyring's, or where a superuser
 /// set `cella.writing`. Read in the backend that began it alone, so never
@@ -812,6 +825,14 @@ fn device() -> Option<Vec<u8>> {
 #[pg_extern(stable)]
 fn cause() -> Option<i64> {
     notary::cause()
+}
+
+/// Whether the write being judged is the scope's own, signed by its key in
+/// office on an op `cella.scope_acts` lists; false outside `submit` and
+/// while an effect is judged.
+#[pg_extern(stable)]
+fn by_scope() -> bool {
+    notary::by_scope()
 }
 
 /// Appends an effect of the write this transaction began, after its
@@ -1001,6 +1022,32 @@ REVOKE EXECUTE ON FUNCTION cella.lets_enrol(text) FROM PUBLIC;
 SELECT pg_catalog.pg_extension_config_dump('cella.enrols', '');
 ",
     name = "enrols",
+    requires = ["notary_tables"],
+);
+
+// The ops the scope signs itself, with its key in office, registered by
+// the op's slice from its migration, as the motion feat registers a
+// motion's close at its deadline: `begin` and `submit` accept the scope's
+// key on such an op alone, and refuse it on any other, naming it. Its
+// owner is the op's feat.
+extension_sql!(
+    r"
+CREATE TABLE cella.scope_acts (
+    op text PRIMARY KEY,
+    owner text NOT NULL
+);
+CREATE FUNCTION cella.lets_scope_act(op text) RETURNS void
+LANGUAGE sql SET search_path = pg_catalog, pg_temp
+BEGIN ATOMIC
+  INSERT INTO cella.scope_acts (op, owner) VALUES (lets_scope_act.op, split_part(lets_scope_act.op, ':', 1))
+  ON CONFLICT ON CONSTRAINT scope_acts_pkey DO NOTHING;
+END;
+REVOKE ALL ON cella.scope_acts FROM PUBLIC;
+GRANT SELECT ON cella.scope_acts TO PUBLIC;
+REVOKE EXECUTE ON FUNCTION cella.lets_scope_act(text) FROM PUBLIC;
+SELECT pg_catalog.pg_extension_config_dump('cella.scope_acts', '');
+",
+    name = "scope_acts",
     requires = ["notary_tables"],
 );
 

@@ -473,6 +473,7 @@ test('a handler that calls cella.begin, cella.rehearse, cella.submit or cella.fo
     'await tx.query(`SELECT verdict FROM CELLA.FOLLOW(${args})`)',
     'await tx.query(\'SELECT cella.begin_import($1, $2, $3)\', [key, source, slices])',
     'await tx.query(\'SELECT verdict FROM cella.submit_import($1)\', [batch])',
+    'await tx.query(\'SELECT cella.begin_as_scope($1, $2)\', [op, request])',
     '// cella.submit in prose is no call',
     'const reason = "the write was not begun by cella.begin"',
   ]
@@ -484,6 +485,7 @@ test('a handler that calls cella.begin, cella.rehearse, cella.submit or cella.fo
     'src/handler.ts calls cella.follow',
     'src/handler.ts calls cella.begin_import',
     'src/handler.ts calls cella.submit_import',
+    'src/handler.ts calls cella.begin_as_scope',
   ])
   assert.match(handler.refused[2], /invoice src\/handler\.ts calls cella\.submit, which only write in @cella\/org-db calls: a handler writes through write/)
   const db = await scanned('apps/org/core/libs/db/ts', 'db', 'db', lines, { writer: true })

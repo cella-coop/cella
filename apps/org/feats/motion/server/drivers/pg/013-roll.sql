@@ -253,7 +253,9 @@ END;
 -- its circle on the verdict date: `propose` and `discuss`, granted to
 -- the members of every circle in Lanterne, which `circle_person.may`
 -- finds on any seat, are held in the motion's circle. A message may be posted, too, from a seat that
--- counts in the circle the motion's procedure consults.
+-- counts in the circle the motion's procedure consults. A close the scope
+-- signs itself (`cella.by_scope()`) holds no seat and needs none: it holds
+-- by the motion's own terms once its deadline has passed.
 CREATE FUNCTION motion.sits(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
@@ -264,6 +266,7 @@ BEGIN ATOMIC
         SELECT FROM motion.procedure o
         WHERE o.id = d.procedure AND circle_person.sits_in(cella.actor(), motion.consults(o.id), cella.verdict_date())
       ))
+      AND NOT (cella.action() = 'motion:motion:close' AND cella.by_scope() AND d.deadline <= cella.verdict_date())
       THEN 'the actor holds no seat in ' || coalesce(d.circle::text, 'none') || ', the circle of motion ' || coalesce(d.id::text, 'none') || '. Take a seat in ' || coalesce(d.circle::text, 'none') || ' first.'
   END
   FROM (SELECT payload ->> 'motion' AS motion) p

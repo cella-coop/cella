@@ -1,6 +1,6 @@
 +++
 title = "circle-person"
-updated = 2026-12-28
+updated = 2026-12-31
 +++
 
 Core's graft joining the circles to the people, two of org's core feats
@@ -704,6 +704,12 @@ and removing one changes no other slice's authorization.
   mandate scoped `held` the actor holds by a tenure held for that very
   record in that circle (`held_for`), and by none held for another
   (`circle_person.unbound`).
+  The scope's own write, `cella.by_scope()`, it holds: the notary lets
+  the scope's key sign only an op a slice lists in `cella.scope_acts`,
+  a motion's close at its deadline alone, and that slice's guards hold
+  it by the terms of what it acts on, never by a mandate, since the
+  scope holds none
+  ([the scope's own action](../../notary/index.md#the-scopes-own-action)).
   Refused, it
   names the mandate missing or exceeded and what would fix it, read by
   `circle_person.why_not(actor, power, cents, about, day)`, with the

@@ -311,7 +311,7 @@ export const sits: Declared[] = [
   rule<Citing>({ on: [propose, close, post], when: (s) => s.id.exists(), refuse: noMotion }),
   rule({
     on: [propose, close, post],
-    sqlOnly: 'authority: the actor\'s seat that counts in the motion\'s circle, or for a post in the circle its procedure consults, as circle_person reads it',
+    sqlOnly: 'authority: the actor\'s seat that counts in the motion\'s circle, or for a post in the circle its procedure consults, as circle_person reads it; or for a close, the scope itself on a motion past its deadline (cella.by_scope())',
     refuse: { reason: 'the actor holds no seat in {circle}, the circle of motion {id}', fix: 'Take a seat in {circle} first.' },
   }),
 ]

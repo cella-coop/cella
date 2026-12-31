@@ -1035,6 +1035,10 @@ RETURN coalesce(
 -- missing or exceeded, and what would fix it. An agent's power is judged
 -- with its operator's (`acting`); that its entry names its operator is
 -- `human`'s, core's agent check on every command.
+-- The scope's own write (`cella.by_scope()`) it holds: the notary lets
+-- the scope's key sign only an op a slice lists in `cella.scope_acts`,
+-- whose guards hold it by the terms of what it acts on, never by a
+-- mandate, since the scope holds none.
 CREATE FUNCTION circle_person.empowered(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
@@ -1054,7 +1058,7 @@ BEGIN ATOMIC
       circle_person.owning_circle(payload) AS about,
       circle.whose(p.op, payload) AS whose
     FROM cella.power p
-    WHERE p.op = cella.action()
+    WHERE p.op = cella.action() AND NOT cella.by_scope()
   ) w;
 END;
 

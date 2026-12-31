@@ -375,7 +375,7 @@ pub fn begin(op: &str, actor: &str, envelope: &JsonB) {
             if first::<i64>(rows).is_none() {
                 return true;
             }
-            let Some(why) = unkeyed(c, guards_role(c), actor, &s) else {
+            let Some(why) = unkeyed(c, guards_role(c), op, actor, &s) else {
                 return true;
             };
             let rows = spi(c.select(
@@ -384,7 +384,7 @@ pub fn begin(op: &str, actor: &str, envelope: &JsonB) {
                 &[op.into()],
             ));
             if first::<String>(rows).is_none() {
-                refuse(why, after("the keyring"));
+                refuse(why, after(keyed_by(actor)));
             }
             false
         });
@@ -1110,23 +1110,47 @@ fn checked(op: &str, actor: &str, s: &Signed, at: impl Fn() -> String) -> [u8; 3
 
 /// Under the head's lock, so a revocation or a use of the same nonce that
 /// committed first is seen: the keyring says the device is a current key
-/// of the actor, and no receipt of the device holds the nonce.
+/// of the actor, or for the scope's own write the notary that its key in
+/// office signed it on an op it may, and no receipt of the device holds
+/// the nonce.
 fn admit(
     c: &SpiClient<'_>,
     role: pg_sys::Oid,
+    op: &str,
     actor: &str,
     s: &Signed,
     after: &dyn Fn(&str) -> String,
 ) {
-    if let Some(why) = unkeyed(c, role, actor, s) {
-        refuse(why, after("the keyring"));
+    if let Some(why) = unkeyed(c, role, op, actor, s) {
+        refuse(why, after(keyed_by(actor)));
     }
     spent(c, s, after);
 }
 
+/// What judges whether a device may sign as `actor`: the keyring, or the
+/// notary for the scope's own write.
+fn keyed_by(actor: &str) -> &'static str {
+    if actor == scope() {
+        "the notary"
+    } else {
+        "the keyring"
+    }
+}
+
 /// Why the keyring holds the device no current key of the actor, or none
-/// where it does.
-fn unkeyed(c: &SpiClient<'_>, role: pg_sys::Oid, actor: &str, s: &Signed) -> Option<String> {
+/// where it does. The scope's own address is no person's, and the keyring
+/// is never asked of it: a write as the scope is signed by the key in
+/// office, on an op `cella.scope_acts` lists, or refused.
+fn unkeyed(
+    c: &SpiClient<'_>,
+    role: pg_sys::Oid,
+    op: &str,
+    actor: &str,
+    s: &Signed,
+) -> Option<String> {
+    if actor == scope() {
+        return unscoped(c, op, s);
+    }
     let current = keyring(c);
     let _as = AsGuards::enter(role);
     let rows = spi(c.select(
@@ -1139,6 +1163,91 @@ fn unkeyed(c: &SpiClient<'_>, role: pg_sys::Oid, actor: &str, s: &Signed) -> Opt
         ],
     ));
     first::<String>(rows)
+}
+
+/// Why the scope may not sign `op` as `s` is signed, or none where it may:
+/// by the key in office, in Ed25519, on an op a slice lists in
+/// `cella.scope_acts`.
+fn unscoped(c: &SpiClient<'_>, op: &str, s: &Signed) -> Option<String> {
+    if s.named() != Some(Alg::Ed25519) || s.device != public_key() {
+        return Some(format!(
+            "{op} is signed as the scope from device {}, which is not the scope's key in office: the scope signs only with its key in office",
+            &hex(&s.device)[..16]
+        ));
+    }
+    if !scope_acts(c, op) {
+        return Some(unlisted(op));
+    }
+    None
+}
+
+/// Whether a slice lists `op` in `cella.scope_acts`, as one the scope signs.
+fn scope_acts(c: &SpiClient<'_>, op: &str) -> bool {
+    let rows = spi(c.select(
+        "SELECT op FROM cella.scope_acts WHERE op = $1",
+        Some(1),
+        &[op.into()],
+    ));
+    first::<String>(rows).is_some()
+}
+
+fn unlisted(op: &str) -> String {
+    format!(
+        "{op} is no action the scope signs: the scope signs only the actions a slice lists in cella.scope_acts, and a person signs every other"
+    )
+}
+
+/// Opens the scope's own write, the one kind no person signs: signs
+/// `request` as the scope with the key in office, its actor the scope's
+/// address and its device the key's public half, under its own tag, with a
+/// salt and a nonce drawn from Postgres's strong random source, then begins
+/// the write with it as `begin` does, and returns the envelope `submit`
+/// takes. An op `cella.scope_acts` does not list is refused before
+/// anything is signed.
+pub fn begin_as_scope(op: &str, request: &JsonB) -> JsonB {
+    let at_begin = || format!("{op} refused at begin, before its state");
+    if !Spi::connect(|c| scope_acts(c, op)) {
+        refuse(unlisted(op), at_begin());
+    }
+    let scope = scope();
+    let device = public_key();
+    let salt = hex(&vault::random::<32>());
+    let nonce = hex(&vault::random::<16>());
+    let digest = sign::request_digest(&request.0, &salt)
+        .unwrap_or_else(|e| refuse(format!("the request: {e}"), at_begin()));
+    let asked = Request {
+        scope: &scope,
+        op,
+        actor: &scope,
+        device: &device,
+        alg: Alg::Ed25519,
+        digest,
+        nonce: &nonce,
+    };
+    let sig = with_key(|k| k.sign_as_scope(&asked))
+        .unwrap_or_else(|e| refuse(format!("{op} as the scope: {e}"), at_begin()));
+    let envelope = JsonB(serde_json::json!({
+        "request": request.0,
+        "device": hex(&device),
+        "salt": salt,
+        "nonce": nonce,
+        "sig": hex(&sig),
+    }));
+    begin(op, &scope, &envelope);
+    envelope
+}
+
+/// Whether the write being judged is the scope's own: its actor the
+/// scope's address and its device the key in office, which `begin` and
+/// `submit` accept only on an op `cella.scope_acts` lists. False outside a
+/// write and while an effect is judged, whatever its decision, so a guard
+/// holds no effect by it.
+pub fn by_scope() -> bool {
+    context().is_some_and(|c| {
+        c.cause.is_none()
+            && c.actor == scope()
+            && c.device.as_deref() == Some(public_key().as_slice())
+    })
 }
 
 /// Refuses a nonce a receipt of the device already holds: a signature
@@ -1199,7 +1308,7 @@ pub fn submit(op: &str, payload: &JsonB, actor: &str, envelope: &JsonB) -> i64 {
             device: Some(s.device.clone()),
             cause: None,
         });
-        admit(c, role, actor, &s, &after);
+        admit(c, role, op, actor, &s, &after);
 
         // Personal values out of the payload, under the head's lock, so an
         // erasure that settled first is seen: what the log keeps, and what
@@ -1579,7 +1688,7 @@ pub fn submit_call(
             device: Some(s.device.clone()),
             cause: None,
         });
-        admit(c, role, actor, &s, &after);
+        admit(c, role, op, actor, &s, &after);
         let (number, time) = taken();
         // The guards judged each applied item under its savepoint; the
         // entry names them as it names a call of one's.

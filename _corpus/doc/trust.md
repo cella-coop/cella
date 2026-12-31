@@ -1,6 +1,6 @@
 +++
 title = "Trust"
-updated = 2026-12-28
+updated = 2026-12-31
 +++
 
 # Trust
@@ -22,8 +22,15 @@ commitments.
 
 ## Three kinds of action
 
-Every change to the records is an action: an actor, a person today, signs
-an attempt, and the notary runs the guards on it before it takes effect.
+Every change to the records is an action: an actor signs an attempt,
+and the notary runs the guards on it before it takes effect. The actor
+is a person, a member or an agent signing with their device, in every
+entry but one kind no person signs: the close of a motion at its
+deadline, which the scope signs itself with its server key in office,
+as it signs its chain's head, its actor the scope itself. Its authority
+is the motion's own adopted terms, which fixed its deadline, its roll
+and its procedure as it was proposed, so the close decides only what
+the motion's signed votes say ([keys](#keys-and-addresses)).
 Each action declares one of three labels, which says how it contends:
 
 | Label | Path | Examples |
@@ -596,6 +603,19 @@ makes no claim that the host cannot forge a vote.
   log's head lock, so a revocation that settled first is always seen.
 - Each scope has a server key and stable addresses (`ana@coop-a`), so
   federation adds to the design rather than changing it.
+- **The scope signs one kind of action of its own**, the close of a
+  motion at its deadline. The notary signs it with the key in office,
+  under a tag of its own, its actor the scope's address and its device
+  the key's public half, and accepts the scope's key only on an action
+  a slice lists in `cella.scope_acts`, the motion feat's
+  `motion:motion:close` alone, refusing it on any other and naming the
+  action. The motion feat's guards hold such a close only on a motion
+  whose deadline has passed, and the guards that judge an actor's power
+  hold it by the motion's own terms, never by a mandate, and hold
+  nothing else the scope signs. The log shows the entry as the scope's,
+  never as a person's, and `cella.verify_log` checks its signature by
+  the key `cella.signer` holds in office at its entry
+  ([signatures](signatures.md#an-action-the-scope-signs)).
 - Every key carries a named algorithm, stored with it when it is
   enrolled, and the notary verifies a signature by that name, never by
   the key's length ([signatures](signatures.md#a-devices-algorithm)). A

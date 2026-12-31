@@ -9,6 +9,9 @@ uncited = "warn"
 # as `policy/minor`; a major change waits for the operator's approve.
 [review]
 minor = ["review"]
+# Landings are authored as the operator: every commit's author is the human
+# who answers for it, never an agent identity such as `integrator <>`.
+author = "ixxie"
 
 # The gates (apps/org/core/shells/cli/index.md, Gates): the org's check, `cella check
 # org`, then `cella test`, the site's check, `cella check site`, and the

@@ -62,12 +62,20 @@ interface Drawn {
 
 const value = (r: Row, key: string) => (r[key] === null || r[key] === undefined ? '' : String(r[key]))
 
+// The collections it reads, each named by a literal, so a run's reach
+// takes their slices alone rather than every one.
+const sources: Record<string, Source> = {
+  expenses: source('expenses') as Source,
+  files: source('files') as Source,
+  mandates: source('mandates') as Source,
+}
+
 // The groups a collection's rows fall in by `key`, worked out from the
 // rows in the collection's order: the `given` values first, in their
 // order, any other after them by value, the rows with none last, each
 // group's rows in the collection's order.
 async function expected(name: string, key: string, given: string[], label: (v: string) => string): Promise<Drawn[]> {
-  const rows = (await read(app, source(name) as Source, { where: [] })) as Row[]
+  const rows = (await read(app, sources[name], { where: [] })) as Row[]
   const vs = [...new Set(rows.map((r) => value(r, key)))]
   const rank = (v: string) => (v === '' ? 2 : given.includes(v) ? 0 : 1)
   vs.sort((a, b) => rank(a) - rank(b) || (rank(a) === 0 ? given.indexOf(a) - given.indexOf(b) : a < b ? -1 : a > b ? 1 : 0))

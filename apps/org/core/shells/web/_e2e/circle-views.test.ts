@@ -76,6 +76,12 @@ async function opened(context: BrowserContext, base: string, actor: string, circ
   return page
 }
 
+// The collections it reads, each named by a literal, so a run's reach
+// takes their slices alone rather than every one.
+const sources: Record<string, Source> = {
+  timesheets: source('timesheets') as Source,
+}
+
 // The rows `actor` reads of a collection through the circle's condition,
 // as the collection's one query reads them for them.
 async function reads(actor: string, collection: string, circle: string): Promise<string[]> {
@@ -83,7 +89,7 @@ async function reads(actor: string, collection: string, circle: string): Promise
   await app.connect()
   try {
     await app.query(`SELECT set_config('cella.actor', $1, false)`, [actor])
-    return (await paged(app, source(collection) as Source, { where: [{ field: 'circle', is: [circle] }] }, 100_000)).map((r) => String(r.id))
+    return (await paged(app, sources[collection], { where: [{ field: 'circle', is: [circle] }] }, 100_000)).map((r) => String(r.id))
   } finally {
     await app.end()
   }

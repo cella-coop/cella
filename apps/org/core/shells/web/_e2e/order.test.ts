@@ -37,11 +37,18 @@ after(async () => {
 
 type Row = Record<string, unknown> & { id: string }
 
+// The collections it reads, each named by a literal, so a run's reach
+// takes their slices alone rather than every one.
+const sources: Record<string, Source> = {
+  expenses: source('expenses') as Source,
+  files: source('files') as Source,
+}
+
 // The rows in the collection's own order, then sorted here as the view
 // asks: a number by its amount, a date by its text, a row with none last
 // either way, ties in the collection's order.
 async function expected(name: string, sort: Sort): Promise<string[]> {
-  const rows = (await read(app, source(name) as Source, { where: [] })) as Row[]
+  const rows = (await read(app, sources[name], { where: [] })) as Row[]
   const none = (v: unknown) => v === null || v === undefined || v === ''
   const by = (a: Row, b: Row) => {
     const [x, y] = [a[sort.field], b[sort.field]]

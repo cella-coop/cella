@@ -2320,6 +2320,20 @@ mod tests {
         assert!(walked.collections.contains("contacts"), "{walked:?}");
         assert!(!walked.collections.contains("meetings"), "{walked:?}");
         assert!(!contact.contains(&"colour".to_owned()), "{contact:?}");
+        // Those naming their collections by literals, through a map of the
+        // sources they read, reach those slices alone: a change in another
+        // feat leaves them out.
+        for n in ["order", "filter", "group", "circle-views"] {
+            assert!(matches!(at(n), Reach::Slices(_)), "{n}: {:?}", at(n));
+            assert!(!contact.contains(&n.to_owned()), "{n}: {contact:?}");
+        }
+        let Reach::Slices(order) = at("order") else {
+            unreachable!()
+        };
+        assert!(
+            order.contains("expense") && order.contains("file"),
+            "{order:?}"
+        );
         // Each that still reaches every slice, and why: it reads the tree
         // as one whole, where no item belongs to one slice, or names a
         // collection through a function of its own, by a value no literal
@@ -2354,14 +2368,10 @@ mod tests {
             // Every op's owning resolver, each slice's own, on a record of
             // each.
             ("owned", "its covers line says all"),
-            // Each names a collection through a function of its own, by a
+            // Each names an import kind through a function of its own, by a
             // value no literal spells.
-            ("circle-views", "passes the shell's source a value"),
-            ("filter", "passes the shell's source a value"),
             ("fold", "passes the shell's imported a value"),
-            ("group", "passes the shell's source a value"),
             ("import", "passes the shell's imported a value"),
-            ("order", "passes the shell's source a value"),
         ];
         let mut named: Vec<&str> = whole.iter().map(|(n, _)| *n).collect();
         named.sort_unstable();

@@ -1,6 +1,6 @@
 +++
 title = "Web shell"
-updated = 2026-12-28
+updated = 2027-01-01
 +++
 
 The web shell (`apps/org/core/shells/web`, `@cella/org`) is the org
@@ -37,10 +37,13 @@ the collection's pages run, an extension's where one replaces it, one
 write each, as the scope, `Deps.scope`, with the reactions to it in its
 transaction ([db](../../libs/db/index.md)). A write refused, as a
 motion a member closed meanwhile is, or one that fails is logged and
-asked again at the next sweep, and one sweep runs at a time. A server whose `CELLA_DUE` is `0` sweeps nothing, as the end-to-end
-scenarios' servers run (`_e2e/serve.ts`), so a motion a scenario
-leaves open past its deadline stays open. The
-governance scenario runs `sweep` as the server does.
+asked again at the next sweep, and one sweep runs at a time. A server whose `CELLA_DUE` is `0` sweeps nothing, as both of the end-to-end
+scenarios' servers run, the dev server the browser scenarios share
+(`serve` and `serveOn` in `_e2e/browser.ts`) and the built one a story
+drives (`_e2e/serve.ts`), so a motion a scenario seeds open keeps the
+deadline it was seeded with and stays open past it, on the scenario's
+clock or today's, until the scenario closes it. The governance scenario
+runs `sweep` as the server does.
 
 ## The founding page
 

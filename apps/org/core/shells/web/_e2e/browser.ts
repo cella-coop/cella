@@ -179,8 +179,10 @@ async function start(over: NodeJS.ProcessEnv = {}): Promise<Served> {
   const port = await free()
   const base = `http://127.0.0.1:${port}`
   // adapter-node takes the origin to be https unless a proxy's header says
-  // otherwise; the browsers send it, as a proxy in front would.
-  const env: NodeJS.ProcessEnv = { ...process.env, ...over, PORT: String(port), HOST: '127.0.0.1', PROTOCOL_HEADER: 'x-forwarded-proto', CELLA_DEV: '1' }
+  // otherwise; the browsers send it, as a proxy in front would. It makes
+  // no due write (index.md, "Due writes"), so a motion a scenario seeds
+  // open stays open past its deadline until the scenario closes it.
+  const env: NodeJS.ProcessEnv = { ...process.env, ...over, PORT: String(port), HOST: '127.0.0.1', PROTOCOL_HEADER: 'x-forwarded-proto', CELLA_DEV: '1', CELLA_DUE: '0' }
   delete env.DATABASE_URL
   const server: ChildProcess = spawn(process.execPath, [entry], { env, stdio: ['ignore', 'ignore', 'inherit'] })
   for (let i = 0; i < 100; i++) {

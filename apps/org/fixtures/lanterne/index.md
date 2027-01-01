@@ -1,6 +1,6 @@
 +++
 title = "Lanterne"
-updated = 2026-12-28
+updated = 2027-01-01
 +++
 
 # Lanterne
@@ -228,6 +228,13 @@ work for their circle, unbooked, never a project member), and what the coop char
   July 2026 to the month the fixture is loaded in, each past the last one
   `account.toml` lists open, so a write posting an entry dated today
   finds its period whatever the day.
+- **Motions keep their deadlines.** A motion the fixture or a scenario
+  seeds keeps the deadline it is seeded with, a day of 2026, never one
+  reckoned from today, since the end-to-end scenarios' servers make no
+  due write ([due writes](../../core/shells/web/index.md#due-writes)):
+  one a scenario seeds open stays open past its deadline until the
+  scenario closes it, and a scenario that means it closed by the scope
+  runs the server's sweep itself, as the governance scenario does.
 
 ## Where things stand on 24 October 2026
 

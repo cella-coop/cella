@@ -227,7 +227,11 @@ work for their circle, unbooked, never a project member), and what the coop char
 - **Periods run to today.** The books hold a period for every month from
   July 2026 to the month the fixture is loaded in, each past the last one
   `account.toml` lists open, so a write posting an entry dated today
-  finds its period whatever the day.
+  finds its period whatever the day. The statements' spans grow with
+  them, so a scenario reckons the months, quarters and years it expects
+  from the periods the books hold, never a count fixed on the day it was
+  written, and finds a record by what it is, never by an id or a place
+  in a list a newly seeded row shifts.
 - **Motions keep their deadlines.** A motion the fixture or a scenario
   seeds keeps the deadline it is seeded with, a day of 2026, never one
   reckoned from today, since the end-to-end scenarios' servers make no

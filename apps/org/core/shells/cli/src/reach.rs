@@ -368,8 +368,10 @@ fn blocks(text: &str, field: &str) -> Vec<(usize, usize, Vec<String>)> {
 /// The calls of the shell's source a scenario's reach reads, each by the
 /// module it is exported from and the argument its call names its slice
 /// by; any other name of the shell's source reaches every slice.
-pub const CALLS: [(&str, &str, Arg); 5] = [
+pub const CALLS: [(&str, &str, Arg); 6] = [
     ("lib/server/slices.ts", "reacting", Arg::Reacting),
+    // The writes due, each run through `reacting` as the scope.
+    ("lib/server/due.ts", "sweep", Arg::Reacting),
     ("lib/server/slices.ts", "source", Arg::Collection(0)),
     ("lib/server/slices.ts", "queried", Arg::Slice(0)),
     ("lib/server/calls.ts", "linking", Arg::Collection(1)),

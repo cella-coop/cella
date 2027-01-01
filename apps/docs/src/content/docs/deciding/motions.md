@@ -62,6 +62,8 @@ Lanterne decides most motions by consent. Its assembly also has an ordinary proc
 
 On or after the deadline, select **Close motion** in its header, or drag its card into **Passed** or **Rejected** on the board. The app counts the stances and decides which column it lands in. If it passes, the close carries out each action, and the **Effects** tab lists each one as settled or forgone; a forgone effect shows the reason it was refused.
 
+A motion nobody closes closes itself on its deadline: the app closes it for the org, counting the stances given by then and carrying out what it passed, just as a member's close would. Its history names the org, not a person, as the one who closed it. If a member closes it first, theirs stands.
+
 ## What a motion can carry
 
 Under **Decides**, as the org's features allow:

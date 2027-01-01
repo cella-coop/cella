@@ -102,6 +102,11 @@ END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES ('motion:motion:close', 'motion.closes(jsonb)', 'motion');
 
+-- A motion's close is the one write the scope signs itself, at the
+-- motion's deadline, by its own terms (index.md, "Guards"): the notary
+-- accepts the scope's key on it and on no other op.
+SELECT cella.lets_scope_act('motion:motion:close');
+
 -- motion:motion:propose — the motion's author is the one its payload
 -- names, and is its own circle or a role its proposer holds by a tenure
 -- on the verdict date. The reason names the role and the day, never the

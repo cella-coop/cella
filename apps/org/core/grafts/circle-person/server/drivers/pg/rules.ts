@@ -31,7 +31,7 @@ export const guards: Guard[] = [
   { fn: 'circle_person.adds', on: ['circle-person:agent:add'], columns: adding } satisfies Guard<Adding>,
   {
     fn: 'circle_person.empowered',
-    sqlOnly: 'authority: whether the actor holds the power by a seat\'s mandate or a right, over the record\'s circle on the day and within its limit, read by the notary; on every op with a power, as each is registered',
+    sqlOnly: 'authority: whether the actor holds the power by a seat\'s mandate or a right, over the record\'s circle on the day and within its limit, read by the notary; on every op with a power, as each is registered; the scope\'s own write (cella.by_scope()) it holds, the notary letting the scope\'s key sign only the ops a slice lists',
   },
   {
     fn: 'circle_person.hosted',

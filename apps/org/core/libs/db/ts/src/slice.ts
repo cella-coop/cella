@@ -414,4 +414,17 @@ export interface Slice {
   // one they cannot read: a worker, `workers/<address>`, whose
   // attachments are served only behind that read.
   records?: Record<string, (db: Db, id: string) => Promise<unknown | null>>
+  // The writes the scope makes of its own accord once due, as a motion
+  // still open past its deadline closes itself: the shell sweeps them
+  // (feats/motion/index.md, "At its deadline").
+  due?: Due
+}
+
+// What comes due: the write a collection's pages run, `write` of
+// `collection`, an extension's where one replaces it, and the ids of the
+// records it is due on, read as no reader, each written as the scope.
+export interface Due {
+  collection: string
+  write: string
+  ids: (db: Db) => Promise<string[]>
 }

@@ -394,6 +394,16 @@ impl Key {
         self.ed.sign(hash).to_bytes()
     }
 
+    /// Signs the scope's own action, [`Request::by_scope`], whose device is
+    /// this key's public half: the one kind of action no person signs.
+    /// Any other request is refused, so this key signs no device's write.
+    pub fn sign_as_scope(&self, r: &Request<'_>) -> Result<[u8; 64]> {
+        if !r.by_scope() || r.alg != Alg::Ed25519 || r.device != self.public() {
+            return Err(Error::Field("device"));
+        }
+        Ok(self.ed.sign(r.message()?.as_bytes()).to_bytes())
+    }
+
     /// Its public key in `alg`.
     #[must_use]
     pub fn public_in(&self, alg: Alg) -> Vec<u8> {
@@ -718,8 +728,16 @@ impl Chain {
         if public.verify(&want, &sig).is_err() {
             return Err(broken("receipt signature invalid"));
         }
-        if r.request(scope).verify(&r.signature).is_err() {
+        let request = r.request(scope);
+        if request.verify(&r.signature).is_err() {
             return Err(broken("the member's signature does not verify"));
+        }
+        // The scope's own action is signed by the key in office at its
+        // entry, never by another, a device's or a retired signer's.
+        if request.by_scope() && r.device != public.as_bytes() {
+            return Err(broken(
+                "the scope's own action is signed by a key not in office",
+            ));
         }
         if r.op != e.op || r.actor != e.actor || r.payload != e.payload {
             return Err(broken("the receipt is another write's"));
@@ -1046,6 +1064,71 @@ mod tests {
             chain.check_receipt("lanterne.example", &e, 2, &r, &r.hash(), &sig),
             broken("signed by a key that was not in office")
         );
+    }
+
+    #[test]
+    fn the_scopes_own_action_verifies_only_by_the_key_in_office() {
+        use crate::sign::request_digest;
+
+        let notary = Key::read(&[7; 64]).unwrap();
+        let other = Key::read(&[8; 64]).unwrap();
+        let receipt = |key: &Key| {
+            let mut r = Receipt {
+                n: 41,
+                op: CLOSE.into(),
+                actor: "lanterne.example".into(),
+                device: key.public().to_vec(),
+                alg: Alg::Ed25519,
+                nonce: "00112233445566778899aabbccddeeff".into(),
+                request: request_digest(&json!({"motion": "m-2026-012"}), &"ab".repeat(32))
+                    .unwrap(),
+                signature: Vec::new(),
+                payload: entry(1).payload,
+                time: "2026-10-31T09:00:00.000000Z".into(),
+            };
+            r.signature = key
+                .sign_as_scope(&r.request("lanterne.example"))
+                .unwrap()
+                .to_vec();
+            r
+        };
+        let check = |r: &Receipt| {
+            let mut e = entry(1);
+            e.op = CLOSE.into();
+            e.actor = "lanterne.example".into();
+            e.basis = Basis::Receipt {
+                n: 41,
+                hash: r.hash(),
+            };
+            let chain = Chain::new(&[signer(1, &notary, 1)]).unwrap();
+            chain.check_receipt(
+                "lanterne.example",
+                &e,
+                1,
+                r,
+                &r.hash(),
+                &notary.sign(&r.hash()),
+            )
+        };
+        assert_eq!(check(&receipt(&notary)), Ok(()));
+        // Signed by another key as the scope, its own signature good, it
+        // breaks the log: the scope signs only with the key in office.
+        assert_eq!(
+            check(&receipt(&other)),
+            Err(Broken {
+                n: 1,
+                why: "the scope's own action is signed by a key not in office"
+            })
+        );
+        // The key signs as the scope alone, never a device's write.
+        let r = receipt(&notary);
+        let mut as_member = r.request("lanterne.example");
+        as_member.actor = "camille@lanterne.example";
+        assert!(notary.sign_as_scope(&as_member).is_err());
+        let device = other.public();
+        let mut other_device = r.request("lanterne.example");
+        other_device.device = &device;
+        assert!(notary.sign_as_scope(&other_device).is_err());
     }
 
     const CLOSE: &str = "motion:motion:close";

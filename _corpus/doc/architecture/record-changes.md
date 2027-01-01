@@ -566,7 +566,11 @@ Postgres transaction, holding the state and the signed entry, one per
 call, its items each with its outcome and its domain events each with
 its version ([plural calls](#plural-calls), [trust](../trust.md#one-server)). It refuses an append whose actor holds
 no power for the command, whose state has moved on, or that a rule's
-SQL refuses, each with the rule's reason and fix. A write commits only
+SQL refuses, each with the rule's reason and fix. Every append's actor
+is a person, a member or an agent, who signs it with their device, but
+one kind no person signs: the close of a motion at its deadline, which
+the scope signs itself with its server key, by the motion's own terms
+([trust](../trust.md#three-kinds-of-action)). A write commits only
 rows of the slices its entries span: each op's own slice and the
 slices extending it, which register its folds, and those whose
 published writes their folds call. At commit the notary refuses a row

@@ -29,6 +29,12 @@ pub const WRITE: &str = "cella org 2026-10 write";
 /// of its own.
 pub const WRITE_P256: &str = "cella org 2026-12 write p256";
 
+/// The first line of an action the scope signs itself, with the notary's
+/// key in office, its actor the scope's own address: a signed type of its
+/// own, so no device's signature verifies as the scope's and none of the
+/// scope's as a device's. It signs in Ed25519 alone.
+pub const WRITE_SCOPE: &str = "cella org 2026-12 write scope";
+
 /// An algorithm a key signs in, by the name the log keeps: a device's,
 /// Ed25519 or P-256, and the notary's, Ed25519 and, for its signed heads,
 /// ML-DSA-65 ([`crate::head`]).
@@ -193,13 +199,27 @@ fn text(name: &'static str, v: &str) -> Result<()> {
 }
 
 impl Request<'_> {
+    /// Whether this is the scope's own action: its actor is the scope's
+    /// address, which names no person.
+    #[must_use]
+    pub fn by_scope(&self) -> bool {
+        self.actor == self.scope
+    }
+
     /// The exact text the device signs, one `name value` line each, under
     /// its algorithm's first line; a key that is not its algorithm's is refused.
+    /// An action whose actor is the scope's own address is the scope's, signed
+    /// by its notary key under [`WRITE_SCOPE`], and in Ed25519 alone.
     pub fn message(&self) -> Result<String> {
         let alg = self.alg;
         if !alg.fits(self.device) {
             return Err(Error::Field("device"));
         }
+        let first = if self.by_scope() {
+            (alg == Alg::Ed25519).then_some(WRITE_SCOPE)
+        } else {
+            alg.write()
+        };
         text("scope", self.scope)?;
         text("op", self.op)?;
         text("actor", self.actor)?;
@@ -209,7 +229,7 @@ impl Request<'_> {
         }
         Ok(format!(
             "{}\nscope {}\nop {}\nactor {}\ndevice {}\nrequest {}\nnonce {}\n",
-            alg.write().ok_or(Error::Field("device"))?,
+            first.ok_or(Error::Field("device"))?,
             self.scope,
             self.op,
             self.actor,
@@ -593,5 +613,48 @@ mod tests {
             ..r
         };
         assert_eq!(named_p256.message(), Err(Error::Field("device")));
+    }
+
+    #[test]
+    fn the_scopes_own_action_is_signed_under_its_own_line_and_in_ed25519_alone() {
+        let key = SigningKey::from_bytes(&[3; 32]);
+        let device = key.verifying_key().to_bytes();
+        let nonce = "00112233445566778899aabbccddeeff";
+        let by_scope = Request {
+            scope: "lanterne.example",
+            op: "motion:motion:close",
+            actor: "lanterne.example",
+            device: &device,
+            alg: Alg::Ed25519,
+            digest: [2; 32],
+            nonce,
+        };
+        assert!(by_scope.by_scope());
+        let message = by_scope.message().unwrap();
+        assert!(message.starts_with("cella org 2026-12 write scope\nscope lanterne.example\n"));
+        let sig = key.sign(message.as_bytes()).to_bytes();
+        assert_eq!(by_scope.verify(&sig), Ok(()));
+        // A device's signature of the same lines never verifies as the
+        // scope's, nor the scope's as a device's.
+        let as_device = Request {
+            actor: "julien.example",
+            ..by_scope
+        };
+        assert!(!as_device.by_scope());
+        let device_message = as_device
+            .message()
+            .unwrap()
+            .replace("julien.example", "lanterne.example");
+        let forged = key.sign(device_message.as_bytes()).to_bytes();
+        assert!(by_scope.verify(&forged).is_err());
+        // The scope signs in Ed25519 alone.
+        let p256 = p256::ecdsa::SigningKey::from_slice(&[7; 32]).unwrap();
+        let point = p256.verifying_key().to_encoded_point(true);
+        let in_p256 = Request {
+            device: point.as_bytes(),
+            alg: Alg::P256,
+            ..by_scope
+        };
+        assert_eq!(in_p256.message(), Err(Error::Field("device")));
     }
 }

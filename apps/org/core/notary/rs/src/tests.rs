@@ -989,6 +989,188 @@ $f$;",
         assert!(verifies());
     }
 
+    /// The op the scope signs in these tests, as a motion's close at its
+    /// deadline is the one it signs in the org app.
+    const CLOSE: &str = "test:thing:close";
+
+    /// `test:thing:close` listed in `cella.scope_acts`, a guard on it that
+    /// holds only the scope's own write and only a thing that is due, as
+    /// the motion feat's hold a motion's close only once its deadline has
+    /// passed, one on `test:thing:make` refusing a write `cella.by_scope()`
+    /// reads as the scope's, and `t.as_scope`, which begins the scope's
+    /// own write and submits it, answering the error it raised, if any.
+    fn scope_acts() {
+        Spi::run(&format!(
+            r"
+SELECT cella.lets_scope_act('{CLOSE}');
+CREATE FUNCTION t.due(payload jsonb) RETURNS text LANGUAGE sql STABLE AS $f$
+  SELECT CASE
+    WHEN NOT cella.by_scope() THEN cella.action() || ' is the scope''s alone'
+    WHEN NOT (payload->>'due')::boolean THEN 'thing ' || (payload->>'thing') || ' is not yet due'
+  END
+$f$;
+CREATE FUNCTION t.a_person(payload jsonb) RETURNS text LANGUAGE sql STABLE AS $f$
+  SELECT CASE WHEN cella.by_scope() THEN cella.action() || ' reads as the scope''s' END
+$f$;
+INSERT INTO cella.guard (op, fn, owner) VALUES ('{CLOSE}', 't.due(jsonb)', 't'), ('{OP}', 't.a_person(jsonb)', 't');
+CREATE FUNCTION t.as_scope(op text, payload jsonb) RETURNS text LANGUAGE plpgsql AS $f$
+DECLARE
+  envelope jsonb;
+BEGIN
+  envelope := cella.begin_as_scope(op, payload);
+  PERFORM cella.submit(op, payload, current_setting('cella.scope'), envelope);
+  RETURN NULL;
+EXCEPTION WHEN OTHERS THEN
+  RETURN SQLSTATE || ' ' || SQLERRM;
+END
+$f$;
+"
+        ))
+        .expect("the scope's own op");
+    }
+
+    fn as_scope(op: &str, payload: &Value) -> Option<String> {
+        Spi::get_one_with_args::<String>(
+            "SELECT t.as_scope($1, $2)",
+            &[op.into(), JsonB(payload.clone()).into()],
+        )
+        .expect("the scope's attempt")
+    }
+
+    #[pg_test]
+    fn the_scope_signs_its_own_write_on_an_op_a_slice_lists() {
+        beside();
+        scope();
+        scope_acts();
+        assert_eq!(
+            Spi::get_one::<bool>("SELECT cella.by_scope()").expect("by_scope"),
+            Some(false)
+        );
+        assert_eq!(
+            as_scope(CLOSE, &json!({ "thing": "t-1", "due": true })),
+            None
+        );
+        assert_eq!(head(), 1);
+        let (actor, device) = Spi::get_two::<String, Vec<u8>>(
+            "SELECT r.actor, r.device FROM cella.receipt r JOIN cella.log l ON l.receipt = r.n WHERE l.n = 1",
+        )
+        .expect("the receipt");
+        assert_eq!(actor.as_deref(), Some(SCOPE));
+        assert_eq!(
+            device,
+            Some(Key::read(&NOTARY_KEY).expect("the seed").public().to_vec())
+        );
+        let (entry, alg) = Spi::get_two::<String, String>(
+            "SELECT l.actor, r.alg FROM cella.receipt r JOIN cella.log l ON l.receipt = r.n WHERE l.n = 1",
+        )
+        .expect("the entry");
+        assert_eq!(entry.as_deref(), Some(SCOPE));
+        assert_eq!(alg.as_deref(), Some("ed25519"));
+        assert!(verifies());
+    }
+
+    #[pg_test]
+    fn a_persons_write_never_reads_as_the_scopes() {
+        beside();
+        scope();
+        scope_acts();
+        settle(100);
+        assert!(verifies());
+    }
+
+    #[pg_test]
+    fn the_scopes_write_its_guard_refuses_takes_no_verdict() {
+        beside();
+        scope();
+        scope_acts();
+        let error = as_scope(CLOSE, &json!({ "thing": "t-1", "due": false })).expect("a refusal");
+        assert!(error.starts_with("09000 "), "not a refusal: {error}");
+        assert!(error.contains("thing t-1 is not yet due"), "{error}");
+        assert_eq!(head(), 0);
+    }
+
+    #[pg_test]
+    fn the_scope_signs_no_op_a_slice_does_not_list() {
+        beside();
+        scope();
+        scope_acts();
+        let error = as_scope(OP, &json!({ "cents": 100 })).expect("a refusal");
+        assert!(error.starts_with("09000 "), "not a refusal: {error}");
+        assert!(
+            error.contains("test:thing:make is no action the scope signs"),
+            "{error}"
+        );
+        assert_eq!(head(), 0);
+        let signed =
+            Spi::get_one::<i64>("SELECT count(*) FROM cella.receipt").expect("the receipts");
+        assert_eq!(signed, Some(0));
+    }
+
+    /// What a handler would pass as the scope's own envelope, signed by
+    /// the notary's TEST-ONLY key for `op`, outside `begin_as_scope`.
+    fn scope_signed(op: &str, request: &Value) -> Value {
+        let key = Key::read(&NOTARY_KEY).expect("the seed");
+        let device = key.public();
+        let r = Request {
+            scope: SCOPE,
+            op,
+            actor: SCOPE,
+            device: &device,
+            alg: Alg::Ed25519,
+            digest: sign::request_digest(request, SALT).expect("a digest"),
+            nonce: NONCE,
+        };
+        let sig = key.sign_as_scope(&r).expect("the scope's signature");
+        json!({ "request": request, "device": hex(&device), "salt": SALT, "nonce": NONCE, "sig": hex(&sig) })
+    }
+
+    #[pg_test]
+    fn the_scopes_key_settles_nothing_else_and_no_other_key_signs_as_the_scope() {
+        beside();
+        scope();
+        scope_acts();
+        // The scope's key, on an op the registry does not list, passed to
+        // `begin` itself.
+        let request = json!({ "cents": 100 });
+        refused(
+            &request,
+            SCOPE,
+            &scope_signed(OP, &request),
+            "test:thing:make is no action the scope signs",
+        );
+        // A member's key claiming the scope's address, its own signature
+        // good, on the op the scope may sign.
+        let close = json!({ "thing": "t-1", "due": true });
+        let error = Spi::get_one_with_args::<String>(
+            "SELECT t.attempt($1, $2, $3, $4)",
+            &[
+                CLOSE.into(),
+                JsonB(close.clone()).into(),
+                SCOPE.into(),
+                JsonB(signed_in(SCOPE, &device(1), CLOSE, SCOPE, &close, NONCE)).into(),
+            ],
+        )
+        .expect("an attempt")
+        .expect("a refusal");
+        assert!(error.starts_with("09000 "), "not a refusal: {error}");
+        assert!(
+            error.contains("which is not the scope's key in office"),
+            "{error}"
+        );
+        assert_eq!(head(), 0);
+    }
+
+    #[pg_test]
+    fn only_a_superuser_lists_an_op_the_scope_signs() {
+        beside();
+        scope();
+        let public = Spi::get_one::<bool>(
+            "SELECT has_function_privilege('public', 'cella.lets_scope_act(text)', 'EXECUTE')",
+        )
+        .expect("a privilege");
+        assert_eq!(public, Some(false));
+    }
+
     /// A guard refusing an item over 500 cents, a registered state table
     /// each item writes, and `t.call`, which begins a call, opens, writes and
     /// judges each item in a savepoint of its own, but the item at `skip`,
@@ -1550,7 +1732,7 @@ $f$;"#,
     /// Each earlier version the notary ships, which `cella test notary`
     /// stages beside the current one, and the function its guards read the
     /// action through: `cella.op()` before 0.6.0.
-    const EARLIER: [(&str, &str); 20] = [
+    const EARLIER: [(&str, &str); 21] = [
         ("0.1.0-alpha", "op"),
         ("0.2.0", "op"),
         ("0.3.0", "op"),
@@ -1571,6 +1753,7 @@ $f$;"#,
         ("0.18.0", "action"),
         ("0.19.0", "action"),
         ("0.20.0", "action"),
+        ("0.21.0", "action"),
     ];
 
     fn version() -> Option<String> {
@@ -1592,7 +1775,20 @@ $f$;"#,
             // The minor units of an amount, `cella.cents` before 0.14.0.
             let minor = if matches!(
                 earlier,
-                "0.14.0" | "0.15.0" | "0.16.0" | "0.17.0" | "0.18.0" | "0.19.0" | "0.20.0"
+                "0.14.0"
+                    | "0.15.0"
+                    | "0.16.0"
+                    | "0.17.0"
+                    | "0.18.0"
+                    | "0.19.0"
+                    | "0.20.0"
+                    | "0.21.0"
+                    | "0.15.0"
+                    | "0.16.0"
+                    | "0.17.0"
+                    | "0.18.0"
+                    | "0.19.0"
+                    | "0.20.0"
             ) {
                 "minor"
             } else {
@@ -1722,6 +1918,18 @@ ALTER EXTENSION cella UPDATE;"
                 imports.expect("the import's batch"),
                 Some(true),
                 "{earlier} upgrades to a notary that appends an import's batch"
+            );
+            let scope_acts = Spi::get_one::<bool>(
+                "SELECT to_regprocedure('cella.begin_as_scope(text, jsonb)') IS NOT NULL
+                    AND to_regprocedure('cella.by_scope()') IS NOT NULL
+                    AND to_regprocedure('cella.lets_scope_act(text)') IS NOT NULL
+                    AND to_regclass('cella.scope_acts') IS NOT NULL
+                    AND NOT cella.by_scope()",
+            );
+            assert_eq!(
+                scope_acts.expect("the scope's own write"),
+                Some(true),
+                "{earlier} upgrades to a notary that lets the scope sign the ops a slice lists"
             );
             scope();
             Spi::run(

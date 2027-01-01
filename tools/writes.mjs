@@ -320,8 +320,9 @@ export async function scanTs(repo, dir, owner, own, { notary = false, writer = f
 // The notary's write functions: a write opens with `cella.begin`, a dry
 // run with `cella.rehearse`, a write settles with `cella.submit`, and an
 // effect follows its cause by `cella.follow`; an import opens with
-// `cella.begin_import` and appends its batch with `cella.submit_import`.
-const settling = new Set(['begin', 'rehearse', 'submit', 'follow', 'begin_import', 'submit_import'])
+// `cella.begin_import` and appends its batch with `cella.submit_import`;
+// the scope's own write opens with `cella.begin_as_scope`.
+const settling = new Set(['begin', 'rehearse', 'submit', 'follow', 'begin_import', 'submit_import', 'begin_as_scope'])
 
 // The notary's write functions a literal calls, from its parse tree, or
 // its tokens where it does not parse whole.

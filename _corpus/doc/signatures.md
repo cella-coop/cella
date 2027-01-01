@@ -1,6 +1,6 @@
 +++
 title = "Signatures"
-updated = 2026-12-28
+updated = 2026-12-31
 +++
 
 # Signatures
@@ -17,6 +17,7 @@ type is added here before it is signed anywhere.
 |---|---|---|---|---|
 | action | an actor's device, Ed25519 | `cella org 2026-10 write`, the message's first line | the scope, the action's id, the actor, the device's key, the salted request's digest, and a single-use nonce | `cella.submit` before any guard; `cella.verify_log` again |
 | action, P-256 | an actor's device, ECDSA over P-256 with SHA-256 | `cella org 2026-12 write p256`, the message's first line | the same as an action's | `cella.submit` before any guard; `cella.verify_log` again |
+| action, the scope's | the scope's notary key in office, Ed25519, its public half the action's device | `cella org 2026-12 write scope`, the message's first line | the same as an action's, its actor the scope's own address and its device the key in office; its entry chains it to the log's head, as every entry is | `cella.begin` and `cella.submit`, which accept it only by the key in office and on an action `cella.scope_acts` lists; `cella.verify_log` again, by the key `cella.signer` holds in office at its entry |
 | receipt | the scope's notary key in office, Ed25519, named by its id in `cella.signer` | `cella org 2026-10 receipt`, the BLAKE3 derive-key context of the signed hash | its number, the action's id, the actor, the device, the nonce, the request's digest, the member's signature, the payload's digest and the time it arrived, the device's key and the signature each prefixed by its length; the request's salt and the algorithm the device signed in sit beside it, outside the hash, which holds the digest the salt salts and the signature that verifies in that algorithm alone | `cella.verify_log` |
 | log entry | the scope's notary key in office, Ed25519, named by its id in `cella.signer` | `cella org 2026-10 log entry`, the BLAKE3 derive-key context of the signed hash | the previous entry's hash, its number, the action's id, the actor, the verdict date, the payload's digest, its receipt's number and hash, and each deciding guard | `cella.verify_log` |
 | effect entry | the scope's notary key in office, Ed25519, named by its id in `cella.signer` | `cella org 2026-11 log effect`, the BLAKE3 derive-key context of the signed hash | the previous entry's hash, its number, the action's id, its decision's actor, the verdict date, the payload's digest, the number and hash of the entry it follows, whether it settled or was forgone, and each deciding guard | `cella.verify_log` |
@@ -78,6 +79,34 @@ make every signature made before it fail.
 The signature is checked strictly (`verify_strict`): no weak keys and no
 malleable signatures. `apps/org/core/libs/sign/ts` builds and signs the message
 in TypeScript; `cella_guards::sign` builds and checks it in Rust.
+
+### An action the scope signs
+
+One kind of action no person signs: the close of a motion at its
+deadline, which the scope signs itself ([trust](trust.md#keys-and-addresses)).
+The notary signs it, in `cella.begin_as_scope(op, request)`, with the
+Ed25519 key of `cella.key_file`, the one that signs its receipts and
+entries, as the same lines under a first line of its own:
+
+```text
+cella org 2026-12 write scope
+scope lanterne.example
+op motion:motion:close
+actor lanterne.example
+device <the key in office's public half, 64 lowercase hex digits>
+request <SHA-256 of the canonical JSON of {"request": …, "salt": …}, 64 lowercase hex digits>
+nonce <16 random bytes, 32 lowercase hex digits>
+```
+
+An action whose actor is the scope's own address is signed under this
+line and in Ed25519 alone, so no device's signature verifies as the
+scope's and no scope's signature as a device's; the notary draws its
+salt and nonce from Postgres's strong random source. Only the notary
+builds the message (`cella_guards::sign`), since no device signs as the
+scope. Its receipt and entry are signed as any action's, and
+`cella.verify_log` checks the scope's signature on the request, then
+that its device is the public half of the key `cella.signer` holds in
+office at its entry, breaking the log where it is any other.
 
 ### A device's algorithm
 

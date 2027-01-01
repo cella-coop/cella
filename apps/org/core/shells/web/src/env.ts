@@ -54,6 +54,11 @@ export const variables = defineEnvVars({
     description: 'How many writes the server lets wait on a signature at once, across everyone; a person has at most three of them. Unset, 64.',
     schema: (v) => (v ? whole(v, 'CELLA_PENDING') : 64),
   },
+  CELLA_DUE: {
+    description:
+      'The writes due: unset, the server closes, as the scope, each motion still open past its deadline as it starts and every minute after; "0" makes none, as the end-to-end scenarios\' servers run, so a motion a scenario leaves open stays open (index.md, "Due writes").',
+    schema: (v) => v !== '0',
+  },
   CELLA_RELEASE: {
     description:
       'The commit of cella this server runs, which `/_cella/release` answers to anyone, so `cella release deploy` reads what a host runs from what runs. The NixOS module sets it; unset, `unknown`.',

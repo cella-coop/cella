@@ -597,7 +597,7 @@ pub enum Test {
         /// A scenario's file name in apps/org/core/shells/web/_e2e without .test.ts, such as admission
         name: Option<String>,
 
-        /// The workers running scenarios at once, each on a database of its own; CELLA_E2E_JOBS unset, else one for each two cores the load leaves idle, at most three and at least one
+        /// The workers running scenarios at once, each on a database of its own; CELLA_E2E_JOBS unset, else three under --since, as a landing gate, and otherwise one for each two cores the load leaves idle, at most three and at least one
         #[arg(long, short)]
         jobs: Option<usize>,
 

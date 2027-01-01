@@ -672,8 +672,9 @@ file anywhere else fails `cella test`:
   runs the **smoke set** in their place: the scenarios a line `// tier:
   smoke` marks, a few together under five minutes on three workers on a
   quiet box, and 7 to 11 minutes, with their folds, on the one worker
-  the box's load left each gates run in the week to 1 Jan 2027, and
-  with them those whose own file the diff changes; the
+  the box's load left each gates run in the week to 1 Jan 2027, since
+  when a landing gate deals its scenarios across three workers whatever
+  the load, and with them those whose own file the diff changes; the
   whole suite judges every scenario in every browser after merge and
   before a release, so CI stays fast and CD thorough
   ([gates](../../../apps/org/core/shells/cli/index.md#gates)). `cella check

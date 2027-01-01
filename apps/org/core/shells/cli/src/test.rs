@@ -656,10 +656,13 @@ fn e2e(
         );
     }
     let trace = overlaps.then(|| overlap::dir(repo)).transpose()?;
-    // The load is read before the build, whose own cores it would count.
+    // The load is read before the build, whose own cores it would count. A
+    // landing gate, `--since` and no qualify's flakes, takes three workers
+    // whatever the load; every other run what the idle cores leave room for.
+    let gate = since.is_some() && flakes.is_none();
     let jobs = jobs
         .or_else(|| std::env::var("CELLA_E2E_JOBS").ok()?.trim().parse().ok())
-        .unwrap_or_else(idle_jobs)
+        .unwrap_or_else(|| idle_jobs(gate))
         .clamp(1, chosen.len());
     // A scenario may drive the shell as a browser would, through its built
     // server; the build is the production one.
@@ -946,24 +949,27 @@ fn drop_templates(dev: &Dev, steps: &Steps) -> Result {
 /// The most workers that run the scenarios at once, unless `--jobs` or
 /// `CELLA_E2E_JOBS` says: three, whose peak measured on the box, 5.9 GB,
 /// holds inside half the box's builds slice, `MemoryHigh` 21G, since two
-/// gates runs may share it (index.md, "Gates"). Fewer run where the box's
-/// cores are busy (`jobs_for`).
+/// gates runs may share it (index.md, "Gates"). A landing gate takes all
+/// three; another run fewer where the box's cores are busy (`jobs_for`).
 const JOBS: usize = 3;
 
-/// The workers a run takes, unless `--jobs` or `CELLA_E2E_JOBS` says: by
-/// the one-minute load average at its start over the cores it may use,
-/// printed with the choice; the memory bound alone where the load is
-/// unreadable.
-fn idle_jobs() -> usize {
+/// The workers a run takes, unless `--jobs` or `CELLA_E2E_JOBS` says,
+/// printed with the choice: a landing gate's (`gate`) three, whatever the
+/// load, since on one worker its e2e is the sum of its scenarios and the
+/// box's load left every gate one; any other run's by the one-minute load
+/// average at its start over the cores it may use; the memory bound alone
+/// where the load is unreadable.
+fn idle_jobs(gate: bool) -> usize {
     let cores = std::thread::available_parallelism().map_or(1, |n| n.get());
     let load = std::fs::read_to_string("/proc/loadavg")
         .ok()
         .and_then(|l| l.split_whitespace().next()?.parse::<f64>().ok());
     match load {
         Some(load) => {
-            let jobs = jobs_for(load, cores);
+            let jobs = jobs_for(gate, load, cores);
+            let whose = if gate { "a landing gate's " } else { "" };
             println!(
-                "{:<22} load {load:.1} on {cores} cores: {jobs} workers",
+                "{:<22} load {load:.1} on {cores} cores: {whose}{jobs} workers",
                 "e2e workers"
             );
             jobs
@@ -975,10 +981,14 @@ fn idle_jobs() -> usize {
     }
 }
 
-/// One worker for each two of the `cores` a load average of `load` leaves
-/// idle, at most `JOBS` and never fewer than one, so lanes gating at once
-/// on a busy box do not starve each other's scenarios into their timeouts.
-fn jobs_for(load: f64, cores: usize) -> usize {
+/// A landing gate's `JOBS`, whatever the load; any other run's one worker
+/// for each two of the `cores` a load average of `load` leaves idle, at
+/// most `JOBS` and never fewer than one, so the whole suite and a qualify
+/// on a busy box do not starve the gates running beside them.
+fn jobs_for(gate: bool, load: f64, cores: usize) -> usize {
+    if gate {
+        return JOBS;
+    }
     let idle = (cores as f64 - load).max(0.0);
     ((idle / 2.0) as usize).clamp(1, JOBS)
 }
@@ -1956,12 +1966,24 @@ mod tests {
 
     #[test]
     fn the_workers_are_what_the_idle_cores_leave_room_for() {
-        assert_eq!(jobs_for(2.0, 8), 3);
-        assert_eq!(jobs_for(4.0, 8), 2);
-        assert_eq!(jobs_for(6.0, 8), 1);
-        assert_eq!(jobs_for(45.0, 8), 1);
-        assert_eq!(jobs_for(0.0, 8), JOBS);
-        assert_eq!(jobs_for(0.0, 1), 1);
+        assert_eq!(jobs_for(false, 2.0, 8), 3);
+        assert_eq!(jobs_for(false, 4.0, 8), 2);
+        assert_eq!(jobs_for(false, 6.0, 8), 1);
+        assert_eq!(jobs_for(false, 45.0, 8), 1);
+        assert_eq!(jobs_for(false, 0.0, 8), JOBS);
+        assert_eq!(jobs_for(false, 0.0, 1), 1);
+    }
+
+    /// A landing gate takes three workers whatever the load, as the box's
+    /// load over fourteen on sixteen cores left every gate in the week to
+    /// 1 Jan 2027 one.
+    #[test]
+    fn a_landing_gate_takes_three_workers_whatever_the_load() {
+        assert_eq!(JOBS, 3);
+        for load in [0.0, 14.5, 28.0, 61.0] {
+            assert_eq!(jobs_for(true, load, 16), JOBS);
+        }
+        assert_eq!(jobs_for(false, 28.0, 16), 1);
     }
 
     #[test]

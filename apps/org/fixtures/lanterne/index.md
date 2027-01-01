@@ -238,7 +238,13 @@ work for their circle, unbooked, never a project member), and what the coop char
   due write ([due writes](../../core/shells/web/index.md#due-writes)):
   one a scenario seeds open stays open past its deadline until the
   scenario closes it, and a scenario that means it closed by the scope
-  runs the server's sweep itself, as the governance scenario does.
+  runs the server's sweep itself, as the governance scenario does. So
+  Inès's admission, m-2026-012, stays open past its 31 October deadline
+  in the browser scenarios, and she reads no circle of the structure
+  until one closes it. A demo's server makes none either, so the
+  authority walk's four motions stay open in every copy of the demo's
+  template for its visitor to close ([the
+  demo](../../../../_corpus/doc/operations.md#the-demo)).
 
 ## Where things stand on 24 October 2026
 

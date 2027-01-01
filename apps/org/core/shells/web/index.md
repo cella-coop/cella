@@ -43,7 +43,12 @@ scenarios' servers run, the dev server the browser scenarios share
 drives (`_e2e/serve.ts`), so a motion a scenario seeds open keeps the
 deadline it was seeded with and stays open past it, on the scenario's
 clock or today's, until the scenario closes it. The governance scenario
-runs `sweep` as the server does.
+runs `sweep` as the server does. A demo's server (`CELLA_DEMO`) sweeps
+nothing either, whatever `CELLA_DUE` says: it lives on its story's last
+day, its clock standing there, so what it would find due is only what
+the story left open for its visitor to close, and two fresh copies of
+one template hold the template's log until a visitor writes
+([the demo](../../../../../_corpus/doc/operations.md#the-demo)).
 
 ## The founding page
 

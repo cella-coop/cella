@@ -8,7 +8,9 @@
 // Brand's lead, who holds it, sees both available. The reason is the
 // guard's own function's (`circle_person.refused`), asked before the
 // write. `SHOTS` names where its screenshots go. It writes nothing to the
-// log. Run by `cella test e2e disabled`.
+// log. First, the books hold an open period for the org's day, as the
+// seed opens one whatever the day it runs. Run by `cella test e2e
+// disabled`.
 // covers: expense expense-transaction
 
 import { after, before, test } from 'node:test'
@@ -58,6 +60,14 @@ before(async () => {
 
 after(async () => {
   await su.end()
+})
+
+// Approve posts the expense on the org's day, so Hugo's passes only
+// where the books hold an open period for its month, which the seed
+// opens whatever the day it runs.
+test('the books hold an open period for the org\'s day', async () => {
+  const { month } = await one<{ month: string }>(`SELECT to_char(cella.verdict_date(), 'YYYY-MM') AS month`)
+  assert.deepEqual(await one('SELECT month, closed FROM account.period WHERE month = $1', [month]), { month, closed: null })
 })
 
 eachBrowser((engine, launch) => {

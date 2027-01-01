@@ -452,6 +452,17 @@ export async function seed(db, read0, { from, dir }) {
     for (const p of books.period ?? []) {
       await db.query('INSERT INTO account.period (month) VALUES ($1)', [p.month])
     }
+    // The months after the last one listed, to the founding's, each
+    // open: a fixture's periods end near its day, and a write dated
+    // today finds its period whatever the day the fixture is loaded in.
+    const last = (books.period ?? []).map((p) => p.month).sort().at(-1)
+    if (last) {
+      await db.query(
+        `INSERT INTO account.period (month)
+         SELECT to_char(m, 'YYYY-MM') FROM generate_series(to_date($1, 'YYYY-MM') + interval '1 month', date_trunc('month', cella.verdict_date()), interval '1 month') m`,
+        [last],
+      )
+    }
 
     const entries = read('transaction').entry ?? []
     for (const e of entries) {

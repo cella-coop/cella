@@ -944,7 +944,9 @@ impl Scope {
 
 /// Generates the scope into `db`: Lanterne grown to `members` over
 /// `months` from January 2027, the months of the books Lanterne leaves
-/// open closed in the first.
+/// open before it closed in the first. Those from January 2027 on, which
+/// the seed opens to the month it runs in, each generated month opens
+/// again, changing nothing.
 fn generate(db: &str, members: usize, months: u32) -> i64 {
     ok(&["db", "reset", "--db", db, "--seed", "lanterne"]);
     let mut scope = Scope::read(db);
@@ -958,7 +960,7 @@ fn generate(db: &str, members: usize, months: u32) -> i64 {
     );
     let mut open: Vec<String> = psql(
         db,
-        "SELECT month FROM account.period WHERE closed IS NULL ORDER BY month",
+        "SELECT month FROM account.period WHERE closed IS NULL AND month < '2027-01' ORDER BY month",
     )
     .lines()
     .map(str::to_owned)

@@ -224,6 +224,10 @@ work for their circle, unbooked, never a project member), and what the coop char
   from the previous tool, so the generated invoices, bills, expenses and
   pay runs carry no postings. Meetings, motions, documents and imports are
   the fixture's own, from 2026.
+- **Periods run to today.** The books hold a period for every month from
+  July 2026 to the month the fixture is loaded in, each past the last one
+  `account.toml` lists open, so a write posting an entry dated today
+  finds its period whatever the day.
 
 ## Where things stand on 24 October 2026
 

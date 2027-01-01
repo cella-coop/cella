@@ -333,13 +333,19 @@ test('the assembly adopts a rule mixing pay and time from 2027, and its values a
 
 test('the second year runs with no fixture SQL: finance opens 2027, closes 2026 and drafts its split; the assembly moves to approve it; it is approved and distributed', async () => {
   await on('2026-12-01')
-  const gap = await open({ month: '2027-02' }, as(julien))
-  assert.match(reason(gap), /^2027-02 leaves a gap: the books would hold \d+ periods over \d+ months, and they follow one another with no gap\. Open the month after the latest, or before the first\.$/)
-  const lead = await open({ month: '2027-01' }, as(hugo))
+  // The books run to the month the fixture was loaded in, 2026-12 or
+  // later: finance opens the month after it, and the one after that
+  // leaves a gap.
+  const { next, after } = await one<{ next: string; after: string }>(
+    `SELECT to_char(to_date(max(month), 'YYYY-MM') + interval '1 month', 'YYYY-MM') AS next, to_char(to_date(max(month), 'YYYY-MM') + interval '2 months', 'YYYY-MM') AS after FROM account.period`,
+  )
+  const gap = await open({ month: after }, as(julien))
+  assert.match(reason(gap), new RegExp(`^${after} leaves a gap: the books would hold \\d+ periods over \\d+ months, and they follow one another with no gap\\. Open the month after the latest, or before the first\\.$`))
+  const lead = await open({ month: next }, as(hugo))
   assert.match(reason(lead), /close-period/)
-  settled(await open({ month: '2027-01' }, as(julien)))
-  settled(await open({ month: '2027-01' }, as(julien)))
-  assert.deepEqual(await all(`SELECT month FROM account.period WHERE month >= '2026-12' ORDER BY month`), [{ month: '2026-12' }, { month: '2027-01' }])
+  settled(await open({ month: next }, as(julien)))
+  settled(await open({ month: next }, as(julien)))
+  assert.equal((await one<{ month: string }>('SELECT max(month) AS month FROM account.period')).month, next)
 
   await on('2027-01-15')
   for (const { month } of await all<{ month: string }>(`SELECT month FROM account.period WHERE month < '2027' AND closed IS NULL ORDER BY month`)) {

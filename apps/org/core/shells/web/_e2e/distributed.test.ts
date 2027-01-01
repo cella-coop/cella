@@ -1,13 +1,15 @@
 // A distribution's Approve and Distribute show their result at once, in
 // every browser, on a seeded Lanterne through the dev server
-// (architecture/code.md, "Immediate intent"), the org's day 5 January 2027.
+// (architecture/code.md, "Immediate intent"), the org's day the 5th of
+// the month after the books' last, 5 January 2027 where they run to
+// December 2026.
 // Camille opens the 2025 distribution, a draft, and presses Approve while
 // the page's posts are held back: its state reads approved at once,
 // before anything reaches the log. With a month of 2025 staged open, let
 // through, the approval is refused, and the distribution returns to
 // draft with the guard's reason. In the first browser Approve then
 // settles with no mark, its posting, which follows it, refused as
-// January 2027 is not open, so the split stands approved and Distribute
+// that month is not open, so the split stands approved and Distribute
 // is offered. In each browser Distribute held back reads distributed at
 // once and, refused as the month is not open, returns to approved with
 // the reason; the month opened, Distribute settles in the first browser
@@ -27,7 +29,10 @@ import { reader, sign } from './lanterne.ts'
 
 const camille = 'camille@lanterne.example'
 const julien = 'julien@lanterne.example'
-const clock = '2027-01-05'
+// The month after the books' last, which the fixture leaves unopened,
+// and the org's day, its 5th.
+let month = ''
+let clock = ''
 const open = single(accountApi.openPeriod)
 
 const su = new pg.Client()
@@ -42,6 +47,9 @@ const logged = async () => (await one<{ n: number }>("SELECT count(*)::int AS n 
 
 before(async () => {
   await su.connect()
+  ;({ month, clock } = await one<{ month: string; clock: string }>(
+    `SELECT to_char(to_date(max(month), 'YYYY-MM') + interval '1 month', 'YYYY-MM') AS month, to_char(to_date(max(month), 'YYYY-MM') + interval '1 month 4 days', 'YYYY-MM-DD') AS clock FROM account.period`,
+  ))
   await su.query(`ALTER ROLE cella_app IN DATABASE ${su.escapeIdentifier(su.database ?? '')} SET cella.clock = '${clock}'`)
   app = new pg.Client({ user: 'cella_app' })
   await app.connect()
@@ -159,7 +167,7 @@ test('Approve shows the split approved at once in each browser; refused, it retu
   })
 })
 
-test('Approve let through settles in the first browser, the server\'s approval standing with no mark, its posting refused as January 2027 is not open', async () => {
+test('Approve let through settles in the first browser, the server\'s approval standing with no mark, its posting refused as its month is not open', async () => {
   await each(browsers().slice(0, 1), async (engine, p) => {
     await press(p, 'approve', engine)
     assert.ok(await until(async () => (await stands(p.page)) === 'approved', 20), `${engine}: the split reads approved at once`)
@@ -168,7 +176,7 @@ test('Approve let through settles in the first browser, the server\'s approval s
     await waiting(p.page).waitFor({ state: 'detached', timeout: 20_000 })
     await form(p.page, 'distribute').waitFor({ timeout: 20_000 })
     assert.equal(await stands(p.page), 'approved', `${engine}: settled, the server's approval stands where the prediction was`)
-    assert.equal((await held()).distributed, null, `${engine}: its posting refused, as January 2027 is not open`)
+    assert.equal((await held()).distributed, null, `${engine}: its posting refused, as its month is not open`)
     assert.equal(await p.page.getByRole('button', { name: /^Why .* was not done$/ }).count(), 0, `${engine}: no mark`)
   })
 })
@@ -185,7 +193,7 @@ test('Distribute shows the split distributed at once in each browser; refused as
     assert.equal((await held()).distributed, null, `${engine}: before the server has it`)
     assert.equal(await logged(), before, `${engine}: nothing reached the log yet`)
     p.release()
-    await p.page.getByText(/is dated 2027-01-05, in no period of the books/).first().waitFor({ state: 'attached', timeout: 20_000 })
+    await p.page.getByText(new RegExp(`is dated ${clock}, in no period of the books`)).first().waitFor({ state: 'attached', timeout: 20_000 })
     assert.ok(await until(async () => (await stands(p.page)) === 'approved'), `${engine}: refused, the split returns to approved`)
     assert.equal((await held()).distributed, null, `${engine}: the server's split unchanged`)
     assert.equal(await logged(), before, `${engine}: the refusal reached no log`)
@@ -193,7 +201,7 @@ test('Distribute shows the split distributed at once in each browser; refused as
 })
 
 test('the month opened, Distribute settles in the first browser, the server\'s distribution standing with no mark', async () => {
-  const opening = await open({ month: '2027-01' }, as(julien))
+  const opening = await open({ month }, as(julien))
   assert.equal(opening.state, 'settled', (opening as { reason?: string }).reason)
   await each(browsers().slice(0, 1), async (engine, p) => {
     await form(p.page, 'distribute').getByLabel('Decided by').fill('m-2026-006')

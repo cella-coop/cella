@@ -663,9 +663,11 @@ file anywhere else fails `cella test`:
   tests alone ([the CLI](../../../apps/org/core/shells/cli/index.md#commands)).
   A file the map places nowhere, neither a slice's, nor a global file,
   nor one no test reads, such as the forge's flows or a new top-level
-  folder, reaches no suite and no scenario, and the run names it
-  unmapped, since the whole suite after merge is the backstop, never a
-  reason to run it before. That map is static, read from the tree; the
+  folder, reaches no suite and no scenario, and where the record below
+  places it not either, the run names it a coverage gap, code or
+  configuration no scenario tests, or inert, a doc or an asset, and says
+  it again as a health line at its end, since the whole suite after
+  merge is the backstop, never a reason to run it before. That map is static, read from the tree; the
   whole e2e, as the whole suite after merge runs it, also keeps what each
   scenario was seen to reach, the files its processes load or read and
   the slices whose tables it changed, whose commands it wrote and whose

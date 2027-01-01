@@ -1180,6 +1180,69 @@ pub fn unmapped(files: &[String]) -> Vec<String> {
         .collect()
 }
 
+/// What a file neither the map nor the whole suite's record places is,
+/// which a landing gate runs nothing for and says at its end: inert, a
+/// doc or an asset no code runs, or a coverage gap, code or configuration
+/// no scenario tests.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Unmapped {
+    Gap,
+    Inert,
+}
+
+/// The extensions of a doc or an asset: text, images, fonts and PDFs.
+const INERT: [&str; 20] = [
+    "md", "txt", "rst", "adoc", "png", "jpg", "jpeg", "gif", "svg", "webp", "avif", "ico", "bmp",
+    "woff", "woff2", "ttf", "otf", "eot", "pdf", "csv",
+];
+
+/// The names of a project's plain-text notes, read by people alone,
+/// where they carry no extension; with one, its extension says.
+const NOTES: [&str; 7] = [
+    "LICENSE",
+    "LICENCE",
+    "COPYING",
+    "NOTICE",
+    "AUTHORS",
+    "README",
+    "CHANGELOG",
+];
+
+impl Unmapped {
+    /// What the file is, by its name: inert where it is a doc or an asset,
+    /// a gap otherwise.
+    pub fn of(rel: &str) -> Self {
+        let name = rel.rsplit('/').next().unwrap_or(rel);
+        let (stem, ext) = name.split_once('.').unwrap_or((name, ""));
+        let ext = ext.rsplit('.').next().unwrap_or(ext).to_ascii_lowercase();
+        if INERT.contains(&ext.as_str())
+            || ext.is_empty() && NOTES.contains(&stem.to_ascii_uppercase().as_str())
+        {
+            Self::Inert
+        } else {
+            Self::Gap
+        }
+    }
+
+    /// Its word in a run's lines.
+    pub fn word(self) -> &'static str {
+        match self {
+            Self::Gap => "gap",
+            Self::Inert => "inert",
+        }
+    }
+
+    /// Why the gate runs nothing for it.
+    pub fn why(self) -> &'static str {
+        match self {
+            Self::Gap => {
+                "code or configuration no scenario tests: neither the map nor the record places it, so no suite runs for it before merge; the whole suite after merge tries it"
+            }
+            Self::Inert => "a doc or an asset no code runs: nothing needs to run for it",
+        }
+    }
+}
+
 /// What the diff's files reach: the parts, by [`parts`], and the slices,
 /// by [`touched`], every one where any file reaches them all.
 pub fn select(files: &[String]) -> Selection {
@@ -1488,9 +1551,9 @@ pub fn walk(
 #[cfg(test)]
 mod tests {
     use super::{
-        Bound, Part, Reach, Scenario, Shell, Suite, Tree, blocks, imports, joined, mapped, package,
-        parts, pruned_reached, reaches, reacting, rusty, select, settled, slice_reached, smoked,
-        specs, through, touched, unmapped, unsmoked,
+        Bound, Part, Reach, Scenario, Shell, Suite, Tree, Unmapped, blocks, imports, joined,
+        mapped, package, parts, pruned_reached, reaches, reacting, rusty, select, settled,
+        slice_reached, smoked, specs, through, touched, unmapped, unsmoked,
     };
     use std::collections::BTreeSet;
     use std::path::Path;
@@ -1744,6 +1807,40 @@ mod tests {
         ]));
         assert_eq!(renamed.slices, slices(&["contact"]));
         assert!(renamed.unmapped.is_empty());
+    }
+
+    /// A file the map places nowhere is inert where it is a doc or an
+    /// asset, by its extension, or a project note's name with none, at any depth, and
+    /// a coverage gap otherwise: code or configuration, a file with no
+    /// extension but a note among them.
+    #[test]
+    fn an_unmapped_file_is_a_gap_or_inert_by_what_it_is() {
+        for f in [
+            "LICENSE",
+            "LICENSE.txt",
+            "somewhere/new/README",
+            "packages/newkit/CHANGELOG.md",
+            "notes.txt",
+            "assets/logo.SVG",
+            "fonts/face.woff2",
+            "research/paper.pdf",
+            "somewhere/data.csv",
+        ] {
+            assert_eq!(Unmapped::of(f), Unmapped::Inert, "{f}");
+        }
+        for f in [
+            ".corpus/flows/gates.toml",
+            "corpus.toml",
+            "secrets/dev.yaml",
+            "somewhere/new.sh",
+            "packages/newkit/src/x.ts",
+            "packages/newkit/src/license.ts",
+            ".gitignore",
+            "Makefile",
+            "somewhere/archive.tar.gz",
+        ] {
+            assert_eq!(Unmapped::of(f), Unmapped::Gap, "{f}");
+        }
     }
 
     /// Cargo reads a Rust source, a cargo manifest or lockfile, the flake,

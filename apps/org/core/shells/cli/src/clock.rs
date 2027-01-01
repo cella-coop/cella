@@ -1,6 +1,7 @@
 //! How long each suite of a `cella test` run took, and each e2e scenario,
 //! said at the run's end, so a reading of where a gate's minutes go needs
-//! no one to gather it from the log (index.md, "Gates").
+//! no one to gather it from the log, and each file of the diff the gate ran
+//! nothing for, as a health line after them (index.md, "Gates").
 
 use std::sync::Mutex;
 use std::time::Instant;
@@ -9,11 +10,13 @@ use std::time::Instant;
 const WIDTH: usize = 96;
 
 /// The times a run kept: each suite's, in the order it first ran, and each
-/// scenario's, as its worker's child took it.
+/// scenario's, as its worker's child took it; and its health lines, each
+/// file of the diff the gate ran nothing for, said after them.
 #[derive(Default)]
 pub struct Clock {
     suites: Mutex<Vec<(String, f64)>>,
     scenarios: Mutex<Vec<(String, f64)>>,
+    health: Mutex<Vec<String>>,
 }
 
 impl Clock {
@@ -41,6 +44,15 @@ impl Clock {
     /// Keeps `secs` for the scenario `name`.
     pub fn scenario(&self, name: &str, secs: f64) {
         lock(&self.scenarios).push((name.to_owned(), secs));
+    }
+
+    /// Keeps a health line, `what` of `file`, said once at the run's end.
+    pub fn health(&self, what: &str, file: &str) {
+        let line = format!("{:<22} {file}", format!("health {what}"));
+        let mut health = lock(&self.health);
+        if !health.contains(&line) {
+            health.push(line);
+        }
     }
 
     fn kept(&self) -> f64 {
@@ -88,9 +100,17 @@ impl Clock {
         lines
     }
 
-    /// Prints [`lines`](Self::lines).
+    /// What the run says at its end: its [`lines`](Self::lines), then its
+    /// health lines in the order it kept them.
+    pub fn said(&self, whole: f64) -> Vec<String> {
+        let mut lines = self.lines(whole);
+        lines.extend(lock(&self.health).iter().cloned());
+        lines
+    }
+
+    /// Prints [`said`](Self::said).
     pub fn say(&self, whole: f64) {
-        for line in self.lines(whole) {
+        for line in self.said(whole) {
             println!("{line}");
         }
     }
@@ -152,5 +172,27 @@ mod tests {
     #[test]
     fn a_run_timing_nothing_says_nothing() {
         assert!(Clock::default().lines(1.0).is_empty());
+    }
+
+    /// A health line is said after the times, once for each file, and
+    /// said though no suite ran.
+    #[test]
+    fn the_health_lines_close_the_run() {
+        let clock = Clock::default();
+        clock.health("gap", "corpus.toml");
+        clock.health("inert", "LICENSE");
+        clock.health("gap", "corpus.toml");
+        assert_eq!(
+            clock.said(1.0),
+            [
+                format!("{:<22} corpus.toml", "health gap"),
+                format!("{:<22} LICENSE", "health inert"),
+            ]
+        );
+        clock.suite("e2e", 60.0);
+        let said = clock.said(60.0);
+        assert_eq!(said.len(), 4, "{said:?}");
+        assert!(said[0].starts_with("time e2e"), "{said:?}");
+        assert!(said[3].starts_with("health inert"), "{said:?}");
     }
 }

@@ -1,5 +1,5 @@
 use std::cell::RefCell;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::io::{self, Read, Write};
 use std::path::{Component, Path, PathBuf};
@@ -627,7 +627,7 @@ fn e2e(
         )));
     }
     let (chosen, walks) = match since {
-        Some(rev) => reached(repo, rev, &named, chosen, flakes.is_none())?,
+        Some(rev) => reached(repo, rev, &named, chosen, flakes.is_none(), clock)?,
         None => (chosen, Walks::new()),
     };
     if chosen.is_empty() {
@@ -815,9 +815,16 @@ fn scenarios(repo: &Repo) -> Result<Vec<(String, PathBuf)>> {
 /// --plan`).
 pub fn reach(repo: &Repo, rev: &str) -> Result<usize> {
     let named = scenarios(repo)?;
-    Ok(reached(repo, rev, &named, named.iter().collect(), false)?
-        .0
-        .len())
+    Ok(reached(
+        repo,
+        rev,
+        &named,
+        named.iter().collect(),
+        false,
+        &Clock::default(),
+    )?
+    .0
+    .len())
 }
 
 /// The scenarios of `chosen` the diff from `rev` reaches, each printed with
@@ -827,21 +834,19 @@ pub fn reach(repo: &Repo, rev: &str) -> Result<usize> {
 /// `named` reads judges a helper the diff changes. A diff reaching every
 /// scenario of `named` runs the smoke set in their place, and those whose
 /// own file it changes ([`reach::smoked`]), where `smoke` says so; the
-/// whole suite runs the rest after merge, as a qualification does.
+/// whole suite runs the rest after merge, as a qualification does. Each
+/// file of the diff neither the map nor the record places is printed a
+/// coverage gap or inert, by what it is ([`reach::Unmapped`]), and kept on
+/// `clock` as a health line for the run's end.
 fn reached<'a>(
     repo: &Repo,
     rev: &str,
     named: &[(String, PathBuf)],
     chosen: Vec<&'a (String, PathBuf)>,
     smoke: bool,
+    clock: &Clock,
 ) -> Result<(Vec<&'a (String, PathBuf)>, Walks)> {
     let files = reach::diff(&repo.root, rev)?;
-    for file in reach::unmapped(&files) {
-        println!(
-            "{:<22} the map places it nowhere, so no suite runs for it before merge; the whole suite after merge tries it",
-            format!("unmapped {file}")
-        );
-    }
     let (suite, apps) = suite(repo, named)?;
     let (judging, aside) = reach::settled(&files, &suite, |f| repo.root.join(f).exists());
     for file in &aside {
@@ -872,6 +877,7 @@ fn reached<'a>(
             None
         }
     };
+    unplaced(&files, record.as_ref(), clock);
     let judged: Vec<_> = chosen
         .into_iter()
         .map(|pair| {
@@ -888,25 +894,9 @@ fn reached<'a>(
     let mut left = 0;
     for (pair, me, verdict) in judged {
         let (name, file) = pair;
-        let verdict = match (&smoked, verdict) {
-            (Some(set), Ok(_)) if !set.contains(&me) => {
-                Err("the diff reaches every scenario; the whole suite runs it after merge".into())
-            }
-            (Some(_), Ok(why)) if suite[&me].smoke => Ok(format!("of the smoke set, as {why}")),
-            (_, verdict) => verdict,
-        };
-        // The record runs one the static map leaves out where the whole
-        // suite saw it reach the diff: whole for a file it read.
         let (tree, shell) = &apps[&app_of(repo, file)];
-        let mut whole = false;
-        let verdict = verdict.or_else(|left| {
-            match record.as_ref().and_then(|r| r.reaches(&files, &me, tree)) {
-                Some(seen) => {
-                    whole = seen.whole;
-                    Ok(format!("{}, which the static map misses", seen.why))
-                }
-                None => Err(left),
-            }
+        let (verdict, whole) = judge(verdict, smoked.as_ref(), &me, suite[&me].smoke, || {
+            record.as_ref().and_then(|r| r.reaches(&files, &me, tree))
         });
         match verdict {
             Ok(why) => {
@@ -943,6 +933,51 @@ fn reached<'a>(
         );
     }
     Ok((kept, walks))
+}
+
+/// The scenario `me`'s verdict from the static map's, `verdict`, and
+/// whether it runs whole. Where the diff reaches every scenario, `smoked`
+/// holds the smoke set and the scenarios whose own file it changes, and
+/// every other is left out for the whole suite after merge, whatever the
+/// record saw it read; `smoke` says `me` is of the smoke set. The record,
+/// `seen`, runs one the static map itself leaves out where the whole suite
+/// saw it reach the diff: whole for a file it read.
+fn judge(
+    verdict: std::result::Result<String, String>,
+    smoked: Option<&BTreeSet<String>>,
+    me: &str,
+    smoke: bool,
+    seen: impl FnOnce() -> Option<observed::Verdict>,
+) -> (std::result::Result<String, String>, bool) {
+    match (smoked, verdict) {
+        (Some(set), Ok(_)) if !set.contains(me) => (
+            Err("the diff reaches every scenario; the whole suite runs it after merge".into()),
+            false,
+        ),
+        (Some(_), Ok(why)) if smoke => (Ok(format!("of the smoke set, as {why}")), false),
+        (_, Ok(why)) => (Ok(why), false),
+        (_, Err(left)) => match seen() {
+            Some(seen) => (
+                Ok(format!("{}, which the static map misses", seen.why)),
+                seen.whole,
+            ),
+            None => (Err(left), false),
+        },
+    }
+}
+
+/// Each file of the diff neither the map nor `record` places, which the gate
+/// runs nothing for: printed a coverage gap or inert, by what it is, and
+/// kept on `clock` as a health line for the run's end.
+fn unplaced(files: &[String], record: Option<&observed::Record>, clock: &Clock) {
+    for file in reach::unmapped(files) {
+        if record.is_some_and(|r| r.places(&file)) {
+            continue;
+        }
+        let what = reach::Unmapped::of(&file);
+        println!("{:<22} {}", format!("{} {file}", what.word()), what.why());
+        clock.health(what.word(), &file);
+    }
 }
 
 /// The smoke set's check: each feat of every app reached by a scenario of
@@ -1823,7 +1858,8 @@ pub fn tap(out: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::{
-        JOBS, Kind, WALK, again, classify, contract, failed_in, jobs_for, named, unfolding, walking,
+        JOBS, Kind, WALK, again, classify, contract, failed_in, jobs_for, judge, named, unfolding,
+        walking,
     };
     use crate::fold::Folded;
     use crate::reach::Walked;
@@ -2119,5 +2155,46 @@ mod tests {
         assert_eq!(kind("apps/org/feats/transaction/_e2e/x.test.ts"), None);
         assert_eq!(kind("apps/org/core/libs/db/_tests/x.test.ts"), None);
         assert_eq!(kind("apps/org/feats/transaction/server/x.test.ts"), None);
+    }
+
+    #[test]
+    fn a_scenario_the_smoke_set_leaves_out_stays_out_whatever_the_record_saw_it_read() {
+        use crate::observed::Verdict;
+        use std::collections::BTreeSet;
+        let read = || {
+            Some(Verdict {
+                why: "the whole suite at abc1234 saw it load or read shell.ts".into(),
+                whole: true,
+            })
+        };
+        let smoked: BTreeSet<String> = ["signin".to_owned(), "own".to_owned()].into();
+        // The diff reaches every scenario: the smoke set runs, and one whose
+        // own file it changes, and the record adds back none it saw read it.
+        let (left, whole) = judge(
+            Ok("reaches all".into()),
+            Some(&smoked),
+            "front",
+            false,
+            read,
+        );
+        assert!(left.is_err_and(|why| why.contains("after merge")));
+        assert!(!whole);
+        let (kept, _) = judge(
+            Ok("reaches all".into()),
+            Some(&smoked),
+            "signin",
+            true,
+            read,
+        );
+        assert_eq!(kept.as_deref(), Ok("of the smoke set, as reaches all"));
+        let (kept, _) = judge(Ok("its own file".into()), Some(&smoked), "own", false, read);
+        assert_eq!(kept.as_deref(), Ok("its own file"));
+        // Where the smoke set does not run, the record still adds a scenario
+        // the static map misses, whole for a file it read.
+        let (added, whole) = judge(Err("reaches none".into()), None, "front", false, read);
+        assert!(added.is_ok_and(|why| why.ends_with("which the static map misses")));
+        assert!(whole);
+        let (left, _) = judge(Err("reaches none".into()), None, "front", false, || None);
+        assert_eq!(left, Err("reaches none".to_owned()));
     }
 }

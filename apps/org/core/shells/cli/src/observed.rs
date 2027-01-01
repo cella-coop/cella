@@ -179,6 +179,14 @@ impl Record {
         None
     }
 
+    /// Whether a scenario was seen to load or read `file`, so the record
+    /// places it where the static map may not.
+    pub fn places(&self, file: &str) -> bool {
+        self.scenarios
+            .values()
+            .any(|seen| seen.files.contains(file))
+    }
+
     /// How old the record is, in hours, at `now`.
     pub fn hours(&self, now: u64) -> u64 {
         now.saturating_sub(self.when) / 3600
@@ -828,6 +836,17 @@ minutes 0.20
         );
         assert_eq!(r.reaches(&files(&["LICENSE"]), X, &t), None);
         assert_eq!(r.reaches(&files(&["corpus.toml"]), "y", &t), None);
+    }
+
+    /// The record places a file a scenario loaded or read, one the static
+    /// map places nowhere among them, and no file none was seen to.
+    #[test]
+    fn the_record_places_what_a_scenario_read() {
+        let r = record();
+        assert!(r.places("corpus.toml"));
+        assert!(r.places("apps/org/core/shells/web/_e2e/gone.ts"));
+        assert!(!r.places("LICENSE"));
+        assert!(!Record::default().places("corpus.toml"));
     }
 
     /// A record reads back as it was written; a run keeps each scenario it

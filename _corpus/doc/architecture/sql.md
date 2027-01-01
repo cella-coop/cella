@@ -1,6 +1,6 @@
 +++
 title = "SQL"
-updated = 2026-12-28
+updated = 2027-01-01
 +++
 
 # SQL
@@ -664,7 +664,9 @@ file anywhere else fails `cella test`:
   does. A diff reaching every scenario, as one touching the core does,
   runs the **smoke set** in their place: the scenarios a line `// tier:
   smoke` marks, a few together under five minutes on three workers on a
-  quiet box, and with them those whose own file the diff changes; the
+  quiet box, and 7 to 11 minutes, with their folds, on the one worker the
+  box's load left a gate at most runs in the week to 1 Jan 2027, and with
+  them those whose own file the diff changes; the
   whole suite judges every scenario in every browser after merge and
   before a release, so CI stays fast and CD thorough
   ([gates](../../../apps/org/core/shells/cli/index.md#gates)). `cella check

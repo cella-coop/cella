@@ -9,6 +9,7 @@ use std::thread;
 use std::time::Instant;
 
 use crate::cli::Test;
+use crate::clock::Clock;
 use crate::db::{self, Dev};
 use crate::fold;
 use crate::overlap;
@@ -47,38 +48,55 @@ impl Worker {
 /// is given, and the dev cluster is started only for a suite it runs that
 /// needs it ([`cluster`]), building the extension or installing the build
 /// kept for its sources; a cluster the run started is stopped when it ends,
-/// passed or failed, as it was found.
+/// passed or failed, as it was found. At its end, passed or failed, it says
+/// each suite's minutes and each scenario's ([`Clock`]), but in a worker's
+/// child, whose one scenario its parent times.
 pub fn run(repo: &Repo, steps: &Steps, only: Option<Test>, since: Option<&str>) -> Result {
+    let start = Instant::now();
+    let clock = Clock::default();
     let dev = Dev::new(repo);
     let stopped = !dev.running()?;
-    let ran = suites(repo, steps, only, since);
+    let mut ran = suites(repo, steps, only, since, &clock);
     if stopped && dev.running()? {
-        return ran.and(dev.stop(steps));
+        ran = ran.and(dev.stop(steps));
+    }
+    if std::env::var_os(WORKER).is_none() {
+        clock.say(start.elapsed().as_secs_f64());
     }
     ran
 }
 
-fn suites(repo: &Repo, steps: &Steps, only: Option<Test>, since: Option<&str>) -> Result {
+fn suites(
+    repo: &Repo,
+    steps: &Steps,
+    only: Option<Test>,
+    since: Option<&str>,
+    clock: &Clock,
+) -> Result {
     match only {
         None => {
             let chosen = since.map(|rev| selected(repo, rev)).transpose()?;
-            parts(repo, steps, chosen.as_ref())?;
-            e2e(repo, steps, None, None, since, false, None)
+            parts(repo, steps, chosen.as_ref(), clock)?;
+            e2e(repo, steps, None, None, since, false, None, clock)
         }
-        Some(Test::Guards) => rust(repo, steps, "guards", &["cella-guards"]),
-        Some(Test::Cli) => cli(repo, steps),
-        Some(Test::Notary) => notary(repo, steps),
-        Some(Test::Tools) => tools(repo, steps),
+        Some(Test::Guards) => {
+            clock.time("guards", || rust(repo, steps, "guards", &["cella-guards"]))
+        }
+        Some(Test::Cli) => clock.time("cli", || cli(repo, steps, clock)),
+        Some(Test::Notary) => clock.time("notary", || notary(repo, steps)),
+        Some(Test::Tools) => clock.time("tools", || tools(repo, steps, clock)),
         Some(Test::Pruned { since }) => {
             let chosen = since
                 .map(|rev| reach::diff(&repo.root, &rev).map(|files| reach::select(&files)))
                 .transpose()?;
-            served(repo, steps, chosen.as_ref())
+            clock.time("pruned", || served(repo, steps, chosen.as_ref(), clock))
         }
-        Some(Test::Slice { name }) => slices(repo, steps, name.as_deref(), None, None),
-        Some(Test::Conformance { name }) => {
-            slices(repo, steps, name.as_deref(), Some(CONFORMANCE), None)
-        }
+        Some(Test::Slice { name }) => clock.time("slices", || {
+            slices(repo, steps, name.as_deref(), None, None, clock)
+        }),
+        Some(Test::Conformance { name }) => clock.time("slices", || {
+            slices(repo, steps, name.as_deref(), Some(CONFORMANCE), None, clock)
+        }),
         Some(Test::E2e {
             name,
             jobs,
@@ -92,15 +110,18 @@ fn suites(repo: &Repo, steps: &Steps, only: Option<Test>, since: Option<&str>) -
             since.as_deref(),
             overlap,
             None,
+            clock,
         ),
-        Some(Test::Perf) => e2e(repo, steps, Some("perf"), Some(1), None, false, None),
+        Some(Test::Perf) => e2e(repo, steps, Some("perf"), Some(1), None, false, None, clock),
         Some(Test::Scale {
             members,
             years,
             keep,
             floor_gb,
             limit_mb,
-        }) => scale(repo, steps, members, years, keep, floor_gb, limit_mb),
+        }) => clock.time("scale", || {
+            scale(repo, steps, members, years, keep, floor_gb, limit_mb)
+        }),
     }
 }
 
@@ -108,10 +129,16 @@ fn suites(repo: &Repo, steps: &Steps, only: Option<Test>, since: Option<&str>) -
 /// the e2e whole, and the e2e scenarios the diff from `since` reaches, all
 /// of them where it reaches every one, never the smoke set in their place,
 /// each that failed in a browser run once more and kept in `flakes` where
-/// it then passed (`cella release qualify`, operations.md's Releases).
+/// it then passed (`cella release qualify`, operations.md's Releases); at
+/// its end, passed or failed, it says each suite's minutes and each
+/// scenario's.
 pub fn qualify(repo: &Repo, steps: &Steps, since: Option<&str>, flakes: &Flakes) -> Result {
-    parts(repo, steps, None)?;
-    e2e(repo, steps, None, None, since, false, Some(flakes))
+    let start = Instant::now();
+    let clock = Clock::default();
+    let ran = parts(repo, steps, None, &clock)
+        .and_then(|()| e2e(repo, steps, None, None, since, false, Some(flakes), &clock));
+    clock.say(start.elapsed().as_secs_f64());
+    ran
 }
 
 /// A qualify's flakes: each scenario that failed in a browser and passed
@@ -119,36 +146,36 @@ pub fn qualify(repo: &Repo, steps: &Steps, since: Option<&str>, flakes: &Flakes)
 pub type Flakes = RefCell<Vec<String>>;
 
 /// Every part of `cella test` but its e2e, or those `chosen` reaches, its
-/// slice tests only the slices it touches.
-fn parts(repo: &Repo, steps: &Steps, chosen: Option<&reach::Selection>) -> Result {
+/// slice tests only the slices it touches, each suite timed on `clock`.
+fn parts(repo: &Repo, steps: &Steps, chosen: Option<&reach::Selection>, clock: &Clock) -> Result {
     let runs = |part| chosen.is_none_or(|c| c.parts.contains_key(&part));
     if runs(Part::Guards) {
-        rust(repo, steps, "guards", &["cella-guards"])?;
+        clock.time("guards", || rust(repo, steps, "guards", &["cella-guards"]))?;
     }
     if runs(Part::Cli) {
-        cli(repo, steps)?;
+        clock.time("cli", || cli(repo, steps, clock))?;
     }
     if runs(Part::Notary) {
-        notary(repo, steps)?;
+        clock.time("notary", || notary(repo, steps))?;
     }
     if runs(Part::Tools) {
-        tools(repo, steps)?;
+        clock.time("tools", || tools(repo, steps, clock))?;
     }
-    served(repo, steps, chosen)?;
+    clock.time("pruned", || served(repo, steps, chosen, clock))?;
     let tree = chosen.map(|_| trees(repo));
     let reached = chosen.zip(tree.as_ref()).map(|(c, t)| (&c.slices, t));
-    slices(repo, steps, None, None, reached)
+    clock.time("slices", || slices(repo, steps, None, None, reached, clock))
 }
 
 /// The pruned app's part, or what `chosen` reaches of it: the org app of
 /// core alone where the diff reaches the pruned tree, then the joints
 /// whose trees keep a slice it touches, every one without a diff
 /// ([`pruned::serving`]); the cluster started only where one of them runs.
-fn served(repo: &Repo, steps: &Steps, chosen: Option<&reach::Selection>) -> Result {
+fn served(repo: &Repo, steps: &Steps, chosen: Option<&reach::Selection>, clock: &Clock) -> Result {
     let core = chosen.is_none_or(|c| c.parts.contains_key(&Part::Pruned));
     let (joints, said) = pruned::serving(repo, chosen.map(|c| &c.slices))?;
     if core || !joints.is_empty() {
-        cluster(repo, steps)?;
+        cluster(repo, steps, clock)?;
     }
     if core {
         pruned::core(repo, steps)?;
@@ -171,8 +198,8 @@ const CLI: [&str; 2] = ["cella-cli", "cella-analytics"];
 
 /// The cli's tests, on the dev cluster: its fold and seed tests migrate
 /// databases there, and its extend test loads the extension it loads.
-fn cli(repo: &Repo, steps: &Steps) -> Result {
-    cluster(repo, steps)?;
+fn cli(repo: &Repo, steps: &Steps, clock: &Clock) -> Result {
+    cluster(repo, steps, clock)?;
     rust(repo, steps, "cli", &CLI)
 }
 
@@ -180,11 +207,12 @@ fn cli(repo: &Repo, steps: &Steps) -> Result {
 /// db start` starts it but for the analytics shell, which a suite needing
 /// one starts itself: the extension built, or the build kept for its
 /// sources installed ([`db::ext_build`]). Only a suite that runs calls it,
-/// so a run reaching none of them builds no extension.
-fn cluster<'a>(repo: &'a Repo, steps: &Steps) -> Result<Dev<'a>> {
+/// so a run reaching none of them builds no extension; its start is timed
+/// on `clock` as a suite of its own.
+fn cluster<'a>(repo: &'a Repo, steps: &Steps, clock: &Clock) -> Result<Dev<'a>> {
     let dev = Dev::new(repo);
     if !dev.running()? {
-        dev.start(steps)?;
+        clock.time("cluster", || dev.start(steps))?;
     }
     Ok(dev)
 }
@@ -225,7 +253,7 @@ fn scale(
     floor_gb: u64,
     limit_mb: Option<u64>,
 ) -> Result {
-    let dev = cluster(repo, steps)?;
+    let dev = cluster(repo, steps, &Clock::default())?;
     drop_scale(&dev, steps)?;
     let entries = members as u64 * u64::from(years) * ENTRIES_A_MEMBER_YEAR;
     let estimate = entries * BYTES_AN_ENTRY;
@@ -353,8 +381,8 @@ fn notary(repo: &Repo, steps: &Steps) -> Result {
 /// The site's, `site-*.test.mjs`, which read the site, are the site's
 /// check's (`cella check site`), and the docs', `docs-*.test.mjs`, the
 /// docs' check's (`cella check docs`), so the org's gates read neither.
-fn tools(repo: &Repo, steps: &Steps) -> Result {
-    let dev = cluster(repo, steps)?;
+fn tools(repo: &Repo, steps: &Steps, clock: &Clock) -> Result {
+    let dev = cluster(repo, steps, clock)?;
     repo.install(steps)?;
     let mut test = dev.on("postgres", "node");
     test.arg("--test");
@@ -419,6 +447,7 @@ fn slices(
     only: Option<&str>,
     file: Option<&str>,
     reached: Option<(&reach::Reach, &reach::Tree)>,
+    clock: &Clock,
 ) -> Result {
     let mut found: Vec<(String, PathBuf)> = tests(repo)?
         .into_iter()
@@ -478,7 +507,7 @@ fn slices(
         println!("{:<22} the diff reaches no slice test", "slice");
         return Ok(());
     }
-    let dev = cluster(repo, steps)?;
+    let dev = cluster(repo, steps, clock)?;
     repo.install(steps)?;
     let ran = chosen.into_iter().try_for_each(|slice| {
         let files: Vec<&PathBuf> = found
@@ -530,7 +559,9 @@ fn slices(
 /// ([`overlap`]). Given `flakes`, a qualify's, a diff reaching every
 /// scenario runs them all, never the smoke set in their place
 /// ([`reached`]), and each that failed in a browser runs once more
-/// ([`workers`]).
+/// ([`workers`]). The shell's build, the templates and the scenarios are
+/// each timed on `clock`, and each scenario apart.
+#[allow(clippy::too_many_arguments)]
 fn e2e(
     repo: &Repo,
     steps: &Steps,
@@ -539,6 +570,7 @@ fn e2e(
     since: Option<&str>,
     overlaps: bool,
     flakes: Option<&Flakes>,
+    clock: &Clock,
 ) -> Result {
     let named = scenarios(repo)?;
     let chosen: Vec<&(String, PathBuf)> = named
@@ -565,7 +597,7 @@ fn e2e(
         );
         return Ok(());
     }
-    let dev = cluster(repo, steps)?;
+    let dev = cluster(repo, steps, clock)?;
     // A worker's child runs the one scenario it is handed, on its worker's
     // databases, the shell its parent built.
     if let Some(w) = std::env::var(WORKER).ok().and_then(|w| w.parse().ok()) {
@@ -591,10 +623,10 @@ fn e2e(
         .clamp(1, chosen.len());
     // A scenario may drive the shell as a browser would, through its built
     // server; the build is the production one.
-    shell::build(repo, steps, None)?;
+    clock.time("e2e build", || shell::build(repo, steps, None))?;
     let lanterne = repo.root.join("apps/org/fixtures/lanterne");
     let prepared = Instant::now();
-    let result = (|| {
+    let result = clock.time("e2e templates", || {
         let _turn = dev.migrating()?;
         steps.run(
             "db e2e fold template",
@@ -616,13 +648,15 @@ fn e2e(
             seeded.elapsed().as_secs_f64()
         );
         Ok(())
-    })();
+    });
     if let Err(e) = result {
         drop_templates(&dev, steps)?;
         return Err(e);
     }
     let trace = trace.as_deref();
-    let ran = workers(repo, steps, &chosen, &walks, jobs, trace, flakes);
+    let ran = clock.time("e2e", || {
+        workers(repo, steps, &chosen, &walks, jobs, trace, flakes, clock)
+    });
     // The overlaps are written only from a whole run that passed, the
     // relations a read may name read from the seeded template.
     let written = match (&ran, trace) {
@@ -1082,6 +1116,8 @@ fn unfolding(name: &str, unfolded: Option<&str>, folded: Result<fold::Folded>) -
 /// times are a whole walk's. Given `flakes`, a qualify's, each that failed
 /// in a browser then runs once more, at one worker and in those browsers
 /// alone ([`again`]): one that passes is kept in `flakes` and fails no run.
+/// Each scenario's first run is timed on `clock`, passed or failed.
+#[allow(clippy::too_many_arguments)]
 fn workers(
     repo: &Repo,
     steps: &Steps,
@@ -1090,6 +1126,7 @@ fn workers(
     jobs: usize,
     trace: Option<&Path>,
     flakes: Option<&Flakes>,
+    clock: &Clock,
 ) -> Result {
     let mut times = Times::read();
     let mut order: Vec<&(String, PathBuf)> = chosen.to_vec();
@@ -1123,6 +1160,7 @@ fn workers(
         steps,
         trace,
         walks,
+        clock,
         ended: Mutex::new(Vec::new()),
         failed: Mutex::new(Vec::new()),
     };
@@ -1189,6 +1227,8 @@ struct Pool<'a> {
     trace: Option<&'a Path>,
     /// What each walking scenario walks, by its name.
     walks: &'a Walks,
+    /// Where each scenario's first run is timed, passed or failed.
+    clock: &'a Clock,
     /// Each scenario that passed, and the seconds it took.
     ended: Mutex<Vec<(String, f64)>>,
     /// Each scenario that failed, with the browsers it failed in.
@@ -1280,6 +1320,9 @@ impl Pool<'_> {
         let begun = Instant::now();
         let (passed, out) = output(child);
         let secs = begun.elapsed().as_secs_f64();
+        if only.is_none() {
+            self.clock.scenario(name, secs);
+        }
         let mut stdout = io::stdout().lock();
         let _ = stdout.write_all(&out);
         let failed = if passed {

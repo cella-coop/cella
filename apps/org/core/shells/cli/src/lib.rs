@@ -9,6 +9,8 @@ pub mod call;
 mod check;
 pub mod cli;
 #[cfg(feature = "dev")]
+mod clock;
+#[cfg(feature = "dev")]
 mod config;
 mod data;
 mod db;

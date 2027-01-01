@@ -655,10 +655,17 @@ file anywhere else fails `cella test`:
   check` judges the tree by them and no scenario runs them. `cella test
   --since <rev>` picks its other suites by the same diff: the slice
   tests of each slice sharing a feat with one the diff touches, and all
-  of them where it touches a file outside a slice's package; the Rust
-  tests of the guards, the notary and the CLI, the tools' tests and the
-  pruned tree's where it touches what each reads, a check's tool and a
-  tools' test reaching the tools' tests alone. So a change in one feat
+  of them where it touches a global file outside a slice's package, but
+  a scenario's own file or an `_e2e/` helper, which reaches no slice
+  test; the Rust tests of the guards, the notary and the CLI, the CLI's
+  seed stories, the tools' tests and the pruned tree's where it touches
+  what each reads, a check's tool and a tools' test reaching the tools'
+  tests alone ([the CLI](../../../apps/org/core/shells/cli/index.md#commands)).
+  A file the map places nowhere, neither a slice's, nor a global file,
+  nor one no test reads, such as the forge's flows or a new top-level
+  folder, reaches no suite and no scenario, and the run names it
+  unmapped, since the whole suite after merge is the backstop, never a
+  reason to run it before. So a change in one feat
   runs its slice tests and the scenarios reaching it, and nothing else;
   without `--since` every suite runs, as the whole suite after merge
   does. A diff reaching every scenario, as one touching the core does,

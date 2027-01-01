@@ -852,14 +852,15 @@ fn package(spec: &str, tree: &Tree) -> Option<String> {
 /// `_tests/` that core slice ([`core_tested`]); a file no scenario reads,
 /// a markdown doc, the records, the research, the agents' settings, the
 /// site, the diagrams, the docs shell, a tool only a check runs, a tools'
-/// test, `cella check`'s own code ([`checking`]) or the jurisdiction data
-/// ([`jurisdiction`]), none;
-/// anything else, such as the app's core, the shell, the CLI, the
-/// fixtures, the other tools, a manifest, a lockfile or the flake, every
-/// slice. A file in an app's `_e2e/` is judged by what reads it before it
-/// comes here ([`reaches`]).
+/// test, `cella check`'s own code ([`checking`]), the jurisdiction data
+/// ([`jurisdiction`]), a file in an app's `_e2e/`, which only the e2e
+/// reads and [`reaches`] judges by what imports it, and a file the map
+/// does not place ([`mapped`]), none; every other file, the global ones
+/// [`mapped`] names, such as the app's core, the shell, the CLI, the
+/// notary, the fixtures, the other tools, a manifest, a lockfile or the
+/// flake, every slice.
 pub fn touched(rel: &str) -> Reach {
-    if unread(rel) || checked(rel) || checking(rel) || jurisdiction(rel) {
+    if unread(rel) || checked(rel) || checking(rel) || jurisdiction(rel) || in_e2e(rel) {
         return Reach::Slices(BTreeSet::new());
     }
     if let Some(slice) = core_tested(rel) {
@@ -884,8 +885,40 @@ pub fn touched(rel: &str) -> Reach {
     }
     match lineage.last() {
         Some(feat) => Reach::Slices([feat.clone()].into()),
-        None => Reach::All(format!("{rel} is outside a slice's package")),
+        None if mapped(rel) => Reach::All(format!("{rel} is outside a slice's package")),
+        None => Reach::Slices(BTreeSet::new()),
     }
+}
+
+/// Whether the map places a file outside every slice's package: each such
+/// file is global, read by most suites and scenarios, and reaches every
+/// slice. The global files are an app's core (its libraries, feats,
+/// grafts, shells and the notary), its fixtures and its root files
+/// (`app.toml`, the contracts' fingerprints), the tools, the brand the
+/// shell's styles import, the workspace's manifests and lockfiles (cargo's
+/// and pnpm's), the root `tsconfig.json`, and the flake with `nix/`. A
+/// file it does not place, such as the forge's flows, `corpus.toml`, the
+/// secrets or a new top-level folder, reaches nothing in a landing gate,
+/// and a run names it as unmapped ([`Selection::unmapped`]), so the map
+/// can be taught it: the whole suite after merge, which runs every suite
+/// whatever the diff, tries it (the operator, 1 Jan 2027: "CD runs the
+/// whole suite, that is our backstop").
+pub fn mapped(rel: &str) -> bool {
+    let parts: Vec<&str> = rel.split('/').collect();
+    let global = [
+        "Cargo.toml",
+        "Cargo.lock",
+        "flake.nix",
+        "flake.lock",
+        "package.json",
+        "pnpm-lock.yaml",
+        "pnpm-workspace.yaml",
+        "tsconfig.json",
+    ];
+    global.contains(&rel)
+        || matches!(parts[0], "tools" | "nix") && parts.len() > 1
+        || rel.starts_with("packages/brand/")
+        || parts.len() > 2 && parts[0] == "apps" && !unread(rel)
 }
 
 /// A file no test reads: a markdown doc, the records, the research, the
@@ -1006,7 +1039,11 @@ fn in_core(rel: &str, dir: &str) -> bool {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Part {
     Guards,
+    /// The CLI's tests but its seed stories.
     Cli,
+    /// The CLI's seed stories, `tests/seed_story.rs`: each seeds Lanterne
+    /// with a story through `tools/seed.mjs`, nearly all of the CLI's time.
+    Stories,
     Notary,
     Tools,
     Pruned,
@@ -1014,9 +1051,10 @@ pub enum Part {
 
 impl Part {
     /// Every part, in the order `cella test` runs them.
-    pub const ALL: [Part; 5] = [
+    pub const ALL: [Part; 6] = [
         Part::Guards,
         Part::Cli,
+        Part::Stories,
         Part::Notary,
         Part::Tools,
         Part::Pruned,
@@ -1026,6 +1064,7 @@ impl Part {
         match self {
             Part::Guards => "guards",
             Part::Cli => "cli",
+            Part::Stories => "stories",
             Part::Notary => "notary",
             Part::Tools => "tools",
             Part::Pruned => "pruned",
@@ -1033,42 +1072,87 @@ impl Part {
     }
 }
 
-/// The parts a file the diff touches reaches: the workspace's manifest or
-/// lockfile, the flake or the guards' crate, which every part builds on,
-/// all of them; the notary every part but the guards'; the device's signer,
+/// The parts a file the diff touches reaches, by what each part reads:
+/// the workspace's cargo manifest or lockfile, the flake, `nix/` or the
+/// guards' crate, which every part builds on, all of them; the notary or a
+/// Rust library of core every part but the guards'; the device's signer,
 /// whose canonical JSON the guards' tests hold byte for byte against the
-/// crate's, the guards' beside what any core file reaches; a tool only a check
-/// runs or a tools' test the tools' alone; `cella check`'s own code and the
-/// jurisdiction data the CLI's alone; any other file outside a slice's
-/// package that a test reads the CLI's, whose tests migrate core and seed
-/// Lanterne, the tools', which read the tools and the fixtures, and the
-/// pruned tree's, which is core alone; a slice's file, a core slice's test
-/// and a file no test reads none.
+/// crate's, the guards' beside what the CLI reaches; what the seed stories
+/// run, the CLI's and the analytics shell's crates, the fixtures, the
+/// tools and pnpm's manifest and lockfile, the CLI's tests, the stories,
+/// the tools' and the pruned tree's; a tool only a check runs or a tools'
+/// test the tools' alone; `cella check`'s own code and the jurisdiction
+/// data the CLI's alone; a file in an app's `_e2e/` the CLI's, whose reach
+/// tests read the org's scenarios, and the tools', which read its browser
+/// helper; any other global file ([`mapped`]), the rest of core, the
+/// shell, the brand, an app's root files, the CLI's tests, the tools' and
+/// the pruned tree's, which is core alone; a slice's file, a core slice's
+/// test, a file no test reads and a file the map does not place none.
 pub fn parts(rel: &str) -> BTreeSet<Part> {
+    use Part::{Cli, Guards, Notary, Pruned, Stories, Tools};
     if unread(rel) {
         return BTreeSet::new();
     }
     if checked(rel) {
-        return [Part::Tools].into();
+        return [Tools].into();
     }
     if checking(rel) || jurisdiction(rel) {
-        return [Part::Cli].into();
+        return [Cli].into();
+    }
+    if in_e2e(rel) {
+        return [Cli, Tools].into();
     }
     let built_on = ["Cargo.toml", "Cargo.lock", "flake.nix", "flake.lock"].contains(&rel)
+        || rel.starts_with("nix/")
         || in_core(rel, "libs/guards");
     if built_on {
         return Part::ALL.into();
     }
-    match touched(rel) {
-        Reach::Slices(_) => BTreeSet::new(),
-        Reach::All(_) if in_core(rel, "notary") => {
-            [Part::Cli, Part::Notary, Part::Tools, Part::Pruned].into()
-        }
-        Reach::All(_) if in_core(rel, "libs/sign") => {
-            [Part::Guards, Part::Cli, Part::Tools, Part::Pruned].into()
-        }
-        Reach::All(_) => [Part::Cli, Part::Tools, Part::Pruned].into(),
+    if !matches!(touched(rel), Reach::All(_)) {
+        return BTreeSet::new();
     }
+    let rust_lib = {
+        let p: Vec<&str> = rel.split('/').collect();
+        p.len() > 6 && p[2] == "core" && p[3] == "libs" && p[5] == "rs"
+    };
+    if in_core(rel, "notary") || rust_lib {
+        return [Cli, Stories, Notary, Tools, Pruned].into();
+    }
+    if in_core(rel, "libs/sign") {
+        return [Guards, Cli, Stories, Tools, Pruned].into();
+    }
+    let seeding = in_core(rel, "shells/cli")
+        || in_core(rel, "shells/analytics")
+        || rel.split('/').nth(2) == Some("fixtures")
+        || rel.starts_with("tools/")
+        || ["package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml"].contains(&rel);
+    if seeding {
+        return [Cli, Stories, Tools, Pruned].into();
+    }
+    [Cli, Tools, Pruned].into()
+}
+
+/// Whether cargo reads a file: a Rust source, a cargo manifest or
+/// lockfile, the flake or `nix/`, or any file in a crate's folder, one
+/// holding a `Cargo.toml` below the workspace's root, as the notary's SQL
+/// scripts are; a markdown doc in one is none. A diff touching none of
+/// them leaves `cella check`'s cargo check and clippy out under `--since`.
+pub fn rusty(root: &Path, rel: &str) -> bool {
+    let name = rel.rsplit('/').next().unwrap_or(rel);
+    if unread(rel) {
+        return false;
+    }
+    if rel.ends_with(".rs")
+        || ["Cargo.toml", "Cargo.lock", "flake.nix", "flake.lock"].contains(&name)
+        || rel.starts_with("nix/")
+    {
+        return true;
+    }
+    Path::new(rel)
+        .ancestors()
+        .skip(1)
+        .filter(|d| !d.as_os_str().is_empty())
+        .any(|d| root.join(d).join("Cargo.toml").is_file())
 }
 
 /// What a diff reaches of `cella test` but its e2e, which [`reaches`]
@@ -1079,6 +1163,19 @@ pub struct Selection {
     pub parts: BTreeMap<Part, String>,
     /// The slices it touches, or every one and why.
     pub slices: Reach,
+    /// Each file the map does not place ([`mapped`]), which reaches nothing
+    /// and which a run names, so the map can be taught it.
+    pub unmapped: Vec<String>,
+}
+
+/// The files of a diff the map does not place ([`mapped`]): neither a
+/// slice's nor a global file nor one no test reads.
+pub fn unmapped(files: &[String]) -> Vec<String> {
+    files
+        .iter()
+        .filter(|f| !unread(f) && !mapped(f))
+        .cloned()
+        .collect()
 }
 
 /// What the diff's files reach: the parts, by [`parts`], and the slices,
@@ -1087,6 +1184,7 @@ pub fn select(files: &[String]) -> Selection {
     let mut chosen = Selection {
         parts: BTreeMap::new(),
         slices: Reach::Slices(BTreeSet::new()),
+        unmapped: unmapped(files),
     };
     for file in files {
         for part in parts(file) {
@@ -1368,11 +1466,12 @@ pub fn walk(
 #[cfg(test)]
 mod tests {
     use super::{
-        Bound, Part, Reach, Scenario, Shell, Suite, Tree, blocks, imports, joined, package, parts,
-        pruned_reached, reaches, reacting, select, slice_reached, smoked, specs, through, touched,
-        unsmoked,
+        Bound, Part, Reach, Scenario, Shell, Suite, Tree, blocks, imports, joined, mapped, package,
+        parts, pruned_reached, reaches, reacting, rusty, select, slice_reached, smoked, specs,
+        through, touched, unmapped, unsmoked,
     };
     use std::collections::BTreeSet;
+    use std::path::Path;
 
     fn tree() -> Tree {
         let mut t = Tree::new();
@@ -1423,7 +1522,6 @@ mod tests {
             "apps/org/core/feats/circle/server/drivers/pg/circle.sql",
             "apps/org/core/grafts/circle-policy/server/drivers/pg/x.sql",
             "apps/org/core/shells/web/src/lib/server/slices.ts",
-            "apps/org/core/shells/web/_e2e/lanterne.ts",
             "apps/org/fixtures/lanterne/motion.toml",
             "apps/org/core/shells/cli/src/test.rs",
             "apps/org/core/shells/cli/src/reach.rs",
@@ -1460,6 +1558,8 @@ mod tests {
             "apps/org/core/shells/cli/src/check.rs",
             "apps/org/core/shells/cli/src/pnpm.rs",
             "apps/org/core/notary/jurisdiction-data.json",
+            "apps/org/core/shells/web/_e2e/lanterne.ts",
+            "apps/org/core/shells/web/_e2e/contacts.test.ts",
         ] {
             assert_eq!(touched(f), slices(&[]), "{f}");
         }
@@ -1486,12 +1586,15 @@ mod tests {
     /// Each suite but the slice tests and the e2e is reached by the files
     /// it reads: a slice's file and a core slice's test reach none, a
     /// check's tool and a tools' test the tools' alone, `cella check`'s
-    /// own code and the jurisdiction data the CLI's alone, the notary
-    /// every one but the guards', the device's signer the guards' too, the
-    /// guards' crate and the workspace's manifest every one.
+    /// own code and the jurisdiction data the CLI's alone, a scenario's
+    /// file or helper the CLI's and the tools', the notary and a Rust
+    /// library every one but the guards', the device's signer the guards'
+    /// too, what seeds the stories too, the guards' crate, the flake and
+    /// the workspace's manifest every one, and the rest of core the CLI's,
+    /// the tools' and the pruned tree's.
     #[test]
     fn a_file_reaches_the_suites_that_read_it() {
-        use Part::{Cli, Guards, Notary, Pruned, Tools};
+        use Part::{Cli, Guards, Notary, Pruned, Stories, Tools};
         for f in [
             "apps/org/feats/contact/server/drivers/pg/contact.sql",
             "apps/org/grafts/contact-invoice/server/api/x.ts",
@@ -1527,30 +1630,124 @@ mod tests {
             assert_eq!(reached(f), [Cli], "{f}");
         }
         for f in [
+            "apps/org/core/shells/web/_e2e/contacts.test.ts",
+            "apps/org/core/shells/web/_e2e/browser.ts",
+        ] {
+            assert_eq!(reached(f), [Cli, Tools], "{f}");
+        }
+        for f in [
             "apps/org/core/libs/guards/rs/src/lib.rs",
             "Cargo.toml",
             "Cargo.lock",
             "flake.nix",
+            "nix/module.nix",
         ] {
-            assert_eq!(reached(f), [Guards, Cli, Notary, Tools, Pruned], "{f}");
+            assert_eq!(reached(f), Part::ALL, "{f}");
+        }
+        for f in [
+            "apps/org/core/notary/rs/src/lib.rs",
+            "apps/org/core/notary/rs/sql/cella--0.1.0.sql",
+            "apps/org/core/libs/log/rs/src/lib.rs",
+        ] {
+            assert_eq!(reached(f), [Cli, Stories, Notary, Tools, Pruned], "{f}");
         }
         assert_eq!(
-            reached("apps/org/core/notary/rs/src/lib.rs"),
-            [Cli, Notary, Tools, Pruned]
-        );
-        assert_eq!(
             reached("apps/org/core/libs/sign/ts/src/index.ts"),
-            [Guards, Cli, Tools, Pruned]
+            [Guards, Cli, Stories, Tools, Pruned]
         );
         for f in [
             "apps/org/core/shells/cli/src/test.rs",
-            "apps/org/core/feats/circle/server/drivers/pg/circle.sql",
-            "apps/org/core/shells/web/src/routes/+page.svelte",
+            "apps/org/core/shells/analytics/src/lib.rs",
             "apps/org/fixtures/lanterne/motion.toml",
             "tools/seed.mjs",
+            "tools/seed/found.mjs",
             "pnpm-lock.yaml",
+            "package.json",
+        ] {
+            assert_eq!(reached(f), [Cli, Stories, Tools, Pruned], "{f}");
+        }
+        for f in [
+            "apps/org/core/feats/circle/server/drivers/pg/circle.sql",
+            "apps/org/core/libs/db/ts/src/index.ts",
+            "apps/org/core/shells/web/src/routes/+page.svelte",
+            "apps/org/app.toml",
+            "packages/brand/house.json",
+            "tsconfig.json",
         ] {
             assert_eq!(reached(f), [Cli, Tools, Pruned], "{f}");
+        }
+    }
+
+    /// A file the map places nowhere, neither a slice's, nor a global
+    /// file, nor one no test reads, reaches nothing in a landing gate: no
+    /// suite, no slice test, no pruned tree and no scenario, never the
+    /// whole suite, which runs after merge whatever the diff; the run names
+    /// it as unmapped. A deleted or renamed file is mapped by its path, as
+    /// the diff names both of a rename's.
+    #[test]
+    fn an_unmapped_file_runs_nothing_and_is_named() {
+        let t = tree();
+        let strays = [
+            ".corpus/flows/gates.toml",
+            "corpus.toml",
+            "LICENSE",
+            "secrets/dev.yaml",
+            "somewhere/new.txt",
+            "packages/newkit/src/x.ts",
+        ];
+        for f in strays {
+            assert!(!mapped(f), "{f}");
+            assert_eq!(reached(f), [], "{f}");
+            assert_eq!(touched(f), slices(&[]), "{f}");
+        }
+        let chosen = select(&files(&strays));
+        assert!(chosen.parts.is_empty(), "{:?}", chosen.parts);
+        assert_eq!(chosen.slices, slices(&[]));
+        assert_eq!(chosen.unmapped, files(&strays));
+        assert!(
+            t.keys()
+                .all(|s| slice_reached(s, &chosen.slices, &t).is_err())
+        );
+        let s = suite(Reach::All("its covers line says all".into()), &[]);
+        assert!(
+            s.keys()
+                .all(|me| reaches(&files(&strays), me, &s, &t).is_err())
+        );
+        // A doc is placed, as read by nothing, and named by no run.
+        assert!(unmapped(&files(&["README.md", "_corpus/doc/x.md"])).is_empty());
+        // A rename names both paths, each mapped by itself.
+        let renamed = select(&files(&[
+            "apps/org/feats/contact/server/api/old.ts",
+            "apps/org/feats/contact/server/api/new.ts",
+        ]));
+        assert_eq!(renamed.slices, slices(&["contact"]));
+        assert!(renamed.unmapped.is_empty());
+    }
+
+    /// Cargo reads a Rust source, a cargo manifest or lockfile, the flake,
+    /// and any file in a crate's folder; a diff touching none leaves the
+    /// check's cargo steps out.
+    #[test]
+    fn cargo_reads_the_crates_and_their_manifests() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../../..");
+        for f in [
+            "apps/org/core/shells/cli/src/test.rs",
+            "apps/org/core/notary/rs/sql/new.sql",
+            "apps/org/core/shells/cli/tests/fixture.json",
+            "Cargo.lock",
+            "apps/org/core/libs/guards/rs/Cargo.toml",
+            "flake.nix",
+        ] {
+            assert!(rusty(&root, f), "{f}");
+        }
+        for f in [
+            "apps/org/feats/contact/server/api/x.ts",
+            "apps/org/core/libs/db/ts/src/index.ts",
+            "apps/org/core/shells/web/_e2e/contacts.test.ts",
+            "apps/org/core/shells/cli/index.md",
+            "tools/seed.mjs",
+        ] {
+            assert!(!rusty(&root, f), "{f}");
         }
     }
 

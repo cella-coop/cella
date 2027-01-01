@@ -82,7 +82,9 @@ fn suites(
         Some(Test::Guards) => {
             clock.time("guards", || rust(repo, steps, "guards", &["cella-guards"]))
         }
-        Some(Test::Cli) => clock.time("cli", || cli(repo, steps, clock)),
+        Some(Test::Cli) => clock
+            .time("cli", || cli(repo, steps, clock))
+            .and_then(|()| clock.time("stories", || stories(repo, steps, clock))),
         Some(Test::Notary) => clock.time("notary", || notary(repo, steps)),
         Some(Test::Tools) => clock.time("tools", || tools(repo, steps, clock)),
         Some(Test::Pruned { since }) => {
@@ -155,6 +157,9 @@ fn parts(repo: &Repo, steps: &Steps, chosen: Option<&reach::Selection>, clock: &
     if runs(Part::Cli) {
         clock.time("cli", || cli(repo, steps, clock))?;
     }
+    if runs(Part::Stories) {
+        clock.time("stories", || stories(repo, steps, clock))?;
+    }
     if runs(Part::Notary) {
         clock.time("notary", || notary(repo, steps))?;
     }
@@ -196,11 +201,46 @@ fn rust(repo: &Repo, steps: &Steps, name: &str, packages: &[&str]) -> Result {
 /// The cli's crates: the CLI and the analytics shell it starts.
 const CLI: [&str; 2] = ["cella-cli", "cella-analytics"];
 
-/// The cli's tests, on the dev cluster: its fold and seed tests migrate
-/// databases there, and its extend test loads the extension it loads.
+/// The cli's tests but its seed stories, on the dev cluster: its fold test
+/// migrates databases there, and its extend test loads the extension it
+/// loads. Each test file of the CLI's but the stories' runs, so a new one
+/// runs here from its first commit.
 fn cli(repo: &Repo, steps: &Steps, clock: &Clock) -> Result {
     cluster(repo, steps, clock)?;
-    rust(repo, steps, "cli", &CLI)
+    let dir = repo.root.join("apps/org/core/shells/cli/tests");
+    let mut files: Vec<String> = fs::read_dir(&dir)
+        .map_err(|e| Fail::new(format!("{}: {e}", dir.display())))?
+        .filter_map(|e| e.ok().map(|e| e.path()))
+        .filter(|p| p.extension().is_some_and(|x| x == "rs"))
+        .filter_map(|p| Some(p.file_stem()?.to_string_lossy().into_owned()))
+        .filter(|s| s != STORIES)
+        .collect();
+    files.sort();
+    let mut own = repo.cmd("cargo");
+    own.args(["test", "--quiet", "-p", CLI[0], "--lib", "--bins"]);
+    for file in &files {
+        own.args(["--test", file]);
+    }
+    let mut rest = repo.cmd("cargo");
+    rest.args(["test", "--quiet"]);
+    for package in &CLI[1..] {
+        rest.args(["-p", package]);
+    }
+    steps.run("cli", &mut [own, rest], passed)
+}
+
+/// The CLI's seed stories' test file, `tests/seed_story.rs`.
+const STORIES: &str = "seed_story";
+
+/// The CLI's seed stories, on the dev cluster: each seeds a database of its
+/// own with Lanterne and its story, nearly all of the CLI's time, so a
+/// landing gate runs them only where the diff reaches what seeds
+/// ([`reach::parts`]).
+fn stories(repo: &Repo, steps: &Steps, clock: &Clock) -> Result {
+    cluster(repo, steps, clock)?;
+    let mut cmd = repo.cmd("cargo");
+    cmd.args(["test", "--quiet", "-p", CLI[0], "--test", STORIES]);
+    steps.run("stories", &mut [cmd], passed)
 }
 
 /// The dev cluster a suite runs on, started where it is stopped, as `cella
@@ -766,6 +806,12 @@ fn reached<'a>(
     smoke: bool,
 ) -> Result<(Vec<&'a (String, PathBuf)>, Walks)> {
     let files = reach::diff(&repo.root, rev)?;
+    for file in reach::unmapped(&files) {
+        println!(
+            "{:<22} the map places it nowhere, so no suite runs for it before merge; the whole suite after merge tries it",
+            format!("unmapped {file}")
+        );
+    }
     let (suite, apps) = suite(repo, named)?;
     let judged: Vec<_> = chosen
         .into_iter()

@@ -4,7 +4,7 @@
 -- same power its features and its icon are arranged under
 -- (`012-features.sql`, `013-icon.sql`). Every member in the circle sees
 -- it as a tab of the collection beside All; one the circle publishes is
--- the coop's to find too, among the assembly's published views. A view is
+-- the org's to find too, among the assembly's published views. A view is
 -- a read's shape and never its rows: whoever opens it reads through the
 -- collection's own query, bounded by row-level security and the
 -- disclosure policies as any read is, so a published view shows each
@@ -41,7 +41,7 @@ BEGIN ATOMIC
     WHEN jsonb_typeof(payload -> 'spec') IS DISTINCT FROM 'object'
       THEN 'a view holds its spec, what its address says. Save the view as it is open.'
     WHEN jsonb_typeof(payload -> 'published') IS DISTINCT FROM 'boolean'
-      THEN 'a view is published to the coop or not. Say which, published true or false.'
+      THEN 'a view is published to the org or not. Say which, published true or false.'
   END
   FROM (SELECT payload ->> 'circle' AS circle) p
   LEFT JOIN circle.circle c ON c.id = p.circle;

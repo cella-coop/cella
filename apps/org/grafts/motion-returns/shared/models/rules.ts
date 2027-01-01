@@ -43,7 +43,7 @@ export const rules = [
   rule<Approving>({
     on: [approve, distribute, employ],
     when: (s) => s.id.exists(),
-    refuse: { reason: 'no motion {cited}', fix: 'Cite a motion the coop holds.' },
+    refuse: { reason: 'no motion {cited}', fix: 'Cite a motion the org holds.' },
   }),
   rule({
     on: [approve, distribute, employ],
@@ -53,7 +53,7 @@ export const rules = [
   rule<Adopting>({
     on: adopt,
     when: (s) => s.id.exists(),
-    refuse: { reason: 'no motion {cited}', fix: 'Cite a motion the coop holds.' },
+    refuse: { reason: 'no motion {cited}', fix: 'Cite a motion the org holds.' },
   }),
   rule<Adopting>({
     on: adopt,

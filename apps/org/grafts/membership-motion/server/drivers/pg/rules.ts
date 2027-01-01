@@ -189,7 +189,7 @@ export const guards = [
     'membership_motion.support_asks',
   ].map((fn) => ({
     fn,
-    sqlOnly: 'several records: each of the motion\'s actions of its kinds, judged against the members, circles, roles or the coop as they stand; a SELECT over them, no SELECT CASE',
+    sqlOnly: 'several records: each of the motion\'s actions of its kinds, judged against the members, circles, roles or the org as they stand; a SELECT over them, no SELECT CASE',
   }) satisfies Guard),
   ...['membership_motion.supports', 'membership_motion.ends_support'].map((fn) => ({
     fn,

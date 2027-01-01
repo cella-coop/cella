@@ -16,7 +16,7 @@ RETURN templated.scope IS NOT DISTINCT FROM 'own'
 -- The default bundle on a day: every mandate of the template in force
 -- then (`circle.templated`), the members', the lead's, the
 -- secretary's, by id. Each is a mandate policy of the assembly, so a
--- coop changes the template by motion, and the change reaches only the
+-- org changes the template by motion, and the change reaches only the
 -- circles created after it. The creation's entry names it, so the log
 -- says what a circle was created with.
 CREATE FUNCTION circle.bundle(day date) RETURNS bigint[]

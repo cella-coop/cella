@@ -20,7 +20,7 @@ export interface Founder {
   shares: number
 }
 
-// A coop as it is founded from its terms: the legal form it chose, by
+// An org as it is founded from its terms: the legal form it chose, by
 // its id in the register (`scop-sarl-fr`); the template its founding
 // motion started from, if any, as the motion feat's generator names it,
 // its version, parameters and hash, the parameters naming that same
@@ -45,7 +45,7 @@ export interface Composing {
   seated?: Record<string, string[]>
 }
 
-// A mock coop as it is founded with the state it held before its log:
+// A mock org as it is founded with the state it held before its log:
 // the legal form it chose; the template it started from, if any; its
 // founding motion, by its id, the root's motion its founders decided,
 // which adopts the form's defaults; and `load`, which writes its
@@ -62,7 +62,7 @@ export interface Carrying {
   load: (tx: Db) => Promise<Record<string, number>>
 }
 
-// A coop's founding: from its terms, or carrying a mock coop's state.
+// An org's founding: from its terms, or carrying a mock org's state.
 export type Founding = Composing | Carrying
 
 // What a founding carries of the slices' own parts, each as that slice's
@@ -77,7 +77,7 @@ export interface Parts {
   'circle-policy': ({ policy: string } & Granted)[]
 }
 
-// A coop as it was founded from its terms: the legal form it chose, the
+// An org as it was founded from its terms: the legal form it chose, the
 // template it started from or none, its founding motion, where the
 // founding came from, and what each slice's part wrote.
 export interface Composed {
@@ -88,7 +88,7 @@ export interface Composed {
   parts: Parts
 }
 
-// A mock coop as it was founded: the legal form it chose, the template
+// A mock org as it was founded: the legal form it chose, the template
 // it started from or none, its founding motion, where the founding came
 // from, how many rows of each kind it wrote, and the rows it carries:
 // each state table's, by its name, a personal value marked for the
@@ -105,5 +105,5 @@ export interface Carried {
   refs: { from: string; role: string; to: string[] }[]
 }
 
-// A coop as it was founded.
+// An org as it was founded.
 export type Founded = Composed | Carried

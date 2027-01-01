@@ -103,7 +103,7 @@ CREATE FUNCTION person.revokes(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN d.key IS NULL THEN 'no device ' || coalesce(left(p.key, 16)::text, 'none') || ' is enrolled. Name a device the coop holds.'
+    WHEN d.key IS NULL THEN 'no device ' || coalesce(left(p.key, 16)::text, 'none') || ' is enrolled. Name a device the org holds.'
     WHEN d.address <> cella.actor() THEN 'device ' || coalesce(left(p.key, 16)::text, 'none') || ' is another person''s, and a person revokes only their own. Sign in as the person whose device it is.'
     WHEN d.revoked IS DISTINCT FROM cella.verdict_date() THEN 'device ' || coalesce(left(p.key, 16)::text, 'none') || ' was not revoked by this write. Revoke a device not yet revoked.'
   END

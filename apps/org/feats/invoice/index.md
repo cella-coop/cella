@@ -3,7 +3,7 @@ title = "Invoice"
 updated = 2026-12-31
 +++
 
-What the coop bills: issue an invoice, send it, record what is paid
+What the org bills: issue an invoice, send it, record what is paid
 against it, and void it when it is wrong. An invoice carries everything
 that must appear on it as issued, including the name and address it bills,
 as text; the link to a contact record is the `contact-invoice` graft's, the
@@ -14,7 +14,7 @@ it posts are the `invoice-transaction` graft's.
 
 | Entity | Fields | Notes |
 |---|---|---|
-| invoice | `id`, `issued`, `due`, `bill_to`, `bill_address?`, `seller`, `label`, `currency`, `lines[]`, `net`, `vat`, `total`, `rated?`, `voided?`, `reason?` | `id` is the series and its number, four digits or more, `F-2026-0056`, and `F-2026-10000` after `F-2026-9999`, in every list too, which orders ids by their number, never as text; `currency` the invoice's, the coop's base unless it says otherwise, its amounts, its lines' and its payments' in that currency's minor units, and the entries issuing it and recording its payments carry it |
+| invoice | `id`, `issued`, `due`, `bill_to`, `bill_address?`, `seller`, `label`, `currency`, `lines[]`, `net`, `vat`, `total`, `rated?`, `voided?`, `reason?` | `id` is the series and its number, four digits or more, `F-2026-0056`, and `F-2026-10000` after `F-2026-9999`, in every list too, which orders ids by their number, never as text; `currency` the invoice's, the org's base unless it says otherwise, its amounts, its lines' and its payments' in that currency's minor units, and the entries issuing it and recording its payments carry it |
 | line | `description`, `quantity`, `unit_price`, `amount`, `vat_rate`, `stacked[]` | `amount` = quantity × unit price; `vat_rate` its VAT's rate, its jurisdiction's first levy, a VAT, the GST or HST, or a US sales tax; `stacked` each levy the jurisdiction stacks on it, its key and rate, Quebec's QST ([stacked taxes](#stacked-taxes)) |
 | rated | `service`, `jurisdiction`, `rate`, `day` | the sales tax a rate service gave at the sale's destination, kept with the invoice it taxed ([sales tax](#sales-tax)) |
 | payment | `at`, `amount`, `method`, `reference` | many per invoice; `reference` is the bank's |
@@ -42,7 +42,7 @@ keeps its number, and the void posts a credit note.
 | Action | Label | Atomic | Why |
 |---|---|---|---|
 | `POST /api/invoice/issue` | bounded | each item alone | numbered in a series; the server's own until rung 2 gives devices theirs |
-| `POST /api/invoice/send` | confluent | each item alone | to a client, or to a peer coop |
+| `POST /api/invoice/send` | confluent | each item alone | to a client, or to a peer org |
 | `POST /api/invoice/payment` | confluent | each item alone | payments add up |
 | `POST /api/invoice/void` | ordered | all or nothing | ordered against the payments |
 
@@ -52,7 +52,7 @@ keeps its number, and the void posts a credit note.
   series of its own and issues offline.
 - **send** delivers the issued invoice: dated sent, and over Peppol to the
   receiver it names, where it names one, once the send commits
-  ([delivery](#delivery)); as a signed event to a peer coop at rung 5.
+  ([delivery](#delivery)); as a signed event to a peer org at rung 5.
   Sending twice does no harm.
 - **deliver** records an access point's receipt of a send's message,
   written by the send once it has committed and its message was
@@ -195,7 +195,7 @@ invoice's entry is what it was.
 A US sale owes the sales tax of the place it is delivered to: its
 state's, its county's, its city's and its districts', which change
 by address and by quarter, so cella ships no table of them. Where the
-coop's data names a rate service (`rates`), an issue may name the sale's
+org's data names a rate service (`rates`), an issue may name the sale's
 destination, its street, city and ZIP code (`destination`), and the
 lines it taxes, by their number from 1 (`destination.taxed`), every line
 where it names none: the issue reads the rate the service gives there
@@ -203,7 +203,7 @@ on its verdict date, and each taxed line carries it in place of its own.
 A line it leaves out keeps the rate it names, 0 for one exempt, and an
 issue whose lines it leaves all out reads no rate. An
 issue naming no destination charges each line the rate it names, as a
-coop that bills only services, or sells out of state, does.
+org that bills only services, or sells out of state, does.
 
 The rate is read through the `Rates` port (`server/ports/`), a rate
 service by its driver's name, before the write's transaction, as a
@@ -218,7 +218,7 @@ destination itself, which may be a person's address, is neither kept
 nor logged; the jurisdiction the service named is.
 
 An issue is refused before it is signed, with what would fix it, where
-it names a destination and the coop's data names no rate service, or
+it names a destination and the org's data names no rate service, or
 its build binds no driver of that name ("Leave the destination out and
 type each line's rate"); where the service places the address with less
 than its highest confidence or gives no rate there ("Check the street,
@@ -230,7 +230,7 @@ clock is fixed or whose day has turned before or after California's
 and type each line's rate"); and where the verdict date moved past the
 day the rate was read before the write settled ("Issue it again"). A
 typed rate holds three decimals of a percent as a read one does, so a
-coop in a state no driver serves, or one whose service does not answer,
+org in a state no driver serves, or one whose service does not answer,
 types its real rate, 8,875 % in New York City or 9,375 % in Oakland.
 
 Its drivers:
@@ -280,7 +280,7 @@ refused in their words; and the `given` driver.
   since no column says whose they are (`009-billed.sql`); their clock
   running out redacts them, the one change an issued invoice takes.
 - `invoice.line`: description, quantity (exact decimal), unit price,
-  amount (quantity × unit price, rounded to the cent by the coop's
+  amount (quantity × unit price, rounded to the cent by the org's
   rounding mode, `cella.line_amount`) and tax rate, a
   percent with up to three decimals (5,50, or a Californian 9,375),
   read out with two where it has no third (`invoice.percent`).
@@ -292,13 +292,13 @@ refused in their words; and the `given` driver.
   `jurisdiction` it named, its own `code` for it, the `rate` in percent
   and the `day` it was read for, issued with the invoice and never
   changed ([sales tax](#sales-tax)).
-- `invoice.seller()`: the seller as the coop's particulars in force on
+- `invoice.seller()`: the seller as the org's particulars in force on
   the verdict date name it (`circle.particulars()`: its legal name, form,
   capital, SIREN, registry, VAT number and seat), each null where they
   mark none; `seller`'s default, so an invoice keeps what the
   particulars said the moment it issued, and a motion replacing them
   changes the invoices issued once it applies and no invoice issued
-  before ([the coop's particulars](../../core/feats/circle/index.md#the-coops-particulars)).
+  before ([the org's particulars](../../core/feats/circle/index.md#the-orgs-particulars)).
 - `invoice.payment`: received `at`, amount, method and the bank's
   reference, with a receipt; unique by invoice and reference.
 - `invoice.delivery`: a send's delivery over Peppol, under its message's
@@ -358,7 +358,7 @@ An invoice keeps a body, its free-form discussion, a Loro snapshot of core body'
   seat, and its GST/HST registration number where a line carries tax,
   and in Quebec its QST registration number too where a line carries the
   QST ("the seller's QST number (particulars_qst), as a line carries
-  QST"), none of them blank. A coop whose particulars lack one
+  QST"), none of them blank. An org whose particulars lack one
   issues no invoice until a motion of its assembly adopts particulars
   marking it, and the refusal names what is missing and the value that
   marks it; an issued invoice is corrected only by a void, so a missing
@@ -372,7 +372,7 @@ An invoice keeps a body, its free-form discussion, a Loro snapshot of core body'
 
 A send, payment or void of an invoice not there is refused by its
 handler before its payload is built, in the guards' words: `no invoice
-<id>. Name an invoice the coop holds.`
+<id>. Name an invoice the org holds.`
 
 Each guard's conditions are invoice's rules, declared once as data in
 `shared/models/rules.ts` ([guards from
@@ -417,7 +417,7 @@ keeping its row; a receipt sets the delivery's `at` to the moment its
 entry names, to the second, where it holds none, so the first stands;
 no fold delivers anything; a payment records the payment under the id
 its entry names, with its day, amount, method, the bank's reference and
-the receipt of its write, in the currency its entry names, the coop's
+the receipt of its write, in the currency its entry names, the org's
 base where it names none, which must be its invoice's, an entry paying
 in another refused, naming it; one that merged adds nothing; a void
 voids it on its day, its reason as its commitment. The entry each posts
@@ -524,7 +524,7 @@ transaction `write` opens:
   under every row-level policy they read by; a send, payment, void or
   body's save of an invoice not there, or of one the actor cannot read,
   is refused here, before its payload is built, in its guards' words,
-  `no invoice <id>. Name an invoice the coop holds.`, so a refusal never tells that an invoice exists.
+  `no invoice <id>. Name an invoice the org holds.`, so a refusal never tells that an invoice exists.
   Inside the transaction a send or a void reads the write's verdict
   date. A payment reads only the invoice's currency and circle, which no
   write changes, so it has no version to append over. A send naming a
@@ -532,13 +532,13 @@ transaction `write` opens:
   message and whether the receiver takes it
   ([delivery](#delivery)). An issue loads
   only the sales tax at the destination it names, where it names one:
-  the coop's rate service and the verdict date, as its reader reads
+  the org's rate service and the verdict date, as its reader reads
   them, then the rate the service gives there on that day
   ([sales tax](#sales-tax)). Inside the transaction it spends the series' next number (`invoice.spend`), prices its
   lines, sums its amounts, fills in its due day thirty days after issue
-  where the request named none, and names the seller as the coop's
+  where the request named none, and names the seller as the org's
   particulars name it then (`invoice.seller`), its circle, the root's,
-  and its currency, the coop's base.
+  and its currency, the org's base.
 - **Decide** reads the command as the event its entry will be (`event`),
   on the verdict date and by the actor, evolves the invoice by it, and
   judges what evolve leaves by invoice's rules (`decide`), so a write its
@@ -567,7 +567,7 @@ They reach the database only through the `Invoices` port
 (`server/ports/`, [ports and
 drivers](../../../../_corpus/doc/architecture/package.md#ports-and-drivers-laid-out)),
 opened on the reader's connection for `load` and on the write's
-transaction for the rest: `taxing` reads the coop's rate service and
+transaction for the rest: `taxing` reads the org's rate service and
 the verdict date, `claim` spends an issue's number, prices its
 lines, a taxed line's at the rate read, and names its seller, circle and currency, `load` reads an
 invoice as the reader reads it, `printed` what its PDF prints, which a
@@ -663,7 +663,7 @@ soonest due first, each with whom it bills, its label, what is owed and
 its due day; its calendar places each on the day it is due; overdue reads the
 server's clock, a read no guard depends on. New issues one (`issue`) in a
 series the feat offers, to a name and the address billed, and, where
-the coop's data names a rate service, the address it is delivered to,
+the org's data names a rate service, the address it is delivered to,
 each line's rate then left empty to tax it there, `Sales tax %` in
 place of `VAT %`. An invoice's
 page, its header's crumb its number, is titled by what it bills for,
@@ -776,9 +776,9 @@ invoice, through the [GOBL core library](../../core/libs/gobl/index.md):
   no field of GOBL's.
 - `toGobl(standard, country, at, codes)` writes it as a GOBL
   `bill/invoice`: its number within its series as `code`, the buyer's
-  address lines as GOBL's parts in `country`, the coop's where they name
+  address lines as GOBL's parts in `country`, the org's where they name
   none, the seller by its VAT number as a `tax_id`, a Canadian business
-  number, which carries no country's prefix, under the coop's country
+  number, which carries no country's prefix, under the org's country
   whole, and its SIREN and its QST number as identities, each line's VAT
   and each levy stacked on it a tax of its own, in the category `codes`
   names, the build's jurisdiction's where none is named (`coded`): a
@@ -786,7 +786,7 @@ invoice, through the [GOBL core library](../../core/libs/gobl/index.md):
   `HST`, and a provincial sales tax stacked on the GST, Quebec's QST and
   British Columbia's, Saskatchewan's and Manitoba's, `PST`, as GOBL's
   Canadian regime names them, each line's VAT in the category of the levy
-  whose standard rate it bears, so a Quebec coop's line delivered in
+  whose standard rate it bears, so a Quebec org's line delivered in
   Ontario, bearing the HST at 13%, carries its VAT as `HST` beside its
   other lines' `GST`, and a rate no levy of the country takes as its
   standard, 0% among them, in the build's own; its taxes by category and
@@ -809,7 +809,7 @@ invoice, through the [GOBL core library](../../core/libs/gobl/index.md):
   its number, where it says one, its place from 1, its VAT, at a rate,
   there exactly where the document names VAT, so an untaxed line is never
   read as one at 0% nor one at 0% as untaxed, a price no more decimals than its currency has, the sum the lines',
-  the VAT each line's at its rate rounded alone by `mode`, the coop's,
+  the VAT each line's at its rate rounded alone by `mode`, the org's,
   as the notary counts it, and the total the two; every other amount it
   states is judged against the invoice those make, never set aside: its
   total without VAT the sum, each VAT rate it lists one its lines carry,
@@ -828,7 +828,7 @@ invoice, through the [GOBL core library](../../core/libs/gobl/index.md):
   or identity the invoice does not keep, as the buyer's VAT number or
   SIREN, a party's Peppol endpoint (`inboxes`), a second address, a part
   of the billed address its lines leave out or a country but `country`,
-  the coop's, a part of the seller's seat but its street, a part of its
+  the org's, a part of the seller's seat but its street, a part of its
   payment terms but its due day's day, amount and percent, and a second
   note, a note but its `general` one or a part of it but its key and
   text, so an invoice read back is never less than the document said.
@@ -855,7 +855,7 @@ government department's `GD` or a health authority's `HA` and three,
 and a Global Location Number, scheme 0088, that is not thirteen digits
 ending in its GS1 check digit; `profiled`
 gives the profile it travels under, `ehf`, Norway's EHF Billing 3.0,
-for a Norwegian seller's, by its VAT number's country or the coop's
+for a Norwegian seller's, by its VAT number's country or the org's
 where it carries none, and `bis`, Peppol BIS Billing 3.0, for any
 other; and `message(standard, from, to, country)` is the message an
 access point delivers: its key, `<id> to <receiver>`, the same however
@@ -899,7 +899,7 @@ one else: `GET /api/invoices/<id>?format=ubl` is the invoice in UBL,
 as `<id>.xml` and `<id>.json`. A format the invoice has none of, UBL
 for an invoice a line of which bears a levy stacked on its VAT among
 them, and an invoice the reader does not read, are a 404. Its page links the UBL
-beside the PDF. Formats are never shaken out of a build, since a coop
+beside the PDF. Formats are never shaken out of a build, since an org
 may be sent any.
 
 ### Delivery
@@ -907,8 +907,8 @@ may be sent any.
 A send naming a receiver's Peppol participant (`peppol`) delivers the
 invoice over Peppol once the send that dates it sent commits. It goes
 through the `AccessPoint` port (`server/ports/`), which says what an access point
-of the coop's own does, never one hosted provider's API: the
-participant it sends for, the coop, as it is registered; whether a
+of the org's own does, never one hosted provider's API: the
+participant it sends for, the org, as it is registered; whether a
 participant receives a document type under a process, as the
 receiver's capabilities name them in its metadata publisher (SMP),
 found by the network's locator (SML); and a message delivered to the
@@ -921,7 +921,7 @@ Peppol too.
 A delivery cannot be taken back, so it follows only a send the log
 holds. A send's load ([handlers](#handlers)), before the write's
 transaction, judges it and delivers nothing: the invoice as its reader
-reads it, as its PDF prints it (`printed`); the message from the coop
+reads it, as its PDF prints it (`printed`); the message from the org
 to the receiver, by `message`; whether the receiver takes it; and
 whether its message already holds a receipt. Its write asks the
 delivery in its transaction, `invoice.delivery`, only of an invoice not

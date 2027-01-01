@@ -1,7 +1,7 @@
 // The organization scenario, in every browser, light and dark, on a
 // seeded Lanterne through the dev server: Camille opens Settings from the
-// coop menu and lands on Organization, `/settings/organization`, first
-// under Organization: the coop's particulars in force, each changed by a
+// org menu and lands on Organization, `/settings/organization`, first
+// under Organization: the org's particulars in force, each changed by a
 // motion of the Assembly, and under them the scope's address and
 // timezone, each set by a host, said by an icon beside each label. The
 // form has no Save. She types a SIREN of five digits and presses Enter:
@@ -28,7 +28,7 @@ const camille = 'camille@lanterne.example'
 const montreuil = '14 rue des Graviers, 93100 Montreuil, France'
 
 eachBrowser((name, launch) => {
-  test(`${name}: Camille changes the coop's seat from Settings' Organization page, and proposes the assembly's motion from the changes to propose, light and dark`, async () => {
+  test(`${name}: Camille changes the org's seat from Settings' Organization page, and proposes the assembly's motion from the changes to propose, light and dark`, async () => {
     mkdirSync(shots, { recursive: true })
     const su = new pg.Client()
     await su.connect()
@@ -48,9 +48,9 @@ eachBrowser((name, launch) => {
           page.on('pageerror', (e) => errors.push(e.message))
           await page.goto(`${base}/inbox`)
           // Not `networkidle` alone: no browser promises a quiet network
-          // within the window a test can wait. The coop trigger is what
+          // within the window a test can wait. The org trigger is what
           // this visit needs next.
-          const trigger = page.locator('.coop button.trigger')
+          const trigger = page.locator('.org button.trigger')
           await trigger.waitFor()
           await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
           await hydrated(page)
@@ -96,7 +96,7 @@ eachBrowser((name, launch) => {
           assert.equal(await form.getByRole('button', { name: 'Proposed to Assembly' }).count(), 1, `${at}: its icon says it is proposed`)
           const dialog = await review(page, 'Assembly')
           assert.match((await dialog.locator('figure.diff').textContent()) ?? '', /SIREN\s*000000000\s*to\s*12345/, `${at}: it shows the change`)
-          assert.equal(await dialog.getByLabel('Title').inputValue(), "Change the coop's SIREN to 12345", `${at}: its title says the change`)
+          assert.equal(await dialog.getByLabel('Title').inputValue(), "Change the org's SIREN to 12345", `${at}: its title says the change`)
           assert.equal(await chosen(dialog.getByLabel('Circle')), 'ag',
  `${at}: put to the assembly`)
           assert.equal(await dialog.getByLabel('New SIREN').count(), 0, `${at}: the change is the diff, not a field`)
@@ -134,7 +134,7 @@ eachBrowser((name, launch) => {
           )
           assert.equal(
             proposed.args.wording,
-            `The coop is called {particulars_name: Lanterne}, its legal name {particulars_legal_name: Lanterne Worker Co-operative Limited Company}, a {particulars_form: Worker co-operative limited company with variable capital}, whose seat is {particulars_seat: ${seat}}, registered under SIREN {particulars_siren: 000000000} at the trade register of {particulars_rcs: Bobigny}, with the VAT number {particulars_vat: FR00000000000}, and bears the mark {particulars_logo: ${logo}}`,
+            `The org is called {particulars_name: Lanterne}, its legal name {particulars_legal_name: Lanterne Worker Co-operative Limited Company}, a {particulars_form: Worker co-operative limited company with variable capital}, whose seat is {particulars_seat: ${seat}}, registered under SIREN {particulars_siren: 000000000} at the trade register of {particulars_rcs: Bobigny}, with the VAT number {particulars_vat: FR00000000000}, and bears the mark {particulars_logo: ${logo}}`,
             `${at}: the particulars worded again, the seat typed and the rest as they stand, the logo among them`,
           )
           assert.equal((await one<{ seat: string }>('SELECT seat FROM circle.particulars()')).seat, montreuil, `${at}: nothing changes until the motion carries`)

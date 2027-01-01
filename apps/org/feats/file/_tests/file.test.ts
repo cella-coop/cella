@@ -86,7 +86,7 @@ test('only the app\'s core and this feat are migrated', async () => {
   assert.deepEqual(rows, [])
 })
 
-test('a file of the coop\'s own points at a blob named by the BLAKE3 of its bytes, which the log commits to', async () => {
+test('a file of the org\'s own points at a blob named by the BLAKE3 of its bytes, which the log commits to', async () => {
   const out = await upload({ class: 'none', subject: null, name: 'statutes.txt', type: 'text/plain', bytes: abc }, as)
   assert.equal(out.state, 'settled', out.state === 'refused' ? out.reason : '')
   const [f] = await file(db, ['fi-0001'])
@@ -128,7 +128,7 @@ test('a file never changes, and its class and subject must agree', async () => {
   )
 })
 
-test('the coop\'s own files open to anyone, a personal file to whom it concerns and who uploaded it', async () => {
+test('the org\'s own files open to anyone, a personal file to whom it concerns and who uploaded it', async () => {
   await add('fi-8201', 'bl-8201', 'expense-receipt', sofia, sofia)
   await add('fi-8202', 'bl-8202', 'payroll', sofia, camille)
   const opens = async (id: string, who: string | null) => (await content(db, id, who))?.open
@@ -156,7 +156,7 @@ test('file.stored says why a file is not the one a write stored', async () => {
   }
 })
 
-test('a personal file\'s name and hash are committed to, and the coop\'s own are logged', () => {
+test('a personal file\'s name and hash are committed to, and the org\'s own are logged', () => {
   const stored = { file: 'fi-0002', blob: 'bl-0002', class: 'expense-receipt' as const, subject: sofia, type: 'image/png', size: 3, hash: 'ab' }
   const logged = committed(stored, 'ticket.png')
   assert.deepEqual(logged.name, { $personal: { field: 'blob.receipt.name', subject: sofia, value: 'ticket.png' } })
@@ -164,7 +164,7 @@ test('a personal file\'s name and hash are committed to, and the coop\'s own are
   assert.equal(committed({ ...stored, class: 'none', subject: null }, 'statutes.txt').name, 'statutes.txt')
 })
 
-test('as the app role, the coop\'s own files are their circle\'s readers\', a personal one its person\'s, its uploader\'s and a reading power\'s; its name and hash read through blob.held only for rows the reader reads', async () => {
+test('as the app role, the org\'s own files are their circle\'s readers\', a personal one its person\'s, its uploader\'s and a reading power\'s; its name and hash read through blob.held only for rows the reader reads', async () => {
   await app.connect()
   await db.query(`CREATE SCHEMA mandate`)
   await db.query(
@@ -183,7 +183,7 @@ test('as the app role, the coop\'s own files are their circle\'s readers\', a pe
   await add('fi-9003', 'bl-9003', 'payroll', sofia, camille)
   const ids = async (actor: string | null) => (await reading(actor, `SELECT id FROM file.file WHERE id LIKE 'fi-9%' ORDER BY id`)).map((r) => r.id)
   assert.deepEqual(await ids(null), [], 'no one signed in reads none')
-  assert.deepEqual(await ids('anyone@test.example'), [], 'nor one who holds no read over the coop\'s circle')
+  assert.deepEqual(await ids('anyone@test.example'), [], 'nor one who holds no read over the org\'s circle')
   assert.deepEqual(await ids(sofia), ['fi-9001', 'fi-9002', 'fi-9003'])
   assert.deepEqual(await ids(camille), ['fi-9001', 'fi-9003'])
   assert.deepEqual(await ids('lea@test.example'), ['fi-9001', 'fi-9002'], 'a power registered for a class reads that class alone')

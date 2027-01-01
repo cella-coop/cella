@@ -7,7 +7,7 @@ import { evolved, moved, pending } from './evolved.ts'
 
 const op = 'motion:motion:found' satisfies keyof typeof actions
 
-// Motion's part of a coop's founding: the root's founding motion,
+// Motion's part of an org's founding: the root's founding motion,
 // numbered the year's next under the lock on the numbering, proposed as
 // the root by the founder named on the verdict date, its deadline that
 // day, by the procedure the root decides by with that procedure's ballot,
@@ -15,7 +15,7 @@ const op = 'motion:motion:found' satisfies keyof typeof actions
 // write's own, in the founders' order; and its close at the write's own
 // receipt, its cutoff, so every stance counts. Load: the log's length, a
 // log holding an entry refused, since a founding is its first; then the
-// number and the procedure, one the coop has none of refused. Evolve: the
+// number and the procedure, one the org has none of refused. Evolve: the
 // motion, its stances and its close, as the entry will carry them, a
 // stance its procedure's method does not count refused. Append: the
 // motion and its actions, its roll fixed (`motion.fix`), a stance by
@@ -46,12 +46,12 @@ export const founding = (input: Found, open: Open): Write<Founded> => {
       const motions = open(tx)
       const logged = await motions.logged()
       if (logged > 0) {
-        throw refusal(`the founding motion comes in with the founding, the log's first entry; the log holds ${logged} already`, 'Found the coop on an empty log.')
+        throw refusal(`the founding motion comes in with the founding, the log's first entry; the log holds ${logged} already`, 'Found the org on an empty log.')
       }
       await motions.lock()
       const { motion, procedure, by } = await motions.number(input.procedure)
       if (!procedure) {
-        throw refusal(`the founding motion is decided by ${input.procedure}, which is no procedure of the coop's`, 'Found it by the procedure its root decides by.')
+        throw refusal(`the founding motion is decided by ${input.procedure}, which is no procedure of the org's`, 'Found it by the procedure its root decides by.')
       }
       const counted = stances[procedure.method as Method]
       for (const [i, s] of input.stances.entries()) {

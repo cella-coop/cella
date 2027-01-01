@@ -3,10 +3,10 @@
 // intent"). Each browser's month is prepared from its workers' approved
 // time; Camille, the manager, opens her payslip of it and presses Approve
 // while the page's posts are held back: the run reads approved at once,
-// its approval in the activity on the coop's day the page read, its clock
+// its approval in the activity on the org's day the page read, its clock
 // set apart from the browser's, Pay in Approve's place and the header
 // pending, before anything reaches the server. Let through, it settles:
-// the header idle again, the run approved on the coop's day, its approval
+// the header idle again, the run approved on the org's day, its approval
 // reading as predicted, with no mark. The browser predicts by payslip's
 // own evolve; the guard decides on the server. Run by `cella test e2e
 // payrun`.
@@ -141,7 +141,7 @@ const until = async (list: string[]) => {
 }
 
 eachBrowser((engine, launch) => {
-  test(`${engine}: Approve shows the run approved at once, on the coop's day; settled, the server's run stands`, async () => {
+  test(`${engine}: Approve shows the run approved at once, on the org's day; settled, the server's run stands`, async () => {
     const month = months[engine]
     const browser = await launch()
     const dev = await serve()
@@ -158,7 +158,7 @@ eachBrowser((engine, launch) => {
       assert.equal(await stands(hers.page), 'approved', `${engine}: the run reads approved at once`)
       const predicted = await approval(hers.page)
       assert.ok(predicted, `${engine}: the activity has its approval at once`)
-      assert.equal(await approvedDay(hers.page), clock, `${engine}: approved at once on the coop's day the page read, not the browser's`)
+      assert.equal(await approvedDay(hers.page), clock, `${engine}: approved at once on the org's day the page read, not the browser's`)
       assert.equal(await approvedOn(month), null, `${engine}: before the server has it`)
       assert.equal(await logged(month), before, `${engine}: nothing reached the log yet`)
       assert.ok(await until(hers.posts), `${engine}: the approval's post left the browser`)
@@ -167,7 +167,7 @@ eachBrowser((engine, launch) => {
       for (let i = 0; i < 100 && (await approvedOn(month)) !== clock; i++) {
         await new Promise((done) => setTimeout(done, 100))
       }
-      assert.equal(await approvedOn(month), clock, `${engine}: the write settled on the coop's day`)
+      assert.equal(await approvedOn(month), clock, `${engine}: the write settled on the org's day`)
       await waiting(hers.page).waitFor({ state: 'detached', timeout: 20_000 })
       // The settled run is drawn as it left the record once the header
       // goes idle again, with no flick back to the read before it
@@ -179,8 +179,8 @@ eachBrowser((engine, launch) => {
         stood = await stands(hers.page)
       }
       assert.equal(stood, 'approved', `${engine}: settled, the run approved`)
-      assert.equal(await approval(hers.page), predicted, `${engine}: settled, approved on the day predicted, the coop's ${clock}, not the browser's`)
-      assert.equal(await approvedDay(hers.page), clock, `${engine}: settled, approved on the coop's day`)
+      assert.equal(await approval(hers.page), predicted, `${engine}: settled, approved on the day predicted, the org's ${clock}, not the browser's`)
+      assert.equal(await approvedDay(hers.page), clock, `${engine}: settled, approved on the org's day`)
       assert.equal(await form(hers.page, 'approve').count(), 0, `${engine}: the server's run stands where the prediction was`)
       assert.equal(await hers.page.getByRole('button', { name: /^Why .* was not done$/ }).count(), 0, `${engine}: no mark`)
       assert.deepEqual(hers.errors, [], `${engine}: Camille's page threw nothing`)

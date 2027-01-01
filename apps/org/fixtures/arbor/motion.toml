@@ -187,7 +187,7 @@ args = { kind = "right", wording = "Every {right: person} holds {power: keep-age
 kind = "policy"
 args = { kind = "mandate", wording = "The members of {members: every} circle hold {power: post-approved}, to post in the books the entries of the bills it pays" }
 
-# Any member issues the coop's invoices, and the issue posts its entry in
+# Any member issues the org's invoices, and the issue posts its entry in
 # the books with it.
 [[motion.action]]
 kind = "policy"

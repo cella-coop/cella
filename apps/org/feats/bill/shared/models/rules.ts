@@ -45,7 +45,7 @@ const pay = 'bill:bill:pay'
 export const known = rule<Judged>({
   on: [record, approve, pay],
   when: (s) => s.id.exists(),
-  refuse: { reason: 'no bill {named}', fix: 'Name a bill the coop holds.' },
+  refuse: { reason: 'no bill {named}', fix: 'Name a bill the org holds.' },
 })
 
 // In the order each guard tries them: the first that refuses says why.

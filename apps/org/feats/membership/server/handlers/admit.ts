@@ -30,7 +30,7 @@ const admitted = async (tx: Db, input: Admit, open: Open, s: Evolved): Promise<A
   const next = await moving(open(tx), op, { member: input.member, shares: input.shares }, s)
   const root = await open(tx).root()
   if (!root) {
-    throw refusal('the coop has no root circle to admit a member into', 'Found the coop first.')
+    throw refusal('the org has no root circle to admit a member into', 'Found the org first.')
   }
   const joined = await joining(tx, { circle: root, member: input.member })
   return { member: input.member, since: next.since ?? '', circle: root, seat: joined.seat }

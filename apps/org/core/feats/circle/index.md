@@ -1,11 +1,11 @@
 +++
 title = "Circle"
-updated = 2026-12-27
+updated = 2026-12-28
 +++
 
-Core's circles: the coop's structure and the authority that flows
+Core's circles: the org's structure and the authority that flows
 through it, which every feat builds on, as groups are in standard RBAC.
-It is a core feat of org, `apps/org/core/feats/circle`, which no coop
+It is a core feat of org, `apps/org/core/feats/circle`, which no org
 removes, and no feat of `feats/`: its tables are in the `circle`
 schema, which every feat's and graft's SQL may reference as it references `cella.*`, and its actions are core's. A
 circle is a self-governing unit, after sociocracy: the general assembly, a
@@ -26,20 +26,20 @@ so no action of it is declared.
 
 | Entity | Fields | Notes |
 |---|---|---|
-| circle | `id`, `name`, `assembly`, `purpose`, `procedure` | `assembly` marks the general assembly, one circle and only one, which holds every power inherently; no circle contains another; `procedure` names the procedure its motions are decided by where nothing they act under asks another: consent, majority, two thirds or one of the coop's own, which the motion feat holds and checks |
+| circle | `id`, `name`, `assembly`, `purpose`, `procedure` | `assembly` marks the general assembly, one circle and only one, which holds every power inherently; no circle contains another; `procedure` names the procedure its motions are decided by where nothing they act under asks another: consent, majority, two thirds or one of the org's own, which the motion feat holds and checks |
 | role | `id`, `circle`, `name`, `duty`, `holders?`, `owner?` | `circle` is one circle, or `*` for a role every working circle has; `holders` caps how many hold it at once in a circle, one manager or one lead a circle, none uncapped; no role is built in; `owner`, the slice that registered it ([seats](#seats)), none for a role a motion made |
 | grantee | `id`, `kind`, `circle?`, `role?` | what a mandate is granted to, what a procedure's party names and what a motion is proposed as ([motion](../../../feats/motion/index.md#schema)): a `circle` or a `role`, by its id, one row for each, made as the circle or the role is, or a `circle_role`, a `*` role as held in one circle, its `circle` and `role` beside its id, the circle's and the role's joined by a dot (`web.lead`, `circle.circle_role`), one row for each pair, made as the circle is for every `*` role and as a `*` role is for every circle, or `members`, the members of a circle, its `circle` beside its id, `members:` and the circle's id (`members:web`, `circle.members_of`), one row for each circle, made as the circle is, and one built in for the members of every circle, `members:*`, with no `circle`; or `person`, one row built in, `person`, held by every person core's person knows and never an agent, for what the law gives a person over their own ([person](#person)); so circles, roles, circles' roles, members and `person` share one key, since no circle's, role's or circle's role's id holds a colon and none may be `person`; a mandate on a `circle_role` is used by a seat in that role in that circle alone, and one on a circle's members by every seat in that circle ([the members of a circle](#the-members-of-a-circle)) |
-| mandate | `id`, `grantee`, `issuer`, `parent?`, `power`, `policy`, `currency`, `limit?`, `budget?`, `per?`, `procedure?`, `scope?`, `from`, `until?`, `revoked?` | the values of the mandate policy `policy` that grants it: its `grantee` is a role or a circle's members, an individual mandate, or a circle, a collective one; `issuer` is the circle whose motion adopted it, and `parent` the mandate it is issued under, none for one the assembly issues; `power` is an id; `limit` caps a single write, `budget` caps a cumulative total over its `per` ("month" or "year"), each in the minor units of `currency`, the currency its policy writes its cap in, the coop's base where it has none; `procedure` names the procedure a motion acting under it is decided by, which passes down to every mandate issued under it, by name, since the motion feat holds procedures; `scope` is the condition on what it covers, a circle's id, `own`, the circle its holder holds the role in or is a member of, `held`, the record their tenure is held for, or `holder`, a record whose person is the holder using it, none for the whole coop; `from` and `until` are the days its policy applies |
+| mandate | `id`, `grantee`, `issuer`, `parent?`, `power`, `policy`, `currency`, `limit?`, `budget?`, `per?`, `procedure?`, `scope?`, `from`, `until?`, `revoked?` | the values of the mandate policy `policy` that grants it: its `grantee` is a role or a circle's members, an individual mandate, or a circle, a collective one; `issuer` is the circle whose motion adopted it, and `parent` the mandate it is issued under, none for one the assembly issues; `power` is an id; `limit` caps a single write, `budget` caps a cumulative total over its `per` ("month" or "year"), each in the minor units of `currency`, the currency its policy writes its cap in, the org's base where it has none; `procedure` names the procedure a motion acting under it is decided by, which passes down to every mandate issued under it, by name, since the motion feat holds procedures; `scope` is the condition on what it covers, a circle's id, `own`, the circle its holder holds the role in or is a member of, `held`, the record their tenure is held for, or `holder`, a record whose person is the holder using it, none for the whole org; `from` and `until` are the days its policy applies |
 | right | `id`, `right`, `power`, `policy`, `currency`, `limit?`, `from`, `until?`, `revoked?` | the values of the right policy `policy`, its `limit` in the minor units of `currency` as a mandate's: a power the legal form gives every `person`, `member` or `employee` as such; no mandate, so no grantee |
-| feature group | `id`, `name`, `position` | a group of the coop's layout ([features](#features)): `id` it keeps whatever it is renamed; `position` its place among the groups, from 0 |
-| feature | `feat`, `group`, `position` | a menu item the coop's layout lists, one collection of a feature (`feature.collection`); `group` the group it sits under, by id; `position` its place in the layout, from 0 |
+| feature group | `id`, `name`, `position` | a group of the org's layout ([features](#features)): `id` it keeps whatever it is renamed; `position` its place among the groups, from 0 |
+| feature | `feat`, `group`, `position` | a menu item the org's layout lists, one collection of a feature (`feature.collection`); `group` the group it sits under, by id; `position` its place in the layout, from 0 |
 | shown | `circle`, `group` | a group of the layout a circle other than the root shows |
 | hidden | `circle`, `feat` | a menu item of the layout a circle other than the root hides |
-| known | `feat` | a feature the coop had installed when its layout was last arranged; one installed since waits in the default group until the arranger places it |
+| known | `feat` | a feature the org had installed when its layout was last arranged; one installed since waits in the default group until the arranger places it |
 | enabled_feature | `circle`, `feat` | a feature a circle enables, apart from what its sidebar shows: a feat's write in the circle is refused until it does |
 | rootward | `op`, `owner` | a registry, the ops whose record is the root's by design, as a file's upload, each registered by the feat whose op it is: the guard of enabling lets such a write naming no circle, and refuses any other ([features](#features)) |
 | catalogue | `feat`, `category`, `requires`, `builtin` | a registry, the feats the build holds, which `cella migrate` writes from each feat's `feat.toml`: its `category`, the feats it `requires` and `builtin` ([installing](#installing)) |
-| installed_feat | `feat`, `retired?` | a feat of the catalogue the coop installed by motion, kept once it retires it, with the day it did ([installing](#installing)) |
+| installed_feat | `feat`, `retired?` | a feat of the catalogue the org installed by motion, kept once it retires it, with the day it did ([installing](#installing)) |
 | message | `id`, `circle`, `thread?`, `author`, `at`, `text` | the circle's channel; planned, not built, so it has no table yet |
 
 A **power** is the id of something a write needs, such as `issue-invoice`
@@ -53,7 +53,7 @@ core's, as each kind of person says what bars one: an actor may if a seat they h
 a role with a mandate in force for the power, within its limit, or sits
 in a circle whose members, or every circle's, hold one. A power every
 member of a circle holds is granted to the members of that circle, as
-Lanterne grants what every member of the coop may do to the members of
+Lanterne grants what every member of the org may do to the members of
 the assembly (`{members: ag}`): nothing is allowed by omission. A mandate on a circle itself, a collective mandate,
 is no seat's: it is used only by a motion of that circle ([collective
 mandates](#collective-mandates)). A right is no mandate: the legal form
@@ -110,7 +110,7 @@ Web's projects, meetings and time; one on a role marking `{scope: own}`
 covers those of the circle its holder holds the role in, so each
 working circle's lead covers their own circle's alone, and one on a
 circle's members those of that circle; one marking none
-covers the whole coop, every circle's records. One on a role marking
+covers the whole org, every circle's records. One on a role marking
 `{scope: held}` covers no circle's records: it covers the one record
 the holder's tenure is held for ([seats](#seats)), where a write binds
 it as an end ([permission
@@ -208,10 +208,10 @@ records and its roles act on them from the day it is created, with no
 further motion. The bundle is every mandate in force on the members of
 every circle or on the roles every circle has (`*`) scoped `{scope:
 own}`: the members', which every seat in a circle holds there, and
-those of the lead, the secretary and any other `*` role a coop defines.
+those of the lead, the secretary and any other `*` role an org defines.
 Each is a mandate policy of the assembly like any other,
 its values copied into `circle.mandate` as it is adopted, never parsed
-from its wording, so the bundle is a template each coop changes by
+from its wording, so the bundle is a template each org changes by
 motion of the assembly: adopting such a mandate adds to it,
 ending or replacing one takes from it.
 
@@ -239,7 +239,7 @@ says what a circle was created with. The founding issues each circle it
 makes beside the root its copy the same way, of the bundle in force on
 its verdict date, once its policies are in. A later change to the
 template reaches only the circles created after it: a circle created
-before it keeps its own copy, and a coop that wants an older circle to
+before it keeps its own copy, and an org that wants an older circle to
 hold what the template now says grants that circle's role a mandate by
 motion, as `The {role: lead} role of {circle: web} holds …`. A role
 made for one circle holds only what a motion grants it.
@@ -248,7 +248,7 @@ made for one circle holds only what a motion grants it.
 `The members of the {members: ag} circle hold {power: read}, to read
 every circle's records`, marking no scope, so every member of the
 assembly reads every circle's records
-([reading](#reading)). A coop that keeps its books closed adopts none,
+([reading](#reading)). An org that keeps its books closed adopts none,
 and its members read their own circles' records and what the law gives
 them. What every member reads of the totals of members' own figures,
 their pay, time, capital, work share and expenses, is open books'
@@ -284,7 +284,7 @@ each action is carried out ([motion](../../../feats/motion/index.md#circles)).
 | `seat-member` | giving and ending a seat (`circle:seat:add`, `:remove`) |
 | `create-circle` | creating a circle (`circle:circle:create`) |
 | `amend-circle` | changing a circle's name, purpose or procedure (`circle:circle:amend`), and making and changing its roles (`circle:role:make`, `:amend`) |
-| `arrange-features` | arranging the coop's layout over the root, and a circle's groups shown, menu items hidden and features enabled over the circle, by motion (`circle:circle:arrange`, `.show`, `.hide-item`, `.enable`), or at once by a holder on a seat (`circle:feature:arrange`, `circle:group:show`, `circle:item:hide`, `circle:feature:enable`), where the mandate's scope covers the circle, its own for `{scope: own}`, so unlike every power above a circle may hold it over itself ([features](#features)) |
+| `arrange-features` | arranging the org's layout over the root, and a circle's groups shown, menu items hidden and features enabled over the circle, by motion (`circle:circle:arrange`, `.show`, `.hide-item`, `.enable`), or at once by a holder on a seat (`circle:feature:arrange`, `circle:group:show`, `circle:item:hide`, `circle:feature:enable`), where the mandate's scope covers the circle, its own for `{scope: own}`, so unlike every power above a circle may hold it over itself ([features](#features)) |
 
 Whom a circle's motion decides about is `motion.decides`, and
 never where a circle sits, since none nests: the assembly decides about
@@ -330,7 +330,7 @@ is every circle's members they are the assembly's to grant and hold in
 every circle. `circle_person.may` finds them on any seat the actor
 holds; the guard of the slice that knows which circle an action
 concerns (`motion.sits`, `meeting_membership.sits`) asks for a seat in
-that circle. What every member of the coop may do an org grants to the
+that circle. What every member of the org may do an org grants to the
 members of its root circle, as Lanterne grants `edit-contact`,
 `edit-document`, `edit-task` and `invite-member` to `{members: ag}`, so
 a member suspended, excluded or gone, whom the assembly no longer
@@ -351,7 +351,7 @@ adopted, as a mandate's are into `circle.mandate`, by the same
 one right, a power, at most a limit, and no other value. Who is one of
 them on a day is core person's to say, `person.holds(actor, right,
 day)`, by the function each kind of person registers there: `person`
-the people the coop knows, `membership` its active members,
+the people the org knows, `membership` its active members,
 `employment` those employed. Core's guard on every op
 with a power takes a right, `circle_person.entitled`, beside the
 mandates on the actor's seats, so Inès, employed and no member, holds an
@@ -361,7 +361,7 @@ since 30 November 2025, a person's alone.
 A right lets each act on what is their own: the feat's guard that the
 record is theirs stays, and a right is never the authority a read asks
 (`circle_person.covered`), so it opens no one else's rows. It reaches the
-whole coop, is issued under no mandate, and no mandate is issued under
+whole org, is issued under no mandate, and no mandate is issued under
 it.
 
 *Accepted*: rights retire into mandates. Each row of the table below
@@ -390,10 +390,10 @@ mandate](../../../../../_corpus/doc/architecture/commands.md#every-power-from-a-
 | person | `keep-profile` | their profile (`person:person:profile`) and erasing their contact details (`person:person:forget`) |
 | person | `keep-devices` | enrolling and revoking their devices (`person:device:enrol`, `:revoke`) |
 | person | `keep-agents` | granting and revoking the mandates of the agents they answer for, and an agent renewing its own (`circle-person:mandate:grant`, `:revoke`, `:renew`); held to those by circle-person's guards ([the agent's mandate](../../grafts/circle-person/index.md#the-agents-mandate)) |
-| person | `upload-file` | uploading a file of the coop's (`file:file:upload`) |
+| person | `upload-file` | uploading a file of the org's (`file:file:upload`) |
 | person | `accept-invitation` | taking up their invitation (`membership:member:accept`) |
 | person | `file-record` | filing a record of their own on their member record (`blob:attachment:attach`, through membership's attachments socket) |
-| person | `mark-read` | marking a text the coop adopted read (`document-membership:version:read`) |
+| person | `mark-read` | marking a text the org adopted read (`document-membership:version:read`) |
 | person | `record-import` | recording an import of their own (`import:run:record`) |
 | person | `withdraw-membership` | withdrawing their own membership, and the freeze and withdrawal of their capital that follow (`membership:member:withdraw`, `account:own:freeze`, `account:own:withdraw`); worded on every person, since the withdrawal ends the membership on its own verdict date, and held to a member's own by the membership feat's guard |
 | person | `erase-own-data` | erasing all their own personal data once they have left (`membership:member:erase`), within the holds the law keeps; held to their own, and to one who has left, by the membership feat's guard |
@@ -415,8 +415,8 @@ every circle lets every member of a circle read their own circle's
 records. A power a
 feat names as reading its rows in `cella.reading` reads them too, by
 its scope, as Expense's `approve-expense` lets Web's lead read Web's
-expenses and the manager's, on the whole coop, every circle's. Open books, where a
-coop adopts it, is a mandate for `read` on the members of the assembly
+expenses and the manager's, on the whole org, every circle's. Open books, where a
+org adopts it, is a mandate for `read` on the members of the assembly
 marking no scope, so every member reads every circle's records ([the default
 bundle](#the-default-bundle)). What the law gives every member to read, the year's accounts and the
 activity report, needs no mandate, and a person reads what is theirs,
@@ -481,7 +481,7 @@ function that filters its rows by its reader asks it in place of
 
 ### Who reads the structure
 
-The coop's structure is its members' (the operator, 6 November 2026:
+The org's structure is its members' (the operator, 6 November 2026:
 "members of the scope read it; a signed-in person who is not a member
 reads none of it"): core's circles, roles and grantees, the mandates,
 the rights and open books' values, the members and the tenures, and
@@ -498,8 +498,8 @@ structure, not even their own seats, their tenures, the circles and
 roles those name or the mandates on their roles: a seat opens no read
 of the structure. What their seats let them do the authority still
 judges, as a guard does, without showing them the structure it reads.
-They read only what the coop publishes by motion
-([what the coop publishes](#what-the-coop-publishes)).
+They read only what the org publishes by motion
+([what the org publishes](#what-the-org-publishes)).
 No one signed in reads none of it. A write's transaction and a
 superuser's session read the whole (`circle.whole()`), and the guards
 role reads every row, as it reads a slice's.
@@ -510,7 +510,7 @@ them, under row-level security, enabled and forced, with the policies
 role; the forms and their defaults, the same in every scope, are
 registries every reader reads. `circle.seat` reads as its reader, so a
 member sees every seat through it and a non-member none but those the
-coop publishes. `circle.inside()` runs as its owner, so a policy asks
+org publishes. `circle.inside()` runs as its owner, so a policy asks
 it without reading the table it guards, and says no more than whether;
 `circle.held()`, the grantees the reader's seats make them, the roles
 they hold and the members of each circle they sit in and of every
@@ -538,17 +538,17 @@ name and the procedure that decides them, `circle.applied()`, declared
 so a report asks them as its reader (`circle.disclosed`), and shows a
 person who is no member only their own cells of a counted view.
 
-### What the coop publishes
+### What the org publishes
 
 What a person who is no member reads of the structure beyond their own
-is the coop's choice by motion (the operator, 6 November 2026: "except
-what the coop publishes by motion, the same pattern as the shared
+is the org's choice by motion (the operator, 6 November 2026: "except
+what the org publishes by motion, the same pattern as the shared
 totals ruling of 5 Nov (sharing set by motion)"): a rule of the
 assembly marking one value, `publish`, the parts it publishes, as a
-coop that shows its circles and its roles to its candidates reads:
+org that shows its circles and its roles to its candidates reads:
 
 ```text
-The coop publishes its {publish: circles and roles} to every person signed in to the scope, member or not
+The org publishes its {publish: circles and roles} to every person signed in to the scope, member or not
 ```
 
 The parts are a list, by commas and a last `and`, each one of five:
@@ -595,18 +595,18 @@ person signed in reads a part published whole, as a member does, and
 nothing of a part that is not; `circle.publication` itself is the
 members'. Lanterne publishes nothing.
 
-### The coop's particulars
+### The org's particulars
 
-What the coop is called, and the mentions its invoices print, are the
+What the org is called, and the mentions its invoices print, are the
 assembly's by motion, never a setting a host makes: a rule of the
-assembly marking the coop's particulars, each a text, as Lanterne's
+assembly marking the org's particulars, each a text, as Lanterne's
 founding motion adopts them:
 
 ```text
-The coop is called {particulars_name: Lanterne}, its legal name {particulars_legal_name: Lanterne Worker Co-operative Limited Company}, a {particulars_form: Worker co-operative limited company with variable capital}, whose seat is {particulars_seat: 14 rue des Graviers, 93100 Montreuil, France}, registered under SIREN {particulars_siren: 000000000} at the trade register of {particulars_rcs: Bobigny}, with the VAT number {particulars_vat: FR00000000000}
+The org is called {particulars_name: Lanterne}, its legal name {particulars_legal_name: Lanterne Worker Co-operative Limited Company}, a {particulars_form: Worker co-operative limited company with variable capital}, whose seat is {particulars_seat: 14 rue des Graviers, 93100 Montreuil, France}, registered under SIREN {particulars_siren: 000000000} at the trade register of {particulars_rcs: Bobigny}, with the VAT number {particulars_vat: FR00000000000}
 ```
 
-- `particulars_name`: what the shell calls the coop by;
+- `particulars_name`: what the shell calls the org by;
 - `particulars_legal_name`: its name in law, which its invoices print
   as their seller's;
 - `particulars_form`: its legal form as its papers print it, "with
@@ -661,12 +661,12 @@ loads, whatever the guard let through
 
 `circle.particulars()` reads the particulars in force on the verdict
 date, none where no rule stands: it runs as its owner, so every reader
-reads them, signed in or not, since a coop's name and its mentions are
+reads them, signed in or not, since an org's name and its mentions are
 what its every paper prints. The invoice feat keeps them with an invoice
 as its seller as it issues (`invoice.seller()`), so a motion replacing
 the particulars changes the invoices issued once it applies and never
 one issued before ([invoice](../../../feats/invoice/index.md#the-pdf)); and
-the shell calls the coop by its name and draws its logo (`named` in
+the shell calls the org by its name and draws its logo (`named` in
 `@cella/org-log`), and shows the particulars on Settings' Organization page, where a
 value's edit proposes the assembly's motion replacing them
 ([settings](../../libs/ui/index.md#settings)).
@@ -679,7 +679,7 @@ invoices issued before it and after.
 
 ## Open books
 
-What a coop shares with every member of the totals of members' own
+What an org shares with every member of the totals of members' own
 figures is its choice by motion: a rule of the assembly marking
 disclosure values, by name, each with the way it is stricter, for every
 counted view or for one, as Lanterne's reads:
@@ -730,7 +730,7 @@ electorate as it adopts each policy, by `circle.elect`, into
 `circle.electorate`, a row for each person who counted on it, and its
 fold keeps it again, so a rule adopted before someone joined binds them
 only once they opt in. Core's graft joining the circles to the people
-reads both, `circle_person.floored(day)`: every person the coop knows
+reads both, `circle_person.floored(day)`: every person the org knows
 who stood outside the electorate of the rule standing on the day and has
 not opted in, none where no rule stands. It runs as its owner and only
 the app may call it, so the analytics port asks it with the disclosure
@@ -769,7 +769,7 @@ value the strictest of those of the views the cell draws on
 ([what is withheld](../analytics/index.md#what-is-withheld)). A reader
 always reads the cells whose every row is theirs or is in a circle a
 power of theirs over the feat's rows covers. Where no disclosure rule
-stands, every other cell is withheld, whatever its floor: a coop that
+stands, every other cell is withheld, whatever its floor: an org that
 adopts none shares no such total beyond its readers' own rights.
 
 The assembly's page configures them: Open books, the motion feat's,
@@ -784,11 +784,11 @@ names none.
 
 ## Installing
 
-A coop installs a feat, or a whole category, by motion, and retires
+An org installs a feat, or a whole category, by motion, and retires
 one the same way. A feat is **available** where the build holds it and
-the coop has not installed it, **installed** once it has, and
-**retired** once the coop retires it; core is always installed, and so
-is a feat its `feat.toml` marks `builtin`, the coop's register and its
+the org has not installed it, **installed** once it has, and
+**retired** once the org retires it; core is always installed, and so
+is a feat its `feat.toml` marks `builtin`, the org's register and its
 motions, its files and its imports, so neither is installed or retired
 by motion. What the build holds is the **catalogue**,
 `circle.catalogue`, a registry `cella migrate` writes whole from the
@@ -797,21 +797,21 @@ feats it **requires**, which it is installed with, and whether it is
 `builtin` ([feat flags](../../../../../_corpus/doc/architecture/feat-flags.md)), and the **countries** it keeps
 jurisdiction data for, a file each in its models' `jurisdictions/`,
 none where it keeps none ([jurisdictions in the
-feats](../../../../../_corpus/doc/architecture/locales.md#jurisdictions-in-the-feats)). What the coop installed is
+feats](../../../../../_corpus/doc/architecture/locales.md#jurisdictions-in-the-feats)). What the org installed is
 `circle.installed_feat`, a row a feat, which keeps a retired feat with
 the day it retired, `retired`. Circle's `catalogue(db)` reads the
 catalogue's feats and their countries, as the motion feat's template
 generator installs from them. `circle.installed()` reads both: core's
 three, and every feat of the catalogue `builtin`, installed or retired,
 since a retired feat stays a feature, its rows and its place in the
-layout kept; `circle.live()` reads the feats the coop installed and has
+layout kept; `circle.live()` reads the feats the org installed and has
 not retired, `circle.retired()` those it retired, `circle.available()`
 the feats of the catalogue it has neither installed nor retired, and
 `circle.categories()` the categories of the catalogue's feats not
 `builtin`, each in the order of its name. The build carries the feats
 its `app.toml` names, which `cella registry` writes into `built.json`
 beside this doc; `cella migrate` refuses a database that installed a
-feat the list lacks, naming each, so a coop is served only by a build
+feat the list lacks, naming each, so an org is served only by a build
 carrying every feat it installed, retired or not ([IV.
 Composition](../../../../../_corpus/doc/architecture/axioms.md#iv-composition)).
 It refuses too a database whose log holds an entry of an op of a feat
@@ -824,18 +824,18 @@ An install names feats and categories, separated by commas,
 `circle.named(names)` reading them into feats: a name is a feat of the
 catalogue first, else a category, every feat of it not `builtin`. It
 installs those of them not installed, and reinstates a retired one, its
-rows as the coop left them. `circle.install_flaw(names, installed)`
+rows as the org left them. `circle.install_flaw(names, installed)`
 judges it against the feats installed and not retired: something named,
 each name a feat or a category of the catalogue, none a feat always
 installed, a feat among them available, no feat it would install
-keeping jurisdiction data and holding none for the coop's country, the
+keeping jurisdiction data and holding none for the org's country, the
 country of `cella.jurisdiction`, and every feat each of them requires
 installed, always installed or named with it; refused, it names what
 would fix it, `report is installed already: install one of meeting,
 or a category, office`, `account holds no data
-for DE, the coop's country, only for ES, FR: add its jurisdictions/de.ts,
+for DE, the org's country, only for ES, FR: add its jurisdictions/de.ts,
 or install another feat`, or `returns requires transaction, which the
-coop has not installed: name it in the install too`. A category is
+org has not installed: name it in the install too`. A category is
 refused the same where one of its feats lacks the country, and a feat
 keeping no jurisdiction data installs in every country. It is decided by motion
 alone: an `install-feat` action of a motion of a circle holding
@@ -845,7 +845,7 @@ later write of the layout judges ([features](#features)). Its entry
 carries the names, the feats it installed, `feats`, and those installed
 before it, `was`, which its handler reads in the write's transaction;
 `circle.installs` judges it as written, `install_flaw` against `was`,
-its `feats` those the names name that `was` lacks, and the coop's
+its `feats` those the names name that `was` lacks, and the org's
 installed now `was` and `feats` together; it folds by
 `circle.fold_install`, so a log holding an install folds to the
 installs its live write left, which `cella test e2e founding` holds on
@@ -878,7 +878,7 @@ retire with them**, `grafts`: each graft joining a feat it retires, by
 the owners the notary's registries name (`circle.joints`), since a graft
 exists only while all its feats are installed. `circle.retires` judges
 it as written, `retire_flaw` against `was`, its `feats` those the names
-name that `was` holds, its `grafts` those joining them, and the coop's
+name that `was` holds, its `grafts` those joining them, and the org's
 installed now `was` without `feats`; it folds by `circle.fold_retire`,
 which keeps each feat's row with the entry's day, so a log holding a
 retire folds to the installs its live write left, which `cella test e2e
@@ -900,16 +900,16 @@ installs every category at its founding (`circle.toml`'s `install`).
 
 ## Features
 
-The coop lays its features out once, and each circle shows what it
-uses of that layout. A **feature** is a feat the coop has installed,
+The org lays its features out once, and each circle shows what it
+uses of that layout. A **feature** is a feat the org has installed,
 named by its schema, or one of core's own collections, which are no
 feat: `circle`, its circles and mandates, `person`, its people, and
 `policy`, its register. Which are installed `circle.installed()` reads:
-core's three, and every feat of the catalogue the coop installed, retired or not, or
+core's three, and every feat of the catalogue the org installed, retired or not, or
 its `feat.toml` marks `builtin` ([installing](#installing)); a graft is
 never one. So
 there are two things a circle says of a feature, apart: what its
-sidebar shows, and what it enables. The coop's **layout** is its menu:
+sidebar shows, and what it enables. The org's **layout** is its menu:
 it lists **menu items**, each one collection of a feature,
 `feature.collection`, so circle's Circles and person's People are two
 items, each placed under one of the layout's groups in any order, apart
@@ -931,7 +931,7 @@ Organization: circle.circles, person.people, motion.motions; Work: project.proje
 
 SQL knows no feat's collections: an item is sound where it is
 `feature.collection` of a feature installed, and the shell knows which
-collections a feat owns. A feature the coop installed since the layout
+collections a feat owns. A feature the org installed since the layout
 was last arranged, which neither it lists by an item nor it knew then
 (`circle.known`, the features installed as it was arranged, its entry
 carrying them as `installed` and those that waited as `waiting`),
@@ -1107,7 +1107,7 @@ read it from the record: a mandate scoped to Web covers assigning a
 task of Web's, and one scoped to the root or to another circle does
 not. Where the record is not there, the write names no circle, and the
 graft refuses it, by its trigger or its guard.
-Membership is exempt as core's collections are: it is the coop's
+Membership is exempt as core's collections are: it is the org's
 register, its roll of members, which every circle uses as it uses
 core's people, so neither its own writes nor a graft's joining it need
 it enabled, and Lanterne enables it nowhere: placing members on a
@@ -1134,7 +1134,7 @@ expense, file, invoice, meeting, task, timesheet: enabling
 project in web (enable-feature, arrange-features) would allow it`.
 
 A **retired** feat is built read-only ([installing](#installing)): the
-same guard refuses every op of a feat it concerns that the coop retired
+same guard refuses every op of a feat it concerns that the org retired
 (`circle.retired()`), before it judges what the circle enables, in
 every circle and whether or not the write names one, so a graft that
 retired with the feat is refused too, naming it. Refused, it names the
@@ -1153,13 +1153,13 @@ draws no action, its threads still read, and a graft retired with it
 adds none to a live feat's page. Core's own writes and the motion feat's are
 never refused by it, as none of them can be retired.
 
-The layout is the coop's, read by everyone in it; a circle's rows are
+The layout is the org's, read by everyone in it; a circle's rows are
 the structure's, read by whoever reads it ([who reads
 it](#who-reads-the-structure)).
 
 The sidebar shows what the circle the member is in shows, the
 assembly's where their cookie names none, in the layout's order and under its
-groups, and nothing else of the coop's collections but the Inbox and
+groups, and nothing else of the org's collections but the Inbox and
 Activity ([the shell](../../libs/ui/index.md#components)): what a circle does
 not show is missing, never moved. Its api's `lenses` reads each circle
 the member reads with its features spelt as one listing, and the
@@ -1187,7 +1187,7 @@ table holds only objects, so the member reads the guard's refusal, not
 the table's check. A circle's views are a tab of
 the collection after its presets for every member in that circle
 ([views](../../libs/ui/index.md#components)). One the circle publishes, a
-dashboard or a report, is the coop's too: in the assembly it is a tab of
+dashboard or a report, is the org's too: in the assembly it is a tab of
 its collection for every member, who may pin it to the sidebar, and its
 address opens it from any circle. A view is a read's shape and never its
 rows: it reads its own circle's rows wherever it opens, by a condition
@@ -1213,7 +1213,7 @@ it at once, and told to take another name; and
 `circle.setting_value`, each circle's value of each that a rule it
 adopted set, on the rule's days until it is revoked.
 `circle.setting_of(circle, name)` reads the circle's value on the
-verdict date, else the assembly's, the coop's, since circles never
+verdict date, else the assembly's, the org's, since circles never
 nest and the assembly is the root, else the default.
 
 A rule marking `setting` sets one: `{setting: reactions}` and `{value:
@@ -1261,14 +1261,14 @@ slices by its mandate, the key unique ([mandates](#mandates)),
 that marks them, `circle.electorate`, who counted on the motion that
 adopted each policy, by the policy ([open books](#open-books)), and
 `circle.publication`, the parts of the structure
-the publication publishes, `circle.particulars`, the coop's
+the publication publishes, `circle.particulars`, the org's
 particulars, and `circle.setting_value`, a circle's value of a setting
 of `circle.setting` ([settings](#settings)), and `circle.human_only`, the
 commands the assembly's rules keep from agents, by each command's id
 ([human-only
 commands](../../../../../_corpus/doc/architecture/agents.md#human-only-commands)),
 each on its rule's days until it is revoked, and
-`circle.feature_group` and `circle.feature`, the coop's layout, its
+`circle.feature_group` and `circle.feature`, the org's layout, its
 groups by id and its features by feat, each one's positions distinct, and
 `circle.shown` and `circle.hidden`, each circle's rows of it
 ([features](#features)), keyed by the circle and the group or the feat; a role's `holders` is a positive count or none. Every circle and every role is a grantee, and so are each circle's
@@ -1332,7 +1332,7 @@ mandate issued under it by `circle.revoke`.
 Who is in which circle, and who holds which role: a circle's members,
 people and roles, and a person's tenures of roles, and the seats read
 from them (`007-seat.sql`). Any person may hold a role or be a member
-of a circle, member of the coop or not; whether a seat counts on a day
+of a circle, member of the org or not; whether a seat counts on a day
 is core's to say, as membership says the assembly's asks an active
 membership ([who may act](../../grafts/circle-person/index.md#who-may-act)).
 
@@ -1396,7 +1396,7 @@ membership ([who may act](../../grafts/circle-person/index.md#who-may-act)).
   so is an id a motion made a role of, even the later of two registering
   it at once, and told to take another id. No motion changes a role a slice
   registered: membership-motion refuses
-  its amendment, at the proposal and as it is written; a coop grants it mandates
+  its amendment, at the proposal and as it is written; an org grants it mandates
   by motion as it grants any role's, and it holds none of its own. A
   slice's SQL never writes `circle.role`, which `writes` refuses outside
   core circle and its core grafts, as it refuses any table a slice does
@@ -1430,7 +1430,7 @@ membership ([who may act](../../grafts/circle-person/index.md#who-may-act)).
   project's Time form does.
 - `lenses(db, person, day)` (`./api`): every circle the person reads,
   those they sit in on the day first, then the rest, each marked
-  `sits`, which the coop selector offers as the circle the member is in
+  `sits`, which the org selector offers as the circle the member is in
   ([the circle you are in](../../../../../_corpus/doc/architecture/the-shell.md#the-circle-you-are-in));
   for a person who reads no circle, as one who is no member reads none
   ([who reads it](#who-reads-the-structure)), the assembly alone, its
@@ -1496,7 +1496,7 @@ mandate the assembly did not issue has a parent: a mandate its issuer
 holds as a whole, a collective mandate, for the same power. So the
 mandates form a provenance tree by `parent`, and what is under a circle
 or a role is what it issued, never where it sits. The assembly holds
-every power inherently, the coop's members being its sovereign: a
+every power inherently, the org's members being its sovereign: a
 mandate it issues is a root, with no parent, and the founding motion
 issues the first of them from the legal form. Any other circle issues
 a mandate only under one it holds: coordination grants Web's lead
@@ -1523,13 +1523,13 @@ and that adopting another in its place, in the same motion, keeps it.
 A mandate is narrower than its parent: it grants the same power; its
 cap is no wider, so where the parent is capped it limits a write by at
 most the parent's limit or budgets the same period by at most its
-budget; its scope is no wider, any under a parent on the whole coop,
+budget; its scope is no wider, any under a parent on the whole org,
 and under one on a circle a scope that resolves to the same circle,
 each compared as it resolves and never as it is written: `own` resolves
 to the grantee's circle, a circle itself, the circle a role belongs
 to or the circle whose members it names, and on a role every circle
 has (`*`) or the members of every circle to each circle it is held in,
-so it is no wider only than a parent on the whole coop or another `*`
+so it is no wider only than a parent on the whole org or another `*`
 role's `own`. Web's `own` `manage-project` lets Web grant its own
 lead's `own` one, but not Brand's lead's, which covers Brand; and a
 grant scoped `own` to Web's lead under a parent scoped `{scope: web}`
@@ -1537,7 +1537,7 @@ is the same, not wider; and `held` resolves as `own` does, so it is no
 wider than an `own` or a circle it resolves to, since the record a
 tenure is held for is one of the circle it is held in, while under
 `held` only `held` is no wider; `holder`, whose records may be of any
-circle, is no wider only than a parent on the whole coop or another
+circle, is no wider only than a parent on the whole org or another
 `holder`, and under `holder` only `holder` is no wider, said "its
 holder's own records". A scope that is wider says how each
 resolves: Brand's lead's `own` covers "own (brand's)", wider than its
@@ -1592,7 +1592,7 @@ tenure changes who holds the role, never what it holds.
 
 ## Founding
 
-A coop's root circle comes in with its founding, the log's first entry
+An org's root circle comes in with its founding, the log's first entry
 ([founding](../../../grafts/membership-motion/index.md#founding)), and
 circle publishes its part of it: `found` (`circle:circle:found`)
 writes the root, the one assembly, by the id and display name the
@@ -1606,7 +1606,7 @@ the founders started from makes them
 each circle beside the root, deciding by consent as every circle is
 made, with the founders the founding seats in it, and installs the
 feats it names, an install refused where an install by motion on a
-coop that has none would be (`circle.install_flaw`); its entry carries
+org that has none would be (`circle.install_flaw`); its entry carries
 them under `circles` and `installs`, which its fold writes after the
 root and evolve reads as a creation, its seats and an install
 (`beside`). It is
@@ -1617,7 +1617,7 @@ founding's fold calls circle's, so the notary spans circle's schema as
 it settles. `found` is a part of the founding's write
 (`membership-motion:scope:found`) and never a write of its own: settled
 alone, its guard, `circle.roots`, refuses it, whatever the log holds,
-saying it is a part of the founding and to found the coop through
+saying it is a part of the founding and to found the org through
 `membership-motion:scope:found`, so no root comes in but with the
 founding's other parts and under its guard. Inside the founding's
 write, a founding being the log's first entry, its state reads the log
@@ -1645,12 +1645,12 @@ and replays it by evolve, row for row.
 |---|---|---|
 | `POST /api/circle/create` | ordered | a new circle, by motion |
 | `POST /api/circle/amend` | ordered | a circle's name, purpose or procedure, by motion |
-| `POST /api/circle/arrange` | ordered | the coop's layout, at the root, by motion |
-| `POST /api/circle/feature.arrange` | ordered | the coop's layout, at once, by whoever holds `arrange-features` over the root |
+| `POST /api/circle/arrange` | ordered | the org's layout, at the root, by motion |
+| `POST /api/circle/feature.arrange` | ordered | the org's layout, at once, by whoever holds `arrange-features` over the root |
 | `POST /api/circle/show` | ordered | a group a circle shows or not, by motion: one row, from what it was |
 | `POST /api/circle/hide-item` | ordered | a menu item a circle hides or not, by motion: one row, from what it was |
 | `POST /api/circle/enable` | ordered | a feature a circle enables or not, by motion: one row, from what it was |
-| `POST /api/circle/install` | ordered | feats, or a category, the coop installs, by motion: what was installed changes what the layout knows |
+| `POST /api/circle/install` | ordered | feats, or a category, the org installs, by motion: what was installed changes what the layout knows |
 | `POST /api/circle/group.show` | ordered | a group a circle shows or not, at once, by whoever holds `arrange-features` over it |
 | `POST /api/circle/item.hide` | ordered | a menu item a circle hides or not, at once, by whoever holds `arrange-features` over it |
 | `POST /api/circle/feature.enable` | ordered | a feature a circle enables or not, at once, by whoever holds `arrange-features` over it |
@@ -1688,7 +1688,7 @@ and `revoking`. Creating a circle places it nowhere: circles never nest.
   changes, so every record, mandate and seat it owns stays its own. It
   commits what it changed and what it was. Ordered, since the
   procedure it sets decides the motions put to the circle after it.
-- **arrange** replaces the coop's layout by the listing given, at the
+- **arrange** replaces the org's layout by the listing given, at the
   root, by the motion it cites, ordered as what a motion carries is;
   and **feature.arrange** the same at once, citing no motion, by the
   actor's own `arrange-features` over the root, ordered too, since two
@@ -1796,7 +1796,7 @@ so it only expands (`cella check public`): `circle:circle:amend`, `circle:circle
 | create | `create-circle`, a collective mandate: the motion it cites creates this circle | the assembly, by motion |
 | found | none: its check is `first`, the log's first entry, before any policy grants a power | the root, before the log |
 | amend | `amend-circle`, a collective mandate: the motion it cites changes this circle so | the assembly, by motion |
-| arrange | `arrange-features`, a collective mandate covering the root: the motion it cites arranges the coop's layout so | the assembly, by motion |
+| arrange | `arrange-features`, a collective mandate covering the root: the motion it cites arranges the org's layout so | the assembly, by motion |
 | feature.arrange | `arrange-features`, a mandate on a seat covering the root | none in Lanterne: the assembly arranges it by motion |
 | show, hide-item, enable | `arrange-features`, a collective mandate covering the circle: the motion it cites sets this row so | the circle itself, by its own motion, for every circle but Hiring, whose coordination does; the assembly any |
 | install | `install-feats`, a collective mandate covering the root: the motion it cites installs these feats | the assembly, by motion |
@@ -1902,7 +1902,7 @@ The circles' own:
   graft registers in `cella.power`, by a trigger on it as each
   migrates: each feature the op concerns (`circle.concerns`), a feat's
   own, every feat a graft joins, but core's, the motion feat's and
-  membership's, the coop's register, is
+  membership's, the org's register, is
   enabled in the circle of its own end (`circle.enabled`): of each end
   whose power it names over its records (`cella.owning`,
   `cella.reading`), else of the record the write concerns; else the
@@ -1927,7 +1927,7 @@ The circles' own:
   is never settled alone, whatever the log holds: `circle's part of a
   founding, the root and its seats, is never a write of its own: it is
   written inside the founding's write, the log's first entry. Found the
-  coop through membership-motion:scope:found.`
+  org through membership-motion:scope:found.`
 
 Each guard's conditions are circle's rules, declared once as data in
 `shared/models/rules.ts` ([guards from
@@ -1944,7 +1944,7 @@ feats and what was installed, each a list, and a retire those and the
 grafts retiring with them. A flaw a motion's proposal judges too
 (`row_flaw`, `item_flaw`, `enable_flaw`, `install_flaw`,
 `retire_flaw`), an install's or a retire's feats against the catalogue
-and the coop's installs, a retire's grafts against those joining its
+and the org's installs, a retire's grafts against those joining its
 feats, and a view's collection and name, each a pattern, are rules
 `sqlOnly`, written by hand at their place, so the proposal and the
 write are judged by one SQL. The guards stay hand-written SQL, the
@@ -2034,7 +2034,7 @@ refused in the same words, so a refusal never tells that it exists.
   each term it changes as loaded there, and a circle's version is its
   name, purpose and procedure as loaded, so an amendment over a circle
   another changed since changes no row and is refused.
-- `arrange` (ordered): loads the coop's layout under the root's lock,
+- `arrange` (ordered): loads the org's layout under the root's lock,
   every circle's shown groups and hidden items with it, and the ids
   its groups keep (`circle.grouped`); evolves it into the listing and
   appends it, laid as `circle.lay` lays it, what it drops of every
@@ -2048,7 +2048,7 @@ refused in the same words, so a refusal never tells that it exists.
   circle, the group or the item is none, each appends nothing, for the
   guard to refuse it in its words (`circle.row_flaw`,
   `circle.item_flaw`, `circle.enable_flaw`).
-- `install` and `retire` (ordered): load the coop's installs, with the
+- `install` and `retire` (ordered): load the org's installs, with the
   feats the names name and, for a retire, the grafts joining those
   installed (`circle.named`, `circle.joints`); evolve the feats
   installed, a retired one reinstated, or retired on the verdict date,
@@ -2281,7 +2281,7 @@ graft's.
 Core's circles know no members, motions, accounts or policies: a
 mandate names its policy by id alone, and what reads the register is
 core's graft joining the circles to it, circle-policy. Templates of roles for
-common coop shapes, colleges of a multi-stakeholder coop and mandates
+common org shapes, colleges of a multi-stakeholder org and mandates
 requested by another scope (rung 5) build on these entities later.
 
 ## Shell
@@ -2309,7 +2309,7 @@ assembly a working circle's page jumps only to what the assembly owns
 of it, and in that circle to its own. Its header offers "View as this
 circle", which puts the member in it and returns to the home page,
 and "Stop viewing as this circle" where they are in it already, which puts
-them back in the assembly, whose own page offers neither then; the coop
+them back in the assembly, whose own page offers neither then; the org
 selector lists the circles the member sits in, and the one they are in, so any
 other circle is entered from its page here.
 
@@ -2323,7 +2323,7 @@ Every page that shows a mandate says it in the same words: a role, a
 circle, an issuer and the circle a scope covers by name, never by id; a
 cap as `cap` in `client/components/words.ts` says it, "up to 1 200,00 € a write" or
 "within 1 000,00 € a month", an amount as `models/format.ts` writes
-one; and what it covers as `covers` says it, the whole coop, its own
+one; and what it covers as `covers` says it, the whole org, its own
 circle or a circle by name. The feat's `./bindings` shares `cap`, so
 motion's and membership's pages say a cap in the same words.
 A mandate's page, `/mandates/<id>`, as the shell addresses an item,
@@ -2355,7 +2355,7 @@ Each circle has a features page in Settings, `/settings/features/<id>`,
 which its Settings tab links to under its terms: `Settings` forms
 ([settings](../../libs/ui/index.md#settings)) of the two things a circle
 says of its features, apart ([features](#features)): what its sidebar
-shows, and what it enables. At the root the first is the coop's layout,
+shows, and what it enables. At the root the first is the org's layout,
 drawn as an arrangement: its groups in order, each an accordion of its
 menu items, and the default group of those installed since it was last
 arranged. Where an item sits is all there is to say of it, with no
@@ -2431,7 +2431,7 @@ Every feat and graft reads core's circles; those that extend them:
 
 No circle sits in another: coordination is the working circles' by the
 mandates the assembly issued it, not by a place above them. Clients,
-Hiring, Care and Tools look after the coop itself and have no lead;
+Hiring, Care and Tools look after the org itself and have no lead;
 each person sits in three to five circles, the assembly among them for
 a member ([the fixture](../../../fixtures/lanterne/index.md#people-and-circles)).
 
@@ -2486,7 +2486,7 @@ A cap of "its own circle" is the mandate's scope, `{scope: own}`: a
 lead runs, approves the time of and keeps the minutes of their own
 circle alone. The print buyer's names Brand, `{scope: brand}`, so it
 covers Brand's bills alone. Every other mandate marks none and covers
-the whole coop, so the manager's `manage-project` and the treasurer's
+the whole org, so the manager's `manage-project` and the treasurer's
 `approve-time` cover every circle's, and finance pays a Web supplier
 as it pays any.
 

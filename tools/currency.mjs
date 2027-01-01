@@ -6,7 +6,7 @@
 // one (tools/public.mjs). A request holding a member its op's fold gives
 // an amount from, and no `currency` member, is refused, by op, member and
 // file: its amount would name no currency, and the fold would book it in
-// the coop's base whatever the document's is.
+// the org's base whatever the document's is.
 
 import { read } from './public.mjs'
 
@@ -25,7 +25,7 @@ export function uncurrenced(amounts, requests) {
       const members = [...new Set(held.map((k) => k.key))]
       const columns = [...new Set(held.map((k) => k.column))]
       out.push(
-        `${r.at}: ${op}'s request holds ${members.join(', ')}, which ${held[0].fn} writes into ${columns.join(', ')}, and no currency: add currency, the document's, the coop's base by default, to its request and its payload`,
+        `${r.at}: ${op}'s request holds ${members.join(', ')}, which ${held[0].fn} writes into ${columns.join(', ')}, and no currency: add currency, the document's, the org's base by default, to its request and its payload`,
       )
     }
   }

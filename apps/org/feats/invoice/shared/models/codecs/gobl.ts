@@ -111,12 +111,12 @@ const code = (s: Standard) => (s.id.startsWith(`${s.series}-`) ? s.id.slice(s.se
 
 // The countries whose tax numbers carry no prefix of their own: Canada's
 // business number, `123456789RT0001`, and a US EIN. GOBL keeps one as its
-// code under the coop's country, and reads it back as that code alone.
+// code under the org's country, and reads it back as that code alone.
 const bare = new Set(['CA', 'US'])
 
 // A VAT number split as GOBL keeps it: the country it starts with, and
 // the rest; or, in a country whose numbers carry no prefix, `country`,
-// the coop's, and the number whole.
+// the org's, and the number whole.
 const taxId = (vat: string, country: string) => {
   const m = /^([A-Z]{2})(.+)$/.exec(vat.replace(/\s/g, ''))
   return m ? { country: m[1], code: m[2] } : bare.has(country) ? { country, code: vat.replace(/\s/g, '') } : null
@@ -143,7 +143,7 @@ export interface Codes {
 // GST and its QST as PST, Ontario's HST, France's VAT. A line's VAT takes
 // the category of the levy of its country, among every province's the VAT
 // library holds, whose standard rate it bears: in Canada the GST's at 5%,
-// an HST's at 13%, 14% and 15%, so a Quebec coop's line delivered in
+// an HST's at 13%, 14% and 15%, so a Quebec org's line delivered in
 // Ontario carries its VAT as HST.
 export function coded(of: string = subdivision ?? built): Codes {
   const [vat, ...more] = stack(of)
@@ -220,7 +220,7 @@ function stackedCode(codes: Codes, levy: string): string {
   return k
 }
 
-// An invoice as a GOBL invoice: `country` is the coop's, which an address
+// An invoice as a GOBL invoice: `country` is the org's, which an address
 // that names none is in; `at`, each party's Peppol endpoint, where it
 // travels over Peppol; `codes`, the categories its taxes take, its
 // jurisdiction's, the build's where none is named, each line's VAT in the
@@ -413,7 +413,7 @@ function lined(l: GoblLine, at: string, taken: readonly string[]) {
 // A GOBL invoice as the invoice it carries, exactly or not at all: each
 // line's amount its quantity times its unit price with no rounding, its
 // net their sum, its VAT and each levy stacked on it each line's at its
-// rate rounded alone by `mode`, the coop's, as the notary counts it, and
+// rate rounded alone by `mode`, the org's, as the notary counts it, and
 // its total the three; every other amount it states, its taxes by
 // category and rate, its total without tax, what is payable and when,
 // judged against them; a price past the currency's decimals, an amount
@@ -425,7 +425,7 @@ function lined(l: GoblLine, at: string, taken: readonly string[]) {
 // none, where its invoice names none, or names it, a line bearing a levy
 // stacked on its VAT where its invoice names no tax, and a line taxed
 // twice in one category; what a party holds that the invoice keeps no field
-// for, by `kept`: `country` is the coop's, which the billed address is
+// for, by `kept`: `country` is the org's, which the billed address is
 // in; and what its payment terms and notes hold beyond its one due day,
 // due whole, and its one general note, what it bills for. `codes` are the
 // categories its taxes take, its jurisdiction's, the build's where none

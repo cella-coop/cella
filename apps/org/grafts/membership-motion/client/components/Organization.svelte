@@ -2,7 +2,7 @@
   import { Note, Section, Settings, type Declared } from '@cella/org-ui'
   import type { Organization, Particular } from '../../shared/models/asking.ts'
 
-  // Settings' Organization page: the coop's particulars in force, none
+  // Settings' Organization page: the org's particulars in force, none
   // saved by anyone's write, since only a motion of the assembly adopts
   // them: a value's edit, as it commits, joins the changes to propose to
   // the assembly. The scope's address and timezone, which a host sets,
@@ -38,7 +38,7 @@
             args: (value: string) => ({ [`particulars_${name}`]: value }),
             labels: { [`particulars_${name}`]: `New ${named(labels[name])}` },
             says: (value: string, was: string) =>
-              value ? (was ? `Change the coop's ${named(labels[name])} to ${value}` : `Give the coop the ${named(labels[name])} ${value}`) : `Clear the coop's ${named(labels[name])}`,
+              value ? (was ? `Change the org's ${named(labels[name])} to ${value}` : `Give the org the ${named(labels[name])} ${value}`) : `Clear the org's ${named(labels[name])}`,
           },
         }))
       : [],
@@ -47,7 +47,7 @@
 
 <Section title="Particulars">
   {#if data.particulars}
-    <Settings {settings} decider={data.decider} where="The coop" />
+    <Settings {settings} decider={data.decider} where="The org" />
   {:else}
     <Note text="No particulars stand yet: the founding motion adopts them." />
   {/if}

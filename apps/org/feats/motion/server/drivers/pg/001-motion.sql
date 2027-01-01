@@ -92,7 +92,7 @@ CREATE FUNCTION motion.closes(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN d.id IS NULL THEN 'no motion ' || coalesce(p.id::text, 'none') || '. Name a motion the coop holds.'
+    WHEN d.id IS NULL THEN 'no motion ' || coalesce(p.id::text, 'none') || '. Name a motion the org holds.'
     WHEN d.closed IS DISTINCT FROM cella.verdict_date() THEN 'the write did not close motion ' || coalesce(d.id::text, 'none') || ' on its day. Close an open motion.'
     WHEN d.closed < d.deadline THEN 'motion ' || coalesce(d.id::text, 'none') || ' is open until ' || coalesce(d.deadline::text, 'none') || '. Close it on ' || coalesce(d.deadline::text, 'none') || ' or after.'
   END
@@ -110,7 +110,7 @@ CREATE FUNCTION motion.authored(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN d.id IS NULL THEN 'no motion ' || coalesce(p.motion::text, 'none') || '. Name a motion the coop holds.'
+    WHEN d.id IS NULL THEN 'no motion ' || coalesce(p.motion::text, 'none') || '. Name a motion the org holds.'
     WHEN d.author IS DISTINCT FROM p.author
       THEN 'motion ' || coalesce(d.id::text, 'none') || ' is proposed as ' || coalesce(d.author::text, 'none') || ', not as ' || coalesce(p.author::text, 'none') || ' as its payload names. Name the author it is proposed as.'
     WHEN d.author <> d.circle AND g.kind = 'circle'

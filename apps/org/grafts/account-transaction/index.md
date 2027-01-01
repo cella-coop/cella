@@ -1,6 +1,6 @@
 +++
 title = "account-transaction"
-updated = 2026-12-25
+updated = 2026-12-28
 +++
 
 A transaction's lines post to accounts. The graft resolves each line's
@@ -54,7 +54,7 @@ post is re-dated into the first open period and flagged, instead of
 refused.
 
 An account the chart marks `cash` (the account feat's flag) holds the
-coop's money, and money leaves one only through the writes with their own
+org's money, and money leaves one only through the writes with their own
 power or right and a guard that checks the entry is exactly what they say:
 `transaction.pay`, a supplier payment; `account.draw`, a member's draw;
 `expense.reimburse`, an expense paid back; `payslip:run.pay`, a pay run.
@@ -85,7 +85,7 @@ Money received posts through the writes that receive it, such as
 
 ## Carrying the books over
 
-A coop switching to cella brings its books from its last tool as a FEC,
+An org switching to cella brings its books from its last tool as a FEC,
 the file every French accounting tool exports (Livre des procédures
 fiscales, art. L47 A and A47 A-1). Each of its entries is carried over by
 `account-transaction:entry:carry` (confluent, `carry-books`, each item alone): the accounts
@@ -207,7 +207,7 @@ an entry carried twice. `_tests/conformance.test.ts` replays a fixture
 log holding `carried` at every version through its upcaster chain into
 its evolve. `_tests/reads.test.ts`: the trial balance reads each account
 and its lines as its reader, a member her own capital account and the
-line on it and not the coop's bank, which she reads in no circle, and
+line on it and not the org's bank, which she reads in no circle, and
 one who reads neither no row of either. `_tests/bound.test.ts`: a post and a
 correction each refuse an actor holding `record-entry` over one line's
 account's circle and not over another's, naming it, and let them once

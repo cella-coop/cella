@@ -44,7 +44,7 @@ test('approving and paying move the bill shown as its events evolve it, its line
 })
 
 test('a bill read overdue stays overdue once approved, and is paid once paid, whatever the browser\'s day', () => {
-  // The standing read is the coop's, by its verdict date; the browser's
+  // The standing read is the org's, by its verdict date; the browser's
   // day, a timezone away, changes none.
   for (const day of ['2041-01-25', '2041-03-01']) {
     const approved = intended('approve', { ...recorded, standing: 'overdue' }, { actor: hugo.actor, day }) as Detail

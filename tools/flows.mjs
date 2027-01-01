@@ -55,7 +55,7 @@ const AUTHORITY = new Set(['circle', 'person'])
 const MOTION = 'motion'
 const carried = (found, op) => (found.cites ?? []).some((c) => c.op === op)
 
-// The feats whose records are a person's standing in the coop, its
+// The feats whose records are a person's standing in the org, its
 // members' and its workers': a member and a worker are no end, as a person
 // is, so an op whose every graft reading one declares it names one
 // (`circle_person.register_unbound`) binds no end there.

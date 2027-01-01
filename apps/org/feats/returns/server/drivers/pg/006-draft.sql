@@ -17,7 +17,7 @@ CREATE FUNCTION returns.drafts(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN d.id IS NULL THEN 'no distribution for ' || coalesce(x.year::text, 'none') || '. Name a year the coop drafted a distribution for.'
+    WHEN d.id IS NULL THEN 'no distribution for ' || coalesce(x.year::text, 'none') || '. Name a year the org drafted a distribution for.'
     WHEN d.approved IS NOT NULL THEN coalesce(d.id::text, 'none') || ' was approved on ' || coalesce(d.approved::text, 'none') || '. Draft a year not yet approved.'
     WHEN cella.minor(d.surplus) IS DISTINCT FROM x.surplus
       THEN coalesce(d.id::text, 'none') || ' was not drafted by this write. Draft the surplus the payload names.'

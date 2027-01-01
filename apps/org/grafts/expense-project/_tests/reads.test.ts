@@ -3,7 +3,7 @@
 // this graft. A filing shows to a reader of either end, the other as
 // Restricted: Desk's expense is filed under Yard's project. Read as a
 // reader of Desk alone, the expense's project, on its page and in the
-// Project column, is Restricted, never the coop's own; read as a reader
+// Project column, is Restricted, never the org's own; read as a reader
 // of Yard alone, the project's expenses show the expense as a Restricted
 // row, its amount never, its totals the port's, which this test stubs
 // as releasing nothing; read as a reader of both, each whole. Each read is
@@ -96,10 +96,10 @@ after(async () => {
   await db.end()
 })
 
-test('a reader of the expense alone reads its project as Restricted, never the coop', async () => {
+test('a reader of the expense alone reads its project as Restricted, never the org', async () => {
   assert.deepEqual(await ends(desk), { expense: true, project: false })
   assert.deepEqual(await project(desk), { project: null, title: null, restricted: true, projects: [] }, 'filed, under a project Restricted to them: no id, no title')
-  assert.deepEqual(await column(desk), [{ id: 'ex-8001', project: 'Restricted' }], 'the Project column names it Restricted, not the coop')
+  assert.deepEqual(await column(desk), [{ id: 'ex-8001', project: 'Restricted' }], 'the Project column names it Restricted, not the org')
   assert.deepEqual((await spending(desk)).expenses, [], 'a project they do not read lists them no expense')
 })
 

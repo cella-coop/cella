@@ -27,7 +27,7 @@
   // its view, its columns, its links and its New forms, the owner's or
   // those of the extensions that offer their own, the owner's replaced,
   // each under its title; none of a slice built read-only, joining a feat
-  // the coop retired (`retired`), so a retired feat's collection offers
+  // the org retired (`retired`), so a retired feat's collection offers
   // no New. Its custom fields, `custom`, follow its own columns, each
   // drawn by its type.
   function shown(name: string, retired: string[], custom: Listed[] = []) {

@@ -13,7 +13,7 @@ RETURN 10485760;
 -- its size and its bytes, named by their BLAKE3, which anyone holding the
 -- bytes can compute again; who uploaded it and on what day. `class` is
 -- the retention class of the personal data it holds, `none` for the
--- coop's own, and `subject` whose data it is. A blob is no record of its
+-- org's own, and `subject` whose data it is. A blob is no record of its
 -- own: a file of the Drive points at it, or an attachment ties it to a
 -- record by its Ref.
 CREATE TABLE blob.blob (
@@ -33,7 +33,7 @@ CREATE TABLE blob.blob (
 ) PARTITION BY LIST (class);
 
 -- One part for each class, so that each registers its personal columns
--- under its own class and erasure redacts them by it: the coop's own
+-- under its own class and erasure redacts them by it: the org's own
 -- blobs, receipts, employment records and member records.
 CREATE TABLE blob.shared PARTITION OF blob.blob FOR VALUES IN ('none');
 CREATE TABLE blob.receipt PARTITION OF blob.blob FOR VALUES IN ('expense-receipt');

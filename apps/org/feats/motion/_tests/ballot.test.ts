@@ -190,7 +190,7 @@ test('motion.casts takes a ballot only on an open motion of two or more options,
     const ranks = { 1: 1, 2: 2, 3: 3, none: 4 }
     const member = at('camille')
     assert.equal(await casts({ motion: 'm-2026-303', member, ranks, receipt: 3001 }), null)
-    assert.equal(await casts({ motion: 'm-2026-399', member, ranks, receipt: 3001 }), 'no motion m-2026-399. Name a motion the coop holds.')
+    assert.equal(await casts({ motion: 'm-2026-399', member, ranks, receipt: 3001 }), 'no motion m-2026-399. Name a motion the org holds.')
     assert.equal(await casts({ motion: 'm-2026-306', member, ranks, receipt: 3001 }), 'm-2026-306 offers 1 option: a ranked ballot weighs two or more. Give a stance on it.')
     assert.equal(await casts({ motion: 'm-2026-303', member, ranks: { ...ranks, 1: 2 }, receipt: 3001 }), "m-2026-303's ballot is cast otherwise than its payload names. Name the ballot the write cast.")
     assert.equal(await casts({ motion: 'm-2026-303', member, ranks: { 1: 1, 2: 2, none: 3 }, receipt: 3003 }), "m-2026-303's ballot ranks every option and none of these. Rank option 3.")

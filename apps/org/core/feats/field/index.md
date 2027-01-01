@@ -1,6 +1,6 @@
 +++
 title = "Field"
-updated = 2026-12-24
+updated = 2026-12-28
 +++
 
 Core's field store and field engine: custom fields on every record that
@@ -34,7 +34,7 @@ as its type says (`field.fits`):
 | value | `field`, `record`, `circle`, `value` | one per field and record; `record` the record's Ref, `tasks/t-1001`; `circle` the record's at the fill, which decides no read of the value; `value` JSON of its field's type |
 
 A value is a register: a fill sets it, the last writer wins, and a fill
-of null clears it. A field's value is the coop's, never a person's
+of null clears it. A field's value is the org's, never a person's
 personal data: a field holds no personal value, and a feat whose
 records are people offers no socket until the vault holds them.
 

@@ -4,7 +4,7 @@
 
 -- What `storing` stored, in the write of entry `n`, by its actor on its
 -- day: the blob under the id `stored` names, of its class and about its
--- subject, with its type and size. The coop's own blob folds with its
+-- subject, with its type and size. The org's own blob folds with its
 -- name and its bytes, which its entry keeps in base64, as the member
 -- signed them, and which must hash to the BLAKE3 the entry names; a
 -- personal blob's name and bytes, which its entry keeps as commitments,

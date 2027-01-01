@@ -108,7 +108,7 @@ before(async () => {
   await watcher.connect()
   await db.query(`SET cella.clock = '2026-10-24'`)
   await db.query(`SET cella.scope = '${scope}'`)
-  // The coop holds no particulars here, so `invoice.identified`, which
+  // The org holds no particulars here, so `invoice.identified`, which
   // its own slice test holds, would refuse every issue.
   await db.query(`DELETE FROM cella.guard WHERE fn = 'invoice.identified(jsonb)'::regprocedure`)
   for (const [person, name] of [[clerk, 'Clerk'], [powerless, 'Idle']]) {
@@ -180,9 +180,9 @@ test('a write of no invoice, a second void and a payment of a voided invoice are
     reason(await once(payment, { invoice: made.invoice, at: '2026-10-24', amount: 100, reference: 'VIR-VOIDED' }, as(clerk), open)),
     `${made.invoice} was voided on 2026-10-24, so it takes no payment. Record it against the invoice reissued in its place, or refund it.`,
   )
-  assert.equal(reason(await once(send, { invoice: 'H-2026-9999' }, as(clerk), open)), 'no invoice H-2026-9999. Name an invoice the coop holds.')
-  assert.equal(reason(await once(annul, { invoice: 'H-2026-9999', reason: 'None' }, as(clerk), open)), 'no invoice H-2026-9999. Name an invoice the coop holds.')
-  assert.equal(reason(await once(payment, { invoice: 'H-2026-9999', at: '2026-10-24', amount: 100, reference: 'VIR-NONE' }, as(clerk), open)), 'no invoice H-2026-9999. Name an invoice the coop holds.')
+  assert.equal(reason(await once(send, { invoice: 'H-2026-9999' }, as(clerk), open)), 'no invoice H-2026-9999. Name an invoice the org holds.')
+  assert.equal(reason(await once(annul, { invoice: 'H-2026-9999', reason: 'None' }, as(clerk), open)), 'no invoice H-2026-9999. Name an invoice the org holds.')
+  assert.equal(reason(await once(payment, { invoice: 'H-2026-9999', at: '2026-10-24', amount: 100, reference: 'VIR-NONE' }, as(clerk), open)), 'no invoice H-2026-9999. Name an invoice the org holds.')
   assert.equal(seen.appends, 0, 'no refused write reached the append')
 })
 
@@ -213,12 +213,12 @@ test('a command on an invoice its actor cannot read is refused as one on an invo
   const made = settledOf<Issued>(await once(issue, issuing, as(clerk), open))
   seen.appends = 0
   const before = await entries()
-  assert.equal(reason(await once(send, { invoice: made.invoice }, as(stranger), open)), `no invoice ${made.invoice}. Name an invoice the coop holds.`)
-  assert.equal(reason(await once(send, { invoice: 'H-2026-9999' }, as(stranger), open)), 'no invoice H-2026-9999. Name an invoice the coop holds.', 'the same words as an invoice not there')
-  assert.equal(reason(await once(annul, { invoice: made.invoice, reason: 'Hidden' }, as(stranger), open)), `no invoice ${made.invoice}. Name an invoice the coop holds.`)
-  assert.equal(reason(await once(payment, { invoice: made.invoice, at: '2026-10-24', amount: 100, reference: 'VIR-HIDDEN' }, as(stranger), open)), `no invoice ${made.invoice}. Name an invoice the coop holds.`)
+  assert.equal(reason(await once(send, { invoice: made.invoice }, as(stranger), open)), `no invoice ${made.invoice}. Name an invoice the org holds.`)
+  assert.equal(reason(await once(send, { invoice: 'H-2026-9999' }, as(stranger), open)), 'no invoice H-2026-9999. Name an invoice the org holds.', 'the same words as an invoice not there')
+  assert.equal(reason(await once(annul, { invoice: made.invoice, reason: 'Hidden' }, as(stranger), open)), `no invoice ${made.invoice}. Name an invoice the org holds.`)
+  assert.equal(reason(await once(payment, { invoice: made.invoice, at: '2026-10-24', amount: 100, reference: 'VIR-HIDDEN' }, as(stranger), open)), `no invoice ${made.invoice}. Name an invoice the org holds.`)
   const saved = await saveBody([{ invoice: made.invoice, snapshot: new Uint8Array(), base: '', contributors: [stranger] }], as(stranger), open)
-  assert.deepEqual(saved.refused, [{ item: 0, reason: `no invoice ${made.invoice}`, fix: 'Name an invoice the coop holds.' }])
+  assert.deepEqual(saved.refused, [{ item: 0, reason: `no invoice ${made.invoice}`, fix: 'Name an invoice the org holds.' }])
   assert.equal(seen.appends, 0, 'no refused write reached the append')
   assert.equal(await entries(), before, 'nothing is logged')
   settledOf(await once(send, { invoice: made.invoice }, as(clerk), open))
@@ -256,7 +256,7 @@ test('a void of several with any item refused applies none, refuses every item b
     applied: [],
     refused: [
       { item: 0, reason: 'the call is atomic and item 1 was refused', fix: 'Fix item 1, or call without it.' },
-      { item: 1, reason: 'no invoice H-2026-9999', fix: 'Name an invoice the coop holds.' },
+      { item: 1, reason: 'no invoice H-2026-9999', fix: 'Name an invoice the org holds.' },
     ],
     entry: null,
   }, 'the item rolled back with the call is refused by the call\'s reason, the one that rolled it back by its own')
@@ -294,7 +294,7 @@ test('an issue naming a destination taxes the lines it names at the rate given t
 
   const held = await head()
   assert.deepEqual(refusedOf(await issue([sold], as(clerk), postgres, {}, rates)), [
-    'the coop\'s jurisdiction reads no sale\'s tax at its destination. Leave the destination out and type each line\'s rate.',
+    'the org\'s jurisdiction reads no sale\'s tax at its destination. Leave the destination out and type each line\'s rate.',
   ])
   await served('given')
   try {
@@ -562,7 +562,7 @@ test('a Norwegian seller\'s invoice travels under EHF, and one whose VAT number 
   const from = participant('0192:987654321')
   const to = participant('0192:912345678')
   assert.equal(message(sold, from, to, 'FR').profile, 'ehf')
-  assert.equal(message({ ...sold, seller: { ...sold.seller, vat: null } }, from, to, 'NO').profile, 'ehf', 'by the coop\'s country where it carries no VAT number')
+  assert.equal(message({ ...sold, seller: { ...sold.seller, vat: null } }, from, to, 'NO').profile, 'ehf', 'by the org\'s country where it carries no VAT number')
   assert.equal(message({ ...sold, seller: { ...sold.seller, vat: 'FR00123456789' } }, from, to, 'NO').profile, 'bis')
   assert.throws(() => message({ ...sold, seller: { ...sold.seller, vat: 'NO987654321' } }, from, to, 'FR'), (e) => e instanceof Unsendable && /NO987654321 is not NO, nine digits and MVA/.test(e.message))
 })

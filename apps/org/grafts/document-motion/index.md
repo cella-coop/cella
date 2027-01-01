@@ -1,6 +1,6 @@
 +++
 title = "document-motion"
-updated = 2026-12-24
+updated = 2026-12-25
 +++
 
 Adoption by motion: what content of which document a motion asks to

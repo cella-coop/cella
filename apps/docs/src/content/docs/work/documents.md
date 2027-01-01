@@ -1,12 +1,12 @@
 ---
 title: Documents
-description: The coop's texts, written together in the block editor, saved as versions and adopted by motion.
+description: The org's texts, written together in the block editor, saved as versions and adopted by motion.
 feats: [document]
 sidebar:
   order: 8
 ---
 
-Documents are the coop's texts: its internal rules, rate cards, policies, checklists and minutes. Members write them together in the block editor, save a version when a text is ready, and adopt a version by motion to make it binding.
+Documents are the org's texts: its internal rules, rate cards, policies, checklists and minutes. Members write them together in the block editor, save a version when a text is ready, and adopt a version by motion to make it binding.
 
 ## What you see
 
@@ -74,7 +74,7 @@ The statutes are written by no one: the app generates them from the assembly's p
 ## Minutes and texts to read
 
 - A meeting's page has a **Minutes** panel. **Begin the minutes** starts a document opening on the meeting and its agenda; **Write in the editor** opens it. See [Meetings](/deciding/meetings/).
-- A member's page lists, under **Texts**, each text the coop adopted and whether they read its binding version. On your own page, pick one and press **Mark read**. Joining asks a new member to read them; see [Membership](/work/membership/).
+- A member's page lists, under **Texts**, each text the org adopted and whether they read its binding version. On your own page, pick one and press **Mark read**. Joining asks a new member to read them; see [Membership](/work/membership/).
 
 ## Who may
 

@@ -53,7 +53,7 @@ debit = 400000
 account = "1200"
 credit = 400000
 
-# An illustrator's bill, 600 USD, owed until the coop pays it.
+# An illustrator's bill, 600 USD, owed until the org pays it.
 [[entry]]
 id = "je-0004"
 date = 2026-10-05

@@ -77,7 +77,7 @@ export const sheeted = rule<Approving>({
 export const entered = rule<Correcting>({
   on: correct,
   when: (s) => s.entry.exists(),
-  refuse: { reason: 'no entry {named}', fix: 'Name an entry the coop holds.' },
+  refuse: { reason: 'no entry {named}', fix: 'Name an entry the org holds.' },
 })
 
 // In the order each guard tries them: the first that refuses says why.

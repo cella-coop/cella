@@ -50,7 +50,7 @@ GROUP BY x.month, x.person, x.circle;
 COMMENT ON VIEW account_membership_transaction.capital_months_contributions IS 'audience: contributions to account_membership_transaction.capital_months, read by account; floor 5 contributors, largest 50%, two 80%; drawing on transaction.postings_contributions';
 COMMENT ON COLUMN account_membership_transaction.capital_months_contributions.person IS 'personal: whose capital it is, which only the port reads';
 
--- Amounts held to the coop's base until foreign exchange is built, which
+-- Amounts held to the org's base until foreign exchange is built, which
 -- a report may sum with no currency beside them.
 COMMENT ON COLUMN account_membership_transaction.capital_months.subscribed IS 'money: base';
 COMMENT ON COLUMN account_membership_transaction.capital_months.paid IS 'money: base';

@@ -31,7 +31,7 @@ const erase = 'contact:contact:erase'
 export const known = rule<Erasing>({
   on: erase,
   when: (s) => s.id.exists(),
-  refuse: { reason: 'no contact {named}', fix: 'Name a contact the coop holds.' },
+  refuse: { reason: 'no contact {named}', fix: 'Name a contact the org holds.' },
 })
 
 // In the order its guard tries them: the first that refuses says why. A

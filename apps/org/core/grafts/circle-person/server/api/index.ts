@@ -21,7 +21,7 @@ export { against, operated, supported } from '../drivers/pg/replay.ts'
 // agent in its address and name, required, its operator, a person's
 // address, `role:<id>` or `circle:<id>`, none for whoever brings it in,
 // and its owning circle, none for the assembly; on an agent's page, a
-// grant its scope, a circle's id or none for the whole coop's, and its
+// grant its scope, a circle's id or none for the whole org's, and its
 // term in whole days; a device's enrolment its key, the algorithm it is in,
 // `ed25519` or `p256`, and its label, and its
 // unenrolment its key; a renewal and a recall none, their record the

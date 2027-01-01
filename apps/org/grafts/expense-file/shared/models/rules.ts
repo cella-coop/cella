@@ -36,7 +36,7 @@ const capture = 'expense:expense:capture'
 export const known = rule<Attaching>({
   on: [attach, capture],
   when: (s) => s.file.exists().not().and(s.action.eq('expense:expense:capture')).or(s.id.exists()),
-  refuse: { reason: 'no expense {named}', fix: 'Name an expense the coop holds.' },
+  refuse: { reason: 'no expense {named}', fix: 'Name an expense the org holds.' },
 })
 
 // In the order its guard tries them: the first that refuses says why.

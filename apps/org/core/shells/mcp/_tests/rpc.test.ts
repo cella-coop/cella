@@ -1,5 +1,5 @@
 // The MCP shell's JSON-RPC loop over stdio, its entry spawned as an
-// agent's harness spawns it against a faked coop's server: it says its
+// agent's harness spawns it against a faked org's server: it says its
 // device on stderr and nothing but JSON-RPC on stdout; answers
 // `initialize` with the revision asked where it serves it, and its
 // latest otherwise; lists its three tools; answers a request that came
@@ -89,6 +89,6 @@ test('an unknown method, an unknown tool and a line that is no JSON are refused;
 })
 
 test('it refuses to start without its server, its agent or a keystore that answers', async () => {
-  await assert.rejects(client('', scribe, keys.env.DBUS_SESSION_BUS_ADDRESS), /exited 2: cella mcp: name the coop’s server/)
+  await assert.rejects(client('', scribe, keys.env.DBUS_SESSION_BUS_ADDRESS), /exited 2: cella mcp: name the org’s server/)
   await assert.rejects(client(server.base, scribe, 'unix:path=/nonexistent/bus'), /exited 2: cella mcp: no keystore answers: the Secret Service said/)
 })

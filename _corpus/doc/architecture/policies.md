@@ -7,7 +7,7 @@ updated = 2026-12-28
 
 A **policy** is one binding sentence a circle adopted by motion. It is of
 one of three kinds: a **mandate**, who may do something; a **rule**, what
-else the coop agreed; a **procedure**, how a circle decides. Its legal
+else the org agreed; a **procedure**, how a circle decides. Its legal
 wording is the sentence that binds, each value in it marked once by a
 name, `{name: value}`:
 
@@ -118,7 +118,7 @@ day a coop lawyer reviewed it, empty for every one until the pilot. A
 policy **takes** a default, its adoption's `takes` argument
 (`policy.policy.takes`), only worded and protected as the default reads:
 the register refuses one that differs, and the motion feat refuses it as
-the motion is proposed. A coop takes its form's defaults at founding,
+the motion is proposed. An org takes its form's defaults at founding,
 as Lanterne's founding motion does, and **leaves** one by motion,
 replacing the policy that takes it with one that takes none, or ending
 it. The register reads each default's standing in a circle,
@@ -128,7 +128,7 @@ with cella, which offers its defaults again (`policy.offer`); an update
 changes no policy, so a default taken stands as updated until a motion
 takes the new wording, and a default left stays left, never silently
 restored. The circle's page, the motion's page and the statutes show
-every default the coop left and by which motion. Cella offers the
+every default the org left and by which motion. Cella offers the
 forms; it never chooses one.
 
 **Values bind where they are read.** The feat that reads a kind of
@@ -153,7 +153,7 @@ in the same write
 circle's default mandate bundle is read from the same rows: the mandate
 policies of the assembly on the members of every circle, who read
 their circle's records, and on the roles every circle has (`*`), which
-act on them, by `{scope: own}`, so a coop changes the template by adopting and ending
+act on them, by `{scope: own}`, so an org changes the template by adopting and ending
 such policies, and a circle created by motion holds its own copy of the
 bundle in force that day, which its creation's entry carries, so a
 later change of the template reaches only the circles created after it. Open books is one mandate
@@ -165,7 +165,7 @@ which core copies into `circle.disclosure` in the same write, as it does
 a mandate's, and the analytics port reads: what of the totals of
 members' figures every member reads, and what is withheld
 ([open books](../../../apps/org/core/feats/circle/index.md#open-books)). No
-contract fixes those values; a coop that adopts no such rule shares no
+contract fixes those values; an org that adopts no such rule shares no
 such total beyond its readers' own rights.
 
 A rule whose values are named for a feat, as `account_minimum`, is that
@@ -187,11 +187,11 @@ and copies the values on the same verdict date. So that no rule is
 adopted whose values its feat would refuse, the same graft's guard on
 the proposal checks them as the feat does (`account.terms_flaw`,
 `returns.terms_flaw`). Terms are replaced by later terms, never ended,
-since a coop always has its terms.
+since an org always has its terms.
 
-**The statutes are the coop's policies in order**, generated and never
+**The statutes are the org's policies in order**, generated and never
 written. A document may be generated from a circle's policies
-(`document.generated`): its template is the fixed text of the coop's
+(`document.generated`): its template is the fixed text of the org's
 legal form, with a `policies` block where they read, and each policy of
 the circle in force reads there in its legal wording as it reads, a
 replacement where the policy it replaces read; a `departures` block
@@ -220,7 +220,7 @@ A row-level policy, which says which rows a reader sees
 ## Templates
 
 **A template is a motion's actions, generated.** The motion feat's
-generator builds a coop's template from four parameters: its legal
+generator builds an org's template from four parameters: its legal
 form, its kind, its size, and whether it keeps its books in cella from
 its founding. A template is an ordered list of motion actions of the
 kinds `motion.carries` registers, named by the generator's version and
@@ -233,10 +233,10 @@ parameter and what the form offers
 
 - **Its policies take defaults**: each policy a template carries takes
   a default of its form at its wording, the law's and cella's practice
-  alike ([legal forms](../forms.md)), so `policy.standing` says where a
-  coop left it, but a medium coop's coordination circle arranging its
-  own features, which names a circle no other coop has. Its installs,
-  circles and roles are the coop's state once carried out.
+  alike ([legal forms](../forms.md)), so `policy.standing` says where an
+  org left it, but a medium org's coordination circle arranging its
+  own features, which names a circle no other org has. Its installs,
+  circles and roles are the org's state once carried out.
 - **No person, no class**: a template names no person and grants no
   support; its grants are mandates on a circle or a role, and the form's
   rights.
@@ -245,9 +245,9 @@ parameter and what the form offers
   parameters and its hash, and its guard refuses one whose parameters
   name another form than the founding's
   ([trust](../trust.md#one-server)).
-- **Adopted later by one motion**: a coop founded from no template, or
+- **Adopted later by one motion**: an org founded from no template, or
   an older version, proposes from one in its root circle, of the form
-  its founding names and no other; the template is expanded against the coop's state, an action already in force
+  its founding names and no other; the template is expanded against the org's state, an action already in force
   dropped and a policy it would replace named in `replaces`, and the
   motion names the generator's version, the parameters and the hash of
   the expansion it was offered. Members amend it as any motion.
@@ -255,12 +255,12 @@ parameter and what the form offers
   carries cites it, so the motion's page shows the template it started
   from and, once closed, every entry its close carried, in order: one
   grouped change, with no entry kind of its own.
-- **A new version changes no coop**: a release that changes the
-  generator gives it a new version; what a coop adopted stands.
+- **A new version changes no org**: a release that changes the
+  generator gives it a new version; what an org adopted stands.
 
 ## Settings
 
-A **setting** is a value a coop or a circle sets for itself, never one
+A **setting** is a value an org or a circle sets for itself, never one
 person: whether its comments take reactions is the first. Settings are
 the one sanctioned use of a registry for what slices offer, and it is
 used sparingly: core circle keeps `circle.setting`, the settings slices
@@ -269,7 +269,7 @@ the slice's that registered it first and refused to any other, even
 the later of two registering it at once, the refusal asking for another
 name, and each
 circle's value of each, which a circle inherits from the assembly, the
-root, where it sets none, the assembly's being the coop's. A value
+root, where it sets none, the assembly's being the org's. A value
 changes by a rule the circle adopts by motion, its value marked as
 every rule's is, and core's graft joining the circles to the register,
 circle-policy, copies it into the circle's row at adoption, so a guard

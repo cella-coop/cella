@@ -111,7 +111,7 @@ test('every worker has a contract, the members who work and Inès, who is employ
     { address: 'paul@lanterne.example', stage: 'gone' },
   ])
   const { text } = await shell.page('/people', camille)
-  // Her group: invited to be a member, with the coop's workers.
+  // Her group: invited to be a member, with the org's workers.
   for (const says of ['People', 'Inès Haddad', 'worker', 'invited']) {
     assert.ok(text.includes(says), `the people say ${says}`)
   }
@@ -270,7 +270,7 @@ test('Inès\'s member page lists what joining asks of her and reads back what sh
     'Inès holds no shares yet',
     'the work share goes to the workers, 100 % by pay, and 50 % of each associate\'s part buys them shares, blocked five years',
     'the first repayment 12 months after they leave, in 3 yearly repayments',
-    'Where Inès sits, and what Inès decides there, is the coop',
+    'Where Inès sits, and what Inès decides there, is the org',
   ]) {
     assert.ok(rights.includes(says), `owning and deciding says ${says}`)
   }
@@ -389,7 +389,7 @@ test('a year on, Bastien applies by his right: his candidacy opens, and the moti
   const applied = await shell.act(`/people/${bastien}`, 'apply', {
     shares: '20',
     deadline: '2027-11-16',
-    body: 'I have worked with the coop for a year and ask to join.',
+    body: 'I have worked with the org for a year and ask to join.',
   }, bastien)
   assert.deepEqual([applied.op, applied.state], ['membership:member:apply', 'settled'], applied.reason)
   assert.deepEqual(applied.then.map((d) => [d.op, d.state]), [['employment-membership:candidacy:open', 'settled']])

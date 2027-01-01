@@ -27,8 +27,8 @@ export interface Priced {
 
 // What an issue needs before evolve makes it: its number, spent from its
 // series, as its id and in itself, and the number its series issues next;
-// its circle, the root's, and its currency, the coop's base; its due day,
-// filled in where the request named none; the seller as the coop's
+// its circle, the root's, and its currency, the org's base; its due day,
+// filled in where the request named none; the seller as the org's
 // particulars name it then; its lines as priced and the amounts they come
 // to, in minor units.
 export interface Claim {
@@ -146,13 +146,13 @@ export interface Rates {
   rate(at: Destination, day: string): Promise<Rated>
 }
 
-// The rate services a build binds, by their drivers' names, as the coop's
+// The rate services a build binds, by their drivers' names, as the org's
 // data names them.
 export type Services = Readonly<Record<string, Rates>>
 
 // What a send needs of a Peppol access point (index.md, "Delivery"), said
-// as an access point of the coop's own does it, never as one provider's
-// API: the participant it sends for, the coop, as the access point is
+// as an access point of the org's own does it, never as one provider's
+// API: the participant it sends for, the org, as the access point is
 // registered for it; whether a participant receives a document type
 // under a process, as the receiver's capabilities name them, found in
 // its metadata publisher (SMP) by the network's locator (SML); and a

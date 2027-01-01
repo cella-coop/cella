@@ -27,7 +27,7 @@ export const slug = (title: string) =>
 // that keeps a document for something of its own, as a meeting's
 // minutes, runs this in its own write, and folds it by
 // `document.fold_creating`. Its entry carries the document's title and
-// circle, and the opening update's number and bytes, in hex: the coop's
+// circle, and the opening update's number and bytes, in hex: the org's
 // text, which the fold rebuilds row for row; and its opening blocks'
 // embeds as its Refs, which core's reference index restates. A graft
 // running it in its own write carries them as its own entry's `refs`.

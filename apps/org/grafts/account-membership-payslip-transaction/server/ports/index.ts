@@ -3,7 +3,7 @@ import type { Instalments, Planned } from '../../shared/models/evolve.ts'
 
 // What a subscription a member spreads owes, as the plan reads it: each
 // instalment in minor units, as Postgres returns it, null where nothing
-// is owed; the subscription's currency, the coop's base where there is
+// is owed; the subscription's currency, the org's base where there is
 // none; and the circle of the capital account it pays into, null where
 // the member has no subscription.
 export interface Owed {

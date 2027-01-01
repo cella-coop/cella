@@ -1,6 +1,6 @@
 // A distribution's Approve and Distribute show their result at once, in
 // every browser, on a seeded Lanterne through the dev server
-// (architecture/code.md, "Immediate intent"), the coop's day 5 January 2027.
+// (architecture/code.md, "Immediate intent"), the org's day 5 January 2027.
 // Camille opens the 2025 distribution, a draft, and presses Approve while
 // the page's posts are held back: its state reads approved at once,
 // before anything reaches the log. With a month of 2025 staged open, let
@@ -164,7 +164,7 @@ test('Approve let through settles in the first browser, the server\'s approval s
     await press(p, 'approve', engine)
     assert.ok(await until(async () => (await stands(p.page)) === 'approved', 20), `${engine}: the split reads approved at once`)
     p.release()
-    assert.ok(await until(async () => (await held()).approved === clock), `${engine}: the approval settled on the coop's day`)
+    assert.ok(await until(async () => (await held()).approved === clock), `${engine}: the approval settled on the org's day`)
     await waiting(p.page).waitFor({ state: 'detached', timeout: 20_000 })
     await form(p.page, 'distribute').waitFor({ timeout: 20_000 })
     assert.equal(await stands(p.page), 'approved', `${engine}: settled, the server's approval stands where the prediction was`)
@@ -200,7 +200,7 @@ test('the month opened, Distribute settles in the first browser, the server\'s d
     await press(p, 'distribute', engine)
     assert.ok(await until(async () => (await stands(p.page)) === 'distributed', 20), `${engine}: the split reads distributed at once`)
     p.release()
-    assert.ok(await until(async () => (await held()).distributed === clock), `${engine}: the distribution settled on the coop's day`)
+    assert.ok(await until(async () => (await held()).distributed === clock), `${engine}: the distribution settled on the org's day`)
     await waiting(p.page).waitFor({ state: 'detached', timeout: 20_000 })
     await form(p.page, 'distribute').waitFor({ state: 'detached', timeout: 20_000 })
     assert.equal(await stands(p.page), 'distributed', `${engine}: settled, the server's distribution stands where the prediction was`)

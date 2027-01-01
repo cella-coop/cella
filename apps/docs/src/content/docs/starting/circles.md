@@ -1,14 +1,14 @@
 ---
 title: Circles
-description: The coop's circles, their roles and mandates, viewing the app as a circle, and how a circle's terms change.
+description: The org's circles, their roles and mandates, viewing the app as a circle, and how a circle's terms change.
 feats: [circle]
 sidebar:
   order: 3
 ---
 
-Circles are how the coop is organised: each has its members, its roles
+Circles are how the org is organised: each has its members, its roles
 and the mandates that say what those roles may do. Every circle is
-always there, whatever features the coop installs. For the ideas behind
+always there, whatever features the org installs. For the ideas behind
 them, read [Concepts](/starting/concepts/) first.
 
 ## What you see
@@ -32,7 +32,7 @@ it by mandates, and its open motions. Its tabs:
   each with **Granted to**, **Power**, **Cap**, **Covers**, **Issued
   by** and **State**, and **Propose…** beside them.
 
-A mandate is a permission, so the coop's mandates are read in Settings,
+A mandate is a permission, so the org's mandates are read in Settings,
 under Organization, beside Imports and Features, and never in the
 sidebar's menu. **Mandates** there lists every mandate, grouped by whom
 it is granted to. A
@@ -45,11 +45,11 @@ revocation would revoke the same day.
 
 ## How to view the app as a circle
 
-The coop selector at the top of the sidebar lists the coop, by its own
+The org selector at the top of the sidebar lists the org, by its own
 name, and the circles you sit in. The one you choose decides what the
 sidebar shows and whose records each list reads.
 
-1. Open the selector and choose a circle, or choose the coop to return
+1. Open the selector and choose a circle, or choose the org to return
    to the assembly.
 2. To enter a circle you do not sit in, open its page and choose **View
    as this circle**. **Stop viewing as this circle** returns you to the
@@ -99,7 +99,7 @@ features is covered in [Installing features](/deciding/installing/).
 
 ## Who may
 
-- Members of the coop read its circles, roles, mandates and seats.
+- Members of the org read its circles, roles, mandates and seats.
   Someone who is not a member reads none of it, unless the assembly
   publishes it by motion.
 - A circle's seats, terms, roles and mandates change only by a motion

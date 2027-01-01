@@ -22,7 +22,7 @@ export interface Theirs {
 }
 
 // What a draw reads: the day, the currency of the member's allowance, the
-// coop's base where none is granted, and the circle of the capital
+// org's base where none is granted, and the circle of the capital
 // account it draws on, null where they hold none.
 export interface Drawing {
   day: string

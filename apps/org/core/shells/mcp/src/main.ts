@@ -1,5 +1,5 @@
 // `cella mcp`: the MCP shell, run beside an agent on the machine where it
-// runs, serving its model the coop's calls as tools over stdio and
+// runs, serving its model the org's calls as tools over stdio and
 // signing each write with the agent's own key, which the operating
 // system's keystore keeps. Its server and agent come from `--server` and
 // `--agent`, else `CELLA_SERVER` and `CELLA_AGENT`; the keystore is the
@@ -16,7 +16,7 @@ const { values } = parseArgs({ options: { server: { type: 'string' }, agent: { t
 const server = values.server ?? process.env.CELLA_SERVER ?? ''
 const agent = values.agent ?? process.env.CELLA_AGENT ?? ''
 if (!/^https?:\/\/[^/]/.test(server) || !agent.includes('@')) {
-  process.stderr.write('cella mcp: name the coop’s server, --server https://…, and the agent, --agent <address>\n')
+  process.stderr.write('cella mcp: name the org’s server, --server https://…, and the agent, --agent <address>\n')
   process.exit(2)
 }
 

@@ -86,7 +86,7 @@ BEGIN ATOMIC
     WHEN x.missing IS NOT NULL THEN 'the capital''s terms mark ' || x.missing || ' too'
     WHEN c.share IS NULL OR c.share <= 0 THEN 'account_share is the value of a share, an amount, as 50 €, not ' || (marked ->> 'account_share')
     WHEN c.currency <> cella.base()
-      THEN 'account_share is in the coop''s base currency, ' || cella.base() || ', which its subscriptions are paid and booked in, not ' || (marked ->> 'account_share')
+      THEN 'account_share is in the org''s base currency, ' || cella.base() || ', which its subscriptions are paid and booked in, not ' || (marked ->> 'account_share')
     WHEN c.minimum IS NULL OR c.minimum = 0 THEN 'account_minimum is the fewest shares, a whole number, not ' || (marked ->> 'account_minimum')
     WHEN c.instalments IS NULL OR c.instalments = 0 THEN 'account_instalments is how many monthly instalments, a whole number, not ' || (marked ->> 'account_instalments')
     WHEN c.delay IS NULL THEN 'account_delay is the months before the first repayment, a whole number, not ' || (marked ->> 'account_delay')

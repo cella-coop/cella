@@ -2,7 +2,7 @@ CREATE SCHEMA expense_project;
 
 -- The project an expense was spent for, to be billed on to its client.
 -- Both sides are referenced by id, with no foreign key into either feat;
--- an expense under no project is the coop's own.
+-- an expense under no project is the org's own.
 -- A link, no record of its own: it keeps no circle and reads where
 -- its expense and its project both read, by core's policy ends.
 CREATE TABLE expense_project.rebill (
@@ -23,11 +23,11 @@ CREATE FUNCTION expense_project.files(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN e.id IS NULL THEN 'no expense ' || coalesce(x.expense::text, 'none') || '. Name an expense the coop holds.'
+    WHEN e.id IS NULL THEN 'no expense ' || coalesce(x.expense::text, 'none') || '. Name an expense the org holds.'
     WHEN e.member IS DISTINCT FROM cella.actor()
       THEN coalesce(e.id::text, 'none') || ' is another member''s expense, and a member files only their own. File an expense of your own.'
     WHEN e.status IN ('refused', 'reimbursed') THEN coalesce(e.id::text, 'none') || ' is ' || coalesce(e.status::text, 'none') || '. File an expense still open.'
-    WHEN p.id IS NULL THEN 'no project ' || coalesce(x.project::text, 'none') || '. Name a project the coop holds.'
+    WHEN p.id IS NULL THEN 'no project ' || coalesce(x.project::text, 'none') || '. Name a project the org holds.'
     WHEN p.archived IS NOT NULL
       THEN coalesce(p.id::text, 'none') || ' was archived on ' || coalesce(p.archived::text, 'none') || '. File it under a live project.'
   END

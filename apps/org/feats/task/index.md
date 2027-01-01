@@ -1,9 +1,9 @@
 +++
 title = "Task"
-updated = 2026-12-26
+updated = 2026-12-28
 +++
 
-Assignable work items: the atomic unit of the coop's work. A task stands
+Assignable work items: the atomic unit of the org's work. A task stands
 alone or sits in a project; who does it and which project it is in are
 the grafts'.
 
@@ -371,7 +371,7 @@ and so their ids, `org:task/001-task.sql` and on.
 
 ## Lanterne
 
-Thirty-seven tasks across the projects and the coop's own work, each
+Thirty-seven tasks across the projects and the org's own work, each
 its circle's, its project's where it is filed in one, so each circle's
 lens shows its own, and most given to a member of that circle: the Halles shop's
 launch checklist and its care (Yusuf, Thomas, Amina, Léa), Ferrand's
@@ -434,7 +434,7 @@ Yusuf's Inbox until he answers.
   task of Brand's, reads neither that task nor its fields.
 - In Chromium, Firefox and WebKit (`_e2e/completed.test.ts`, the
   shell's): Thomas presses Complete on his task while its post is held
-  back, and it reads done at once, completed on the coop's day the page
+  back, and it reads done at once, completed on the org's day the page
   read, not the browser's, before anything reaches the log; let through,
   it settles on that day, with no mark.
 - In Chromium, Firefox and WebKit (`ts/_e2e/thread.test.ts`): Léa posts

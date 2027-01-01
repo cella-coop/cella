@@ -1,6 +1,6 @@
 +++
 title = "membership-motion"
-updated = 2026-12-26
+updated = 2026-12-28
 +++
 
 What a motion decides of a membership: admitting someone invited,
@@ -125,7 +125,7 @@ policies grant among them, and each fold writes those ids and refuses a
 result other than its part's, naming both, never numbering from a
 sequence: a founding `founds` refused after its policies granted their
 rights leaves `circle.right`'s sequence past them, and a founding after
-it folds to the same rights all the same. A mock coop's founding carries every row of
+it folds to the same rights all the same. A mock org's founding carries every row of
 the state it held before its log instead, which `cella.fold_log`
 applies before the fold runs; a founding that carries neither refuses
 to fold. An
@@ -208,7 +208,7 @@ goes to policy's part on its own terms, its kind, wordings, protection
 and the default it names, if any, and each of the others to circle's
 part, which makes the circle beside the root with the founders the
 terms seat in it (`seated`, every founder where they name none), sets
-the procedure the root decides by, or installs the feats named. A mock coop's founding
+the procedure the root decides by, or installs the feats named. A mock org's founding
 loads its founders, root and motion by its `load` and the rows it
 carries by `cella.carry`, reads them as evolve reads a founding
 (`carried`), the state every later entry evolves on, refusing one that
@@ -223,7 +223,7 @@ and no `src/`.
 
 | Folder | Layer | Holds |
 |---|---|---|
-| `shared/models/` | models | its labels, what a motion asks of members, an asking, the changes a motion shows, the founding from its terms or carrying a mock coop's state, the roll, its rules, and its evolve |
+| `shared/models/` | models | its labels, what a motion asks of members, an asking, the changes a motion shows, the founding from its terms or carrying a mock org's state, the roll, its rules, and its evolve |
 | `server/ports/` | interfaces | `Motions`, what its handlers need of storage |
 | `server/handlers/` | handlers | `apply`, `carried`, `close`, `found`, `propose` and `put`, each handed the port, `found` taking a list, and `founding`, its one item's write, which composes the slices' parts of a founding |
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Motions` port (`motions.ts`): the procedure a motion's requirements fix, a made role's id, the circle that decides, the circles a close locks, what a passing motion carries, what a motion's changes replaced and the row evolve made, and the rows a founding carries; replay equality's `against` (`replay.ts`); its reads of admissions, askings, stances, changes, the inbox and the roll; and its rules compiled to its guards' SQL |
@@ -237,8 +237,8 @@ on the write's transaction, or on the connection they are handed where
 a read decides what to write: whose circle decides, which role ids a
 proposal takes and what a passing motion carries
 ([ports and drivers](../../../../_corpus/doc/architecture/package.md#ports-and-drivers-laid-out)).
-The seed founds a coop by the bound `foundScope`, a call of one: a mock coop from its fixture (`tools/seed/found.mjs`), a fresh scope from its terms (`tools/seed/founding.mjs`).
-A coop is founded once, so a call of several foundings founds none: it
+The seed founds an org by the bound `foundScope`, a call of one: a mock org from its fixture (`tools/seed/found.mjs`), a fresh scope from its terms (`tools/seed/founding.mjs`).
+An org is founded once, so a call of several foundings founds none: it
 answers each refused by its place, saying to call with one, and signs
 nothing.
 Its SQL sits in its pg driver, `server/drivers/pg/`, beside the TypeScript
@@ -313,13 +313,13 @@ the shell `membership-motion/circles`, `server/api/circles.ts` and
 
 ### Founding
 
-A coop is founded once, by the log's first entry, the founding
+An org is founded once, by the log's first entry, the founding
 (`found`, `membership-motion:scope:found`), which a founder signs
 from a device it enrols. It lives here because it is what this graft
 joins: the founders' memberships, the assembly they sit in, and the
 founding motion by which they decide.
 
-It takes the founding's terms: the legal form the coop chose
+It takes the founding's terms: the legal form the org chose
 ([legal forms](../../../../_corpus/doc/forms.md)), by its id; the
 template its founding motion started from, if any, as the motion
 feat's generator names it (`template`: its version, parameters and
@@ -356,15 +356,15 @@ stay home; its entry logs each part's payload under the slice's name
 (`parts`), and its fold hands each to that slice's fold
 ([folds](#folds)). A part is never a write of its own: settled alone,
 whatever the log holds, its slice's guard refuses it, saying to found
-the coop through `membership-motion:scope:found`, so nothing a part
+the org through `membership-motion:scope:found`, so nothing a part
 writes comes in past the refusals of `founds`. The proposer of the founding motion is the founder
 who signs the founding. A founding naming no founding motion is refused
 before any part runs, its policies being adopted by it, and so is one
 whose motion carries an action of any kind but a policy, a circle
 made beside the root, an amendment of the root's procedure alone or an
 install, as the template the founders started from makes them, which a
-motion after the founding carries instead; the coop's particulars come
-in that way too ([the coop's particulars](../../core/feats/circle/index.md#the-coops-particulars)).
+motion after the founding carries instead; the org's particulars come
+in that way too ([the org's particulars](../../core/feats/circle/index.md#the-orgs-particulars)).
 A state table refuses rows written outside a write
 ([the notary](../../core/notary/index.md#bound)), so a founding is a
 write like any other, judged by its guard, `founds`, and every later
@@ -383,7 +383,7 @@ lane's reading of that ruling, not a ruling, as the legal sources of
 A fresh scope is founded from its terms alone (`tools/seed/founding.mjs`):
 its founders, the assembly `ag`, and a founding motion they consent
 to, taking every default of the form, signed by the first founder's
-device; the seed writes no row of it. A coop is founded from a template
+device; the seed writes no row of it. An org is founded from a template
 the same way, its founding motion carrying the template's actions as
 generated (`templated`, `_e2e/templates.test.ts` founding each of the
 eight); and the founding page builds its terms by this graft's
@@ -396,16 +396,16 @@ generator makes of the parameters, on the form's defaults and the
 build's catalogue; and its slice serves the founding page by `founds`,
 the choices the generator takes, the template, the founder who signs
 and the founding ([the founding
-page](../../core/shells/web/index.md#the-founding-page)). A coop adopts
+page](../../core/shells/web/index.md#the-founding-page)). An org adopts
 a template later by one motion of its root circle, the motion feat's
-expansion of it against the coop's state ([adopting
+expansion of it against the org's state ([adopting
 later](../../feats/motion/index.md#templates)), which this graft's
 `propose` takes as any proposal, its requirements fixing the procedure
 and its `template` kept as given; its close carries each action as an
 effect citing the motion, so the motion's page reads the adoption as
-one grouped change (`_e2e/adopted.test.ts`, on Lanterne). `cella seed` founds a mock coop
+one grouped change (`_e2e/adopted.test.ts`, on Lanterne). `cella seed` founds a mock org
 from its fixture instead, signed by the first device in force it
-enrols, and that founding carries the state the mock coop held before
+enrols, and that founding carries the state the mock org held before
 its log, which the fixture's loader writes inside the write
 (`tools/seed/found.mjs`), as an import whose author and date are
 unknown, so each record it carries has the founding as its origin
@@ -434,14 +434,14 @@ finds Lanterne's seed founded as entry 1.
 
 | Action | Label | Atomic | Why |
 |---|---|---|---|
-| `found`, from `cella seed` | ordered, `first` | all or nothing | a coop is founded once, as the log's first entry, before any policy grants a power |
+| `found`, from `cella seed` | ordered, `first` | all or nothing | an org is founded once, as the log's first entry, before any policy grants a power |
 
 The founding, the graft's own command, takes a list of items and
 answers one shape, `Called`
 ([plural calls](../../../../_corpus/doc/architecture/record-changes.md#plural-calls)):
 what applied, what was refused, each item by its place with its reason
 and fix, and the entry that logged it. Its label in
-`shared/models/commands.ts` declares `atomic` `true`. A coop is founded
+`shared/models/commands.ts` declares `atomic` `true`. An org is founded
 once, so a call holds one founding, the entry it always was, and a call
 of several founds none, each refused by its place with "Call with one
 founding." before anything is signed. Its api names it
@@ -458,7 +458,7 @@ ids they read and answer one value for each, in their order.
 - `membership_motion.seating`: the seats motions give and end: an
   admission's, in the root circle, a plain member with no role, and those the
   `seat` and `unseat` actions name, kinds this graft registers by
-  `motion.register_carries` (`circle`, `member`, `role`, none for a plain seat), carried out by `circle:seat:add` and `:remove`, which it registers by `motion.register_cite` with their power, `seat-member`. The `seat-role` and `unseat-role` actions, which it registers too (`circle`, `role`), seat a role in another circle, so whoever holds it sits there, and end that seat, carried out by core's `circle:role:seat` and `:unseat` with the same power; they are no row of `seating`, which is people's seats. The `circle` action, which this graft registers too (`id`, `name`, `purpose`), creates a circle, carried out by core's `circle:circle:create` with its power, `create-circle`; a later `seat` of the same motion may name it. The `amend-circle` action, which it registers too (`circle`, and any of `name`, `purpose` and `procedure`), changes a circle, carried out by core's `circle:circle:amend` with its power, `amend-circle`, its guard judging it at the proposal and again as it is written ([circle](../../core/feats/circle/index.md#powers)); one giving a `procedure` whose policy carries an `until` is refused, naming the day it lapses, since a circle's procedure never lapses ([motion](../../feats/motion/index.md#guards-of-the-circles)); one giving `features` is refused, naming `arrange-features`. The motion is `circle:circle:amend`'s whole authority: the op holds no power of its own and binds no end, the policy of the procedure its guard reads among them, so `tools/guarded.mjs` lists it apart, in `unpowered`, with why ([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)). The `arrange-features` action, which it registers too (`circle`, the root, and `features`, a listing of the coop's layout, every menu item, `feature.collection`, under a group), arranges the coop's layout, carried out by core's `circle:circle:arrange` with its power, `arrange-features`; the `show-group` action (`circle`, `group`, by its id, and `shown`, `yes` or `no`) shows a group of the layout in a circle or stops, carried out by core's `circle:circle:show`, and the `hide-item` action (`circle`, `item`, a menu item, and `hidden`, `yes` or `no`) hides a menu item in a circle or stops, display alone, carried out by core's `circle:circle:hide-item`, and the `enable-feature` action (`circle`, `feature`, and `enabled`, `yes` or `no`) enables a feature in a circle or stops, its own setting apart from what it shows, carried out by core's `circle:circle:enable`, each with the same power, one row an action. `membership_motion.arrange_asks` judges all four at the proposal: that the motion's circle holds the power over the circle (`circle.arranges`), itself among them, naming the circle that does (`circle.arranger`) where it does not; that the layout is sound (`circle.listing_flaw`) or the row is (`circle.row_flaw`, `circle.item_flaw`, `circle.enable_flaw`), `yes` or `no`, and changes what the circle shows or enables. A motion carries each once: one arranging the coop's features twice, or setting one row twice, is refused, since its second action could only be forgone. Its close holds every circle its actions name (core's `hold`) before its submit takes the log's head, as a write of one of them at once holds it, so the two never deadlock; a row that is so by the close is forgone, the motion passing. `membership_motion.arranges`, `.shows`, `.hides` and `.enables` judge each again as it is written, that the cited motion carries it so and its circle holds the power still, and core's `circle.arranged`, `circle.showed`, `circle.hid` and `circle.enabled_as` that it is sound and stands as its entry says ([features](../../core/feats/circle/index.md#features)). The `install-feat` action, which it registers too (`feats`, feats and categories separated by commas), installs them in the coop, carried out by core's `circle:circle:install` with its power, `install-feats`, over the root; `membership_motion.install_asks` judges it at the proposal, that the motion's circle holds the power over the root and the names are sound and install a feat available (`circle.install_flaw`), once a motion, and `membership_motion.installs` again as it is written, that the cited motion carries those names and its circle holds the power over the root still (`membership_motion.install_root_flaw`; [installing](../../core/feats/circle/index.md#installing)). The `retire-feat` action, which it registers too (`feats`), retires them, carried out by core's `circle:circle:retire` with the same power over the root; `membership_motion.retire_asks` judges it at the proposal, that the motion's circle holds the power over the root and the names are sound and retire a feat installed (`circle.retire_flaw`), once a motion, and `membership_motion.retires` again as it is written, as an install's are. The `role` and `amend-role` actions, which it registers too (`circle`, `id`, `name`, `duty`, `holders`; and `role` with any of `name`, `duty` and `holders`), make and change a role, carried out by core's `circle:role:make` and `:amend` with the same power, an `amend-role` giving `holders` as none lifting the role's cap and one leaving it out keeping it; a later `seat` of the same motion may name a role an earlier `role` action makes.
+  `motion.register_carries` (`circle`, `member`, `role`, none for a plain seat), carried out by `circle:seat:add` and `:remove`, which it registers by `motion.register_cite` with their power, `seat-member`. The `seat-role` and `unseat-role` actions, which it registers too (`circle`, `role`), seat a role in another circle, so whoever holds it sits there, and end that seat, carried out by core's `circle:role:seat` and `:unseat` with the same power; they are no row of `seating`, which is people's seats. The `circle` action, which this graft registers too (`id`, `name`, `purpose`), creates a circle, carried out by core's `circle:circle:create` with its power, `create-circle`; a later `seat` of the same motion may name it. The `amend-circle` action, which it registers too (`circle`, and any of `name`, `purpose` and `procedure`), changes a circle, carried out by core's `circle:circle:amend` with its power, `amend-circle`, its guard judging it at the proposal and again as it is written ([circle](../../core/feats/circle/index.md#powers)); one giving a `procedure` whose policy carries an `until` is refused, naming the day it lapses, since a circle's procedure never lapses ([motion](../../feats/motion/index.md#guards-of-the-circles)); one giving `features` is refused, naming `arrange-features`. The motion is `circle:circle:amend`'s whole authority: the op holds no power of its own and binds no end, the policy of the procedure its guard reads among them, so `tools/guarded.mjs` lists it apart, in `unpowered`, with why ([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)). The `arrange-features` action, which it registers too (`circle`, the root, and `features`, a listing of the org's layout, every menu item, `feature.collection`, under a group), arranges the org's layout, carried out by core's `circle:circle:arrange` with its power, `arrange-features`; the `show-group` action (`circle`, `group`, by its id, and `shown`, `yes` or `no`) shows a group of the layout in a circle or stops, carried out by core's `circle:circle:show`, and the `hide-item` action (`circle`, `item`, a menu item, and `hidden`, `yes` or `no`) hides a menu item in a circle or stops, display alone, carried out by core's `circle:circle:hide-item`, and the `enable-feature` action (`circle`, `feature`, and `enabled`, `yes` or `no`) enables a feature in a circle or stops, its own setting apart from what it shows, carried out by core's `circle:circle:enable`, each with the same power, one row an action. `membership_motion.arrange_asks` judges all four at the proposal: that the motion's circle holds the power over the circle (`circle.arranges`), itself among them, naming the circle that does (`circle.arranger`) where it does not; that the layout is sound (`circle.listing_flaw`) or the row is (`circle.row_flaw`, `circle.item_flaw`, `circle.enable_flaw`), `yes` or `no`, and changes what the circle shows or enables. A motion carries each once: one arranging the org's features twice, or setting one row twice, is refused, since its second action could only be forgone. Its close holds every circle its actions name (core's `hold`) before its submit takes the log's head, as a write of one of them at once holds it, so the two never deadlock; a row that is so by the close is forgone, the motion passing. `membership_motion.arranges`, `.shows`, `.hides` and `.enables` judge each again as it is written, that the cited motion carries it so and its circle holds the power still, and core's `circle.arranged`, `circle.showed`, `circle.hid` and `circle.enabled_as` that it is sound and stands as its entry says ([features](../../core/feats/circle/index.md#features)). The `install-feat` action, which it registers too (`feats`, feats and categories separated by commas), installs them in the org, carried out by core's `circle:circle:install` with its power, `install-feats`, over the root; `membership_motion.install_asks` judges it at the proposal, that the motion's circle holds the power over the root and the names are sound and install a feat available (`circle.install_flaw`), once a motion, and `membership_motion.installs` again as it is written, that the cited motion carries those names and its circle holds the power over the root still (`membership_motion.install_root_flaw`; [installing](../../core/feats/circle/index.md#installing)). The `retire-feat` action, which it registers too (`feats`), retires them, carried out by core's `circle:circle:retire` with the same power over the root; `membership_motion.retire_asks` judges it at the proposal, that the motion's circle holds the power over the root and the names are sound and retire a feat installed (`circle.retire_flaw`), once a motion, and `membership_motion.retires` again as it is written, as an install's are. The `role` and `amend-role` actions, which it registers too (`circle`, `id`, `name`, `duty`, `holders`; and `role` with any of `name`, `duty` and `holders`), make and change a role, carried out by core's `circle:role:make` and `:amend` with the same power, an `amend-role` giving `holders` as none lifting the role's cap and one leaving it out keeping it; a later `seat` of the same motion may name a role an earlier `role` action makes.
 - `membership_motion.replaced` (`server/drivers/pg/019-replaced.sql`): what each
   change a closed motion carried out replaced: one row for the first
   settled entry of core's `circle:circle:amend`, `:arrange`, `:show`,
@@ -545,10 +545,10 @@ she is on no roll of the assembly's.
   `motion.puts` by `motion.register_put`, so every guard judging what a
   motion asks covers it too, as `account-motion`'s capital terms do.
 - `membership_motion.founds`, on `membership-motion:scope:found`, the log's
-  first entry, its check `first`: the log is empty, so a coop is founded
+  first entry, its check `first`: the log is empty, so an org is founded
   once; the form the founding names is one cella offers (`policy.form`),
   and its policies take that form's defaults and no other form's, at
-  least one of them. Once the founding's state is written, the coop can
+  least one of them. Once the founding's state is written, the org can
   decide: there is one assembly; it decides by a procedure a policy
   in force there makes, which its founding motion adopted, never only a
   procedure every scope starts with. The founding names its founding
@@ -659,7 +659,7 @@ itself forgone with its own, which names the refusal it follows.
 Under the outcome on its Overview, a panel, and again on its Effects, it fills
 the motion's diff slot for the kinds it carries out whose change reads
 as one (`changes`, read with the roll): an `arrange-features` as the
-coop's layout drawn as its tree, marked added, moved or reordered and
+org's layout drawn as its tree, marked added, moved or reordered and
 those dropped struck through; a `show-group`, a `hide-item` or an
 `enable-feature` as the row it sets, from `yes` or `no` to the other; an `amend-circle` or an `amend-role`
 as each term it changes, from the value it replaces to the new. While
@@ -714,10 +714,10 @@ the kit's settings as it commits, the change it proposes joining the
 dialog.
 
 It serves Settings' Organization page, `/settings/organization`
-([settings](../../core/libs/ui/index.md#settings)): the coop's particulars
+([settings](../../core/libs/ui/index.md#settings)): the org's particulars
 in force, read from core's row (`circle.particulars()`) with the
 procedure protecting the policy they are, Quebec's QST number among
-them only where the jurisdiction record names Quebec or the coop holds
+them only where the jurisdiction record names Quebec or the org holds
 one; the assembly, which alone adopts them; and the scope's address and
 timezone, which a host sets.
 No write of anyone's saves a particular, so a value's edit, as it
@@ -735,14 +735,14 @@ It serves each circle's features page, `/settings/features/<id>`
 ([the circle's shell](../../core/feats/circle/index.md#shell)), a page of one
 circle, which the circle's Settings tab links to (`featuring`): whether
 the circle is the root; its features spelt as a listing
-(`circle.features`); every feature the coop installed
+(`circle.features`); every feature the org installed
 (`circle.installed`); the layout's groups, each by id and name with its
 menu items in order, the groups the circle shows and the menu items it
 hides; the features a circle may enable and those it enables; whether the reader holds `arrange-features` over the circle by a
 seat (`circle_person.may`), and otherwise the circle whose motion
 changes them (`circle.arranger`), the circle itself where it holds the
 power over itself, with why the reader's own write changes nothing. The
-root's page arranges the coop's layout by dragging, every menu item
+root's page arranges the org's layout by dragging, every menu item
 under a group, none at the top level, a group renamed by its name, a
 feature waiting in the default group drawn as its feat's items, and
 those left out not in the menu; a holder's drop saves at once, posted to the
@@ -791,8 +791,8 @@ the dialog gives them, carrying every change gathered across the
 settings pages, each named by its page, the circle the page is of and
 its setting, with its value (`forms.basket`). It turns each into the
 action its page proposes and never takes an action the client names:
-the coop's particulars, all those changed, as one `rule` replacing
-them; the coop's layout as one `arrange-features` of the root, a
+the org's particulars, all those changed, as one `rule` replacing
+them; the org's layout as one `arrange-features` of the root, a
 circle's group switched as a `show-group`, its menu item shown as a
 `hide-item` and a feature enabled as an `enable-feature`; a circle's settings as a `rule` each. Its command is
 `motion:motion:propose`, judged by the same guards as any proposal, a

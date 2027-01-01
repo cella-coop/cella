@@ -2,7 +2,7 @@
 // seeded Lanterne through the dev server (architecture/code.md, "Immediate
 // intent"). Julien issues an invoice, and on its page presses Mark sent
 // while the page's posts are held back: the invoice reads sent at once,
-// on the coop's day the page read, its clock set apart from the
+// on the org's day the page read, its clock set apart from the
 // browser's, Mark sent gone and the header pending, before anything
 // reaches the server. Let through, it settles: the header idle again,
 // the invoice still sent on that day, with no mark. The browser predicts
@@ -116,7 +116,7 @@ const until = async (list: string[]) => {
 }
 
 eachBrowser((engine, launch) => {
-  test(`${engine}: Mark sent shows the invoice sent at once, on the coop's day; settled, the server's invoice stands`, async () => {
+  test(`${engine}: Mark sent shows the invoice sent at once, on the org's day; settled, the server's invoice stands`, async () => {
     const id = await issued(`Proofs, ${engine}`)
     const browser = await launch()
     const dev = await serve()
@@ -129,7 +129,7 @@ eachBrowser((engine, launch) => {
       // Pending, though it draws nothing now Mark sent is gone.
       await waiting(his.page).waitFor({ state: 'attached', timeout: 2_000 })
       const predicted = await sent(his.page)
-      assert.match(predicted ?? '', /\b24\b.*\bOct|\bOct\b.*\b24\b/, `${engine}: the invoice reads sent on the coop's day the page read, ${clock}, not the browser's: ${predicted}`)
+      assert.match(predicted ?? '', /\b24\b.*\bOct|\bOct\b.*\b24\b/, `${engine}: the invoice reads sent on the org's day the page read, ${clock}, not the browser's: ${predicted}`)
       assert.equal(await sentOn(id), null, `${engine}: before the server has it`)
       assert.equal(await logged(id), before, `${engine}: nothing reached the log yet`)
       assert.ok(await until(his.posts), `${engine}: the send's post left the browser`)
@@ -138,7 +138,7 @@ eachBrowser((engine, launch) => {
       for (let i = 0; i < 100 && (await sentOn(id)) !== clock; i++) {
         await new Promise((done) => setTimeout(done, 100))
       }
-      assert.equal(await sentOn(id), clock, `${engine}: the write settled on the coop's day`)
+      assert.equal(await sentOn(id), clock, `${engine}: the write settled on the org's day`)
       await waiting(his.page).waitFor({ state: 'detached', timeout: 20_000 })
       assert.equal(await sent(his.page), predicted, `${engine}: settled, sent on the same day, ${clock}`)
       assert.equal(await form(his.page, 'send').count(), 0, `${engine}: the server's invoice stands where the prediction was`)

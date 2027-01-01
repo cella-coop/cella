@@ -1,7 +1,7 @@
--- What an hour of the coop's time costs it, from a day on, in cents: pay
+-- What an hour of the org's time costs it, from a day on, in cents: pay
 -- and the employer's contributions over the hours worked. A parameter, as
--- the billable rate is, seeded with the coop's figure; a cost per member,
--- or one read from the pay runs, is not built. In the coop's base until foreign exchange is
+-- the billable rate is, seeded with the org's figure; a cost per member,
+-- or one read from the pay runs, is not built. In the org's base until foreign exchange is
 -- built, as the billable rate is, so the time it costs sums in one
 -- currency.
 CREATE TABLE project_timesheet.cost (
@@ -10,7 +10,7 @@ CREATE TABLE project_timesheet.cost (
   currency char(3) NOT NULL DEFAULT cella.base() CONSTRAINT cost_in_base CHECK (currency = cella.base()),
   hourly cella.amount NOT NULL
 );
-COMMENT ON TABLE project_timesheet.cost IS 'record: what an hour of the coop''s time costs it, from a day on';
+COMMENT ON TABLE project_timesheet.cost IS 'record: what an hour of the org''s time costs it, from a day on';
 
 -- Each booked entry with, after the billable rate and its minutes, the
 -- cost rate in force on its day.

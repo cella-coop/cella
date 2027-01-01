@@ -30,11 +30,11 @@ Both key files are readable by the server's user alone. The database
 carries `cella.scope`, the scope's address every signature names, and the
 scope's timezone, `cella.timezone` (an IANA zone such as `Europe/Paris`,
 whose day the notary dates every verdict by; UTC when unset), both set
-with `ALTER DATABASE … SET`. Nothing else of the coop is a host's: its
+with `ALTER DATABASE … SET`. Nothing else of the org is a host's: its
 name, its legal name and the mentions its invoices print are its
 particulars, a policy its assembly adopts by motion, which `cella seed`
 carries in by the founding motion from the fixture's `scope.toml`
-([the coop's particulars](../../apps/org/core/feats/circle/index.md#the-coops-particulars)).
+([the org's particulars](../../apps/org/core/feats/circle/index.md#the-orgs-particulars)).
 An invoice keeps the mentions as they stand when it issues, so a seat
 that moves changes the invoices issued after the move and never the PDF
 of one issued before
@@ -634,7 +634,7 @@ files, every version's upgrade script among them, laid out as nixpkgs'
 `postgresql_18.withPackages (p: [ cella-pg ])` and its
 `shared_preload_libraries` names `cella`. A host moves from 18.6 to 18.7
 by a restart, with no dump; since 18.7's release notes ask that GIN
-indexes be rebuilt, each coop scope's database then runs
+indexes be rebuilt, each org scope's database then runs
 `REINDEX INDEX CONCURRENTLY cella.log_about`, the log's one GIN index, as
 the cluster's superuser (`postgres`, as the setup unit connects) and
 outside a transaction block, which `CONCURRENTLY` needs. The demo's
@@ -717,10 +717,10 @@ each port behind its own proxy, which terminates TLS and sets
 `x-forwarded-proto`; the module opens no port.
 
 Since the notary's key is the cluster's, every scope on a host is signed
-by one key: the module refuses a host mixing a demo's scope with a
-coop's, so a demo's keys are the demo's own. Every scope's server and
+by one key: the module refuses a host mixing a demo's scope with an
+org's, so a demo's keys are the demo's own. Every scope's server and
 shell run as the one `cella` user, so a demo host serves demos only, and
-a coop's scope is never on a host anyone may sign in to as a demo.
+an org's scope is never on a host anyone may sign in to as a demo.
 
 The module refuses as well two scopes naming one database, counting a
 demo's `<database>_template` and a visiting demo's
@@ -730,24 +730,24 @@ and a server listens on 127.0.0.1 alone. A demo never drops a
 database that is not its own: `cella demo template` renews only a
 database its comment marks a template `cella demo template` made, and
 `cella demo copy --replace` drops only one its comment marks a copy of
-that template, each refusing any other, so turning a coop's scope into
+that template, each refusing any other, so turning an org's scope into
 a demo by its `demo.enable` fails its setup and leaves its database as
 it was.
 
 ## The demo
 
 The demo is a production build serving Lanterne, the mock coop, and
-nothing else: never a pilot coop's data. `cella serve --prod --demo`
+nothing else: never a pilot org's data. `cella serve --prod --demo`
 runs it, and so does the module's `demo.enable`, each setting the
 server's `CELLA_DEMO`: its sign-in offers Lanterne's fixture members by
 name, each marked as a demo member, whose TEST-ONLY keys anyone can
 derive from their address and their device's label, as the dev
 server's are, where a production sign-in offers no one; every page, the
 sign-in's and each signed-in one, wears the demo's banner, saying the
-coop is a mock that anyone may sign in to and nothing in it is real.
+org is a mock that anyone may sign in to and nothing in it is real.
 The demo's scope carries its own keys, never a real scope's: its host's
 notary and vault keys are the demo's, made by `cella key init`, and the
-module refuses a host mixing a demo with a coop's scope. The e2e
+module refuses a host mixing a demo with an org's scope. The e2e
 scenario `demo` asserts a demo build's sign-in, its banner and a demo
 member's write, and that the same build without it offers no one.
 
@@ -812,7 +812,7 @@ scope's own `database`, made afresh by its setup whenever the template
 was built since, so an upgrade resets it and a restart keeps what was
 written. The e2e scenario `front` builds a template on a cluster of its
 own: it is closed to every connection and labelled, a copy of it
-labelled one, a coop's database refused as a copy and as a template,
+labelled one, an org's database refused as a copy and as a template,
 and the template, built again from nothing, holds the same log, a copy
 of each verifying; the module's check reads that a shared demo's setup
 builds the template and copies it, and a visiting demo's builds both
@@ -925,7 +925,7 @@ database is Postgres, not the front:
 
 The front has a second door, `/found`, which gives a visitor a room
 copied from the unfounded template in place of Lanterne's, so anyone
-tries founding a coop in a scope of their own. The front is given it
+tries founding an org in a scope of their own. The front is given it
 by `--unfounded <database>_unfounded`, which the module passes; with
 none, `/found` says the demo founds no coop. Opening `/found` shows
 the same loading page, whose script asks `/_demo/found`, a same-origin
@@ -1010,7 +1010,7 @@ per-address limits then count together: with one, raise `perAddress`
 or take the client's address from the CDN's own header in the proxy.
 
 A visitor's copy is a scope spawned on demand, the first form of how a
-host spawns a scope per coop: a database made from a template, a role
+host spawns a scope per org: a database made from a template, a role
 and a server of its own, and an end.
 
 A copy that ends has its server stopped and its database dropped with

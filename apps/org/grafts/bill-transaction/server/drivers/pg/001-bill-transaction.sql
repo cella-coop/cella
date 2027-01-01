@@ -78,7 +78,7 @@ CREATE FUNCTION bill_transaction.charged(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN b.id IS NULL THEN 'no bill ' || coalesce(x.bill::text, 'none') || '. Name a bill the coop holds.'
+    WHEN b.id IS NULL THEN 'no bill ' || coalesce(x.bill::text, 'none') || '. Name a bill the org holds.'
     WHEN p.entry IS NULL THEN coalesce(b.id::text, 'none') || ' posted no entry for the event. Post the event''s entry with it.'
     WHEN x.entry IS NULL OR x.entry IS DISTINCT FROM p.entry
       THEN 'the write names ' || coalesce(x.entry::text, 'none') || ', not ' || coalesce(p.entry::text, 'none') || ', the entry ' || coalesce(b.id::text, 'none') || '''s event posted. Name the entry the event posted.'
@@ -98,7 +98,7 @@ CREATE FUNCTION bill_transaction.paid(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN b.id IS NULL THEN 'no bill ' || coalesce(x.bill::text, 'none') || '. Name a bill the coop holds.'
+    WHEN b.id IS NULL THEN 'no bill ' || coalesce(x.bill::text, 'none') || '. Name a bill the org holds.'
     WHEN p.entry IS NULL THEN coalesce(b.id::text, 'none') || ' posted no entry for the event. Post the event''s entry with it.'
     WHEN x.entry IS NULL OR x.entry IS DISTINCT FROM p.entry
       THEN 'the write names ' || coalesce(x.entry::text, 'none') || ', not ' || coalesce(p.entry::text, 'none') || ', the entry ' || coalesce(b.id::text, 'none') || '''s event posted. Name the entry the event posted.'

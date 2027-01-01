@@ -6,8 +6,8 @@ updated = 2026-12-28
 # On disk
 
 ```
-apps/org/                      one coop's app
-  app.toml                     its manifest: the app, its rung, the coop, the feats
+apps/org/                      one org's app
+  app.toml                     its manifest: the app, its rung, the org, the feats
                                it installs, their grafts and its jurisdiction
   core/                        always installed, used by every feat
     feats/                     its own feats
@@ -25,7 +25,7 @@ apps/org/                      one coop's app
                                 sockets, ui, vat; gobl, the standard the invoice
                                 codec maps to
     notary/                  2  the cella Postgres extension: checks and signs every write
-    shells/                  2  every transport, built per coop: analytics, cli,
+    shells/                  2  every transport, built per org: analytics, cli,
                                 docs, graphql, mcp, rest, web
     import/                  2  the import engine: parse, map, preview, dedupe, undo
     jurisdictions/           2  the jurisdiction record, currencies, rounding modes
@@ -45,7 +45,7 @@ apps/org/                      one coop's app
         sockets/receipts.ts    what expense accepts
         jurisdictions/fr.ts    France's data and rules, shaken out where fr isn't enabled
         codecs/                pure mappings to and from standards
-      server/                  what runs on the coop's server
+      server/                  what runs on the org's server
         api/                   calls, plural, which every shell serves:
                                commands/submit.ts, queries/mine.ts, importers/expenses.ts
         handlers/expense.ts    one per command: load, decide, evolve, append

@@ -164,7 +164,7 @@ test('a person\'s months on core\'s people: a row for each circle\'s, keyed by i
 test('outside a write the guards judge no one\'s time their own', async () => {
   assert.match((await guard('logs', { member: lea, day: '2026-10-12' })) ?? '', /^the actor may not log time for another member\. Sign in as the worker who worked it\.$/)
   assert.match((await guard('corrects', { entry: '1', minutes: 0 })) ?? '', /^the actor may not correct another member's time\. Sign in as the worker who logged it\.$/)
-  assert.equal(await guard('corrects', { entry: '0', minutes: 0 }), 'no entry 0. Name an entry the coop holds.')
+  assert.equal(await guard('corrects', { entry: '0', minutes: 0 }), 'no entry 0. Name an entry the org holds.')
   assert.match((await guard('submits', { member: lea, month: '2026-11' })) ?? '', /^the actor may not submit another member's time\. Sign in as the member whose month it is\.$/)
   assert.match((await guard('approves', { member: lea, month: '2026-10' })) ?? '', /was not approved by this write/)
   assert.match((await guard('approves', { member: lea, month: '2025-01' })) ?? '', /^the member has no timesheet for 2025-01 in \S+\. Name a month its member logged time in\.$/)
@@ -320,7 +320,7 @@ test('a write over an entry or a month not there, over an approved month, or tha
   const october = { member: worker, month: '2026-10', circle: root }
   assert.equal(reason(await logged({ member: worker, day: '2026-10-31', minutes: 60, billable: true }, as(worker), open)), `the member's 2026-10 in ${root} was approved on 2026-11-03: it takes no new entries`)
   assert.equal(reason(await correct({ entry: entry.id, minutes: 0 }, as(worker), open)), `the member's 2026-10 in ${root} was approved on 2026-11-03: its entries stand`)
-  assert.equal(reason(await correct({ entry: '999999', minutes: 0 }, as(worker), open)), 'no entry 999999. Name an entry the coop holds.')
+  assert.equal(reason(await correct({ entry: '999999', minutes: 0 }, as(worker), open)), 'no entry 999999. Name an entry the org holds.')
   assert.equal(reason(await submit(october, as(worker), open)), `the member's 2026-10 in ${root} was approved on 2026-11-03`)
   assert.equal(reason(await approve(october, as(approver), open)), `the member's 2026-10 in ${root} was approved on 2026-11-03`)
   assert.equal(reason(await approve({ ...october, month: '2026-09' }, as(approver), open)), `the member has no timesheet for 2026-09 in ${root}. Name a month its member logged time in.`)
@@ -384,8 +384,8 @@ test('a call where nothing applied is no entry', async () => {
   assert.deepEqual(out, {
     applied: [],
     refused: [
-      { item: 0, reason: 'no entry 999998', fix: 'Name an entry the coop holds.' },
-      { item: 1, reason: 'no entry 999999', fix: 'Name an entry the coop holds.' },
+      { item: 0, reason: 'no entry 999998', fix: 'Name an entry the org holds.' },
+      { item: 1, reason: 'no entry 999999', fix: 'Name an entry the org holds.' },
     ],
     entry: null,
   })

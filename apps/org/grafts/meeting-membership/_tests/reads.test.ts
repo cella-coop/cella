@@ -6,7 +6,7 @@
 // as Restricted and count Mira's mark, as a reader of Yard alone show
 // the meeting as a Restricted row, and as a reader of both show each
 // whole. A member reads their own membership whatever they hold, so no
-// reader here is a member of the coop's membership; a reader of Hall
+// reader here is a member of the org's membership; a reader of Hall
 // is a member of the assembly, by which core's seats read,
 // and their own seats in Hall are left out of the roll read here.The slice's other tests share the database,
 // so this one keeps to circles, people, members and a meeting of its

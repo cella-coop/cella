@@ -102,7 +102,7 @@ test('the minutes\' keeper records only those expected; anyone else marks themse
 
 test('outside a write there is no actor: no seat for the agenda', async () => {
   assert.equal(await guard('sits', { meeting: 'brand-2026-10-26' }), 'an agenda is drawn up by a member of its circle, and this write has no actor. Draw it up as a member.')
-  assert.equal(await guard('sits', { meeting: 'nowhere' }), 'no meeting nowhere. Name a meeting the coop holds.')
+  assert.equal(await guard('sits', { meeting: 'nowhere' }), 'no meeting nowhere. Name a meeting the org holds.')
 })
 
 test('the roll and the quorum read as their reader: one who reads none of Brand\'s meetings reads neither', async () => {

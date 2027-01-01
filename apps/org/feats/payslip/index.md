@@ -1,6 +1,6 @@
 +++
 title = "Payslip"
-updated = 2026-12-24
+updated = 2026-12-28
 +++
 
 Pay: each worker's salary, member or not, and a pay run each month, one
@@ -14,7 +14,7 @@ a payroll integration computes them line by line.
 | Entity | Fields | Notes |
 |---|---|---|
 | terms | `employee`, `employer`, `ratio` | the contributions' rates on gross pay, in percent, and the widest ratio between the highest and the lowest salary |
-| salary | `member`, `from`, `until?`, `currency`, `gross` | a monthly gross salary from a day on, until its last day where it has one; in force on each day between, both included; `currency` the salary's, the coop's base unless it says otherwise |
+| salary | `member`, `from`, `until?`, `currency`, `gross` | a monthly gross salary from a day on, until its last day where it has one; in force on each day between, both included; `currency` the salary's, the org's base unless it says otherwise |
 | run | `month`, `generated`, `approved?`, `approver?`, `paid?` | one per month; its payslips in one currency, `payslip.currency`, which refuses a month whose salaries name several, in the write and again in its guard, `payslip.generates`, which also compares each payslip's currency with its salary's, since a run sums its pay and foreign exchange is not yet supported |
 | payslip | `month`, `member`, `minutes?`, `currency`, `gross`, `employee`, `employer`, `net` | `currency` its salary's, which the run's entry carries for each payslip and for the run's gross, and its amounts in that currency's minor units; net is gross less the employee's contributions; minutes are the worker's approved month's |
 
@@ -41,7 +41,7 @@ what applied, the items' values in the call's order; what was refused,
 each item by its place with its reason and fix; and the one entry that
 logged the call. Its label in `shared/models/commands.ts` declares
 `atomic`, as the table says: a generation, an approval or a payment of
-several runs applies all or none, since payroll is the coop's pay to
+several runs applies all or none, since payroll is the org's pay to
 its members, and a body's save is all or nothing, one body at a time.
 A call of several is one entry, signed once; a call of one is the entry
 it always was. Its api names each command by its verb and its entity,
@@ -134,7 +134,7 @@ Wages are owed whatever their size, so no power has a limit.
 
 - a run's payslips are exactly what its salaried workers are due:
   `payslip.due(month)`, the salary in force on the month's first day and
-  the contributions at the terms' rates, to the cent by the coop's
+  the contributions at the terms' rates, to the cent by the org's
   rounding mode (`cella.round`), so a salary that ended before the month
   is due nothing in it;
 - a run is approved, then paid, each once, and its payslips are fixed
@@ -202,10 +202,10 @@ run is there, and the write prepared, approved, by its actor, or paid
 it on the verdict date. Those over several records are `sqlOnly`: that
 the month has salaried members, that its payslips are in one currency
 and are what its members are due, and that its spread keeps within the
-coop's ratio, `approves`' last `WHEN`, by `spread(month)`. Each guard
+org's ratio, `approves`' last `WHEN`, by `spread(month)`. Each guard
 says its rule's words, its reason and its fix with the values it read,
 the month the payload names, the currencies of its payslips, and its
-highest and lowest gross with the coop's ratio, and never a member, so
+highest and lowest gross with the org's ratio, and never a member, so
 a refusal reads the same in the preview and from the notary. The
 driver, `server/drivers/pg/rules.ts`, lists each guard payslip
 registers, its three with the columns their rules read and its body's
@@ -226,7 +226,7 @@ payslip's minutes, payslip-transaction the entries a run posts.
 
 Its evolve (`shared/models/evolve.ts`) makes a run from its
 generation, prepared on the entry's day with a payslip for each member
-its figures name, in the currency they name, the coop's base where they
+its figures name, in the currency they name, the org's base where they
 name none, every figure as the commitment the log keeps; an approval
 sets the run approved on the entry's day by its actor, and a payment
 paid on its day; an erasure of a member's `payroll` data takes the
@@ -291,13 +291,13 @@ where it stands reads its days, its figures untouched and its currency
 its own; an approval of a run approved and a payment of one not
 approved or paid already, which evolve refuses, and a preparation and a
 body's save are predicted by none. `payrun` (`cella test e2e payrun`):
-in every browser, Approve shows the run approved at once on the coop's
+in every browser, Approve shows the run approved at once on the org's
 day, before anything reaches the server, and settled the server's run
 stands where the prediction was.
 
 ## Reads
 
-Who reads pay is a row-level policy (`server/drivers/pg/004-reads.sql`, [the pattern](../../../../_corpus/doc/architecture/sql.md)): a member reads their own salaries and payslips and the runs they are paid in; whoever holds `prepare-payroll`, `approve-payroll` or `pay-payroll` reads those of the circles their mandate covers, the whole coop's at Lanterne; `read` opens none of it, since the feat's own policy replaces core's; no one signed in reads any. A write's transaction reads every row, as the guards do.
+Who reads pay is a row-level policy (`server/drivers/pg/004-reads.sql`, [the pattern](../../../../_corpus/doc/architecture/sql.md)): a member reads their own salaries and payslips and the runs they are paid in; whoever holds `prepare-payroll`, `approve-payroll` or `pay-payroll` reads those of the circles their mandate covers, the whole org's at Lanterne; `read` opens none of it, since the feat's own policy replaces core's; no one signed in reads any. A write's transaction reads every row, as the guards do.
 
 Its query by id, `payslip(db, ids)`, takes the ids it reads, each
 `<month>~<member>`, and returns their payslips in the order asked, one

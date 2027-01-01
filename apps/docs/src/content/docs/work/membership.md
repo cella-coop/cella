@@ -6,7 +6,7 @@ sidebar:
   order: 1
 ---
 
-Membership records who belongs to the coop, from invited to gone, and the shares each member holds. It decides nothing itself: the assembly admits, suspends, reinstates and excludes members by motion, and a member withdraws by their own right. Every coop has it.
+Membership records who belongs to the org, from invited to gone, and the shares each member holds. It decides nothing itself: the assembly admits, suspends, reinstates and excludes members by motion, and a member withdraws by their own right. Every org has it.
 
 ## What you see
 
@@ -16,7 +16,7 @@ A person's page gains:
 
 - On its overview, a **Membership** panel saying where they stand in a sentence ("A member since 1 March 2021, holding 40 shares."), with **Open membership**.
 - Among its properties, the days they were **Invited**, became a **Member since**, and were **Suspended**, **Reinstated** or **Exited**, and the **First device** their invitation enrolled.
-- A **Membership** tab: the steps of joining (**Invited to join**, **Admitted by the assembly**, **Enrol a device**, the coop's **Texts** to read and the **Path to membership** for an employee), each with its **State** and **Day**; what membership means for them in plain words; their **Budget shares** on projects; their **Instalments from pay**; their capital; and their **Records** on file.
+- A **Membership** tab: the steps of joining (**Invited to join**, **Admitted by the assembly**, **Enrol a device**, the org's **Texts** to read and the **Path to membership** for an employee), each with its **State** and **Day**; what membership means for them in plain words; their **Budget shares** on projects; their **Instalments from pay**; their capital; and their **Records** on file.
 - Under **Related**, the open motions about them.
 
 The **Authority** tab beside it lists every power the person holds and what gives it (see [Circles](/starting/circles/)).
@@ -33,7 +33,7 @@ If the link is lost before they use it, open their page: under **Devices** on th
 
 ## How to take up an invitation
 
-1. Open the link you were given. The page says **Join** and the coop's name.
+1. Open the link you were given. The page says **Join** and the org's name.
 2. Name **This device** (for example "laptop").
 3. Press **Take up the invitation**. The browser makes a key that signs everything you do from this device; it never leaves it.
 
@@ -61,8 +61,8 @@ In Lanterne, Inès's motion m-2026-012, "Admit Inès Haddad as a member", asks t
 
 ## How to withdraw
 
-1. On your own **Membership** tab, under **Withdraw**, choose **I withdraw from the coop**.
-2. Press **Withdraw from the coop**.
+1. On your own **Membership** tab, under **Withdraw**, choose **I withdraw from the org**.
+2. Press **Withdraw from the org**.
 
 Your membership ends that day. Your capital is frozen and repaid as the capital's terms say ([Accounts](/books/accounts/)).
 
@@ -73,7 +73,7 @@ Once you have left, your own **Membership** tab offers **Erase my data**. Choose
 ## How to file a record or mark a text read
 
 - Under **Records** on your own **Membership** tab, pick **A record** (a signed subscription form, an identity paper) and press **File**. Camille's subscription form is filed on her record in Lanterne.
-- Under **Texts**, pick a **Text** the coop has adopted and press **Mark read**.
+- Under **Texts**, pick a **Text** the org has adopted and press **Mark read**.
 
 ## Who may
 

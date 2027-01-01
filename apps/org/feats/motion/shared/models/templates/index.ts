@@ -3,18 +3,18 @@ import { bytesToHex } from '@noble/hashes/utils.js'
 import type { Carried } from '../motion.ts'
 import * as tables from './tables.ts'
 
-// A coop's template: the ordered list of actions a motion starts from,
+// An org's template: the ordered list of actions a motion starts from,
 // generated from four parameters, the form's defaults as the register
 // keeps them and the catalogue's countries (architecture/policies.md, "Templates";
 // this feat's doc, "Templates"). A pure function: the same parameters,
 // version and defaults give the same list and the same hash on every run.
 
 // The generator's version: a release that changes what it emits gives it
-// a new one, and changes no coop.
+// a new one, and changes no org.
 export const version = 1
 
 // What a template is generated from: the legal form, by its id in the
-// register; what the members are to the coop; how many circles it starts
+// register; what the members are to the org; how many circles it starts
 // with; and whether it keeps its books in cella from its founding.
 export interface Parameters {
   form: string
@@ -117,9 +117,9 @@ function policy(form: string, d: Default): Carried {
 }
 
 // The template of the parameters: the coordination circle, for a medium
-// coop; a policy taking each default of the form the parameters call
+// org; a policy taking each default of the form the parameters call
 // for, in the form's order, and coordination's arranging of its own
-// features, for a medium coop; the root's procedure, where the size asks
+// features, for a medium org; the root's procedure, where the size asks
 // one; and one install of what the kind and the books call for. Refused,
 // naming what is offered, where the generator lacks the combination.
 export function generate(p: Parameters, given: { defaults: readonly Default[]; catalogue: readonly Feat[] }): { template: Template } | { refused: Refused } {
@@ -162,48 +162,48 @@ function jcs(v: unknown): string {
   return `{${keys.map((k) => `${JSON.stringify(k)}:${jcs(o[k])}`).join(',')}}`
 }
 
-// The coop's state a template is expanded against: the legal form its
+// The org's state a template is expanded against: the legal form its
 // founding names, null where its log holds no founding; the policies of
 // its root circle in force, the circles it has with the procedure each
 // decides by, and the feats it has installed.
-export interface Coop {
+export interface Org {
   form: string | null
   policies: readonly { id: string; legal: string; protected: string | null; takes: string | null }[]
   circles: readonly { id: string; procedure: string }[]
   installed: readonly string[]
 }
 
-// The template expanded against the coop's state, as a motion proposes it
+// The template expanded against the org's state, as a motion proposes it
 // later (this feat's doc, "Templates"): an action already in force
-// dropped, a policy taking a default the coop holds at another wording or
+// dropped, a policy taking a default the org holds at another wording or
 // protection naming that policy in `replaces`, an install's feats
 // installed already left out, and the rest kept in order; its hash the
-// expansion's, what the coop is offered. Refused where its form is not the
-// one the coop's founding names, whatever defaults its policies take.
-export function expand(t: Template, coop: Coop): { template: Template } | { refused: Refused } {
-  if (!coop.form) {
-    return { refused: { reason: 'the coop\'s log holds no founding naming its form', fix: 'Found it from the template instead.' } }
+// expansion's, what the org is offered. Refused where its form is not the
+// one the org's founding names, whatever defaults its policies take.
+export function expand(t: Template, org: Org): { template: Template } | { refused: Refused } {
+  if (!org.form) {
+    return { refused: { reason: 'the org\'s log holds no founding naming its form', fix: 'Found it from the template instead.' } }
   }
-  if (t.parameters.form !== coop.form) {
+  if (t.parameters.form !== org.form) {
     return {
-      refused: { reason: `\`${t.parameters.form}\` is not this coop's form: its founding names \`${coop.form}\``, fix: `Generate the template of \`${coop.form}\`.` },
+      refused: { reason: `\`${t.parameters.form}\` is not this org's form: its founding names \`${org.form}\``, fix: `Generate the template of \`${org.form}\`.` },
     }
   }
-  const installed = new Set(coop.installed)
+  const installed = new Set(org.installed)
   const actions = t.actions.flatMap((a): Carried[] => {
     const args = a.args
     switch (a.kind) {
       case 'policy': {
-        const held = args.takes ? coop.policies.find((p) => p.takes === args.takes) : coop.policies.find((p) => !p.takes && p.legal === args.wording)
+        const held = args.takes ? org.policies.find((p) => p.takes === args.takes) : org.policies.find((p) => !p.takes && p.legal === args.wording)
         if (!held) {
           return [a]
         }
         return held.legal === args.wording && (held.protected ?? null) === (args.protected ?? null) ? [] : [{ ...a, args: { ...args, replaces: held.id } }]
       }
       case 'circle':
-        return coop.circles.some((c) => c.id === args.id) ? [] : [a]
+        return org.circles.some((c) => c.id === args.id) ? [] : [a]
       case 'amend-circle':
-        return coop.circles.some((c) => c.id === args.circle && c.procedure === args.procedure) ? [] : [a]
+        return org.circles.some((c) => c.id === args.circle && c.procedure === args.procedure) ? [] : [a]
       case 'install-feat': {
         const feats = String(args.feats)
           .split(',')

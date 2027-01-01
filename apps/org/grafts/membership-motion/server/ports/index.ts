@@ -3,7 +3,7 @@ import type { Propose } from '@cella/org-motion/models'
 import type { Replaced } from '../../shared/models/evolve.ts'
 import type { Carried } from '../../shared/models/founding.ts'
 
-// The circle that decides an employee's application, the coop's assembly,
+// The circle that decides an employee's application, the org's assembly,
 // and the applicant's name, null where they have none yet.
 export interface Applying {
   decider: string
@@ -40,10 +40,10 @@ export interface Motions {
   // and those already taken.
   roleKey(name: string, taken: string[]): Promise<string>
   // The assembly, which decides an application, and the applicant's name;
-  // none where the coop has no assembly.
+  // none where the org has no assembly.
   applying(member: string): Promise<Applying | undefined>
   // The circle that decides a seat in `circle` or, with none, a
-  // membership, and the names the title reads; none where the coop has no
+  // membership, and the names the title reads; none where the org has no
   // assembly.
   deciding(circle: string | null, member: string | null, role: string | null): Promise<Deciding | undefined>
   // The circles the motion's actions lock: an arrangement's root, a row's

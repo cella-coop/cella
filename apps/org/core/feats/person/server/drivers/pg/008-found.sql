@@ -1,4 +1,4 @@
--- Person's part of a coop's founding, the log's first entry: its
+-- Person's part of an org's founding, the log's first entry: its
 -- founders as persons with their first devices (`person:person:found`),
 -- whose state the founding's write runs inside its own and whose fold
 -- the founding's own fold calls.
@@ -13,7 +13,7 @@
 CREATE FUNCTION person.founds(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
-  SELECT 'person''s part of a founding, the founders and their devices, is never a write of its own: it is written inside the founding''s write, the log''s first entry. Found the coop through membership-motion:scope:found.'::text;
+  SELECT 'person''s part of a founding, the founders and their devices, is never a write of its own: it is written inside the founding''s write, the log''s first entry. Found the org through membership-motion:scope:found.'::text;
 END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES

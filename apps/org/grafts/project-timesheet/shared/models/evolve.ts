@@ -6,7 +6,7 @@ import { upcast } from '@cella/org-models'
 // is booked to, read by project-timesheet's own payload keys, `entry` and
 // `project`, from the part of the timesheet feat's log its fold reads. The
 // entry is the timesheet feat's evolve's to make, from the same log; this
-// evolve makes only the booking, and a log naming no project, the coop's
+// evolve makes only the booking, and a log naming no project, the org's
 // own time, books nothing. It leaves out the rates, which no action
 // writes, the founding alone carrying them. The fold stays the authority: its test holds a log
 // folded by it and replayed by this evolve equal, row for row, as every

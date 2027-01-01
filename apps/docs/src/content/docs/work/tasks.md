@@ -6,7 +6,7 @@ sidebar:
   order: 6
 ---
 
-A task is one piece of the coop's work. It stands alone or sits in a project, under one of its milestones; it may be given to a member to do.
+A task is one piece of the org's work. It stands alone or sits in a project, under one of its milestones; it may be given to a member to do.
 
 ## What you see
 
@@ -22,7 +22,7 @@ The statuses run in this order:
 
 Priorities are **urgent**, **high**, **normal** and **low**.
 
-A task's page shows its title and number (such as `t-1`), then its properties: **Status**, **Priority**, **Due**, **Created**, **Completed**, the coop's custom fields for the circle's tasks, and its **Assignee**, **Project** and **Milestone**. Its main area is the task's free-form content, which everyone who may discuss it edits together live: headings, lists and checklists. Under it, **Activity** lists what happened to the task and its comments, oldest first.
+A task's page shows its title and number (such as `t-1`), then its properties: **Status**, **Priority**, **Due**, **Created**, **Completed**, the org's custom fields for the circle's tasks, and its **Assignee**, **Project** and **Milestone**. Its main area is the task's free-form content, which everyone who may discuss it edits together live: headings, lists and checklists. Under it, **Activity** lists what happened to the task and its comments, oldest first.
 
 In Lanterne, task t-1, "Payment provider go-live checklist", is Web's, high priority, and done on 6 October.
 
@@ -80,7 +80,7 @@ In the task page's header, beside **Complete**, the form to define a field adds 
 | "(project) was archived on (day): it takes no tasks" | File it in a project still running. |
 | "(project) has no milestone (number)" | Pick one of the project's milestones. |
 | "comment (number) is a reply" | Reply to its root comment. |
-| "a mention names no one the coop knows" | Mention someone the picker offers. |
+| "a mention names no one the org knows" | Mention someone the picker offers. |
 | "reactions are off in (circle), by rule (policy)" | Adopt a rule turning them on, by motion. |
 
 ## Where it connects

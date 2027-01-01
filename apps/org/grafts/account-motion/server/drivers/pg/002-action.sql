@@ -16,7 +16,7 @@ CREATE FUNCTION account_motion.admits(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN d.id IS NULL THEN 'no motion ' || coalesce(p.motion::text, 'none') || '. Cite a motion the coop holds.'
+    WHEN d.id IS NULL THEN 'no motion ' || coalesce(p.motion::text, 'none') || '. Cite a motion the org holds.'
     WHEN NOT EXISTS (
       SELECT FROM motion.actions m WHERE m.motion = d.id AND m.kind = 'admit' AND m.args ->> 'member' = p.member
     ) THEN 'the motion ' || coalesce(d.id::text, 'none') || ' does not admit the member. Cite the motion that admitted them.'
@@ -32,7 +32,7 @@ CREATE FUNCTION account_motion.excludes(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN d.id IS NULL THEN 'no motion ' || coalesce(p.motion::text, 'none') || '. Cite a motion the coop holds.'
+    WHEN d.id IS NULL THEN 'no motion ' || coalesce(p.motion::text, 'none') || '. Cite a motion the org holds.'
     WHEN NOT EXISTS (
       SELECT FROM motion.actions m WHERE m.motion = d.id AND m.kind = 'exclude' AND m.args ->> 'member' = p.member
     ) THEN 'the motion ' || coalesce(d.id::text, 'none') || ' does not exclude the member. Cite the motion that excluded them.'

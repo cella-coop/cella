@@ -74,7 +74,7 @@ test('shares that miss the surplus, or their percent, are refused', async () => 
 test('a year not over is not approved', async () => {
   await draft('2026', 2026, 100_000_00, { work: [50, 50_000_00], legal: [50, 50_000_00] })
   assert.equal(await splits('2026'), '2026 is not over. Approve it once its year is over.')
-  assert.equal(await splits('1999'), 'no distribution 1999. Name a year the coop drafted a distribution for.')
+  assert.equal(await splits('1999'), 'no distribution 1999. Name a year the org drafted a distribution for.')
 })
 
 test('only an approved split is distributed, once', async () => {
@@ -94,5 +94,5 @@ test('a part is employed in shares only once its split is distributed, and only 
   await db.query(`UPDATE returns.distribution SET distributed = cella.verdict_date() WHERE id = '2011'`)
   assert.equal(await guard('returns.employs', { distribution: '2011', member: 'ana@x' }), null)
   assert.equal(await guard('returns.employs', { distribution: '2011', member: 'bo@x' }), 'the member has no part in 2011. Name a member it gives a part.')
-  assert.equal(await guard('returns.employs', { distribution: '1999', member: 'ana@x' }), 'no distribution 1999. Name a year the coop drafted a distribution for.')
+  assert.equal(await guard('returns.employs', { distribution: '1999', member: 'ana@x' }), 'no distribution 1999. Name a year the org drafted a distribution for.')
 })

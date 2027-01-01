@@ -15,7 +15,7 @@ CREATE FUNCTION membership_task.assigns(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN t.id IS NULL THEN 'no task ' || coalesce(w.task::text, 'none') || '. Name a task the coop holds.'
+    WHEN t.id IS NULL THEN 'no task ' || coalesce(w.task::text, 'none') || '. Name a task the org holds.'
   END
   FROM (SELECT payload ->> 'task' AS task) w
   LEFT JOIN task.worklist t ON t.id = w.task;

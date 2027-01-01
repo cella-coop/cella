@@ -75,7 +75,7 @@ so (`circle.rootward`), and the guard of enabling refuses any other
 write naming none. Core's guard on every power reads
 it, the one guard that reads a permission's scope: the actor holds the
 power by a mandate whose scope covers that circle, or by a right, which
-reaches the whole coop (`circle_person.may`, its scope below). No slice
+reaches the whole org (`circle_person.may`, its scope below). No slice
 checks a scope again; a slice's own guard still checks what is its own,
 as that an approver is not the month's member.
 
@@ -126,13 +126,13 @@ covers, never a place in a tree. A mandate policy may mark it, a circle
 (`{scope: web}`, Web's projects, meetings and time) or the circle its
 holder holds the role in (`{scope: own}`), or its holder's own
 (`{scope: holder}`), a record whose person is the one using it, and
-one that marks none covers the whole coop; it is copied into
+one that marks none covers the whole org; it is copied into
 `circle.mandate.scope` with the rest. One guard reads it on every command, core's
 `circle_person.empowered`, by `circle_person.may(actor, power, cents, about,
 day)` against the record's owning circle, `about`, which the write's
 payload names, and core's `circle.covers`: Web's lead, whose mandates
 are on their own circle, runs Web's projects and approves Web's time
-and is refused Brand's, and the manager's, on the whole coop, cover
+and is refused Brand's, and the manager's, on the whole org, cover
 every circle's records. Ownership grants nothing by itself, and a seat
 in a circle nothing over its records without a mandate
 ([who may act](../../../apps/org/core/grafts/circle-person/index.md#who-may-act)).
@@ -142,7 +142,7 @@ scope covers, and one for a power a feat names as reading its rows
 those of that feat's, so Web's lead reads Web's time and not Brand's
 ([SQL](sql.md)). Lanterne grants the members of every circle `read` on
 their own circle and on the assembly, so a seat in Marketing reads
-Marketing's records and the assembly's, the whole coop's, and not
+Marketing's records and the assembly's, the whole org's, and not
 Web's, unless it is a member's: Lanterne keeps open books, `read`
 granted to the members of the assembly over every circle.
 
@@ -152,7 +152,7 @@ parent a mandate that circle holds as a whole for the same power, so
 the mandates form a provenance tree by `parent`: what is under a circle
 or a role is what it issued, never where it sits. A mandate is narrower
 than its parent, the same power, a cap no wider, a scope no wider (any
-under one on the whole coop, under one on a circle that circle alone),
+under one on the whole org, under one on a circle that circle alone),
 a term no longer and a procedure no looser;
 the assembly holds every power inherently, so what it issues is a root,
 the founding motion's first from the legal form. It uses a power by
@@ -199,7 +199,7 @@ the actor's seats, so a person with no seat holds their rights all the
 same. A right lets each act on what is their own, and so is never the
 authority a read asks (`circle_person.may`): holding `keep-profile`
 opens no one else's profile, nor `log-time` another's time. A right is
-adopted with the statutes and reaches the whole coop: no mandate is
+adopted with the statutes and reaches the whole org: no mandate is
 issued under it. *Accepted*: rights retire, every power coming from a
 mandate and the law's issued by the jurisdiction pack ([every power
 from a mandate](#every-power-from-a-mandate)).
@@ -209,7 +209,7 @@ is their own stays the feat's: a person keeps their profile and devices
 answer for (`keep-agents`), uploads a file (`upload-file`), takes
 up an invitation (`accept-invitation`), files a record of their own
 (`file-record`), marks a text read (`mark-read`) and records an import
-(`record-import`); a member withdraws from the coop
+(`record-import`); a member withdraws from the org
 (`withdraw-membership`, worded on every person, since the withdrawal
 ends the membership on its own verdict date, and held to their own
 membership by the feat), draws on their account (`draw-account`),
@@ -232,9 +232,9 @@ the new holder and ends no mandate
 ([circle](../../../apps/org/core/feats/circle/index.md#seats)).
 
 **Any person may hold a seat.** A seat is a person's place in a circle,
-member of the coop or not, and only the assembly's seats ask an active membership:
+member of the org or not, and only the assembly's seats ask an active membership:
 `circle_person.counts(person, circle, day)`, core's, says whether a
-seat counts on a day: the person is one the coop knows, and no kind of
+seat counts on a day: the person is one the org knows, and no kind of
 person bars the seat by what it registers (`circle_person.standing`),
 membership the assembly's but where it says the person is active, and
 any other circle's where it has suspended them or let them go. A scope
@@ -267,7 +267,7 @@ configuration and not built
 
 No command is allowed by omission: every command declares the power it
 needs. One that cannot is the log's first entry, the founding
-(`membership-motion:scope:found`), which founds the coop once,
+(`membership-motion:scope:found`), which founds the org once,
 before any mandate is adopted: it declares the check `first` instead,
 backed by `membership-motion`'s guard registered on it in
 `cella.guard`: the log is empty, the form it names is one cella offers
@@ -300,8 +300,8 @@ core feat offers a socket for; a power no SQL registers;
 a label and its SQL that name a different power or amount; and a power
 that no mandate, collective mandate or right grants among the policies
 a fixture's coop adopts by its closed motions, Lanterne's, but `vote`,
-which a procedure gives. So every command someone can take is one a
-coop can grant, and a fixture shows who holds it. That a guard does
+which a procedure gives. So every command someone can take is one an
+org can grant, and a fixture shows who holds it. That a guard does
 what its check or its power says is its owner's and its tests'. An
 command not yet built is not declared: recovering a key from guardian
 shares comes with the power it needs and the mandate that grants it
@@ -616,7 +616,7 @@ circle whose person, as its op registers it, is the actor using it, a
 support mandate's clamped to its circle as any is; a write whose op
 registers no person it reaches none, nor any read, which asks of no
 person, so `covered` finds none and no holder-scoped mandate opens a
-row. It is no wider than a parent on the whole coop or another
+row. It is no wider than a parent on the whole org or another
 `holder`, and under `holder` only `holder` is no wider
 (`circle.wider`). Refused, `why_not` says it in its terms and names no
 one: "mandate 41 grants draw-account to the members in ag over its
@@ -1009,7 +1009,7 @@ person's own words, a motion's title and text, a message, a comment,
 are personal data of their writer: the log keeps their commitments, the
 vault their values, so the fold writes each as `redacted` and the
 compare reads its commitment on both sides. A document's content is the
-coop's text, not personal, so an edit's entry carries its update's
+org's text, not personal, so an edit's entry carries its update's
 bytes and a version's its snapshot, and the fold rebuilds both. `cella
 test e2e` folds each scenario's log after it and compares, so a write
 whose entry carries less than it changed fails the day it is written. A

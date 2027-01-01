@@ -52,7 +52,7 @@ export async function spans(db: Db, person: string): Promise<Spans[]> {
   return [...by.values()]
 }
 
-// The circles a person may lens the coop on: every circle they read,
+// The circles a person may lens the org on: every circle they read,
 // the assembly first, then those they sit in on `day`, then the rest,
 // each in the circles' order, with the features each enabled. A person
 // who reads no circle, as one who is no member reads none, has the
@@ -183,7 +183,7 @@ export async function mandate(db: Db, id: string): Promise<Provenance | null> {
   return { ...capped(m), chain: chain.rows.map(capped), under: under.rows.map(capped), withheld }
 }
 
-// The assembly's id, the coop's root, which a member who does not read
+// The assembly's id, the org's root, which a member who does not read
 // its row is still in where they have chosen no other circle.
 export async function assembly(db: Db): Promise<string | null> {
   const { rows } = await db.query<{ id: string | null }>('SELECT circle.assembly() AS id')
@@ -203,7 +203,7 @@ export async function kept(db: Db, collection: string, inside: string | null): P
   return rows
 }
 
-// The feats the coop retired, in the order of their names: a slice
+// The feats the org retired, in the order of their names: a slice
 // joining one is built read-only, and the shell draws none of its forms.
 export async function retired(db: Db): Promise<string[]> {
   const { rows } = await db.query<{ feat: string }>('SELECT f AS feat FROM circle.retired() f')

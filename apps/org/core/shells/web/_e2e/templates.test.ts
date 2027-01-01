@@ -4,7 +4,7 @@
 // books, its founding motion carrying the template's actions as
 // generated. Each founding settles as the log's first entry, naming the
 // template's version, parameters and hash; the root decides by the
-// procedure its size asks, a medium coop's coordination circle is made
+// procedure its size asks, a medium org's coordination circle is made
 // beside it with both founders seated and the mandate to arrange its own
 // features, the installs are those the template names, and every policy
 // takes a default of the form but coordination's mandate. Each log folds

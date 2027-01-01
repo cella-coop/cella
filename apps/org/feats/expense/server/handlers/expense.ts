@@ -75,7 +75,7 @@ const charged = async (port: ReturnType<Open>, category: string): Promise<void> 
 const pending = { $commit: '' }
 
 // Captures a member's expense as a draft, in the circle it names, or the
-// root's, and in the currency it names, or the coop's base: its number
+// root's, and in the currency it names, or the org's base: its number
 // reserved, evolved from none, judged by the rules, then inserted. Its
 // category is refused first where its jurisdiction's data offers none of
 // that code, and the levies it names on its VAT where its jurisdiction

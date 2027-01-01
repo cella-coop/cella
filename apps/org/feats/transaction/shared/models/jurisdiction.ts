@@ -7,7 +7,7 @@
 export const roles = [
   // The bank, where money comes in and goes out.
   'bank',
-  // What the coop owes its suppliers.
+  // What the org owes its suppliers.
   'supplier',
   // What its customers owe it.
   'customer',
@@ -46,7 +46,7 @@ export const roles = [
   'capital-unpaid',
   // What the members owe of the capital called.
   'capital-called',
-  // What the coop owes a departed member of their capital.
+  // What the org owes a departed member of their capital.
   'capital-repayable',
   // Members' current accounts, a member's draws.
   'member-current',

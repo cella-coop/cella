@@ -1,6 +1,6 @@
 +++
 title = "account-membership-transaction"
-updated = 2026-12-24
+updated = 2026-12-28
 +++
 
 Members' capital in the books: what a member subscribes on joining and
@@ -30,7 +30,7 @@ members' capital accounts its own, `paid-capital`, from `account.code`
   and `4562` credited, and `1012` debited and the associate's account
   credited, what it pays moving to their paid-up capital;
   `pay_in(entry, member, amount, via, currency)`, its published write
-  of a payment in, in that currency, the coop's base where it names none, by which a graft above records one its entry posted, as
+  of a payment in, in that currency, the org's base where it names none, by which a graft above records one its entry posted, as
   `account-membership-payslip-transaction` records what a run's pay
   withheld.
 - `withdrawal`: each departed associate's withdrawal, its entry, once;
@@ -45,7 +45,7 @@ members' capital accounts its own, `paid-capital`, from `account.code`
   paid it, which `stays_repaid` keeps once paid; `owed`, each one's
   repayments, repaid and left.
 - `draw`: each draw, its member, its entry and its `currency`, the
-  member's allowance's, the coop's base where none is granted; `drawn`, each member's
+  member's allowance's, the org's base where none is granted; `drawn`, each member's
   draws against their limit.
 
 The app role may select and insert, set what a subscription's exit
@@ -112,7 +112,7 @@ Each payload names the circle of the account feat's record the write
 concerns, read from it in the write's transaction, which the guards of
 power and enabling judge it over. A payment in names the circle of the
 capital account it credits, their subscription's. A draw and a
-repayment post to the coop's own accounts alone, so each names the
+repayment post to the org's own accounts alone, so each names the
 circle of the member's capital account: a draw, the one their
 subscription opened, else the first they hold by code; a repayment,
 those its withdrawal emptied, of one circle all. A withdrawal empties
@@ -260,7 +260,7 @@ capital account by `account.fold_holding`, as its handler calls
 `record` and `holding`; each payload keeps the entry it posts as
 `logged` gives it, and a subscription the account's label as its
 commitment; each carries the currency of the row it wrote, which its fold
-reads, the coop's base for an entry that names none. A payment in, a draw and a withdrawal post the member's own
+reads, the org's base for an entry that names none. A payment in, a draw and a withdrawal post the member's own
 figures, each line naming them, so the entry keeps each line's amount as
 its commitment, which the line folds as. A payment in and a draw keep
 their amount as its commitment; a repayment is paid on its entry's day,

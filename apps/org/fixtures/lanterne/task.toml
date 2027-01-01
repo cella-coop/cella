@@ -728,7 +728,7 @@ created = 2026-10-14
 due = 2026-12-18
 
 # The tasks of Clients, Hiring, Care and Tools, the circles that look
-# after the coop itself.
+# after the org itself.
 
 [[task.body]]
 text = "Circulate the draft amendments to every member and gather what they would change before the extraordinary assembly is called."

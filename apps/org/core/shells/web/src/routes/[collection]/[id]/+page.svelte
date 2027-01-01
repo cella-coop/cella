@@ -146,7 +146,7 @@
       ...added.flatMap((a) => (a.page.details ?? []).map((block) => ({ block: block as Block, data: a.data }))),
     ]
     // Its writes: the owner's actions, then each extension's, but those of
-    // a slice built read-only, joining a feat the coop retired, so a
+    // a slice built read-only, joining a feat the org retired, so a
     // retired feat's record draws none.
     const writable = (slice: string | undefined) => !readOnly(slice, data.retired)
     const writes = [

@@ -532,7 +532,7 @@ test('a counted view withholds a cell one person dominates on any measure it sum
     )
     assert.ok(cell.largest * 100 > 50 * cell.total, 'one person makes most of the employer\'s contributions')
     assert.deepEqual(await read(hugo), [], 'withheld from a member outside it')
-    // Camille approves the coop's payroll, so its pay is hers to read.
+    // Camille approves the org's payroll, so its pay is hers to read.
     const camilles = await read(camille)
     assert.equal(camilles.length, 1, 'read whole by its circle\'s reader')
     assert.equal(Number(camilles[0]['m.employer']), 1600000)

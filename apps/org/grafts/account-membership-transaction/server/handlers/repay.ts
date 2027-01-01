@@ -14,7 +14,7 @@ const op = 'account:capital:repay' satisfies keyof typeof actions
 // what it says, 4567 debited and 512 credited, on the verdict date, and
 // the repayment is paid. `account_membership_transaction.repays` decides: it
 // has fallen due, every one before it is paid, and it is paid once.
-// It posts to the coop's own accounts alone, so the payload names the
+// It posts to the org's own accounts alone, so the payload names the
 // circle of the departed member's capital accounts it repays, read from
 // them, which the guards read: of one circle all, as their withdrawal
 // held them. A repayment not drawn up is refused before, in `repays`'

@@ -107,7 +107,7 @@ export const empty = (): Credits => new Map()
 
 // The domain event an entry of the log is, or null for another slice's;
 // refused, as its fold refuses it, where it keeps no posting, so no fold
-// rebuilds its entry. Its currency the coop's base, `base`, where the
+// rebuilds its entry. Its currency the org's base, `base`, where the
 // entry names none.
 export function event(entry: Entry, base: string): Event | null {
   const { n, payload: p } = entry
@@ -210,7 +210,7 @@ export function carried(entry: Entry): Credits | null {
 // The credits a log's settled entries make, in order: from those its
 // founding carried, each event upcast from the version its entry was
 // written at to the latest and evolved on the credits before it, each
-// currency the coop's base, `base`, where its entry names none. An
+// currency the org's base, `base`, where its entry names none. An
 // entry's erasures follow its event, as its folds are followed by them.
 export function replay(entries: Iterable<Entry>, base: string): Credits {
   let state = empty()

@@ -6,7 +6,7 @@ import type { Open } from '../ports/index.ts'
 
 const op = 'membership:member:found' satisfies keyof typeof actions
 
-// Membership's part of a coop's founding: its founders, each an active
+// Membership's part of an org's founding: its founders, each an active
 // member since the verdict date, invited that day too, holding the shares
 // the founding names. Load: the log's length, a log holding an entry
 // refused, since a founding is its first; then each founder's membership
@@ -23,7 +23,7 @@ export const founding = (input: Found, open: Open): Write<Founded> => ({
   request: input,
   state: async (tx) => {
     if (input.founders.length === 0) {
-      throw refusal('a coop is founded by its founders, and this founding names none', 'Name each founder, with the shares they hold.')
+      throw refusal('an org is founded by its founders, and this founding names none', 'Name each founder, with the shares they hold.')
     }
     for (const [i, f] of input.founders.entries()) {
       const first = input.founders.findIndex((o) => o.member === f.member)
@@ -37,19 +37,19 @@ export const founding = (input: Found, open: Open): Write<Founded> => ({
     const members = open(tx)
     const logged = await members.logged()
     if (logged > 0) {
-      throw refusal(`the founders' memberships come in with the founding, the log's first entry; the log holds ${logged} already`, 'Found the coop on an empty log.')
+      throw refusal(`the founders' memberships come in with the founding, the log's first entry; the log holds ${logged} already`, 'Found the org on an empty log.')
     }
     const by = await members.by()
     const written: Founded['founders'] = []
     for (const [i, f] of input.founders.entries()) {
       if (await members.load(f.member)) {
-        throw refusal(`founder ${i + 1} holds a membership already, so no founding makes them a member`, 'Found the coop on an empty scope.')
+        throw refusal(`founder ${i + 1} holds a membership already, so no founding makes them a member`, 'Found the org on an empty scope.')
       }
       const entry = { n: 0, op, actor: by.actor, date: by.today, payload: { founders: [f] }, v: {} }
       const [invited, admitted] = founders(entry)
       const next = evolve(evolve(null, invited), admitted)
       if (!(await members.append(next, null))) {
-        throw refusal(`founder ${i + 1} holds a membership already, so no founding makes them a member`, 'Found the coop on an empty scope.')
+        throw refusal(`founder ${i + 1} holds a membership already, so no founding makes them a member`, 'Found the org on an empty scope.')
       }
       written.push({ member: f.member, shares: next.shares, since: next.since ?? by.today })
     }

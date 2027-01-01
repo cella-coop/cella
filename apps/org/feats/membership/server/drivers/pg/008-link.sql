@@ -40,7 +40,7 @@ CREATE FUNCTION membership.links(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN m.address IS NULL THEN 'no such member. Name a member the coop holds.'
+    WHEN m.address IS NULL THEN 'no such member. Name a member the org holds.'
     WHEN m.status <> 'invited' THEN 'the member is ' || coalesce(m.status::text, 'none') || ', and a link is for someone invited. Invite them first.'
     WHEN i.member IS NOT NULL THEN 'the member has taken up their invitation. They need no new link.'
     WHEN l.member IS DISTINCT FROM p.member OR l.made IS DISTINCT FROM cella.verdict_date()

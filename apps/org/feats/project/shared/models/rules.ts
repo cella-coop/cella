@@ -8,7 +8,7 @@ import { rule } from '@cella/org-models'
 // leaves the record, so a rule reads that, the payload and who wrote it.
 // Each rule refuses in the words its guard says, its reason and its fix,
 // a `{field}` in them the value read (architecture/record-changes.md, "Conformance").
-// Whether a mention names someone the coop knows, whether a comment's
+// Whether a mention names someone the org knows, whether a comment's
 // mentions are those its payload names, whether its circle turned
 // reactions off and whether a reaction is on read several records: those
 // rules are SQL's alone.
@@ -77,7 +77,7 @@ const react = 'project:comment:react'
 export const budgetable = rule<Budgeting>({
   on: budget,
   when: (s) => s.id.exists(),
-  refuse: { reason: 'no project {named}', fix: 'Name a project the coop holds.' },
+  refuse: { reason: 'no project {named}', fix: 'Name a project the org holds.' },
 })
 
 export const commented = rule<Posting | Resolving | Reacting>({
@@ -102,8 +102,8 @@ export const rules = [
   }),
   rule({
     on: post,
-    sqlOnly: 'several records: the people the coop knows, against each mention',
-    refuse: { reason: 'a mention names no one the coop knows', fix: 'Mention someone the picker offers.' },
+    sqlOnly: 'several records: the people the org knows, against each mention',
+    refuse: { reason: 'a mention names no one the org knows', fix: 'Mention someone the picker offers.' },
   }),
   rule<Posting>({
     on: post,

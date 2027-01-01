@@ -68,7 +68,7 @@ const retired: Columns<Retiring> = {
 export const guards = [
   {
     fn: 'circle.arranged',
-    sqlOnly: 'several records: the layout\'s listing, by circle.listing_flaw, which a motion\'s proposal judges too, and the coop\'s features, groups and installs against what its entry says; no SELECT CASE',
+    sqlOnly: 'several records: the layout\'s listing, by circle.listing_flaw, which a motion\'s proposal judges too, and the org\'s features, groups and installs against what its entry says; no SELECT CASE',
   } satisfies Guard,
   { fn: 'circle.showed', on: ['circle:group:show', 'circle:circle:show'], columns: showed } satisfies Guard<Showing>,
   { fn: 'circle.hid', on: ['circle:item:hide', 'circle:circle:hide-item'], columns: hid } satisfies Guard<Hiding>,

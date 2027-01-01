@@ -1,9 +1,9 @@
 +++
 title = "File"
-updated = 2026-12-24
+updated = 2026-12-28
 +++
 
-The files the coop keeps: its own papers, members' receipts and members'
+The files the org keeps: its own papers, members' receipts and members'
 records. A file is a record pointing at a blob, core's store of uploaded
 bytes ([blob](../../core/feats/blob/index.md)): uploaded once, it never
 changes; what it is attached to is the graft's that attaches it. A
@@ -14,7 +14,7 @@ worker ([employment](../employment/index.md#attachments)).
 
 | Entity | Fields | Notes |
 |---|---|---|
-| file | `id`, `circle`, `blob`, `class`, `subject?`, `uploader` | `id` is `fi-0001` and up, its number four digits or more, so `fi-10000` follows `fi-9999`, in every list too, which orders ids by their number, never as text; `blob` the blob it points at, whose name, type, size, bytes and BLAKE3 it shows; `class` the retention class of the personal data its blob holds, `none` for the coop's own, `subject` whose data it is, and `uploader` who uploaded it: whom the file is shared with, which its row-level policy reads |
+| file | `id`, `circle`, `blob`, `class`, `subject?`, `uploader` | `id` is `fi-0001` and up, its number four digits or more, so `fi-10000` follows `fi-9999`, in every list too, which orders ids by their number, never as text; `blob` the blob it points at, whose name, type, size, bytes and BLAKE3 it shows; `class` the retention class of the personal data its blob holds, `none` for the org's own, `subject` whose data it is, and `uploader` who uploaded it: whom the file is shared with, which its row-level policy reads |
 
 A file's name, type, size, bytes and BLAKE3 are its blob's, read through
 `blob.held` and `blob.content` for a file its reader reads; it holds at
@@ -31,7 +31,7 @@ of a personal class is erased with its blob, its row kept.
 
 | Action | Label | Atomic | Why |
 |---|---|---|---|
-| `POST /api/file/upload` | confluent, `upload-file` | each item alone | a file of the coop's own is a fact, the uploader's; two commute; every person's right |
+| `POST /api/file/upload` | confluent, `upload-file` | each item alone | a file of the org's own is a fact, the uploader's; two commute; every person's right |
 
 Each of its commands, an upload and a body's save, takes a list of
 items and answers one shape, `Called`
@@ -79,7 +79,7 @@ the notary's transaction `write` opens:
   file's name and bytes as the commitments the notary makes as it
   settles, and evolves the file by it from none. An upload's is judged
   by file's rules (`decide`, `shared/models/rules.ts`): a file of the
-  coop's own, uploaded by the actor on its day and holding its bytes; a
+  org's own, uploaded by the actor on its day and holding its bytes; a
   write they refuse is refused before the file is written, in the rule's
   words, its reason and its fix with the values it read. A graft's store is judged by that graft's own guard, which no
   rule of file's names.
@@ -113,7 +113,7 @@ the transaction a graft's write hands it, so the shell, the
 
 ## What the log keeps
 
-Its entry names the file and its blob. Of the coop's own file, its name, its BLAKE3 and its bytes, in base64
+Its entry names the file and its blob. Of the org's own file, its name, its BLAKE3 and its bytes, in base64
 as the member signed them, which are no one's, so its entry folds to the
 file. Of a personal file, a commitment to its name and to its BLAKE3,
 the vault keeping them until erasure
@@ -124,7 +124,7 @@ its salted digest.
 
 ## Who opens a file
 
-`file.opens(id, actor)`, read from the file's own row: the coop's own files anyone may; a personal file
+`file.opens(id, actor)`, read from the file's own row: the org's own files anyone may; a personal file
 the person it concerns and who uploaded it. A graft that sees a power over
 what a file records opens it to more: `expense-file` a receipt to whoever
 approves or reimburses expenses. The shell serves the bytes at
@@ -157,7 +157,7 @@ A file keeps a body, its free-form discussion, a Loro snapshot of core body's bl
   stored: no such file, or its blob's `blob.stored`, uploaded by the
   actor on the verdict date, of the class and about the subject named,
   and holding its bytes; every attaching graft's guard calls it.
-- `file.uploads`, on `file:file:upload`: a file of the coop's own,
+- `file.uploads`, on `file:file:upload`: a file of the org's own,
   stored by this write.
 
 The conditions of `file.uploads` are file's rules, declared once as data
@@ -171,7 +171,7 @@ and never the person a file concerns, so a refusal reads the same in
 the preview and from the notary: `no file <id>. Name the file the write
 uploaded.`, `<id> was not uploaded by this write. Upload it as
 yourself.` or `<id> is of class <class>, not none. Upload a file of the
-coop's own.`. The driver, `server/drivers/pg/rules.ts`,
+org's own.`. The driver, `server/drivers/pg/rules.ts`,
 lists each guard file registers, `file.uploads` with the columns its
 rules read and its body's three `sqlOnly`, and
 `_tests/conformance.test.ts` (`cella test conformance file`)
@@ -199,7 +199,7 @@ so the guard of enabling lets it whatever the root enables.
 ## Folds
 
 An upload folds by `server/drivers/pg/004-folds.sql` ([folds](../../../../_corpus/doc/architecture/commands.md#folds)):
-the coop's own file under the id its entry names, pointing at the blob
+the org's own file under the id its entry names, pointing at the blob
 it names, which blob's `blob.fold_storing` folds, uploaded by the
 entry's actor on its day, with its name, type, size and the bytes its
 entry keeps, which must hash to the BLAKE3 it names. The write it
@@ -220,7 +220,7 @@ size, uploaded by the entry's actor on its day, by an upload or by the
 store an attaching graft's entry carries (`expense:expense:capture`
 with a receipt, and `expense-file:expense:attach`),
 which a reader hands it as each graft's fold calls `file.fold_storing`;
-the coop's own file with its name and the bytes its entry keeps, a
+the org's own file with its name and the bytes its entry keeps, a
 personal file's name and bytes as the commitments the log keeps, an
 erasure of its class about its subject taking them. It refuses a file
 stored twice, one of a class no part keeps and a personal file's name
@@ -258,13 +258,13 @@ Its query by id, `file(db, ids)`, takes the ids it reads and returns
 their files in that order, one the reader cannot read or that is not
 there left out; `files` returns every one, and `content` a file's bytes.
 
-Who reads a file at all, and so its blob's name, type, size and bytes, is `file.opens`'s guard made a row-level policy (`server/drivers/pg/003-reads.sql`, [the pattern](../../../../_corpus/doc/architecture/sql.md)), in place of core's: the coop's own files, whoever reads their circle ([reading](../../core/feats/circle/index.md#reading)); a personal file, the person it concerns, who uploaded it and whoever holds a power a graft registers for its class (`file-membership`). A file its reader may not read is none to them: its page and its content answer 404, and no name or size is shown. Its blob is read only through `blob.held` and `blob.content` for a file its reader reads, so file's policy holds for the bytes too. A write's transaction reads every file.
+Who reads a file at all, and so its blob's name, type, size and bytes, is `file.opens`'s guard made a row-level policy (`server/drivers/pg/003-reads.sql`, [the pattern](../../../../_corpus/doc/architecture/sql.md)), in place of core's: the org's own files, whoever reads their circle ([reading](../../core/feats/circle/index.md#reading)); a personal file, the person it concerns, who uploaded it and whoever holds a power a graft registers for its class (`file-membership`). A file its reader may not read is none to them: its page and its content answer 404, and no name or size is shown. Its blob is read only through `blob.held` and `blob.content` for a file its reader reads, so file's policy holds for the bytes too. A write's transaction reads every file.
 
 ## Shell
 
 The `files` collection, out of the sidebar since a file belongs to the
 record it is attached to and reached from the command menu, every file with its kind, size and
-day; a file of the coop's own uploaded from the New form; and a file's
+day; a file of the org's own uploaded from the New form; and a file's
 page, its kind, type, size, uploader, whom it concerns and its BLAKE3, and
 a link that opens it; it opens on a File panel, its name, type and size
 with Open at its right, or that its bytes were erased, then its Notes,
@@ -308,7 +308,7 @@ pointing at its blob ([the fixture](../../fixtures/lanterne/index.md)).
 
 ## Queries
 
-Its published query ([queries in SQL](../../../../_corpus/doc/architecture/package.md#queries-in-sql)), `server/drivers/pg/007-queries.sql`, `file.kept`, reads each file the coop keeps, its id, retention class and blob, as its reader reads it, the blob's particulars served behind it by core's `blob.held`, under its row-level policy, so a file its reader may not read is none to it. A graft joining the file feat reads it only through it, never its table ([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)). It is declared among its calls, in `server/api/queries.ts`, and the web shell serves it as any query.
+Its published query ([queries in SQL](../../../../_corpus/doc/architecture/package.md#queries-in-sql)), `server/drivers/pg/007-queries.sql`, `file.kept`, reads each file the org keeps, its id, retention class and blob, as its reader reads it, the blob's particulars served behind it by core's `blob.held`, under its row-level policy, so a file its reader may not read is none to it. A graft joining the file feat reads it only through it, never its table ([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)). It is declared among its calls, in `server/api/queries.ts`, and the web shell serves it as any query.
 
 The grafts joining file call the functions it publishes as queries too, each commented `'query: …'` and reading as its caller, a graft's guard as `cella_guards` ([queries in SQL](../../../../_corpus/doc/architecture/package.md#queries-in-sql)): `file.stored`, why a file is not the one a write says it stored. A function of its own that reads its tables and is not published so, a graft is refused a call of.
 

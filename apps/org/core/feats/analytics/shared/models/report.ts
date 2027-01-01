@@ -27,11 +27,11 @@ export interface Column {
   personal: boolean
   // An amount's contract comments it `money: <column>`, the column of its
   // row naming its currency, or `money: base`, an amount held to the
-  // coop's base; none on a column that is no amount.
+  // org's base; none on a column that is no amount.
   money?: string | null
   // A contributions column its contract comments `special: why`: a
   // measure that is a legally special category of a person's data, held
-  // at its floor whatever the coop's rule says.
+  // at its floor whatever the org's rule says.
   special?: boolean
 }
 

@@ -26,7 +26,7 @@
 -- own feat. A write naming a circle there is not is not refused by it:
 -- what else is wrong with it is the other guards'. Disabling a feature
 -- keeps its rows, read as before; only a new write in that circle is
--- refused. A feat the coop retired is refused by it the same way in
+-- refused. A feat the org retired is refused by it the same way in
 -- every circle, and every graft joining it, since a retired feat is
 -- built read-only: its rows read, its writes refused until a motion
 -- reinstates it.
@@ -41,7 +41,7 @@ CREATE TABLE circle.enabled_feature (
 
 -- The features installed (`circle.installed`) whose writes the guard of
 -- enabling judges, in the order of their names: every one but core's,
--- the motion feat and membership, the coop's register, which every
+-- the motion feat and membership, the org's register, which every
 -- circle uses without enabling it.
 CREATE FUNCTION circle.judged() RETURNS SETOF text
 LANGUAGE sql STABLE
@@ -222,7 +222,7 @@ BEGIN ATOMIC
     WHEN jsonb_typeof(payload -> 'was') IS DISTINCT FROM 'boolean'
       THEN 'a feature''s write says whether it was enabled before. Say which, was true or false.'
     WHEN circle.enable_flaw(payload ->> 'circle', payload ->> 'feature') IS NOT NULL
-      THEN 'the circle ' || coalesce((payload ->> 'circle')::text, 'none') || ' or the feature ' || coalesce((payload ->> 'feature')::text, 'none') || ' is none there is to enable (' || coalesce(circle.enable_flaw(payload ->> 'circle', payload ->> 'feature')::text, 'none') || '). Enable a feature the coop installed in a circle there is.'
+      THEN 'the circle ' || coalesce((payload ->> 'circle')::text, 'none') || ' or the feature ' || coalesce((payload ->> 'feature')::text, 'none') || ' is none there is to enable (' || coalesce(circle.enable_flaw(payload ->> 'circle', payload ->> 'feature')::text, 'none') || '). Enable a feature the org installed in a circle there is.'
     WHEN (payload ->> 'was')::boolean = (payload ->> 'enabled')::boolean AND (payload ->> 'enabled')::boolean = TRUE
       THEN 'the circle ' || coalesce((payload ->> 'circle')::text, 'none') || ' enables the feature ' || coalesce((payload ->> 'feature')::text, 'none') || ' so already. Enable or disable another feature.'
     WHEN (payload ->> 'was')::boolean = (payload ->> 'enabled')::boolean AND (payload ->> 'enabled')::boolean = FALSE

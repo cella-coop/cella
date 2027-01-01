@@ -11,7 +11,7 @@
 </script>
 
 {#snippet loading()}
-  <Skeleton title="Found a coop" />
+  <Skeleton title="Found an organization" />
 {/snippet}
 
 <svelte:boundary pending={browser ? loading : undefined}>
@@ -20,7 +20,7 @@
   {/snippet}
   {const o = $derived(await offered)}
   {#if !o.offers}
-    <Failed error={{ status: 404, message: 'This server founds no coop from a page: its host founds it.' }} />
+    <Failed error={{ status: 404, message: 'This server founds no org from a page: its host founds it.' }} />
   {:else}
     <Found scope={o.scope} offered={o} load={(p) => template(p)} />
   {/if}

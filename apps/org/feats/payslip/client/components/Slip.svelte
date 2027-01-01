@@ -12,7 +12,7 @@
     { label: 'Employee contributions', value: -data.employee },
     { label: 'Net pay', value: data.net, total: true },
     { label: 'Employer contributions', value: data.employer },
-    { label: 'Cost to the coop', value: data.cost, total: true },
+    { label: 'Cost to the org', value: data.cost, total: true },
   ])
 </script>
 

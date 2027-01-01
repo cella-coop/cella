@@ -11,7 +11,7 @@ const op = 'motion:motion:vote'
 // A member's stance, received now; their stance with the highest receipt
 // counts. On a secret ballot the stance is personal, so the log keeps its commitment
 // and the vault the stance. The motion loaded inside the write's transaction, since a founder
-// votes on the motions of a coop whose seats cover no read yet
+// votes on the motions of an org whose seats cover no read yet
 // (architecture/code.md, "Handlers"), evolve gives the stance by
 // the write's receipt, `own_stance`'s and `seals`' rules judge it, and the
 // append writes it only where the motion is still open, its version. A

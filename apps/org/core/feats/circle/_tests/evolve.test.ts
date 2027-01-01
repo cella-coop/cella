@@ -196,7 +196,7 @@ test('evolve refuses a write saying the record was other than it is, or of one n
   assert.throws(() => evolve(state, { type: 'enabled', n: 44, circle: 'ops', feature: 'task', enabled: false, was: true }),
     /entry 44 says that before it ops enabling task was true/)
   assert.throws(() => evolve(state, { type: 'installed', n: 45, feats: ['yota'], was: live }),
-    /entry 45 says the coop had .* installed before it, where evolve has .*zeta/)
+    /entry 45 says the org had .* installed before it, where evolve has .*zeta/)
   assert.throws(() => evolve(state, { type: 'viewed', n: 46, view: 'evolved01', circle: 'ops', collection: 'expenses', name: 'Again', spec: {}, published: false }),
     /entry 46 saves the view evolved01, which evolve has already/)
   assert.throws(() => evolve(state, { type: 'viewed', n: 47, view: 'evolved02', circle: 'nowhere', collection: 'expenses', name: 'Lost', spec: {}, published: false }),
@@ -205,7 +205,7 @@ test('evolve refuses a write saying the record was other than it is, or of one n
     [40, 'circle:circle:amend', { circle: 'ops', name: 'Ops', was: { name: 'Ops' } }, /entry 40 says ops was/],
     [43, 'circle:group:show', { circle: 'ops', group: 'people', shown: true, was: false }, /entry 43 says that before it ops showing people was false/],
     [44, 'circle:feature:enable', { circle: 'ops', feature: 'task', enabled: false, was: true }, /entry 44 says that before it ops enabling task was true/],
-    [45, 'circle:circle:install', { names: 'yota', feats: ['yota'], was: live }, /entry 45 says the coop had/],
+    [45, 'circle:circle:install', { names: 'yota', feats: ['yota'], was: live }, /entry 45 says the org had/],
     [46, 'circle:view:save', { view: 'evolved01', circle: 'ops', collection: 'expenses', name: 'Again', spec: {}, published: false }, /duplicate key/],
   ] as const) {
     await db.query('SAVEPOINT refused')

@@ -58,7 +58,7 @@ export interface Recorded {
   circle: string
 }
 
-// A kind of file the coop imports, as the slices that read it name it.
+// A kind of file the org imports, as the slices that read it name it.
 export interface Kind {
   kind: string
   title: string

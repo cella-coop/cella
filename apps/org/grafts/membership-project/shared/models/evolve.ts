@@ -91,7 +91,7 @@ const minor = (v: unknown, n: number, of: string): number => {
 }
 
 // The domain event an entry of the log is, or null for another slice's.
-// A share is in the currency its entry names, `base`, the coop's, where
+// A share is in the currency its entry names, `base`, the org's, where
 // it names none, as its fold reads it.
 export function event(entry: Entry, base: string): Event | null {
   const { n, op, payload: p } = entry
@@ -182,7 +182,7 @@ export function carried(entry: Entry): Evolved | null {
 // The shares and project members a log's settled entries make, in order:
 // from what its founding carried, each event upcast from the version its
 // entry was written at to the latest and evolved on the state before it.
-// `base` is the coop's base currency, `cella.base()`.
+// `base` is the org's base currency, `cella.base()`.
 export function replay(entries: Iterable<Entry>, base: string): Evolved {
   let state: Evolved = { shares: new Map(), placed: new Map() }
   for (const entry of entries) {

@@ -13,7 +13,7 @@ import type { Destination, Issue, Payment, Send, Void } from '../../shared/model
 // label, the day it is due, its lines and the levies stacked on them, the
 // VAT core library's `lined` read by its `taxed`, and
 // where the sale is delivered, its street, city and ZIP code, where the
-// coop's data taxes a sale at its destination (index.md, "Sales tax").
+// org's data taxes a sale at its destination (index.md, "Sales tax").
 export const issued = {
   series: { kind: 'text' },
   bill_to: { kind: 'text', required: true },

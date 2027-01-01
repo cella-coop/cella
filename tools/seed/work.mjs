@@ -1,4 +1,4 @@
-// seed, work: loads a mock coop's projects with their milestones,
+// seed, work: loads a mock org's projects with their milestones,
 // budgets and shares, their project members, the lead and the rest, its tasks,
 // each its circle's, and its timesheets into the project,
 // task and timesheet schemas and their grafts' (contact-project,

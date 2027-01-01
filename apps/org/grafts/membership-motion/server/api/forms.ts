@@ -68,13 +68,13 @@ export function applying(form: Form, member: string): Applying {
   return { member, shares, ...when(form) }
 }
 
-// The coop's particulars as a rule of its assembly, each value marked
+// The org's particulars as a rule of its assembly, each value marked
 // once, worded as the founding words them from scope.toml
 // (tools/seed/found.mjs): a value left empty is left out, its name never.
 export function worded(p: Record<Particular, string | null> & { logo?: string | null }): string {
   const mark = (name: Particular) => `{particulars_${name}: ${p[name]}}`
   return [
-    `The coop is called ${mark('name')}`,
+    `The org is called ${mark('name')}`,
     p.legal_name ? `, its legal name ${mark('legal_name')}` : '',
     p.form ? `, a ${mark('form')}` : '',
     p.capital ? ` with a capital of ${mark('capital')}` : '',
@@ -97,14 +97,14 @@ const fromForm =
   (name) =>
     form.all(`arg.${name}`).length > 0 ? form.get(`arg.${name}`) : undefined
 
-// The coop's particulars adopted again as a rule of its assembly, each
+// The org's particulars adopted again as a rule of its assembly, each
 // value given (`particulars_<name>`) in place of the one in force and the
 // rest as they stand, replacing those in force with the protection they
 // had.
 async function reparticular(given: Given, db: Db): Promise<Action> {
   const now = await organization(db)
   if (!now.particulars) {
-    throw new Error('the coop has no particulars in force to change: its founding motion adopts them')
+    throw new Error('the org has no particulars in force to change: its founding motion adopts them')
   }
   const values: Record<Particular, string | null> & { logo: string | null } = { ...now.particulars }
   for (const name of names) {
@@ -114,7 +114,7 @@ async function reparticular(given: Given, db: Db): Promise<Action> {
     }
   }
   if (!values.name) {
-    throw new Error('the coop is called by a name: type the name it goes by')
+    throw new Error('the org is called by a name: type the name it goes by')
   }
   const args = { kind: 'rule', wording: worded(values), replaces: now.particulars.policy, ...(now.protected ? { protected: now.protected } : {}) }
   return { kind: 'policy', args }
@@ -197,9 +197,9 @@ function waiting(raw: string): Waiting[] {
 
 // A proposal from the changes to propose: one motion of the circle that
 // decides them carrying every change, each turned into the action its
-// page proposes, never the action a client names: the coop's
+// page proposes, never the action a client names: the org's
 // particulars, all of them changed, as one rule of the assembly; the
-// coop's features as an `arrange-features` of its root, a circle's group
+// org's features as an `arrange-features` of its root, a circle's group
 // shown as a `show-group`, its menu item shown as a `hide-item` and
 // one it enables as an `enable-feature`; a
 // circle's settings, those of one circle, as a rule each. The guards judge each

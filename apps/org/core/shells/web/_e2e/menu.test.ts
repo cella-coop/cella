@@ -138,7 +138,7 @@ eachBrowser((engine, launch) => {
         await mine.waitFor()
         assert.deepEqual(
           await mine.getByRole('menuitem').allTextContents().then((ts) => ts.map((t) => t.trim())),
-          ['Rename', 'Icon', 'Pin to sidebar', 'Duplicate', 'Save to Assembly', 'Publish to the coop', 'Delete'],
+          ['Rename', 'Icon', 'Pin to sidebar', 'Duplicate', 'Save to Assembly', 'Publish to the org', 'Delete'],
           `${at}: her view renames, takes an icon, pins, duplicates, is saved to her circle or published, and deletes`,
         )
         assert.equal(await mine.getByRole('separator').count(), 1, `${at}: Delete is ruled off`)

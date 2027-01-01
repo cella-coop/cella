@@ -3,7 +3,7 @@ import type { Outcome } from '../models/outcome.ts'
 import { items, type Nav } from '../models/view.ts'
 import { recordIcon } from '../record-icons.ts'
 
-// The circle a member lenses the coop on, from the coop selector, or one
+// The circle a member lenses the org on, from the org selector, or one
 // of the circles it offers.
 export interface Lens {
   id: string
@@ -44,10 +44,10 @@ function parse(raw: string): Record<string, boolean> {
 // The shell's own state: the last write's outcome, until it is dismissed,
 // whether the drawer is open and which sidebar accordions the viewer
 // opened or shut, which the viewer's cookies keep so the server renders
-// the page as they left it, the names of the people the coop knows, by
+// the page as they left it, the names of the people the org knows, by
 // address, which a person's chip shows, the names of the circles the
 // member reads, by id, which a circle's column shows, the circle the
-// member lensed the coop on, which the server read from their cookie,
+// member lensed the org on, which the server read from their cookie,
 // and the sidebar's navigation, whose collections' icons a record's chip
 // wears.
 export class ShellState {
@@ -114,7 +114,7 @@ export class ShellState {
     })
   }
 
-  // A person's name by their address, or none where the coop knows no
+  // A person's name by their address, or none where the org knows no
   // one by it.
   name(address: string): string | undefined {
     return this.#names()[address]
@@ -127,7 +127,7 @@ export class ShellState {
   }
 
   // The menu items the sidebar's navigation knows, as `feature.collection`,
-  // in its order: what the coop's layout may list.
+  // in its order: what the org's layout may list.
   get menu(): string[] {
     return items(this.#nav())
   }

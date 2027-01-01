@@ -5,7 +5,7 @@ updated = 2026-12-28
 
 # Which feats work together
 
-The optional feats, by category, the people in a coop who use them:
+The optional feats, by category, the people in an org who use them:
 
 | Category | Feats |
 |---|---|

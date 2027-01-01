@@ -46,7 +46,7 @@ GROUP BY c.distribution, c.currency::text, c.member, c.circle;
 COMMENT ON VIEW account_membership_returns_transaction.credits_contributions IS 'audience: contributions to account_membership_returns_transaction.credits, read by account; floor 5 contributors, largest 50%, two 80%; drawing on returns.parts_contributions';
 COMMENT ON COLUMN account_membership_returns_transaction.credits_contributions.person IS 'personal: whose capital it is, which only the port reads';
 
--- Amounts held to the coop's base until foreign exchange is built, which
+-- Amounts held to the org's base until foreign exchange is built, which
 -- a report may sum with no currency beside them.
 COMMENT ON COLUMN account_membership_returns_transaction.posted.debit IS 'money: base';
 COMMENT ON COLUMN account_membership_returns_transaction.posted.credit IS 'money: base';

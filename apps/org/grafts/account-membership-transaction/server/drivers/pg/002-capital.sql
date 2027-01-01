@@ -37,7 +37,7 @@ CREATE INDEX ON account_membership_transaction.paid (member);
 -- Records a payment in its entry posted: this graft's published write of
 -- `paid`, by which a graft above records one in the write that posts it,
 -- as an instalment withheld from a member's pay, and never inserts the
--- row itself; in `currency`, the coop's base where it names none.
+-- row itself; in `currency`, the org's base where it names none.
 CREATE FUNCTION account_membership_transaction.pay_in(entry text, member text, amount cella.amount, via text, currency text) RETURNS void
 LANGUAGE sql
 BEGIN ATOMIC

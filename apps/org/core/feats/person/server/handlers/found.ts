@@ -6,7 +6,7 @@ import { algorithm, evolved, keyed, pending, short } from './evolved.ts'
 
 const op = 'person:person:found' satisfies keyof typeof actions
 
-// Person's part of a coop's founding: its founders as persons, each with
+// Person's part of an org's founding: its founders as persons, each with
 // the one device they sign with, enrolled on the verdict date by no
 // device. Load: the log's length, a log holding an entry refused, since a
 // founding is its first; then each founder's person and device on the
@@ -25,10 +25,10 @@ export const founding = (input: Found, open: Open): Write<Founded> => ({
     const people = open(tx)
     const logged = await people.logged()
     if (logged > 0) {
-      throw refusal(`the founders come in with the founding, the log's first entry; the log holds ${logged} already`, 'Found the coop on an empty log.')
+      throw refusal(`the founders come in with the founding, the log's first entry; the log holds ${logged} already`, 'Found the org on an empty log.')
     }
     if (input.founders.length === 0) {
-      throw refusal('a coop is founded by its founders, and this founding names none', 'Name each founder, with the device they sign with.')
+      throw refusal('an org is founded by its founders, and this founding names none', 'Name each founder, with the device they sign with.')
     }
     const today = await people.today()
     const founders = input.founders.map((f) => {
@@ -48,12 +48,12 @@ export const founding = (input: Found, open: Open): Write<Founded> => ({
     for (const [i, f] of founders.entries()) {
       const held = await people.load({ person: f.address, devices: [f.key] })
       if (held.people.has(f.address)) {
-        throw refusal(`founder ${i + 1} is a person of the scope already, so no founding brings them in`, 'Found the coop on an empty scope.')
+        throw refusal(`founder ${i + 1} is a person of the scope already, so no founding brings them in`, 'Found the org on an empty scope.')
       }
       const payload = { founders: [{ address: f.address, name: pending(f.name), key: f.key, alg: f.alg, label: pending(f.label) }] }
       const next = evolved(held, { op, actor: '', date: today, payload })
       if (!(await people.enter(next.people.get(f.address)!, { address: f.address, name: f.name }))) {
-        throw refusal(`founder ${i + 1} is a person of the scope already, so no founding brings them in`, 'Found the coop on an empty scope.')
+        throw refusal(`founder ${i + 1} is a person of the scope already, so no founding brings them in`, 'Found the org on an empty scope.')
       }
       const device = next.devices.get(f.key)!
       if (!(await people.enrol(device, f.label))) {

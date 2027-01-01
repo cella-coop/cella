@@ -1,18 +1,18 @@
-// fixture check: a mock coop is consistent. Every journal entry balances,
+// fixture check: a mock org is consistent. Every journal entry balances,
 // every surplus distribution splits the whole surplus, every link a graft holds
 // resolves, every billing names a client, every device and every
 // membership and employment is a person's,
 // every vote and seat a member's, every record's owning circle one the
-// coop has, the books agree with the invoices,
+// org has, the books agree with the invoices,
 // every document version is an outline of blocks the document model
 // takes, whose embeds name what exists and whose comments quote text one of
-// its blocks holds, and the coop is rich enough to show every feature,
+// its blocks holds, and the org is rich enough to show every feature,
 // every circle a slice of its own (`fixture/rich.mjs`), and every circle
 // enables each feature it holds records of (`fixture/enabled.mjs`). A
-// fixture coop that holds its own `app.toml` proves its jurisdiction, as
+// fixture org that holds its own `app.toml` proves its jurisdiction, as
 // Telar proves Spain's, Arbor the United States', Kiln the UK's and Ruche
 // Canada's, and is held to every check but the richness, which is the
-// tree's coop's, the one the app is shown on.
+// tree's org's, the one the app is shown on.
 
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -155,7 +155,7 @@ const check = (name) => {
     }
   }
   // A hire makes its worker a member of the circle they work in, which
-  // is a circle of the coop and not its root, whose members are the
+  // is a circle of the org and not its root, whose members are the
   // membership feat's.
   const assembly = (circle.circle ?? []).find((c) => c.assembly)?.id
   for (const w of read('employment').worker ?? []) {
@@ -193,7 +193,7 @@ const check = (name) => {
     }
   }
 
-  // Every record that names its owning circle names one the coop has;
+  // Every record that names its owning circle names one the org has;
   // one that names none is the root's.
   for (const [file, key] of [['project', 'project'], ['meeting', 'meeting'], ['expense', 'expense'], ['bill', 'bill'], ['document', 'document']]) {
     for (const r of read(file)[key] ?? []) {
@@ -366,7 +366,7 @@ const check = (name) => {
 
   work(read, fail)
   // The codes the ledger's roles name in the fixture's jurisdiction: its
-  // own app.toml's, or the tree's coop's.
+  // own app.toml's, or the tree's org's.
   const toml = existsSync(join(dir, 'app.toml')) ? join(dir, 'app.toml') : join(repo, 'apps/org/app.toml')
   const data = jurisdictionData(repo, app(readFileSync(toml, 'utf8'))).data
   finance(read, fail, { ...data.transaction?.codes, ...data.account?.codes })

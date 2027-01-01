@@ -2,7 +2,7 @@
 // on a seeded Lanterne through the dev server (architecture/code.md,
 // "Immediate intent"). Julien, as finance, presses Close the month on the
 // earliest month still open while the page's posts are held back: its
-// State reads closed and its Closed on the coop's day the page read at
+// State reads closed and its Closed on the org's day the page read at
 // once, the browser's clock pinned a month apart, Close the month gone
 // and the header pending, before anything reaches the server. Let
 // through, it settles: the header idle again, the period closed on that
@@ -94,10 +94,10 @@ const until = async (list: string[]) => {
   }
   return list.length > 0
 }
-const coopDay = /\b5\b.*\bJan|\bJan\b.*\b5\b/
+const orgDay = /\b5\b.*\bJan|\bJan\b.*\b5\b/
 
 eachBrowser((engine, launch) => {
-  test(`${engine}: Close the month shows the period closed at once, on the coop's day; settled, the server's period stands`, async () => {
+  test(`${engine}: Close the month shows the period closed at once, on the org's day; settled, the server's period stands`, async () => {
     await inTurn(async () => {
       const month = await earliest()
       assert.ok(month, `${engine}: a month of 2026 is still open`)
@@ -114,7 +114,7 @@ eachBrowser((engine, launch) => {
         await waiting(his.page).waitFor({ state: 'attached', timeout: 2_000 })
         assert.match((await property(his.page, 'State')) ?? '', /\bclosed\b/, `${engine}: ${month} reads closed at once`)
         const predicted = await property(his.page, 'Closed on')
-        assert.match(predicted ?? '', coopDay, `${engine}: ${month} reads closed on the coop's day the page read, ${clock}, not the browser's: ${predicted}`)
+        assert.match(predicted ?? '', orgDay, `${engine}: ${month} reads closed on the org's day the page read, ${clock}, not the browser's: ${predicted}`)
         assert.equal(await closedOn(month), null, `${engine}: before the server has it`)
         assert.equal(await logged(), before, `${engine}: nothing reached the log yet`)
         assert.ok(await until(his.posts), `${engine}: the close's post left the browser`)
@@ -123,7 +123,7 @@ eachBrowser((engine, launch) => {
         for (let i = 0; i < 100 && (await closedOn(month)) !== clock; i++) {
           await new Promise((done) => setTimeout(done, 100))
         }
-        assert.equal(await closedOn(month), clock, `${engine}: the write settled on the coop's day`)
+        assert.equal(await closedOn(month), clock, `${engine}: the write settled on the org's day`)
         await waiting(his.page).waitFor({ state: 'detached', timeout: 20_000 })
         assert.match((await property(his.page, 'State')) ?? '', /\bclosed\b/, `${engine}: settled, ${month} closed`)
         assert.equal(await property(his.page, 'Closed on'), predicted, `${engine}: settled, closed on the same day, ${clock}`)

@@ -21,7 +21,7 @@ type Command = keyof typeof actions
 const triggered = (id: string, entry: Entry, base: string): void => {
   const currency = entry.currency ?? base
   if (currency !== base) {
-    throw refusal(`an entry in ${currency} is refused: the journal is kept in the coop's base, ${base}, until foreign exchange is built: record it in ${base}`)
+    throw refusal(`an entry in ${currency} is refused: the journal is kept in the org's base, ${base}, until foreign exchange is built: record it in ${base}`)
   }
   const withheld = entry.lines.filter((l) => l.cents === null || l.cents === undefined).length
   if (withheld > 0) {
@@ -100,7 +100,7 @@ export const loading = (entry: string, open: OpenEntries) => async (db: Db): Pro
 // its accounts and period take it is the account-transaction graft's. The
 // writes that post, this feat's own and the grafts', share it, a graft's
 // through transaction's published write; `op` names this feat's own, whose
-// rules judge it. Its currency is the one the entry names, the coop's base
+// rules judge it. Its currency is the one the entry names, the org's base
 // where it names none, which it returns. It reaches the database only
 // through the Entries port, opened on the write's transaction.
 export async function record(tx: Db, entry: Entry, corrected: Evolved | undefined, open: OpenEntries, op?: Command): Promise<Posted> {

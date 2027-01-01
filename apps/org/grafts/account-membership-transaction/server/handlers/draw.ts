@@ -14,7 +14,7 @@ const op = 'account:account:draw' satisfies keyof typeof actions
 // and 512 credited, on the verdict date, and the draw is theirs.
 // `account_membership_transaction.draws` decides: their own, active, not
 // frozen, within what is left of their draw limit, and nothing else.
-// It posts to the coop's own accounts alone, so the payload names the
+// It posts to the org's own accounts alone, so the payload names the
 // circle of the member's capital account it draws on, read from it, which
 // the guards read: the one their subscription opened, else, where they
 // hold one without, the first they hold by code. A member who holds no
@@ -32,7 +32,7 @@ export function drawing(input: Draw, open: Open): Write<Drawn> {
     request: input,
     state: async (tx) => {
       const holdings = open(tx)
-      // In the currency of the member's allowance, the coop's base where
+      // In the currency of the member's allowance, the org's base where
       // none is granted: the entry's as the draw's, so the journal, held
       // to the base, never books it as another.
       const { day, currency, circle } = await holdings.loadDraw(input.member)

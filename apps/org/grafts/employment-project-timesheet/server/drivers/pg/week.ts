@@ -19,12 +19,12 @@ const plus = (day: string, n: number) => {
 }
 
 // A worker's week from its Monday, as the grid enters it, or null for
-// someone the coop does not employ: its days, open once they have come
+// someone the org does not employ: its days, open once they have come
 // while the worker is employed; the projects not archived that are
 // theirs, of a circle they sit in that week, booked to in the four weeks
-// before or logged to in this one, those booked to first; the coop's own
+// before or logged to in this one, those booked to first; the org's own
 // time; the circles each row offers, those the worker sits in that week,
-// the project's first where they sit in it and the root's for the coop's
+// the project's first where they sit in it and the root's for the org's
 // own time; and what is logged in each.
 export async function week(db: Db, worker: string | null, from: string, today: string): Promise<Week | null> {
   if (!worker || !(await db.query('SELECT FROM employment.contracts WHERE address = $1', [worker])).rowCount) {
@@ -55,7 +55,7 @@ export async function week(db: Db, worker: string | null, from: string, today: s
     [worker, from, sunday],
   )
   // The circles the worker sits in that week, the root first, as the
-  // coop's own time offers them.
+  // org's own time offers them.
   const sat: Sat[] = await sitting(db, worker, from, sunday)
   const cells: Week['logged'] = {}
   for (const l of logged.rows) {
@@ -69,7 +69,7 @@ export async function week(db: Db, worker: string | null, from: string, today: s
     days: days.rows,
     rows: [
       ...theirs.map((p) => ({ project: p.project, title: p.title, circles: offering(sat, p.circle) })),
-      { project: '', title: 'The coop’s own time', circles: sat },
+      { project: '', title: 'The org’s own time', circles: sat },
     ],
     logged: cells,
   }

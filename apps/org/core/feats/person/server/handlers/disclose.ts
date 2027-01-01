@@ -46,10 +46,10 @@ const disclosing = (input: Disclose, actor: string, open: Open): Write<Disclose,
 }
 
 // The state loaded, where it holds the person named, refused where it
-// does not, as one the coop does not know.
+// does not, as one the org does not know.
 const here = (state: Evolved, person: string): Evolved => {
   if (!state.people.has(person)) {
-    throw refusal('no such person', 'Name a person the coop knows.')
+    throw refusal('no such person', 'Name a person the org knows.')
   }
   return state
 }

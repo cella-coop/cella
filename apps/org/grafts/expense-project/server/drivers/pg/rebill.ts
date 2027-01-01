@@ -2,10 +2,10 @@ import { whole, type Db } from '@cella/org-db'
 import type { Analytics } from '@cella/org-analytics'
 import type { Filed, Spent } from '../../../shared/models/rebill.ts'
 
-// Each expense's project, by the expense's id: the coop where it is billed
+// Each expense's project, by the expense's id: the org where it is billed
 // on to none, and Restricted where its reader cannot read the project it
 // is filed under. Its filings read through core's `circle.linked`.
-export const projects = `SELECT e.id, CASE WHEN r.expense IS NULL THEN 'the coop' ELSE coalesce(p.title, 'Restricted') END AS project
+export const projects = `SELECT e.id, CASE WHEN r.expense IS NULL THEN 'the org' ELSE coalesce(p.title, 'Restricted') END AS project
   FROM expense.claims e
   LEFT JOIN (circle.linked(NULL::expense_project.rebill) r LEFT JOIN project.portfolio p ON p.id = r.project) ON r.expense = e.id`
 

@@ -6,10 +6,10 @@ import { asLayout, wheres, type Field, type Preset } from '@cella/org-ui/models'
 // What is read of the request's cookies.
 type Jar = { get(name: string): string | undefined }
 
-// The circles the coop selector offers the member, the assembly first,
+// The circles the org selector offers the member, the assembly first,
 // then those they sit in, and the circle they are in, their lens: the
 // circle their cookie names where they read it, else the assembly, the
-// coop's root, which reads its own records as any circle does.
+// org's root, which reads its own records as any circle does.
 export async function lensing(db: Db, cookies: Jar, actor: string): Promise<{ circles: Lens[]; lens: Lens | null }> {
   const circles = await lenses(db, actor, await today(db))
   const named = cookies.get('cella-lens')
@@ -25,7 +25,7 @@ export async function lensed(db: Db, cookies: Jar, actor: string | null): Promis
 
 // A circle's own views of collection `name`, as tabs beside All: those of
 // `inside`, the circle the member is in, and in the assembly every view a
-// circle publishes to the coop, elsewhere only one the address asks for
+// circle publishes to the org, elsewhere only one the address asks for
 // (`asked`), so a pinned one opens in any circle. Each reads its own
 // circle's rows wherever it is opened, by a condition on the collection's
 // circle and across circles, through the collection's own query, so what

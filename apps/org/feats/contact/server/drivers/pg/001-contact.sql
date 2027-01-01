@@ -4,7 +4,7 @@ CREATE SCHEMA contact;
 -- person whose parent is that company, and a client is a contact holding
 -- the client role. A person contact is a core person, by their address:
 -- their name, email and phone are core's, and the contact keeps what the
--- coop knows of them. A company keeps its own. Personal data is
+-- org knows of them. A company keeps its own. Personal data is
 -- committed to in the log, never written into it. The core person is
 -- checked at the end of the transaction, since a fold applies the
 -- contact's own state before core's.

@@ -206,7 +206,7 @@ const nested: Borrow = async (fn) => {
   }
 }
 
-// Margaux, a supplier's buyer the coop knows and no member, worker or
+// Margaux, a supplier's buyer the org knows and no member, worker or
 // holder of any seat: staged with a device and a support mandate for one
 // power in one circle alone, she holds it there and nowhere else, whatever
 // Lanterne's own mandates reach. Her device's line names its algorithm, as

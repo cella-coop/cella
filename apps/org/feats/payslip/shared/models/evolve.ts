@@ -107,7 +107,7 @@ const committed = (value: unknown, n: number, field: string, member: string): Co
 const day = (v: unknown) => (v === null || v === undefined ? null : String(v))
 
 // A payslip of `month` from what its entry or its founding row names: its
-// currency, the coop's `base` where it names none.
+// currency, the org's `base` where it names none.
 const slip = (month: string, r: Record<string, unknown>, n: number, base: string): Slip => {
   const member = String(r.member)
   return {
@@ -119,7 +119,7 @@ const slip = (month: string, r: Record<string, unknown>, n: number, base: string
 }
 
 // The domain event an entry of the log is, or null for one that changes
-// no run's row: a body's save. `base` is the coop's currency.
+// no run's row: a body's save. `base` is the org's currency.
 export function event(entry: Entry, base: string): Event | null {
   const p = entry.payload
   const at = { n: entry.n, month: String(p.month), day: entry.date }
@@ -232,7 +232,7 @@ export function erased(entry: Entry): string[] {
 // runs and payslips its founding carried, each event upcast from the
 // version its entry was written at to the latest and evolved on the
 // run it names. An entry's erasures follow its event, as its folds are
-// followed by them. `base` is the coop's currency.
+// followed by them. `base` is the org's currency.
 export function replay(entries: Iterable<Entry>, base: string): Map<string, Evolved> {
   const state = new Map<string, Evolved>()
   for (const entry of entries) {

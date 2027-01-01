@@ -1,6 +1,6 @@
 +++
 title = "account-membership"
-updated = 2026-12-22
+updated = 2026-12-28
 +++
 
 Members' capital accounts: who holds each, the value of a share, what each
@@ -21,7 +21,7 @@ The parent of the members' capital accounts is named by its account role,
   terms state it.
   The graft keeps no share value of its own.
 - `account_membership.allowance`: what each member may draw on their account,
-  granted in advance, in its `currency`, the coop's base unless it says
+  granted in advance, in its `currency`, the org's base unless it says
   otherwise, its amount in that currency's minor units; the right
   `account.draw` spends.
 - A capital account's holder is a member: the only write naming one is

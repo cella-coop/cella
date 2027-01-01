@@ -63,12 +63,12 @@ export interface Detail extends Listed {
   taxed: (Taxed & { name: string })[]
 }
 
-// What recording a bill offers: the suppliers already billing the coop,
+// What recording a bill offers: the suppliers already billing the org,
 // the day, and the levies a line bears.
 export interface Recording {
   suppliers: string[]
   today: string
-  // The levies the coop's jurisdiction taxes a line with, the VAT first,
+  // The levies the org's jurisdiction taxes a line with, the VAT first,
   // each by its key, the name a form labels it by and its standard rate.
   levies: { levy: string; name: string; standard: string }[]
 }

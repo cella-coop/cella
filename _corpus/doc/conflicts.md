@@ -1,6 +1,6 @@
 +++
 title = "Conflicts"
-updated = 2026-12-27
+updated = 2026-12-28
 +++
 
 # Conflicts
@@ -28,7 +28,7 @@ state is that of 24 October 2026.
 | `person.revoke`, `person.recover` | ordered | right |
 | `circle-person:agent.add` | ordered | right: an agent's address is unique in the scope, so of two adds at one address the second is refused, and who answers for its operator is read on the verdict date, so an add after the actor's tenure ends is refused ([bringing an agent in](../../apps/org/core/grafts/circle-person/index.md#bringing-an-agent-in)) |
 | `circle:seat.add`, `.remove` | ordered | right; **applied**: core's circles' seats; both decided |
-| `circle:circle.arrange`, `circle:feature.arrange` | ordered | right: each replaces the coop's whole layout of features, at the root, from the one its entry says it was, so two arrangements do not commute; the first by the motion it cites, the second at once by a holder of `arrange-features` over the root ([features](../../apps/org/core/feats/circle/index.md#features)) |
+| `circle:circle.arrange`, `circle:feature.arrange` | ordered | right: each replaces the org's whole layout of features, at the root, from the one its entry says it was, so two arrangements do not commute; the first by the motion it cites, the second at once by a holder of `arrange-features` over the root ([features](../../apps/org/core/feats/circle/index.md#features)) |
 | `circle:circle.show`, `.hide-item`, `circle:group.show`, `circle:item.hide` | ordered | right, on its one row: each sets one row of a circle's, a group of the layout it shows or a menu item it hides, keyed by the circle and the group or the item, its entry carrying the row and what it was (`was`), read under the circle's lock. Ordered, not confluent: two opposite writes of one row do not commute, nor does a show before an arrangement drops its group against one after, so a write whose `was` is stale, as one that changes nothing, is refused and its fold compares `was`. The order is only on the row: writes of two rows need none between them, and none needs an order over the whole listing, as an arrangement does; the first two by the motion they cite, the others at once by a holder of `arrange-features` over the circle. An arrangement dropping a group or a menu item drops every circle's row of it in its own write, so a row written after it of what it dropped is refused, naming the layout's groups and items |
 | `circle:circle.enable`, `circle:feature.enable` | ordered | right, on its one row, as a group's shown: each sets whether a circle enables one feature, its own setting apart from what it shows, its entry carrying the row and what it was (`was`), read under the circle's lock, so a write whose `was` is stale, as one that changes nothing, is refused and its fold compares `was`; the first by the motion it cites, the second at once by a holder of `arrange-features` over the circle |
 | `motion.policy.adopt`, `.end` of a mandate | ordered | right; **applied**: decided, by a circle holding a mandate to issue it under, or the assembly, core's mandate copied or revoked in the same write ([mandates](../../apps/org/core/feats/circle/index.md#mandates)) |
@@ -493,7 +493,7 @@ circle.
 | `project.budget` by a lead vs `motion.policy.end` of the lead's `set-budget` | set | refused: the lead holds no mandate covering the project's circle | a lead budgets a project after their mandate ends |
 
 A mandate covers what its scope names: a circle's records, those of the
-circle its holder holds the role in, or, marked none, the whole coop's,
+circle its holder holds the role in, or, marked none, the whole org's,
 never by where a circle sits. Both writes are ordered, and so are seats
 and the adoption and end of a policy, so what a mandate covers is read
 under the log's lock.

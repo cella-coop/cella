@@ -1,6 +1,6 @@
 +++
 title = "invoice-project"
-updated = 2026-12-24
+updated = 2026-12-28
 +++
 
 Which project an invoice bills work of. An invoice that names no project
@@ -57,7 +57,7 @@ a project: `002-powers.sql` registers that end, the payload's `project`
 read by `invoice_project.bound(project)`, the project's owning circle,
 its kind `projects`, with `circle_person.register_binding`, and core's
 guard on the power judges both, the invoice's circle first. So Julien,
-in finance, who holds `charge-project` over the coop, charges an invoice
+in finance, who holds `charge-project` over the org, charges an invoice
 to the Brand project; a project member holds it over the project they
 hold the role for alone, and one who neither is a project member of the
 project nor holds the power over its circle is refused, naming the
@@ -142,7 +142,7 @@ project member of Brand's shop charges an invoice to it, and to Brand's
 fair, which they are no project member of, is refused, naming Brand; one
 who is neither a project member of the shop nor holds `charge-project`
 over Brand is refused, naming Brand, and let once they hold it over the
-coop, as finance does.
+org, as finance does.
 
 ## Invariants
 

@@ -1,6 +1,6 @@
 // Formats for what the shell shows. Amounts are whole minor units of their
 // document's currency, shown the French way, as Lanterne writes them, or
-// the North American way in a coop in the United States or Canada, and
+// the North American way in an org in the United States or Canada, and
 // formatted from a decimal string, never through a float; dates are ISO
 // days, shown and typed in the app's locale.
 
@@ -21,7 +21,7 @@ export const locale = own ?? 'en-GB'
 // States and Canada, $1,234.50.
 const written = own ?? 'fr-FR'
 
-// The coop's base currency, which a document carries unless it says
+// The org's base currency, which a document carries unless it says
 // otherwise, generated from its jurisdiction.
 export { base }
 

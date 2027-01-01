@@ -5,7 +5,7 @@ export interface Rebill {
 
 // An expense's project, and the live projects it may be filed under. A
 // project its reader cannot read is Restricted: `restricted`, its id and
-// title null; an expense under none, the coop's own, is not.
+// title null; an expense under none, the org's own, is not.
 export interface Filed {
   project: string | null
   title: string | null

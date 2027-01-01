@@ -27,7 +27,7 @@ LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
     WHEN (x.file IS NOT NULL OR cella.action() IS DISTINCT FROM 'expense:expense:capture') AND e.id IS NULL
-      THEN 'no expense ' || coalesce(x.expense::text, 'none') || '. Name an expense the coop holds.'
+      THEN 'no expense ' || coalesce(x.expense::text, 'none') || '. Name an expense the org holds.'
     WHEN (x.file IS NOT NULL OR cella.action() IS DISTINCT FROM 'expense:expense:capture') AND e.member IS DISTINCT FROM cella.actor()
       THEN coalesce(e.id::text, 'none') || ' is another member''s expense, and a receipt is attached only to one''s own. Attach it to an expense of your own.'
     WHEN (x.file IS NOT NULL OR cella.action() IS DISTINCT FROM 'expense:expense:capture') AND e.status IN ('refused', 'reimbursed')

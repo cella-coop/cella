@@ -3,7 +3,7 @@
 # a motion of two or more options from the ballots that gave them too.
 
 # The founding assembly, on 1 March 2021, adopted the statutes, and with
-# them how the coop decides and who may do what: each procedure and each
+# them how the org decides and who may do what: each procedure and each
 # mandate a policy of the assembly, its terms the values its sentence
 # marks. Beside consent, majority, two thirds and election, which every
 # scope starts with, the statutes give the assembly two procedures: the
@@ -300,7 +300,7 @@ kind = "policy"
 args = { kind = "mandate", wording = "The {circle: coordination} circle holds {power: seat-member}, to give and end seats in the working circles, by motion", protected = "extraordinary" }
 
 # The rights: mandates people hold as such, with no seat, granted by the
-# assembly to the whole coop. Every person keeps their profile and
+# assembly to the whole org. Every person keeps their profile and
 # devices, uploads files, takes up an invitation, files their records,
 # marks a text read and records an import; every member draws on their
 # account, spreads what they owe, marks their attendance and saves a
@@ -396,7 +396,7 @@ args = { kind = "mandate", wording = "The {circle: ag} circle holds {power: crea
 kind = "policy"
 args = { kind = "mandate", wording = "The {circle: ag} circle holds {power: amend-circle}, to change a circle's name, purpose or procedure, by motion", takes = "scop-sarl-fr:amend-circle" }
 
-# The coop's layout of features and what each circle shows of it are
+# The org's layout of features and what each circle shows of it are
 # decided apart from a circle's name, purpose and procedure: the assembly
 # arranges the layout, at the root, and what any circle shows, by motion,
 # and may grant a circle the power over its own (m-2026-018).
@@ -405,7 +405,7 @@ kind = "policy"
 args = { kind = "mandate", wording = "The {circle: ag} circle holds {power: arrange-features}, to arrange any circle's features, by motion", takes = "scop-sarl-fr:arrange-features" }
 
 # Reading, the last of the founding motion: every seat reads its own
-# circle's records and the assembly's, the whole coop's, and Lanterne
+# circle's records and the assembly's, the whole org's, and Lanterne
 # keeps open books, so every member reads every circle's records, and
 # Inès, employed, no member and in Web alone, reads Web's and the
 # statutes she would join under, and not Marketing's. A mandate for a
@@ -436,7 +436,7 @@ args = { kind = "mandate", wording = "The members of the {members: ag} circle ho
 kind = "policy"
 args = { kind = "rule", wording = "Open books shares a total of members' own figures with every member where at least {disclosure_contributors: 5 | more is stricter} people put into it, none of them more than {disclosure_largest: 50 % | less is stricter} of it and no two more than {disclosure_two: 80 % | less is stricter}; and a month's payroll where at least {disclosure_payslip__months_contributors: 8 | more is stricter} people put into it, none of them more than {disclosure_payslip__months_largest: 50 % | less is stricter} of it and no two more than {disclosure_payslip__months_two: 80 % | less is stricter}; and what a project's members spent for it where at least {disclosure_expense_project__spent_contributors: 3 | more is stricter} people put into it, none of them more than {disclosure_expense_project__spent_largest: 80 % | less is stricter} of it and no two more than {disclosure_expense_project__spent_two: 100 % | less is stricter}", takes = "scop-sarl-fr:disclosure" }
 
-# The feats the coop runs are installed by the assembly, by motion: one
+# The feats the org runs are installed by the assembly, by motion: one
 # at a time or a whole category at once.
 [[motion.action]]
 kind = "policy"
@@ -518,7 +518,7 @@ at = 2021-03-01
 
 # What the assembly weighed early in 2026, numbered before the summer's
 # motions, each saying what it decides in its own text and its options,
-# each option one line (`[[motion.option]]`), a text of the coop at the
+# each option one line (`[[motion.option]]`), a text of the org at the
 # version weighed linked by `document`. m-2026-001 settled the pay
 # scale: one option, Hugo's one rate for all, decided by the majority's
 # stances. It passed; Julien and Sofia stood against it for rates by
@@ -1356,7 +1356,7 @@ reply = 1
 at = 2026-10-22
 text = "Separate for now: the checklist is how, this motion is that we always do. We can link them later."
 
-# The assembly lets each circle choose what it shows of the coop's
+# The assembly lets each circle choose what it shows of the org's
 # layout: every circle but Hiring holds the power over itself, so its own
 # motion changes which groups its sidebar shows and which features it
 # hides, and coordination holds it over Hiring. Each circle's lead

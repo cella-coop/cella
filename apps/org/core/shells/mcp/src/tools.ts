@@ -1,6 +1,6 @@
-// The coop's served calls as a few broad tools: `calls` lists what the
+// The org's served calls as a few broad tools: `calls` lists what the
 // server serves, read from its own description, `GET /api/openapi.json`,
-// so one shell serves every coop; `call` makes a command as the agent,
+// so one shell serves every org; `call` makes a command as the agent,
 // signed by its key; `ask` reads a query or a collection. A tool's
 // failure is a result marked `isError`, its reason in its text.
 
@@ -114,7 +114,7 @@ export const tools: Tool[] = [
   {
     name: 'calls',
     description:
-      'Lists what this coop serves: each command as feat/verb with its op, whether it takes items and the forms that run it; each query by its path and arguments; each collection. Call it first.',
+      'Lists what this org serves: each command as feat/verb with its op, whether it takes items and the forms that run it; each query by its path and arguments; each collection. Call it first.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
     async run(session) {
       const res = await session.request('GET', '/api/openapi.json')

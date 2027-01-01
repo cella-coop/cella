@@ -1,7 +1,9 @@
-// The spelling check: cella's text writes "coop" and "coops", never the
-// hyphenated spelling, in every tracked text file: its strings, its SQL's
-// reasons and comments, its code's comments, its fixtures, docs and tests.
-// A refusal names the file, the line and the word to write instead.
+// The spelling check: cella's text names the subject it serves an org
+// and writes "coop" only of a cooperative as such, never with a hyphen,
+// and the check refuses the hyphenated spelling in every tracked text
+// file: its strings, its SQL's reasons and comments, its code's
+// comments, its fixtures, docs and tests. A refusal names the file, the
+// line and the word to write instead.
 //
 // It reads neither the site's text, apps/site/src/content/, which is the
 // operator's (AGENTS.md, beyond the axioms), nor the Records kept as they
@@ -121,5 +123,5 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
     console.error(`spelling: ${out.length} word${out.length === 1 ? '' : 's'} in ${files} file${files === 1 ? '' : 's'} spelled with a hyphen`)
     process.exit(1)
   }
-  console.log(`spelling: every tracked text file of the ${of} writes coop`)
+  console.log(`spelling: no tracked text file of the ${of} writes coop with a hyphen`)
 }

@@ -2,7 +2,7 @@
 // through the dev server: Yusuf, Web's lead, in Web, saves a board of
 // Web's tasks by priority as his own view and saves it to Web from its
 // chip's menu,
-// and publishes a list of Web's timesheets to the coop, each by Web's
+// and publishes a list of Web's timesheets to the org, each by Web's
 // write, signed as him. Léa, a member of Web, finds the board as a tab of
 // the tasks in Web, reading Web's tasks alone. Sofia, a member outside
 // Web, finds the timesheets among the assembly's published views, a tab
@@ -130,10 +130,10 @@ eachBrowser((engine, launch) => {
         await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
         await hydrated(page)
         await saving(page, dashboard)
-        await chosen(page, dashboard, 'Publish to the coop')
+        await chosen(page, dashboard, 'Publish to the org')
         await page.waitForFunction((n) => [...document.querySelectorAll('nav[aria-label="Views"] a')].filter((a) => a.textContent?.trim() === n).length === 2, dashboard)
         const published = await su.query<{ circle: string; published: boolean }>(`SELECT circle, published FROM circle.view WHERE name = $1`, [dashboard])
-        assert.deepEqual(published.rows, [{ circle: 'web', published: true }], `${engine}: Web publishes its timesheets to the coop`)
+        assert.deepEqual(published.rows, [{ circle: 'web', published: true }], `${engine}: Web publishes its timesheets to the org`)
         await page.screenshot({ path: `${shots}/circle-views-lead-${engine}.png` })
         assert.deepEqual(errors, [], `${engine}: the lead's pages threw nothing`)
       } finally {
@@ -147,7 +147,7 @@ eachBrowser((engine, launch) => {
       assert.deepEqual((await visible(lea)).filter((n) => n.endsWith(engine)), [board, dashboard].sort(), `${engine}: Léa reads both of Web's views`)
       assert.deepEqual((await visible(sofia)).filter((n) => n.endsWith(engine)), [dashboard], `${engine}: Sofia reads Web's published view alone, not its unpublished board`)
       // A signed-in reader outside the scope reads no view of Web's, its
-      // published one neither, even where the coop publishes its circles
+      // published one neither, even where the org publishes its circles
       // to such readers; the publication goes again, so the log folds.
       await su.query('SET cella.unbound = on')
       const { rows: [publication] } = await su.query<{ id: string }>(`INSERT INTO circle.publication (policy, parts, "from") VALUES ($1, '{circles}', '2020-01-01') RETURNING id`, [`circle-views-probe-${engine}`])

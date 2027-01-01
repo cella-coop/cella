@@ -92,7 +92,7 @@ Each feat also stands on core alone, the case that proves it imports
 no other feat and no graft. `cella check pruned` then prunes the app
 once for each feat, keeping that feat and leaving out every other and
 every graft (`tools/prune.mjs --keep <feat>`), refusing the feat's
-package where it still imports one. A tree kept is installed as a coop
+package where it still imports one. A tree kept is installed as an org
 installing exactly what it keeps would install it: its `app.toml` names
 only the feats and grafts kept, its composition root above core mounts
 what the registry installs and nothing of its own, since the root's own

@@ -6,9 +6,9 @@ sidebar:
   order: 2
 ---
 
-Employment records who works for the coop and on what terms: the job, the contract, the days it runs and the hours a week. It is separate from membership: a worker need not be a member, and a member need not be employed. The time a worker logs and the pay they draw rest on their employment, whether or not they are a member.
+Employment records who works for the org and on what terms: the job, the contract, the days it runs and the hours a week. It is separate from membership: a worker need not be a member, and a member need not be employed. The time a worker logs and the pay they draw rest on their employment, whether or not they are a member.
 
-A coop installs it by motion ([Installing features](/deciding/installing/)).
+An org installs it by motion ([Installing features](/deciding/installing/)).
 
 ## What you see
 
@@ -36,7 +36,7 @@ In Lanterne, all twelve workers are on permanent contracts of 35 hours. The four
 7. Name their **Device** and enter its **Device key**, the 64 hex digits their device shows.
 8. Press **Hire**.
 
-The hire enrols that device, so the worker signs their own changes from their first day, member or not. It also makes them a member of the circle they work in, from that day, so they hold what the coop grants that circle's members while they are employed: before their contract starts, and after its last day, that membership does not count. The new worker shows once the hire is recorded.
+The hire enrols that device, so the worker signs their own changes from their first day, member or not. It also makes them a member of the circle they work in, from that day, so they hold what the org grants that circle's members while they are employed: before their contract starts, and after its last day, that membership does not count. The new worker shows once the hire is recorded.
 
 ## When a worker leaves
 
@@ -57,7 +57,7 @@ From the first day of their contract to the last, a worker holds an employee's r
 
 - Log their own time and submit their month ([Timesheets](/work/timesheets/)).
 - Claim their expenses ([Expenses](/books/expenses/)).
-- Once employed a year, apply to join the coop ([Membership](/work/membership/)).
+- Once employed a year, apply to join the org ([Membership](/work/membership/)).
 
 The path from hire to membership shows on their **Membership** tab, under **Path to membership**: **Hired**, **Candidate** (their probation and the shares they pledge), **Applied**, **Invited**, **Member**. When the probation is over, **Next** says the assembly may admit them, and the **Admission** section fills in the proposal.
 

@@ -2,7 +2,7 @@ CREATE SCHEMA expense;
 
 CREATE SEQUENCE expense.number;
 
--- What a member spent for the coop from their own pocket, to be paid back:
+-- What a member spent for the org from their own pocket, to be paid back:
 -- the day, what it was for, the account of class 6 it is charged to, the
 -- amount before VAT, the deductible VAT and each levy stacked on it, and
 -- the receipt, a reference until files are stored. Its member is an address, as text; that it is a
@@ -86,7 +86,7 @@ CREATE FUNCTION expense.captures(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN e.id IS NULL THEN 'no expense ' || coalesce(x.expense::text, 'none') || '. Name an expense the coop holds.'
+    WHEN e.id IS NULL THEN 'no expense ' || coalesce(x.expense::text, 'none') || '. Name an expense the org holds.'
     WHEN e.member IS DISTINCT FROM cella.actor() THEN coalesce(e.id::text, 'none') || ' is another member''s expense, and a member claims, edits and submits only their own. Sign in as the member who spent it.'
     WHEN e.day > cella.verdict_date() THEN 'an expense on ' || coalesce(e.day::text, 'none') || ' is in the future. Date it ' || coalesce(cella.verdict_date()::text, 'none') || ' or earlier.'
   END
@@ -101,7 +101,7 @@ CREATE FUNCTION expense.updates(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN e.id IS NULL THEN 'no expense ' || coalesce(x.expense::text, 'none') || '. Name an expense the coop holds.'
+    WHEN e.id IS NULL THEN 'no expense ' || coalesce(x.expense::text, 'none') || '. Name an expense the org holds.'
     WHEN e.member IS DISTINCT FROM cella.actor() THEN coalesce(e.id::text, 'none') || ' is another member''s expense, and a member claims, edits and submits only their own. Sign in as the member who spent it.'
     WHEN e.day > cella.verdict_date() THEN 'an expense on ' || coalesce(e.day::text, 'none') || ' is in the future. Date it ' || coalesce(cella.verdict_date()::text, 'none') || ' or earlier.'
     WHEN e.status <> 'draft' THEN coalesce(e.id::text, 'none') || ' is ' || coalesce(e.status::text, 'none') || ', and only a draft is edited. Edit a draft: a submitted claim''s figures never change.'
@@ -118,7 +118,7 @@ CREATE FUNCTION expense.submits(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN e.id IS NULL THEN 'no expense ' || coalesce(x.expense::text, 'none') || '. Name an expense the coop holds.'
+    WHEN e.id IS NULL THEN 'no expense ' || coalesce(x.expense::text, 'none') || '. Name an expense the org holds.'
     WHEN e.member IS DISTINCT FROM cella.actor() THEN coalesce(e.id::text, 'none') || ' is another member''s expense, and a member claims, edits and submits only their own. Sign in as the member who spent it.'
     WHEN e.status <> 'submitted' OR e.submitted IS DISTINCT FROM cella.verdict_date() THEN coalesce(e.id::text, 'none') || ' was not submitted by this write. Submit a draft.'
   END
@@ -134,7 +134,7 @@ CREATE FUNCTION expense.decides(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN e.id IS NULL THEN 'no expense ' || coalesce(x.expense::text, 'none') || '. Name an expense the coop holds.'
+    WHEN e.id IS NULL THEN 'no expense ' || coalesce(x.expense::text, 'none') || '. Name an expense the org holds.'
     WHEN e.status <> x.status OR e.decided IS DISTINCT FROM cella.verdict_date() OR e.decider IS DISTINCT FROM cella.actor()
       THEN coalesce(e.id::text, 'none') || ' was not ' || coalesce(x.status::text, 'none') || ' by this write. Decide a submitted expense.'
     WHEN e.decider IS NOT DISTINCT FROM e.member THEN 'the claimant may not decide their own expense, ' || coalesce(e.id::text, 'none') || '. Ask another approver.'
@@ -154,7 +154,7 @@ CREATE FUNCTION expense.reimburses(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN e.id IS NULL THEN 'no expense ' || coalesce(x.expense::text, 'none') || '. Name an expense the coop holds.'
+    WHEN e.id IS NULL THEN 'no expense ' || coalesce(x.expense::text, 'none') || '. Name an expense the org holds.'
     WHEN e.status <> 'reimbursed' OR e.reimbursed IS DISTINCT FROM cella.verdict_date() THEN coalesce(e.id::text, 'none') || ' was not reimbursed by this write. Reimburse an approved expense.'
     WHEN x.currency <> e.currency THEN coalesce(e.id::text, 'none') || ' is in ' || coalesce(e.currency::text, 'none') || ', not ' || coalesce(x.currency::text, 'none') || '. Name the expense''s own currency.'
     WHEN x.amount IS DISTINCT FROM expense.total(e) THEN coalesce(e.id::text, 'none') || ' comes to ' || coalesce(expense.total(e)::text, 'none') || ' in minor units of ' || coalesce(e.currency::text, 'none') || ', not ' || coalesce(x.amount::text, 'none') || '. Name its whole amount, VAT included.'

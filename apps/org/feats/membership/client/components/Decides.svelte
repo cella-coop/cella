@@ -26,7 +26,7 @@
   const powers = $derived([...new Set(data.held.map((h) => h.sentence))])
   const text = $derived(
     !data.readsSeats
-      ? `Where ${who} sits, and what ${who} decides there, is the coop's structure, which its members read.`
+      ? `Where ${who} sits, and what ${who} decides there, is the org's structure, which its members read.`
       : !now.length
         ? `${who} sits in no circle yet, so decides nothing and holds no power. The assembly seats a member when it admits them; a working circle, by its own motion.`
         : [

@@ -1,4 +1,4 @@
-// The MCP shell's writes against a faked coop's server: `call` posts the
+// The MCP shell's writes against a faked org's server: `call` posts the
 // command, signs what the 202 asks with the agent's key and posts the
 // proof back, and answers the outcome; a session the server ended is
 // opened again. Every body it sends holds the public key, the challenge,

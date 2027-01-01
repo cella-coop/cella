@@ -7,7 +7,7 @@ import { largest, parts, type Class } from './blob.ts'
 // actor on its day, of its class and about its subject, with its type and
 // size, by a host's write that stores one (`blob.fold_storing`) or by
 // blob's own attach, which ties it to a record by its Ref, in the record's
-// circle, under the attachment's id (`blob.fold_attaching`); the coop's
+// circle, under the attachment's id (`blob.fold_attaching`); the org's
 // own blob with its name and the bytes its entry keeps, a personal blob's
 // name and bytes as the commitments the log keeps, an erasure of its
 // class about its subject taking them. A blob's hash, which the database
@@ -42,7 +42,7 @@ export interface Committed {
   n: number
 }
 
-// A blob as `blob.blob` holds it, but its hash: the coop's own with its
+// A blob as `blob.blob` holds it, but its hash: the org's own with its
 // name and its bytes, in hex; a personal blob with its name and bytes as
 // their commitments.
 export interface BlobRow {
@@ -149,7 +149,7 @@ const classed = (v: unknown, n: number, id: string): Class => {
   return c
 }
 
-// The blob a payload stores, as `blob.fold_storing` stores it: the coop's
+// The blob a payload stores, as `blob.fold_storing` stores it: the org's
 // own with its name and the bytes its entry keeps in base64, none where it
 // keeps none; a personal one with its name and bytes as their commitments.
 function store(n: number, actor: string, date: string, p: Record<string, unknown>): BlobRow {
@@ -196,7 +196,7 @@ export function event(entry: Entry, storing: Stores = () => null): Event | null 
 
 // What `blob.blob`'s checks hold of a blob: a name, a media type, a size
 // of at most 10 MiB, its bytes that size, a subject for a personal class
-// and none for the coop's own, and the coop's own blob's bytes, which its
+// and none for the org's own, and the org's own blob's bytes, which its
 // entry keeps. Each says how a fold refuses an entry breaking it and how a
 // write refuses a blob that would. A personal blob's name and bytes stand
 // as commitments, whose values the vault holds, so only a write judges
@@ -225,12 +225,12 @@ const holds: { broken: (b: BlobRow) => boolean; folded: (b: BlobRow, n: number) 
   {
     broken: (b) => (b.class === 'none') !== (b.subject === null),
     folded: (b, n) => `blob: entry ${n} stores ${b.id} of class ${b.class} about ${b.subject ?? 'no one'}`,
-    refused: 'a personal file concerns a person, and the coop\'s own no one: name its subject by its class',
+    refused: 'a personal file concerns a person, and the org\'s own no one: name its subject by its class',
   },
   {
     broken: (b) => b.class === 'none' && b.bytes === null,
-    folded: (b, n) => `blob: entry ${n} stores ${b.id}, the coop's own, without its bytes`,
-    refused: 'the coop\'s own file keeps its bytes in the log: store it by a write that logs them',
+    folded: (b, n) => `blob: entry ${n} stores ${b.id}, the org's own, without its bytes`,
+    refused: 'the org\'s own file keeps its bytes in the log: store it by a write that logs them',
   },
 ]
 
@@ -289,7 +289,7 @@ export function evolve(s: Evolved, e: Event): Evolved {
 }
 
 // The blobs and attachments the log's founding, its first entry, carries,
-// each blob from its class's part, as evolve holds them: the coop's own
+// each blob from its class's part, as evolve holds them: the org's own
 // with their name and bytes, a personal one's name and bytes the
 // commitments the founding keeps; null for any other entry.
 export function carried(entry: Entry): Evolved | null {

@@ -75,7 +75,7 @@ BEGIN ATOMIC
 END;
 
 -- The currency an associate's instalments are in: their plan's, the
--- coop's base where they have none.
+-- org's base where they have none.
 CREATE FUNCTION account_membership_payslip_transaction.currency_of(member text) RETURNS char(3)
 LANGUAGE sql STABLE
 RETURN coalesce((SELECT pl.currency FROM account_membership_payslip_transaction.plan pl WHERE pl.member = currency_of.member), cella.base());

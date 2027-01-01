@@ -33,7 +33,7 @@ const cancel = 'meeting:meeting:cancel'
 export const known = rule<Settling>({
   on: [hold, cancel],
   when: (s) => s.id.exists(),
-  refuse: { reason: 'no meeting {named}', fix: 'Name a meeting the coop holds.' },
+  refuse: { reason: 'no meeting {named}', fix: 'Name a meeting the org holds.' },
 })
 
 // It is not held before its day; a hold refused before evolve says the

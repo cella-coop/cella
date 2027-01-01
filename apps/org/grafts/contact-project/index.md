@@ -1,11 +1,11 @@
 +++
 title = "contact-project"
-updated = 2026-12-24
+updated = 2026-12-28
 +++
 
 Whom a project is for: a client, a contact holding the client role
 ([contact](../../feats/contact/index.md#the-client-role)). A project
-without a link is the coop's own, not invalid. Declared by `project`.
+without a link is the org's own, not invalid. Declared by `project`.
 
 ## Schema
 

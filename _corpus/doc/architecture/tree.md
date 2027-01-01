@@ -25,7 +25,7 @@ flowchart BT
 ```
 
 An app is a directory with an `app.toml`, its manifest, which names the
-app, the rung it arrives at, the coop it installs for and its
+app, the rung it arrives at, the org it installs for and its
 jurisdiction, the feats it installs and the grafts joining them
 ([IV. Composition](axioms.md#iv-composition)); a feat is a directory with a
 `feat.toml` ([feat flags](feat-flags.md)). Each is a node, and the checks,

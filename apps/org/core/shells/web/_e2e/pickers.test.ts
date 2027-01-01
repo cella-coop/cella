@@ -128,7 +128,7 @@ eachBrowser((name, launch) => {
       assert.equal(await posted(), '16:45', 'a time picked by a press posts')
       await page.keyboard.press('Escape')
 
-      // A file of the coop's own, as above.
+      // A file of the org's own, as above.
       await page.goto(`${base}/files`)
       await hydrated(page)
       const newFile = page.getByRole('button', { name: 'New', exact: true })

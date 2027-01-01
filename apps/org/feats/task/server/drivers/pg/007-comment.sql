@@ -9,7 +9,7 @@
 -- payload names: its task, its parent, its text and its mentions, each in
 -- the order its text gives them. A reply answers a root: a reply to a
 -- reply is refused, naming the root to reply to, as is a mention of no
--- one the coop knows. That the actor may discuss in the task's circle is
+-- one the org knows. That the actor may discuss in the task's circle is
 -- the power's guard's, over the task's own circle (`task.owning_comment`).
 CREATE FUNCTION task.posts(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
@@ -17,7 +17,7 @@ BEGIN ATOMIC
   SELECT CASE
     WHEN c.id IS NULL THEN 'no comment ' || coalesce(p.comment::text, 'none') || '. Name the comment the write posted.'
     WHEN r.parent IS NOT NULL THEN 'comment ' || coalesce(c.parent::text, 'none') || ' is a reply. Reply to its root, comment ' || coalesce(r.parent::text, 'none') || '.'
-    WHEN u.person IS NOT NULL THEN 'a mention names no one the coop knows. Mention someone the picker offers.'
+    WHEN u.person IS NOT NULL THEN 'a mention names no one the org knows. Mention someone the picker offers.'
     WHEN c.author IS DISTINCT FROM cella.actor() THEN 'the actor may not post as another person, and a comment is its author''s own. Post as yourself.'
     WHEN c.task IS DISTINCT FROM p.task
       OR c.parent IS DISTINCT FROM p.parent

@@ -127,11 +127,11 @@ const changed = (fields: Fields) => (v: Changed) => ({
 })
 
 // Adds a company with its own name, or a person, who is a core person by
-// the address `person` names: one the coop knows already keeps their
+// the address `person` names: one the org knows already keeps their
 // name, email and phone, and one new to it is brought in with those the
 // write gives, in its transaction, its payload committing to them as
 // core's. Evolved from none and judged, it is refused naming an id the
-// coop holds already, read in its transaction, which sees every contact,
+// org holds already, read in its transaction, which sees every contact,
 // since an id must be free of all of them, not only of those its writer
 // reads; and a person naming no address in
 // `contact.person_is_core`'s words.

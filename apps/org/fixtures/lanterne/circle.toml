@@ -1,6 +1,6 @@
-# The coop's units, none in another. The general assembly is every member; coordination is the
+# The org's units, none in another. The general assembly is every member; coordination is the
 # circle leads and the manager; four working circles beside them, and
-# four more that look after the coop itself: its clients, its hiring,
+# four more that look after the org itself: its clients, its hiring,
 # its people's care and its own tools. What
 # each role may do is a mandate, a policy the founding assembly adopted
 # (`motion.toml`).
@@ -66,7 +66,7 @@ name = "Tools"
 icon = "wrench"
 purpose = "the studio's own stack: hosting, accounts, licences and internal tooling"
 
-# The coop's layout, the root's listing: every menu item of its sidebar,
+# The org's layout, the root's listing: every menu item of its sidebar,
 # `feature.collection`, in its order, each under a group, a group's run
 # after its name and a colon, placed apart from the feature that provides
 # it. Each group's id is minted from its name
@@ -124,7 +124,7 @@ circle = "tools"
 groups = "work, payments"
 hides = "contact.contacts, invoice.invoices, bill.bills, payslip.payslips"
 
-# The feats the coop installed at its founding: every category the build
+# The feats the org installed at its founding: every category the build
 # holds, so each of their feats; core, the register, the motions, files
 # and imports are always installed.
 [install]

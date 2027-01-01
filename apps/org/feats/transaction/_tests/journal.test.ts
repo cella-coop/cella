@@ -129,7 +129,7 @@ test('an entry in a currency other than the base is refused with what would fix 
   await db.query('BEGIN')
   await assert.rejects(db.query(`INSERT INTO transaction.entry (date, label, currency) VALUES ('2026-10-24', 'krónur', 'ISK')`), (e: Error & { code?: string }) => {
     assert.equal(e.code, '09000', e.message)
-    assert.equal(e.message, 'an entry in ISK is refused: the journal is kept in the coop\'s base, EUR, until foreign exchange is built: record it in EUR')
+    assert.equal(e.message, 'an entry in ISK is refused: the journal is kept in the org\'s base, EUR, until foreign exchange is built: record it in EUR')
     return true
   })
   await db.query('ROLLBACK')
@@ -472,7 +472,7 @@ test('a posting appends the entry evolve made, under the journal\'s next id, and
   assert.match((await stated(posting({ date: '2026-10-24', label: 'Half', lines: [rent[0]] }))).refused ?? '', new RegExp(`${next} does not balance: 1 lines debit 120000 and credit 0 cents`))
   assert.equal(
     (await stated(posting({ date: '2026-10-24', label: 'krónur', currency: 'ISK', lines: rent }))).refused,
-    'an entry in ISK is refused: the journal is kept in the coop\'s base, EUR, until foreign exchange is built: record it in EUR',
+    'an entry in ISK is refused: the journal is kept in the org\'s base, EUR, until foreign exchange is built: record it in EUR',
   )
 })
 

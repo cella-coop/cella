@@ -1,6 +1,6 @@
 +++
 title = "employment-membership-motion"
-updated = 2026-12-17
+updated = 2026-12-25
 +++
 
 A candidate's admission, once their probation is over: the proposal to

@@ -6,7 +6,7 @@ sidebar:
   order: 7
 ---
 
-Reports show what the books and the work add up to. A report only reads: it never changes a record, and no write waits on it. Each report says which entry of the coop's log it read up to.
+Reports show what the books and the work add up to. A report only reads: it never changes a record, and no write waits on it. Each report says which entry of the org's log it read up to.
 
 ## What you see
 

@@ -10,7 +10,7 @@ import type { Open } from '../ports/index.ts'
 
 const op = 'account-transaction:entry:carry' satisfies keyof typeof actions
 
-// One entry carried over from the coop's last tool, in one write: the
+// One entry carried over from the org's last tool, in one write: the
 // accounts it names that the chart lacks, opened of the kind their class
 // makes them, then the entry, recorded in the journal, each by its
 // feat's published write. Then it loads the circle and the date the

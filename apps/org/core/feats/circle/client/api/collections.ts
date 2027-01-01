@@ -24,8 +24,8 @@ export const circles = collection<Circle>('circles', {
 export const circlesTabs = tabs({ overview: 'Overview', roles: 'Roles', policies: 'Policies', settings: 'Settings' })
 
 // The mandates, each grant of a power: a permission, so a page of
-// Settings, the coop's, under Organization, and no menu item of the
-// coop's layout.
+// Settings, the org's, under Organization, and no menu item of the
+// org's layout.
 export const mandates = collection<Standing>('mandates', {
   group: 'platform',
   subgroup: 'Organization',

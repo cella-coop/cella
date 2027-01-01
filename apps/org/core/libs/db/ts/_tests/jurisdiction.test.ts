@@ -1,4 +1,4 @@
-// The coop's jurisdiction record, core's one row that `cella migrate`
+// The org's jurisdiction record, core's one row that `cella migrate`
 // writes from app.toml: its base currency is `cella.base()` and the
 // libraries' `base` alike, its fiscal year runs from the day it names, and
 // its hierarchy holds a subdivision within its country, and money rounds
@@ -73,7 +73,7 @@ test('a subdivision sits in its country, a currency is one the notary holds, and
 test('a database with no record names no base currency, never guessing one', async () => {
   await undone(async () => {
     await db.query('DELETE FROM cella.jurisdiction')
-    assert.match(await refusal('SELECT cella.base()'), /the coop has no jurisdiction record, so no base currency/)
+    assert.match(await refusal('SELECT cella.base()'), /the org has no jurisdiction record, so no base currency/)
   })
 })
 

@@ -1,5 +1,5 @@
 // The retention class of the personal data a blob holds, `none` for the
-// coop's own: receipts, employment records such as contracts, and
+// org's own: receipts, employment records such as contracts, and
 // members' records.
 export const classes = ['none', 'expense-receipt', 'payroll', 'profile'] as const
 export type Class = (typeof classes)[number]
@@ -12,7 +12,7 @@ export const parts: Record<Class, string> = { none: 'shared', 'expense-receipt':
 export const largest = 10 * 1024 * 1024
 
 // A blob to store, as a form uploads it, of a class and about a subject;
-// the coop's own names no subject.
+// the org's own names no subject.
 export interface Store {
   class: Class
   subject: string | null

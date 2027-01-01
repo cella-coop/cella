@@ -50,7 +50,7 @@ test('each guard\'s THENs are its rules\' words, so a refusal reads the same in 
 const [sofia, hugo] = ['sofia@lanterne.example', 'hugo@lanterne.example']
 const today = day('2026-10-24')
 
-// States near one each command's guard lets stand: a file of the coop's
+// States near one each command's guard lets stand: a file of the org's
 // own, uploaded by its actor today with its bytes.
 const fitting: Storing = {
   named: 'fi-0001',
@@ -82,7 +82,7 @@ test('over generated states, the compiled SQL refuses and allows as decide does,
 })
 
 // Each domain event at every version, v1 for each today, on two files:
-// the coop's own, stored in the open, and hugo's payroll file, erased.
+// the org's own, stored in the open, and hugo's payroll file, erased.
 const payrollName = { $commit: 'a1'.repeat(32) }
 const payrollHash = { $commit: 'b2'.repeat(32) }
 const log: Written<Event>[] = [

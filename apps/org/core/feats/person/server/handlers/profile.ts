@@ -13,7 +13,7 @@ const columns = ['name', 'email', 'phone'] as const
 
 // Sets the given fields of a person's profile. Load: another's profile
 // refused in `person.own_profile`'s words, then the person as the actor
-// reads them, before the write's transaction, a person the coop does not
+// reads them, before the write's transaction, a person the org does not
 // know, or one the actor cannot read, refused in the same words; then
 // the person again and the verdict date, on the write's transaction,
 // which no version guards. Decide: the profile read as the event its
@@ -54,7 +54,7 @@ const profiling = (input: Profile, actor: string, open: Open): Write<Profiled, E
 }
 
 // The state loaded, where it holds the person named, refused where it does
-// not, as one the coop does not know.
+// not, as one the org does not know.
 const named = (state: Evolved, person: string, actor: string): Evolved => {
   if (!state.people.has(person)) {
     throw refusing(known, { person: null, actor })

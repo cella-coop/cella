@@ -1,4 +1,4 @@
-// fixture check, finance: a mock coop's capital, surplus distributions, pay
+// fixture check, finance: a mock org's capital, surplus distributions, pay
 // and expenses are consistent, each account named by its role's code in
 // the fixture's jurisdiction, `codes`, the ledger's feats' data for it,
 // the journal's roles and the chart's merged (1013 and 4567 in France). A

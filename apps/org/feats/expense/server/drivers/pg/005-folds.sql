@@ -2,7 +2,7 @@
 -- state before it (architecture/commands.md, "Folds").
 
 -- expense:expense:capture: the draft under the id the entry names, in its
--- circle, in the currency the entry names, the coop's base where it names
+-- circle, in the currency the entry names, the org's base where it names
 -- none, its figures as the entry keeps them, each levy stacked on its VAT
 -- among them, its label and receipt as
 -- their commitments. Its total must be the entry's.
@@ -29,7 +29,7 @@ $$;
 -- expense:expense:update: the draft the entry names, its day, category
 -- and figures as the entry keeps them, each levy stacked on its VAT
 -- among them, its label and receipt as their
--- commitments, in the currency the entry names, the coop's base where
+-- commitments, in the currency the entry names, the org's base where
 -- it names none, which its guard holds to the draft's own; its circle
 -- and claimant kept. Its total must be the entry's.
 CREATE FUNCTION expense.fold_update(entry jsonb) RETURNS void

@@ -19,7 +19,7 @@ import type { BodySave } from '../../shared/models/body.ts'
 // signed where its caller asks otherwise; each spec is one item's write,
 // which a graft wraps.
 
-// The rate services the build serves, by the names the coop's data gives
+// The rate services the build serves, by the names the org's data gives
 // them, made at each issue so a stand-in named by the environment serves
 // a suite (index.md, "Sales tax").
 const served = (): Services => ({ cdtfa: cdtfa() })

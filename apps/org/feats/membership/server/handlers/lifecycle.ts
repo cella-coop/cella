@@ -29,7 +29,7 @@ const calling = <I, T, L>(op: Command, items: readonly I[], deps: Deps, o: Asked
 // reads the link inside it too.
 
 // The invitation: a person invited on the verdict date, holding nothing,
-// and the link it is taken up by, if it comes with one. Someone the coop
+// and the link it is taken up by, if it comes with one. Someone the org
 // knows already, as a worker, is the same person and keeps their name;
 // someone new becomes a person, and their name is personal data, which
 // the log commits to and the vault keeps. The membership is evolved from
@@ -123,7 +123,7 @@ export function digest(link: string): string {
 
 // A new link for someone invited, under the power to invite, as a lost
 // link is replaced or an imported member is first given one; someone the
-// coop never invited, or one its inviter cannot read, is refused before
+// org never invited, or one its inviter cannot read, is refused before
 // the notary, in the same words, and `membership.links` checks the rest.
 // The membership is loaded as its inviter reads it, then read again
 // inside the write's transaction, as the link is recorded.

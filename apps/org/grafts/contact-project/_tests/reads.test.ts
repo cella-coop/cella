@@ -64,7 +64,7 @@ after(async () => {
 })
 
 test('a reader of the project alone reads its contact as Restricted, its id and name never', async () => {
-  assert.deepEqual(await client(desk), { id: null, name: null }, 'whom it is for is Restricted, not the coop\'s own')
+  assert.deepEqual(await client(desk), { id: null, name: null }, 'whom it is for is Restricted, not the org\'s own')
   assert.deepEqual(await column(desk), [{ id: 'reads-desk', contact: 'Restricted', contact_id: null }], 'the Client column names it Restricted, with no id')
   assert.deepEqual(await projects(desk), [], 'a contact they do not read lists them no project')
 })

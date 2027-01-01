@@ -3,7 +3,7 @@ title = "Expense"
 updated = 2026-12-28
 +++
 
-What the coop's workers spend for it from their own pocket, to be paid back:
+What the org's workers spend for it from their own pocket, to be paid back:
 claimed, submitted, approved or refused by someone with the power to,
 within their mandate's limit and their budget for the month, and
 reimbursed from the bank.
@@ -12,7 +12,7 @@ reimbursed from the bank.
 
 | Entity | Fields | Notes |
 |---|---|---|
-| expense | `id`, `member`, `day`, `label`, `category`, `currency`, `net`, `vat?`, `levies?`, `receipt?`, `status`, `submitted?`, `decided?`, `decider?`, `reimbursed?` | `id` is `ex-0001` and up, its number four digits or more, so `ex-10000` follows `ex-9999`, in every list too, which orders ids by their number, never as text; `currency` the expense's, the coop's base unless it says otherwise, and its amounts in that currency's minor units, which its capture's entry carries; `category` is the expense account it is charged to, one of its jurisdiction's [categories](#categories); `receipt` a reference the member typed, beside the receipts kept as files |
+| expense | `id`, `member`, `day`, `label`, `category`, `currency`, `net`, `vat?`, `levies?`, `receipt?`, `status`, `submitted?`, `decided?`, `decider?`, `reimbursed?` | `id` is `ex-0001` and up, its number four digits or more, so `ex-10000` follows `ex-9999`, in every list too, which orders ids by their number, never as text; `currency` the expense's, the org's base unless it says otherwise, and its amounts in that currency's minor units, which its capture's entry carries; `category` is the expense account it is charged to, one of its jurisdiction's [categories](#categories); `receipt` a reference the member typed, beside the receipts kept as files |
 
 An expense names its claimant, `member`, and its decider by address, as
 text; their names are the `expense-membership` graft's. Its label and
@@ -245,7 +245,7 @@ An expense keeps a body, its free-form discussion, a Loro snapshot of core body'
 An edit, a submission, a decision or a reimbursement of an expense not
 there is
 refused by its handler before its payload is built, in its guards'
-words: `no expense <id>. Name an expense the coop holds.`
+words: `no expense <id>. Name an expense the org holds.`
 
 Each guard's conditions are expense's rules, declared once as data in
 `shared/models/rules.ts` ([the builder,
@@ -255,7 +255,7 @@ a submission; it was spent on a day that has come, for a claim and an
 edit; an edit leaves it a draft, so a submitted claim is never edited;
 the write submitted, decided or reimbursed it on the verdict date, a
 decision by its actor; no member decides their own; and the payload
-names the expense's currency, the coop's base where it names none, and
+names the expense's currency, the org's base where it names none, and
 its whole amount, compared only in like currencies, for an edit as for
 a decision and a reimbursement. Its dates are
 days, the builder's `Day`, and the driver names `day` and the verdict
@@ -295,7 +295,7 @@ from the version its entry was written at, as the notary stamped it
 (`$v`), to the latest before evolve sees it ([domain events over
 time](../../../../_corpus/doc/architecture/record-changes.md#domain-events-over-time)):
 a claim and an edit are at v2, which may name the levies stacked on its
-VAT, and one at v1, which named none, reads at v2 unchanged. It leaves its body out, each expense in the currency its claim names, the coop's base, which
+VAT, and one at v1, which named none, reads at v2 unchanged. It leaves its body out, each expense in the currency its claim names, the org's base, which
 its caller hands it, where it names none, or its carried row names: a
 founding of an earlier shape, an amount not in minor units or a row with
 no currency, is refused, as `cella.fold_carried` refuses it, since until
@@ -323,7 +323,7 @@ over its circle, and whoever holds `approve-expense` or
 acts on its holder reads. At Lanterne Inès, in Web and no member, reads
 Web's and the assembly's expenses and not Marketing's; every member,
 by open books, and the manager and finance, whose mandates cover the
-whole coop, read every one.
+whole org, read every one.
 
 ## Handlers
 
@@ -349,11 +349,11 @@ load as its reader and the rest inside the notary's transaction
   submission, a decision, a reimbursement or a body's save of an
   expense not there,
   or of one the actor cannot read, is refused here in the same words,
-  `no expense <id>. Name an expense the coop holds.`, so a refusal
+  `no expense <id>. Name an expense the org holds.`, so a refusal
   never tells that an expense exists. Inside the transaction a move reads the write's verdict date. A
   claim loads none: inside the transaction it reserves its number from
   `expense.number` and names its circle, the root's where it names
-  none, and its currency, the one the claim names, the coop's base
+  none, and its currency, the one the claim names, the org's base
   where it names none.
 - **Decide** reads the command as the event its entry will be (`event`),
   on the verdict date, a decision by the actor, evolves the expense by
@@ -497,7 +497,7 @@ Its page's Submit and its Draft's Change draft show their result at once
 ([immediate
 intent](../../../../_corpus/doc/architecture/code.md#immediate-intent)): the
 page's `intends` reads the entry the write's command would log as
-`event` reads it, by the acting member on the coop's day the page read, and
+`event` reads it, by the acting member on the org's day the page read, and
 applies it to the expense shown with `evolve` (`intended` in
 `shared/models/expense.ts`), so its status, its date and its next writes
 move as the write leaves, and an edit's title, amounts, category, day

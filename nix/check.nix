@@ -1,5 +1,5 @@
 # The module's check, booting nothing: services.cella evaluated on three
-# hosts, a coop's scope, a shared demo's and a demo serving each visitor
+# hosts, an org's scope, a shared demo's and a demo serving each visitor
 # a copy of its own, and what each host's configuration holds read from
 # it: its units and their order, the visiting front's limits, the rules
 # by which Postgres lets each role in, and the nightly backup of every

@@ -136,7 +136,7 @@ test('a reply to a reply, resolving a reply and a mention of no one are refused,
   await db.query(`INSERT INTO task.comment (id, task, author, parent, text, posted) VALUES (9031, 't-9003', $1, NULL, 'For @[nobody@folded.example]', '2041-01-27')`, [sacha])
   assert.match(
     (await posts({ task: 't-9003', comment: 9031, parent: null, text: 'For @[nobody@folded.example]', mentions: ['nobody@folded.example'] })) ?? '',
-    /^a mention names no one the coop knows\. Mention someone the picker offers\.$/,
+    /^a mention names no one the org knows\. Mention someone the picker offers\.$/,
   )
 })
 

@@ -2,8 +2,8 @@
 // seeded Lanterne through the dev server (architecture/code.md, "Immediate
 // intent"). Hugo starts a project of Brand's, and on its page presses
 // Archive while the page's posts are held back: the project reads
-// archived at once, on the coop's day the page read, the browser's clock
-// set to another day and the coop's to a third, Archive gone and the
+// archived at once, on the org's day the page read, the browser's clock
+// set to another day and the org's to a third, Archive gone and the
 // header pending, before anything reaches the server. Let through, it
 // settles: the header idle again, the project still archived on that day,
 // with no mark. The browser predicts by project's own evolve; the guard
@@ -33,7 +33,7 @@ const archivedOn = async (id: string) => (await one<{ archived: string | null }>
 const logged = async (id: string) => (await one<{ n: number }>("SELECT count(*)::int AS n FROM cella.log WHERE form->>'project' = $1", [id])).n
 
 // The server's day, and the browser's, apart from it, so what the page
-// predicts on the coop's day is told apart from the browser's own.
+// predicts on the org's day is told apart from the browser's own.
 const clock = '2026-10-24'
 const browserDay = new Date('2026-10-27T12:00:00Z')
 
@@ -108,7 +108,7 @@ const until = async (list: string[]) => {
 }
 
 eachBrowser((engine, launch) => {
-  test(`${engine}: Archive shows the project archived at once, on the coop's day; settled, the server's project stands`, async () => {
+  test(`${engine}: Archive shows the project archived at once, on the org's day; settled, the server's project stands`, async () => {
     const id = await made(`archived-${engine}`, `Terres d'Oc, labels, ${engine}`)
     const browser = await launch()
     const dev = await serve()
@@ -123,7 +123,7 @@ eachBrowser((engine, launch) => {
       await waiting(his.page).waitFor({ state: 'attached', timeout: 2_000 })
       assert.match((await property(his.page, 'State')) ?? '', /archived/i, `${engine}: the project reads archived at once`)
       const predicted = await property(his.page, 'Archived')
-      assert.match(predicted ?? '', /\b24\b.*\bOct|\bOct\b.*\b24\b/, `${engine}: the project reads archived on the coop's day the page read, ${clock}, not the browser's: ${predicted}`)
+      assert.match(predicted ?? '', /\b24\b.*\bOct|\bOct\b.*\b24\b/, `${engine}: the project reads archived on the org's day the page read, ${clock}, not the browser's: ${predicted}`)
       assert.equal(await archivedOn(id), null, `${engine}: before the server has it`)
       assert.equal(await logged(id), before, `${engine}: nothing reached the log yet`)
       assert.ok(await until(his.posts), `${engine}: the archive's post left the browser`)
@@ -132,7 +132,7 @@ eachBrowser((engine, launch) => {
       for (let i = 0; i < 100 && (await archivedOn(id)) !== clock; i++) {
         await new Promise((done) => setTimeout(done, 100))
       }
-      assert.equal(await archivedOn(id), clock, `${engine}: the write settled on the coop's day`)
+      assert.equal(await archivedOn(id), clock, `${engine}: the write settled on the org's day`)
       await waiting(his.page).waitFor({ state: 'detached', timeout: 20_000 })
       assert.equal(await property(his.page, 'Archived'), predicted, `${engine}: settled, archived on the same day, ${clock}`)
       assert.match((await property(his.page, 'State')) ?? '', /archived/i, `${engine}: settled, still archived`)

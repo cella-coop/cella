@@ -1,4 +1,4 @@
-// A coop installs a feat, or a whole category, by motion, end to end on a
+// An org installs a feat, or a whole category, by motion, end to end on a
 // seeded Lanterne, through the handlers. Lanterne installed every category
 // at its founding, so the assembly's proposals to install are refused at
 // the proposal, each naming what would fix it: core's circle and the
@@ -16,7 +16,7 @@
 // available too, an install of returns, which requires it, is refused
 // until it names transaction as well. With report staged as keeping
 // Spain's data alone, an install of it, or of its category, is refused
-// at the proposal, naming France, the coop's country; account and
+// at the proposal, naming France, the org's country; account and
 // transaction keep France's and Spain's, and account, staged available,
 // installs by motion. A retire is refused at its
 // proposal for core's circle, the motion feat, a name the catalogue lacks,
@@ -114,7 +114,7 @@ test('an install is refused at its proposal, naming what would fix it', async ()
 })
 
 test('the assembly installs a category by motion, and a write the motion does not carry is refused', async () => {
-  // Staged: finance's returns and office's report available, as a coop
+  // Staged: finance's returns and office's report available, as an org
   // that had not installed them.
   await su.query('BEGIN')
   await su.query('SET LOCAL cella.unbound = on')
@@ -141,7 +141,7 @@ test('the assembly installs a category by motion, and a write the motion does no
 
 test('a circle whose install-feats covers another circle than the root installs nothing, at its proposal or its close', async () => {
   // Staged: the assembly's mandate scoped to the coordination circle, as
-  // a coop that granted it so; restored after.
+  // an org that granted it so; restored after.
   const scoped = async (scope: string | null) => {
     await su.query('BEGIN')
     await su.query('SET LOCAL cella.unbound = on')
@@ -154,11 +154,11 @@ test('a circle whose install-feats covers another circle than the root installs 
   const { motion } = settled(await installing('report')) as { motion: string }
   await scoped('coordination')
   try {
-    const root = /^ag holds install-feats by no mandate covering the coop's root, ag: put the motion to a circle holding it over the root$/
+    const root = /^ag holds install-feats by no mandate covering the org's root, ag: put the motion to a circle holding it over the root$/
     assert.match(reason(await installing('report')), root)
     const out = await decided(motion)
     assert.deepEqual(out.map((d) => [d.op, d.state]), [['circle:circle:install', 'refused']])
-    assert.match(out[0].reason ?? '', new RegExp(`^motion ${motion} may not install report: ag holds install-feats by no mandate covering the coop's root, ag: put the motion to a circle holding it over the root\\. Put the install to a circle holding it over the root\\.$`))
+    assert.match(out[0].reason ?? '', new RegExp(`^motion ${motion} may not install report: ag holds install-feats by no mandate covering the org's root, ag: put the motion to a circle holding it over the root\\. Put the install to a circle holding it over the root\\.$`))
     assert.deepEqual(await feats('circle.available()'), ['report'], 'the refused install installed nothing')
   } finally {
     await scoped(null)
@@ -166,18 +166,18 @@ test('a circle whose install-feats covers another circle than the root installs 
 })
 
 test('a feat is installed with the feats it requires', async () => {
-  // Staged: transaction and returns available, as a coop that had not
+  // Staged: transaction and returns available, as an org that had not
   // installed its books.
   await su.query('BEGIN')
   await su.query('SET LOCAL cella.unbound = on')
   await su.query(`DELETE FROM circle.installed_feat WHERE feat IN ('transaction', 'returns')`)
   await su.query('COMMIT')
-  assert.match(reason(await installing('returns')), /^returns requires transaction, which the coop has not installed: name it in the install too$/)
+  assert.match(reason(await installing('returns')), /^returns requires transaction, which the org has not installed: name it in the install too$/)
   settled(await installing('returns, transaction'))
   settled(await installing('finance'))
 })
 
-test('an install of a feat holding no data for the coop\'s country is refused at its proposal, and account and transaction, holding Canada\'s, Spain\'s, France\'s, Britain\'s and the US\'s data, install', async () => {
+test('an install of a feat holding no data for the org\'s country is refused at its proposal, and account and transaction, holding Canada\'s, Spain\'s, France\'s, Britain\'s and the US\'s data, install', async () => {
   const countries = async (feat: string) => (await one<{ c: string[] | null }>('SELECT countries AS c FROM circle.catalogue WHERE feat = $1', [feat])).c
   assert.deepEqual(await countries('account'), ['CA', 'ES', 'FR', 'GB', 'US'])
   assert.deepEqual(await countries('transaction'), ['CA', 'ES', 'FR', 'GB', 'US'])
@@ -192,13 +192,13 @@ test('an install of a feat holding no data for the coop\'s country is refused at
   }
   await keeps(['ES'])
   try {
-    const lacks = /^report holds no data for FR, the coop's country, only for ES: add its jurisdictions\/fr\.ts, or install another feat$/
+    const lacks = /^report holds no data for FR, the org's country, only for ES: add its jurisdictions\/fr\.ts, or install another feat$/
     assert.match(reason(await installing('report')), lacks)
     assert.match(reason(await installing('office')), lacks, 'a category holding it is refused too')
   } finally {
     await keeps(null)
   }
-  // Staged: account available, as a coop that had not installed its
+  // Staged: account available, as an org that had not installed its
   // capital accounts.
   await su.query('BEGIN')
   await su.query('SET LOCAL cella.unbound = on')

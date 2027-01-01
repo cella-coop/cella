@@ -7,7 +7,7 @@ import { rule, type Day } from '@cella/org-models'
 // test holds the two equal, and refusing and allowing alike. A guard
 // judges a write as it leaves the run, so a rule reads that, and who
 // wrote it when. What a run's payslips hold against what its members are
-// due, and its spread against the coop's terms, read several records:
+// due, and its spread against the org's terms, read several records:
 // those rules are SQL's alone. Each rule refuses in the words its guard
 // says, its reason and its fix, a `{field}` in them the value read, and
 // never names a member (architecture/record-changes.md, "Conformance").
@@ -27,7 +27,7 @@ export interface Running {
   today: Day
   // What the rules SQL alone judges read, to say why they refuse: the
   // currencies of the run's payslips, joined by `and`, and its highest
-  // and lowest gross, in cents, with the coop's ratio between them.
+  // and lowest gross, in cents, with the org's ratio between them.
   currencies: string | null
   top: string | null
   bottom: string | null
@@ -83,7 +83,7 @@ export const rules = [
   }),
   rule({
     on: approve,
-    sqlOnly: 'several records: the run\'s highest and lowest gross against the coop\'s ratio, by payslip.spread',
+    sqlOnly: 'several records: the run\'s highest and lowest gross against the org\'s ratio, by payslip.spread',
     refuse: {
       reason: '{month}\'s highest salary, {top} cents, is more than {ratio} times its lowest, {bottom} cents',
       fix: 'Keep its highest salary within the ratio of its lowest.',

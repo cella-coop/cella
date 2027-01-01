@@ -78,17 +78,17 @@ test('every main page renders on the seed', async () => {
   assert.equal((await page('/motions/m-1999-001')).status, 404)
 })
 
-test('the sidebar names the coop as the database does, and its menus open in the top layer', async () => {
+test('the sidebar names the org as the database does, and its menus open in the top layer', async () => {
   const { text } = await page('/people')
-  assert.ok(text.includes('<title>Lanterne · cella</title>'), 'the coop is called by its name')
+  assert.ok(text.includes('<title>Lanterne · cella</title>'), 'the org is called by its name')
   assert.ok(text.includes('Lanterne Worker Co-operative Limited Company'), 'its menu gives its legal name')
   assert.ok(!text.includes('lanterne.example</b>'), 'not by its address')
   // The sidebar's own: the View panel's Display is a popover too.
   const sidebar = text.match(/<nav class="sidebar[\s\S]*?<\/nav>/)?.[0] ?? ''
-  assert.equal((sidebar.match(/popover="auto"/g) ?? []).length, 2, 'the coop menu and the account menu are popovers')
+  assert.equal((sidebar.match(/popover="auto"/g) ?? []).length, 2, 'the org menu and the account menu are popovers')
 })
 
-test("the sidebar draws one entry a menu item, in the coop's order, whichever feat provides it", async () => {
+test("the sidebar draws one entry a menu item, in the org's order, whichever feat provides it", async () => {
   // Organization holds the page, so it is open: circle's Circles, then
   // person's People and motion's Motions, each feat's items in the
   // layout's order; circle's Mandates are Settings', no menu item.
@@ -99,7 +99,7 @@ test("the sidebar draws one entry a menu item, in the coop's order, whichever fe
   assert.equal(hrefs.filter((h) => h === '/circles').length, 1, 'each item once')
 })
 
-test('the coop selector lists the circles the member sits in, and the one chosen is the circle its trigger names, the coop row the assembly', async () => {
+test('the org selector lists the circles the member sits in, and the one chosen is the circle its trigger names, the org row the assembly', async () => {
   const session = await shell.signIn(camille)
   const logged = async () => (await one<{ n: number }>('SELECT count(*)::int AS n FROM cella.log')).n
   const before = await logged()
@@ -123,30 +123,30 @@ test('the coop selector lists the circles the member sits in, and the one chosen
   const order = ['Lanterne', 'Circles', 'Brand', 'Coordination']
   const at = order.map((s) => menu.indexOf(s))
   assert.ok(at.every((i) => i >= 0), `the menu holds ${order.join(', ')}`)
-  assert.deepEqual([...at].sort((a, b) => a - b), at, 'the coop first, then the circles Camille sits in')
+  assert.deepEqual([...at].sort((a, b) => a - b), at, 'the org first, then the circles Camille sits in')
   assert.ok(!menu.includes('All circles') && !menu.includes('Yours') && !menu.includes('Others'), 'no All circles and no groups: no row reads every circle')
   assert.ok(!menu.includes('name="lens" value=""'), 'and none leaves her in no circle')
-  assert.ok(!menu.includes('Assembly'), 'the assembly is the coop row, not a circle of its own')
+  assert.ok(!menu.includes('Assembly'), 'the assembly is the org row, not a circle of its own')
   for (const other of ['Marketing', 'Operations', 'Web']) {
     assert.ok(!menu.includes(other), `${other}, a circle Camille does not sit in, is not listed`)
   }
-  assert.deepEqual(checked(whole), ['ag'], 'with no cookie she is in the assembly, the coop row checked')
-  assert.ok(!whole.includes('Coop: Lanterne / '), 'and the trigger names the coop alone')
+  assert.deepEqual(checked(whole), ['ag'], 'with no cookie she is in the assembly, the org row checked')
+  assert.ok(!whole.includes('Organization: Lanterne / '), 'and the trigger names the org alone')
 
   const set = await lensing('web')
   assert.equal(set.status, 303)
   assert.equal(set.location, '/projects', 'the menu returns to the page it was chosen on')
   assert.match(set.cookie, /^cella-lens=web;.*HttpOnly/i, 'the lens is a cookie of the member\'s browser')
   const lensed = await seen('web')
-  assert.ok(lensed.includes('Coop: Lanterne / Web'), 'the trigger names the lens: Lanterne / Web')
+  assert.ok(lensed.includes('Organization: Lanterne / Web'), 'the trigger names the lens: Lanterne / Web')
   assert.ok(lensed.replace(/<!--.*?-->|<[^>]+>/g, '').includes('Lanterne / Web'), 'in its visible text too')
   assert.deepEqual(checked(lensed), ['web'], 'and Web is checked in the menu')
 
   const stale = await seen('nowhere')
-  assert.ok(!stale.includes('Coop: Lanterne / '), 'a cookie naming no circle the member reads puts her in the assembly')
+  assert.ok(!stale.includes('Organization: Lanterne / '), 'a cookie naming no circle the member reads puts her in the assembly')
   assert.deepEqual(checked(stale), ['ag'])
   const root = await seen('ag')
-  assert.ok(!root.includes('Coop: Lanterne / '), 'the assembly is the coop row, the trigger naming the coop alone')
+  assert.ok(!root.includes('Organization: Lanterne / '), 'the assembly is the org row, the trigger naming the org alone')
   assert.deepEqual(checked(root), ['ag'])
 
   const cleared = await lensing('')
@@ -174,7 +174,7 @@ test('a lensed collection lists only its circle’s rows, and a registry reads w
     const kept = listed(lensed, name)
     assert.ok(kept.size > 0 && kept.size < all.size, `the lens on Web keeps some of the ${name}, not all: ${kept.size} of ${all.size}`)
     assert.deepEqual([...kept].sort(), [...all].filter((id) => webs.has(id)).sort(), `the lens on Web keeps exactly Web's ${name}`)
-    assert.ok(lensed.includes('Coop: Lanterne / Web'), 'the trigger reads Lanterne / Web')
+    assert.ok(lensed.includes('Organization: Lanterne / Web'), 'the trigger reads Lanterne / Web')
     assert.ok(!lensed.includes('whole: no circle owns its rows'), `the ${name} are not left whole`)
     const ags = new Set((await su.query<{ id: string }>(`SELECT id::text FROM ${table} WHERE circle = 'ag'`)).rows.map((r) => r.id))
     assert.deepEqual([...listed(await seen(every), name)].sort(), [...all].filter((id) => ags.has(id)).sort(), `in the assembly, the assembly's own ${name} and none of another circle's`)
@@ -216,7 +216,7 @@ test('the sidebar’s counts narrow with the lens, and the Inbox and a shut acco
   const dots = (html: string) => [...html.matchAll(/aria-label="(\d+) waiting in ([^"]+)"/g)].map((m) => `${m[2]}: ${m[1]}`)
   const whole = await seen()
   const lensed = await seen('coordination')
-  assert.ok(lensed.includes('Coop: Lanterne / Coordination'), 'the coop is lensed on Coordination')
+  assert.ok(lensed.includes('Organization: Lanterne / Coordination'), 'the org is lensed on Coordination')
   assert.ok(pill(whole, '/inbox') > 0, 'Camille has asks waiting in her Inbox')
   assert.equal(pill(lensed, '/inbox'), pill(whole, '/inbox'), 'the Inbox counts what waits on her whatever the lens')
   // The assembly's Organization and Coordination's hold the same

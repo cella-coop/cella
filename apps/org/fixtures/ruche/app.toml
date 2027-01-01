@@ -4,7 +4,7 @@
 # Montréal's, in Quebec, in Canada, which `cella db reset --seed ruche`
 # migrates its database under, the slices' data Canada's and Quebec's
 # (_corpus/doc/architecture.md, "The jurisdiction record"; its index.md).
-coop = "Ruche"
+org = "Ruche"
 
 feats = [
   "membership",

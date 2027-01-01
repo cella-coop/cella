@@ -10,18 +10,18 @@ type Asked = { atomic?: boolean }
 
 const op = 'circle:circle:found' satisfies keyof typeof actions
 
-// Circle's part of a coop's founding: its root, the one assembly, by the
+// Circle's part of an org's founding: its root, the one assembly, by the
 // id and display name its founders set, its purpose and the procedure it
 // decides by, and each founder seated in it as a member from the verdict
 // date; and, where the template its founding motion started from makes
 // them, each circle made beside the root with the founders seated in it,
-// and the feats the coop installs. Load: the log's length, a log holding
+// and the feats the org installs. Load: the log's length, a log holding
 // an entry refused, since a founding is its first; then the root and each
 // circle beside it under its lock, a circle there already refused, a seat's
 // id for each founder seated from the seats' sequence, a founder named
 // twice, a root with none and a circle seating someone no founder
 // refused; and the feats the installs name, refused where an install by
-// motion on a coop that has none would be (`circle.install_flaw`).
+// motion on an org that has none would be (`circle.install_flaw`).
 // Evolve: the root made from none, its seats with it, as the entry will
 // carry them under `root`, then each circle and its seats under
 // `circles`, and the installs under `installs` (`beside`). Append: each
@@ -44,7 +44,7 @@ export const founding = (input: Found, open: Open): Write<Founded> => {
       const port = open(tx)
       const logged = await port.logged()
       if (logged > 0) {
-        throw refusal(`the root comes in with the founding, the log's first entry; the log holds ${logged} already`, 'Found the coop on an empty log.')
+        throw refusal(`the root comes in with the founding, the log's first entry; the log holds ${logged} already`, 'Found the org on an empty log.')
       }
       if (input.founders.length === 0) {
         throw refusal(`the root, ${input.circle}, is founded with its founders seated in it, and this founding names none`, 'Seat each founder in the root.')
@@ -70,11 +70,11 @@ export const founding = (input: Found, open: Open): Write<Founded> => {
       }
       const { held, by } = await port.circle(input.circle, true)
       if (held.circles.has(input.circle)) {
-        throw refusal(`a circle ${input.circle} is there already, so no founding makes it the root`, 'Found the coop on an empty scope.')
+        throw refusal(`a circle ${input.circle} is there already, so no founding makes it the root`, 'Found the org on an empty scope.')
       }
       for (const c of others) {
         if ((await port.circle(c.circle, true)).held.circles.has(c.circle)) {
-          throw refusal(`a circle ${c.circle} is there already, so no founding makes it`, 'Found the coop on an empty scope.')
+          throw refusal(`a circle ${c.circle} is there already, so no founding makes it`, 'Found the org on an empty scope.')
         }
       }
       const names = (input.installs ?? []).join(', ')
@@ -103,7 +103,7 @@ export const founding = (input: Found, open: Open): Write<Founded> => {
       const rooted = await appending(port, op, payload(v), held, by, `the root ${input.circle}`)
       const made = beside({ n: 0, op, actor: by.actor, date: by.today, payload: payload(v), v: {} }).reduce(evolve, rooted)
       if (made !== rooted && !(await port.append(made, rooted))) {
-        throw refusal(`the circles beside ${input.circle} moved on since they were read`, 'Found the coop again on an empty scope.')
+        throw refusal(`the circles beside ${input.circle} moved on since they were read`, 'Found the org again on an empty scope.')
       }
       return { circle: input.circle, ...v, since: by.today }
     },

@@ -1,9 +1,9 @@
 +++
 title = "Person"
-updated = 2026-12-25
+updated = 2026-12-28
 +++
 
-Everyone the coop knows, by the address they sign with, and their
+Everyone the org knows, by the address they sign with, and their
 devices. A person is who someone is, whatever they hold: their name, how
 to reach them and the keys that sign their writes. People are org's
 core, as circles are ([people are
@@ -12,7 +12,7 @@ core](../../../../../_corpus/doc/architecture/feats.md#people-are-core)):
 slice and actions of its own, and every feat and graft may reference
 its schema, `person`, as it references `circle`. What a person holds is
 the feats': a membership is `membership`'s, an employment is
-`employment`'s and a contact the coop keeps is `contact`'s, each a feat
+`employment`'s and a contact the org keeps is `contact`'s, each a feat
 whose rows name a core person, as a feat's rows name a circle. Nothing
 can be signed without a person, and no feat is needed for one.
 
@@ -148,7 +148,7 @@ recovery is not built.
 
 ## Founding
 
-A coop's founders come in with its founding, the log's first entry
+An org's founders come in with its founding, the log's first entry
 ([founding](../../../grafts/membership-motion/index.md#founding)), and
 person publishes its part of it: `found` (`person:person:found`)
 writes the founders as persons, each by their address and name, with
@@ -161,7 +161,7 @@ founding's fold calls person's, so the notary spans person's schema as
 it settles. `found` is a part of the founding's write
 (`membership-motion:scope:found`) and never a write of its own: settled
 alone, its guard, `person.founds`, refuses it, whatever the log holds,
-saying it is a part of the founding and to found the coop through
+saying it is a part of the founding and to found the org through
 `membership-motion:scope:found`, so no founder enrols a device but with
 the founding's other parts and under its guard, and no scope opens that
 can never be founded. Inside the founding's write, a founding being the
@@ -253,7 +253,7 @@ forgetting none, its record the person, each a text. So `cella person
 profile --help` and `cella person disclose --help` list them, and a flag or a field none declares is
 refused before anything is signed. Person is held by `tools/forms.mjs`.
 
-Erasing all of one's own personal data, once one has left the coop, is
+Erasing all of one's own personal data, once one has left the org, is
 every person's right, `erase-own-data`, taken as a membership's write
 (`membership:member:erase`); no one erases another, and no motion decides
 it. A worker who was never a member is not erased yet.
@@ -316,7 +316,7 @@ what they keep is theirs.
   by name. `person.holds(actor, right, day)` asks it, calling the
   function by its schema and name with its arguments cast to the types
   it was registered with, so a function overloaded under its name runs
-  the overload registered: only a person the coop knows holds any
+  the overload registered: only a person the org knows holds any
   right, and no one a right nobody registered.
   The app role and the guards role may select it; only the migrations
   register.
@@ -349,7 +349,7 @@ the staff keeps a copy of a worker's name, of class `payroll`, which is
 employment's. Erasing a person contact (`contact:contact:erase`) erases
 their person's class `contact` with the contact's own data, and leaves
 their name, of class `profile`. A person keeps no body, so core person
-registers none: what the coop writes about someone is their contact's
+registers none: what the org writes about someone is their contact's
 notes, a body registered personal under the contact
 ([personal bodies](../../libs/body/index.md#personal-bodies)), and a body core
 person gains is registered personal by its address, as their name is.
@@ -380,7 +380,7 @@ person gains is registered personal by its address, as their name is.
   is never settled alone, whatever the log holds: `person's part of a
   founding, the founders and their devices, is never a write of its own:
   it is written inside the founding's write, the log's first entry.
-  Found the coop through membership-motion:scope:found.`
+  Found the org through membership-motion:scope:found.`
 
 Each guard's conditions are person's rules, declared once as data in
 `shared/models/rules.ts` ([guards from
@@ -395,7 +395,7 @@ texts: that rule is `sqlOnly`, its `WHEN` SQL's. Each guard says its
 rule's words, its reason and its fix with the values it read, a device
 by the first 16 characters of its key and never a person by their
 address, so a refusal reads the same in the preview and from the
-notary: `no device 3f9a0c1e2b4d5f60 is enrolled. Name a device the coop
+notary: `no device 3f9a0c1e2b4d5f60 is enrolled. Name a device the org
 holds.` The driver, `server/drivers/pg/rules.ts`, lists each guard
 person registers, five with the columns their rules read and
 `person.founds` `sqlOnly` with why, and
@@ -538,7 +538,7 @@ load inside the write's transaction.
 
 - `profile` (confluent): loads the person as the actor reads them, then
   again on the write's transaction; another than the actor, or one the
-  coop does not know or the actor cannot read, is refused as
+  org does not know or the actor cannot read, is refused as
   `person.own_profile` refuses them. Evolve sets the given fields, name, email or phone, a name taken
   away refused, and the append sets them; it submits `{ person, fields,
   values }`, each value marked personal, so the log keeps a commitment
@@ -668,7 +668,7 @@ refuses them).
 
 ## Shell
 
-The `people` collection in Organization: everyone the coop knows, by name.
+The `people` collection in Organization: everyone the org knows, by name.
 Each feat that holds what a person holds adds its chip, a badge column to filter and group by: Member,
 the membership's status, and Worker, employed or left. The New form is the
 feats': an invitation and a hire, each under its title. A person's

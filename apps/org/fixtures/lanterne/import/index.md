@@ -1,9 +1,9 @@
 +++
 title = "Lanterne's imports"
-updated = 2026-11-19
+updated = 2026-12-28
 +++
 
-Sample files from the tools a coop leaves when it moves to cella, one for
+Sample files from the tools an org leaves when it moves to cella, one for
 each kind `cella import` and the Imports page read, each with lines the
 guards refuse beside the ones they take:
 

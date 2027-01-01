@@ -60,7 +60,7 @@ async function opened(page: Page, url: string) {
   await page.goto(`${url}/`)
   await page.waitForURL(`${url}/found`)
   await hydrated(page)
-  await page.getByRole('heading', { level: 1, name: 'Found a coop' }).waitFor()
+  await page.getByRole('heading', { level: 1, name: 'Found an organization' }).waitFor()
   await page.getByText(/^Template cta-es\/worker\/small\/later@1/).waitFor()
 }
 
@@ -95,7 +95,7 @@ eachBrowser((name, launch) => {
       await rules.getByText('(edited)').waitFor()
       await page.screenshot({ path: `${shots}/found-small-edited-${name}.png`, fullPage: true })
 
-      await page.getByRole('button', { name: 'Found the coop' }).click()
+      await page.getByRole('button', { name: 'Found the org' }).click()
       await page.waitForURL(`${url}/inbox`, { timeout: 30_000 })
       await hydrated(page)
       await page.screenshot({ path: `${shots}/found-small-inbox-${name}.png`, fullPage: true })
@@ -137,7 +137,7 @@ eachBrowser((name, launch) => {
       await template.getByRole('region', { name: 'How the assembly decides' }).getByText('The assembly decides by majority').waitFor()
       await page.screenshot({ path: `${shots}/found-medium-chosen-${name}.png`, fullPage: true })
 
-      await page.getByRole('button', { name: 'Found the coop' }).click()
+      await page.getByRole('button', { name: 'Found the org' }).click()
       await page.waitForURL(`${url}/inbox`, { timeout: 30_000 })
       await hydrated(page)
       await page.screenshot({ path: `${shots}/found-medium-inbox-${name}.png`, fullPage: true })

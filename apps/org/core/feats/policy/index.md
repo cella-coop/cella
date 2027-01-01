@@ -1,6 +1,6 @@
 +++
 title = "Policy"
-updated = 2026-12-26
+updated = 2026-12-28
 +++
 
 The register of policies (`@cella/org-policy`): every binding sentence a
@@ -83,9 +83,9 @@ Its functions:
 - `policy.marks(legal)` and `policy.typed(name, literal)`: the values a
   wording marks, which way each says is stricter, and each one's type and
   value from how it is written: a role or a power by its name, and the
-  coop's SIREN and capital (`particulars_siren`, `particulars_capital`)
+  org's SIREN and capital (`particulars_siren`, `particulars_capital`)
   text by theirs, as its papers print them, digits or an amount though
-  they are ([the coop's particulars](../circle/index.md#the-coops-particulars)).
+  they are ([the org's particulars](../circle/index.md#the-orgs-particulars)).
 - `policy.flaw(legal, friendly)`: what is wrong with the wordings, or
   null: a legal wording says something, marks each value once and with a
   value, holds no brace that is not a mark, and says which way is
@@ -104,7 +104,7 @@ Its functions:
   `circle_policy.says(id)`, which quotes a wording only where the
   structure's reading would: in a write's transaction, where every guard
   runs, to a member of the scope, and to anyone signed in while the
-  coop publishes its register; anyone else reads null
+  org publishes its register; anyone else reads null
   ([circle-policy](../../grafts/circle-policy/index.md#schema)).
 - `policy.hash(legal, friendly)`: what a motion adopts, the BLAKE3 of the
   two as a JSON array, the friendly wording trimmed and an empty one
@@ -160,7 +160,7 @@ The app role and the guards role, `cella_guards`, may select the
 policies and their values, and only the app the wordings; the app role
 reads only what the structure's reading lets it: a member of the scope
 reads the whole register, and anyone else signed in all of it while
-the coop publishes its register by a rule of the assembly, and none
+the org publishes its register by a rule of the assembly, and none
 of it otherwise
 ([circle](../circle/index.md#who-reads-the-structure)): core's graft
 joining the circles to the register, circle-policy, puts its tables
@@ -174,7 +174,7 @@ sentence, which it may only quote, by `circle_policy.says`.
 
 ## Founding
 
-A coop's first policies come in with its founding, the log's first
+An org's first policies come in with its founding, the log's first
 entry ([founding](../../../grafts/membership-motion/index.md#founding)),
 and policy publishes its part of it: `found` (`policy:policy:found`)
 adopts them, each as the founding motion's action carries it, by the
@@ -183,7 +183,7 @@ the action holds them, the founders' terms as they struck or edited
 them, applying from that day and ending never, those taking a default
 in the form's order, as an adoption adopts what its action carries.
 An action that takes a
-default of the coop's legal form (`policy.default`) names it, and is
+default of the org's legal form (`policy.default`) names it, and is
 refused where it does not read as that default reads on the founding
 day (`policy.takes_flaw`, by its wording in force then,
 `policy.offering`), naming the default, as an adoption taking one
@@ -199,7 +199,7 @@ proposal, and the founding's fold calls policy's, so the notary spans
 policy's schema as it settles. `found` is a part of the founding's
 write (`membership-motion:scope:found`) and never a write of its own:
 settled alone, its guard, `policy.founds`, refuses it, whatever the
-log holds, saying it is a part of the founding and to found the coop
+log holds, saying it is a part of the founding and to found the org
 through `membership-motion:scope:found`, so no first policy is adopted
 but by the founding motion its other parts carry and under its guard.
 Inside the founding's write, a founding being the log's first entry,

@@ -21,13 +21,13 @@ const percent = (rate: string, n: number) => {
 // An invoice in UBL 2.1, as EN 16931 and Peppol BIS Billing 3.0 lay it
 // out, from another tool, one to a file: read through the invoice's codec,
 // exactly or not at all, and issued now, as the importing member,
-// numbered in the coop's current series, the latest with numbers left,
+// numbered in the org's current series, the latest with numbers left,
 // and posted, as one issued by hand is. Its number is the other tool's,
 // which labels its line; it is due the day it names, refused where that
 // day is before the one it is issued. A line whose amount
 // is not its quantity times its price exactly, a total that does not add
-// up, VAT the coop would round otherwise, a rate past two decimals and a
-// currency but the coop's are refused, never rounded.
+// up, VAT the org would round otherwise, a rate past two decimals and a
+// currency but the org's are refused, never rounded.
 export const ubl: Importer = {
   title: 'An invoice to issue, in UBL',
   formats: 'UBL 2.1 Invoice, as EN 16931 and Peppol BIS Billing 3.0 lay it out, one invoice to a file',
@@ -37,7 +37,7 @@ export const ubl: Importer = {
       const read = fromUbl(text, rounding, country)
       label = read.id
       if (read.currency !== base) {
-        return [{ line: 1, label, op, refused: `it is in ${read.currency}, and the coop issues its invoices in ${base}` }]
+        return [{ line: 1, label, op, refused: `it is in ${read.currency}, and the org issues its invoices in ${base}` }]
       }
       const lines = read.lines.map((l, n): Line => ({ description: l.description, quantity: l.quantity, unit_price: l.unit_price, vat_rate: percent(l.vat_rate, n + 1) }))
       const { rows: [{ today }] } = await db.query<{ today: string }>("SELECT to_char(cella.verdict_date(), 'YYYY-MM-DD') AS today")
@@ -46,7 +46,7 @@ export const ubl: Importer = {
       }
       const { rows: series } = await db.query<{ name: string }>('SELECT name FROM invoice.numbering WHERE until IS NULL OR next <= until ORDER BY name DESC LIMIT 1')
       if (!series[0]) {
-        return [{ line: 1, label, op, refused: 'the coop has no invoice series to number it in' }]
+        return [{ line: 1, label, op, refused: 'the org has no invoice series to number it in' }]
       }
       const input = {
         series: series[0].name,

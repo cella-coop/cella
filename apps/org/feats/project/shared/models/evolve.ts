@@ -106,7 +106,7 @@ const number = (v: unknown, n: number, what: string): number => {
 // The domain event an entry of the log is, or null for one that changes
 // no project's row: a body's save, a comment's post, resolve or reaction,
 // or another feat's. A budget is in the currency its entry names, `base`,
-// the coop's, where it names none.
+// the org's, where it names none.
 export function event(entry: Entry, base: string): Event | null {
   const p = entry.payload
   const at = { n: entry.n, project: String(p.project) }
@@ -257,7 +257,7 @@ export function carried(entry: Entry): Evolved[] {
 // The projects a log's settled entries make, in order: from the rows its
 // founding carried, each event upcast from the version its entry was
 // written at to the latest and evolved on the project it names. `base`
-// is the coop's base currency, `cella.base()`.
+// is the org's base currency, `cella.base()`.
 export function replay(entries: Iterable<Entry>, base: string): Map<string, Evolved> {
   const state = new Map<string, Evolved>()
   for (const entry of entries) {
@@ -274,7 +274,7 @@ export function replay(entries: Iterable<Entry>, base: string): Map<string, Evol
 }
 
 // An amount as Set budget's command reads it (`budget` in `forms.ts`), by
-// the same `minor` of `@cella/org-db`: typed in the coop's base currency;
+// the same `minor` of `@cella/org-db`: typed in the org's base currency;
 // null for any amount that command refuses, which no page predicts.
 function typedMinor(typed: string): number | null {
   try {

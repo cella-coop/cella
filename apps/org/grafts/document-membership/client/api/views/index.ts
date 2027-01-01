@@ -7,7 +7,7 @@ import { people, peopleTabs } from '@cella/org-person/bindings'
 const Texts = lazy(() => import('../../components/Texts.svelte'))
 
 // The graft's client side: on a member's page, under joining, the texts
-// the coop adopted and whether they read each.
+// the org adopted and whether they read each.
 export const app: App = mounted('document-membership', [], [
   extend(people, {
     page: {

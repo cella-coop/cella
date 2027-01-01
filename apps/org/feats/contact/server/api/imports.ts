@@ -17,7 +17,7 @@ const slug = (name: string) =>
 // Contacts from another tool's list, a CSV with a header naming `name`
 // and, if it has them, `kind` (company or person), `form`, `email`,
 // `phone` and `tags` (separated by | or ;): each added as the importing
-// member, under their power to edit contacts. One the coop
+// member, under their power to edit contacts. One the org
 // holds already, by its name, is refused. A person among them is a core
 // person, known by their email as their address, so a line naming a
 // person with no email is refused; their details are personal data, as
@@ -38,7 +38,7 @@ export const contacts: Importer = {
       }
       const same = held.find((c) => c.id === id || slug(c.name ?? '') === id)
       if (same) {
-        return { line, label, op: 'contact:contact:add', refused: `the coop holds this contact already, as ${same.id}` }
+        return { line, label, op: 'contact:contact:add', refused: `the org holds this contact already, as ${same.id}` }
       }
       const email = (fields.email ?? '').trim() || null
       if (kind === 'person' && !email) {

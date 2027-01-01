@@ -1,5 +1,5 @@
 // Human-only commands, on a database holding the app's core: which
-// commands only a person makes is the coop's, a rule of its assembly's
+// commands only a person makes is the org's, a rule of its assembly's
 // copied into `circle.human_only`; `circle_person.reserved` refuses an
 // agent one a rule in force on the day makes human-only, naming the rule
 // and never a person, and lets a person, or a command no rule names, pass;
@@ -37,10 +37,10 @@ after(async () => {
 
 test('an agent\'s command a rule in force makes human-only is refused, naming the rule', async () => {
   const why = await reserved(bot, 'motion:motion:vote', '2026-10-24')
-  assert.match(why!, /motion:motion:vote is a command only a person makes, by the coop's rule m-2026-091\/1, and the actor is an agent/)
+  assert.match(why!, /motion:motion:vote is a command only a person makes, by the org's rule m-2026-091\/1, and the actor is an agent/)
   assert.match(why!, /a person makes it, or a motion of the assembly ending m-2026-091\/1 lets an agent make it/)
   assert.ok(!why!.includes(bot), 'it names no person')
-  assert.match((await reserved(bot, 'bill:bill:pay', '2026-05-31'))!, /by the coop's rule m-2026-091\/2/)
+  assert.match((await reserved(bot, 'bill:bill:pay', '2026-05-31'))!, /by the org's rule m-2026-091\/2/)
 })
 
 test('a person, a command no rule names, and a day outside the rule\'s pass', async () => {

@@ -56,7 +56,7 @@ export const postgres: Open = (tx: Db): Invoices => ({
   // lines by the VAT core library's `priced`, as a bill's are, each
   // quantity and VAT rate as its column holds it, a line `taxed` names at
   // the rate read for it in place of its own, and names the seller as
-  // the coop's particulars name it then (`invoice.seller`) and the number
+  // the org's particulars name it then (`invoice.seller`) and the number
   // its series issues next, read once the number is spent.
   async claim(input, taxed) {
     const spent = await tx.query<{ number: number }>('SELECT invoice.spend($1) AS number', [input.series])

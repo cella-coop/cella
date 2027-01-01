@@ -47,7 +47,7 @@ CREATE FUNCTION circle.overlap_flaw(what text, day date, until date, replaces te
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT o.policy || CASE overlap_flaw.what WHEN 'disclosure' THEN ' sets open books'' disclosure values'
-                         WHEN 'particulars' THEN ' sets the coop''s particulars' ELSE ' publishes parts of the structure' END
+                         WHEN 'particulars' THEN ' sets the org''s particulars' ELSE ' publishes parts of the structure' END
     || ' from ' || to_char(o."from", 'YYYY-MM-DD') || coalesce(' until ' || to_char(o.ends, 'YYYY-MM-DD'), '')
     || ': one ' || CASE overlap_flaw.what WHEN 'disclosure' THEN 'disclosure rule' WHEN 'particulars' THEN 'particulars rule' ELSE 'publication' END
     || ' stands at a time, so one on days that meet its replaces ' || o.policy
@@ -116,7 +116,7 @@ BEGIN ATOMIC
   SELECT CASE
     WHEN NOT coalesce(marks, '{}') ? 'publish' THEN NULL
     WHEN issuer IS DISTINCT FROM circle.assembly()
-      THEN 'what of its structure the coop publishes is the assembly''s: only a motion of the assembly adopts it'
+      THEN 'what of its structure the org publishes is the assembly''s: only a motion of the assembly adopts it'
     WHEN x.other IS NOT NULL
       THEN 'a publication marks publish and nothing else, not ' || x.other
     WHEN cardinality(x.parts) = 0
@@ -157,7 +157,7 @@ EXCEPTION WHEN invalid_xml_document THEN
 END
 $$;
 
--- What is wrong with a coop's logo, an SVG as its rule marks it, or
+-- What is wrong with an org's logo, an SVG as its rule marks it, or
 -- null. The shell draws it only as an image, where no script runs and
 -- nothing outside it loads; this refuses what would matter anywhere else
 -- too, should the text be served or opened as a document: one `<svg>`
@@ -175,33 +175,33 @@ LANGUAGE sql IMMUTABLE
 BEGIN ATOMIC
   SELECT CASE
     WHEN length(svg) > 4096
-      THEN 'a coop''s logo is an SVG of at most 4096 characters, not ' || length(svg)
+      THEN 'an org''s logo is an SVG of at most 4096 characters, not ' || length(svg)
     WHEN svg !~* '^<svg[\s>]' OR svg !~* '</svg>$'
-      THEN 'a coop''s logo is one SVG, from <svg to </svg>'
+      THEN 'an org''s logo is one SVG, from <svg to </svg>'
     WHEN svg ~ '<[!?]'
-      THEN 'a coop''s logo declares nothing: drop its ' || substring(svg from '<[!?][^>]{0,30}')
+      THEN 'an org''s logo declares nothing: drop its ' || substring(svg from '<[!?][^>]{0,30}')
     WHEN x.malformed IS NOT NULL
-      THEN 'a coop''s logo is well-formed XML, each element closed, each attribute quoted and each prefix declared, as <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">, not: ' || x.malformed
+      THEN 'an org''s logo is well-formed XML, each element closed, each attribute quoted and each prefix declared, as <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">, not: ' || x.malformed
     WHEN svg ~ '&#|\\'
-      THEN 'a coop''s logo writes each character as itself: drop its ' || substring(svg from '&#[^;]{0,10};?|\\.{0,6}')
+      THEN 'an org''s logo writes each character as itself: drop its ' || substring(svg from '&#[^;]{0,10};?|\\.{0,6}')
     WHEN x.script IS NOT NULL
-      THEN 'a coop''s logo runs no script: drop its <' || x.script || '>'
+      THEN 'an org''s logo runs no script: drop its <' || x.script || '>'
     WHEN x.html IS NOT NULL
-      THEN 'a coop''s logo embeds no HTML: drop its <' || x.html || '>'
+      THEN 'an org''s logo embeds no HTML: drop its <' || x.html || '>'
     WHEN x.handler IS NOT NULL
-      THEN 'a coop''s logo handles no event: drop its ' || x.handler || '=…'
+      THEN 'an org''s logo handles no event: drop its ' || x.handler || '=…'
     WHEN svg ~* 'javascript\s*:'
-      THEN 'a coop''s logo links nowhere: drop its javascript:'
+      THEN 'an org''s logo links nowhere: drop its javascript:'
     WHEN x.base IS NOT NULL
-      THEN 'a coop''s logo resolves its references against itself: drop its ' || x.base || '=…'
+      THEN 'an org''s logo resolves its references against itself: drop its ' || x.base || '=…'
     WHEN x.href IS NOT NULL
-      THEN 'a coop''s logo references only its own parts, as href="#flame", not href="' || left(x.href, 40) || '"'
+      THEN 'an org''s logo references only its own parts, as href="#flame", not href="' || left(x.href, 40) || '"'
     WHEN svg ~* 'url\(\s*(?!["'']?#)'
-      THEN 'a coop''s logo references only its own parts, as url(#glow), not ' || substring(svg from '(?i)url\([^)]{0,40}\)?')
+      THEN 'an org''s logo references only its own parts, as url(#glow), not ' || substring(svg from '(?i)url\([^)]{0,40}\)?')
     WHEN svg ~* '@import|image-set'
-      THEN 'a coop''s logo loads nothing from outside itself: drop its ' || substring(svg from '(?i)@import|[-a-z]*image-set')
+      THEN 'an org''s logo loads nothing from outside itself: drop its ' || substring(svg from '(?i)@import|[-a-z]*image-set')
     WHEN x.animated
-      THEN 'a coop''s logo animates no reference: drop the animation of its href'
+      THEN 'an org''s logo animates no reference: drop the animation of its href'
   END
   FROM (
     SELECT p.malformed,
@@ -229,11 +229,11 @@ BEGIN ATOMIC
   SELECT CASE
     WHEN NOT EXISTS (SELECT FROM jsonb_object_keys(coalesce(marks, '{}')) k WHERE k = ANY (circle.particular_names())) THEN NULL
     WHEN issuer IS DISTINCT FROM circle.assembly()
-      THEN 'the coop''s particulars are the assembly''s: only a motion of the assembly adopts them'
+      THEN 'the org''s particulars are the assembly''s: only a motion of the assembly adopts them'
     WHEN x.other IS NOT NULL
-      THEN 'the coop''s particulars mark any of ' || array_to_string(circle.particular_names(), ', ') || ' and nothing else, not ' || x.other
+      THEN 'the org''s particulars mark any of ' || array_to_string(circle.particular_names(), ', ') || ' and nothing else, not ' || x.other
     WHEN coalesce(marks #>> '{particulars_name,literal}', '') !~ '\S'
-      THEN 'the coop''s particulars name it, as {particulars_name: Lanterne}'
+      THEN 'the org''s particulars name it, as {particulars_name: Lanterne}'
     WHEN marks ? 'particulars_siren' AND translate(marks #>> '{particulars_siren,literal}', E'   ', '') !~ '^[0-9]{9}$'
       THEN 'a SIREN is nine digits, as {particulars_siren: 123 456 789}, not ' || coalesce(marks #>> '{particulars_siren,literal}', 'none')
     WHEN marks ? 'particulars_logo' THEN circle.logo_flaw(marks #>> '{particulars_logo,literal}')
@@ -303,7 +303,7 @@ END;
 
 -- Issues the mandate the policy `ref` grants, with its values, the
 -- circle that adopted it, `issuer`, and the mandate it is issued under,
--- `parent`, its cap in `currency`, the policy's, or the coop's base where
+-- `parent`, its cap in `currency`, the policy's, or the org's base where
 -- it caps nothing. Returns it.
 CREATE FUNCTION circle.issue(
   ref text, grantee text, issuer text, parent bigint, power text, "limit" cella.amount, budget cella.amount,
@@ -350,7 +350,7 @@ END;
 INSERT INTO cella.importer (fn, owner) VALUES ('circle.batch_for(bytea)', 'circle');
 
 -- Gives the right the policy `ref` gives, with its values, its limit in
--- `currency`, the policy's, or the coop's base where it has none. Returns
+-- `currency`, the policy's, or the org's base where it has none. Returns
 -- it.
 CREATE FUNCTION circle.give(ref text, "right" text, power text, "limit" cella.amount, "from" date, until date, currency text) RETURNS bigint
 LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, pg_temp
@@ -406,7 +406,7 @@ BEGIN ATOMIC
   RETURNING id;
 END;
 
--- Sets the coop's particulars the rule `ref` marks, on its days, each
+-- Sets the org's particulars the rule `ref` marks, on its days, each
 -- as written, a value it marks not being null. Returns the row it made.
 CREATE FUNCTION circle.particularise(ref text, name text, legal_name text, form text, capital text, siren text, rcs text,
                                      vat text, qst text, seat text, logo text, "from" date, until date) RETURNS bigint

@@ -1,6 +1,6 @@
 +++
 title = "bill-transaction"
-updated = 2026-12-24
+updated = 2026-12-25
 +++
 
 A bill's approval and its payment post balanced entries, in the same

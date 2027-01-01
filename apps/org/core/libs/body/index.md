@@ -1,6 +1,6 @@
 +++
 title = "Body"
-updated = 2026-12-25
+updated = 2026-12-28
 +++
 
 Core's body: free-form content as a Loro tree of blocks, its
@@ -462,7 +462,7 @@ declares its collection's body personal in its SQL, by core body's
 register: the record's `body` column registered in `cella.personal`, as
 any personal column is, with its retention class and the column naming
 whom the record is about, its subject. A body its slice does not
-register is the coop's, and its saves enter the log as written.
+register is the org's, and its saves enter the log as written.
 
 A personal body is saved, read and edited live as any body is: the
 record's column holds the snapshot, read under the record's row-level
@@ -495,7 +495,7 @@ it returns, as is a second statement after the save, so
 no body bypasses them and marking one personal seals it. The contact feat
 registers its body so, of class `contact` under the contact
 ([contact](../../../feats/contact/index.md#body)), and its notes are the
-only personal body today: core person keeps no body, and what the coop
+only personal body today: core person keeps no body, and what the org
 writes about someone is their contact's notes. A body a seed writes is
 carried by the founding as every personal value is, its commitment in
 the log and its snapshot in the vault, so a freshly seeded Lanterne's

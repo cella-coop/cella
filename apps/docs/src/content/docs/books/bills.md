@@ -6,15 +6,15 @@ sidebar:
   order: 3
 ---
 
-Bills are what suppliers bill the coop. You record a bill as it came,
+Bills are what suppliers bill the org. You record a bill as it came,
 with its lines and VAT; someone other than you approves it within
 their mandate's limit, which charges it to the books; and finance pays
 it from the bank.
 
 ## What you see
 
-**Bills** sits in the sidebar's Payments group (a coop can arrange its
-groups by motion). Its caption reads "What suppliers bill the coop,
+**Bills** sits in the sidebar's Payments group (an org can arrange its
+groups by motion). Its caption reads "What suppliers bill the org,
 approved within a mandate and paid from the bank". Bills are grouped by
 standing, **overdue** first, then **recorded** (the approval queue),
 **approved** and **paid**, the soonest due first in each. Each row
@@ -37,7 +37,7 @@ its **Category**, the day it is **Dated** and the day it is **Due**. Its
 **Overview** tab opens on its **Lines**: each line's **Description**,
 **Quantity**, **Unit price**, **VAT** rate and **Amount**, then its VAT
 by rate where it has more than one, and its totals, **Before VAT**,
-**VAT** and **Total**; where the coop's province adds a second sales
+**VAT** and **Total**; where the org's province adds a second sales
 tax, as Quebec's QST on the GST, each tax has its own rate column and
 its own total. Below them are its **Notes**, where members
 discuss it. Its activity shows who recorded it, who approved it and
@@ -52,7 +52,7 @@ approved: among them Imprimerie du Parc's paper stock for Brand
 ## How to record a bill
 
 1. In **Bills**, choose **New** (or press <kbd>C</kbd>).
-2. Fill in **Supplier** (the suppliers already billing the coop are
+2. Fill in **Supplier** (the suppliers already billing the org are
    suggested), **Their reference** (the supplier's own number for the
    bill) and **What for**.
 3. Set **Dated**, the date the bill bears; it starts at today. Leave
@@ -82,7 +82,7 @@ recorded with this form belongs to the assembly.
 
 The bill is approved today, for its whole total, and its charge is
 posted to the journal in the same step: its category is debited by the
-net and deductible VAT by the VAT, against what the coop owes its
+net and deductible VAT by the VAT, against what the org owes its
 suppliers (in France, `6xx` and `44566` against `401`). Each tax is
 owed back in its own account: in Quebec the GST in `1250` and the QST
 in `1260`. A tax nothing claims back, such as British Columbia's PST,
@@ -96,13 +96,13 @@ was and says why.
 2. Choose **Pay**.
 
 The bill is paid today, for its whole total, and the payment is posted
-in the same step: what the coop owes its suppliers is debited and the
+in the same step: what the org owes its suppliers is debited and the
 bank credited (in France, `401` against `512`). A bill is approved and
 paid once each, in that order.
 
 ## Who may
 
-Powers come from a mandate, a collective mandate or a right the coop
+Powers come from a mandate, a collective mandate or a right the org
 adopts by motion, each over the circles it names.
 
 - **Record a bill**: `record-bill`. In Lanterne, Julien as finance.
@@ -131,11 +131,11 @@ adopts by motion, each over the circles it names.
 | "*bill* is approved already" (or paid already) | Nothing to do: it was approved or paid before. |
 | "*bill* is recorded, and cannot become paid" | Approve it before paying it. |
 | "*bill* moved on since it was read" | Someone acted on it meanwhile; reload the bill and act again if it still needs it. |
-| "no bill *id*. Name a bill the coop holds." | The bill is not there, or you cannot read it. |
+| "no bill *id*. Name a bill the org holds." | The bill is not there, or you cannot read it. |
 | The total is above your mandate's limit, or you lack the power in the bill's circle | Someone whose mandate covers the total, in that circle, approves or pays it. |
 | "*period* is closed: *entry* cannot post into it" | The month is closed in the books; the period has to be open on the day you approve or pay. |
 | "“*category*” is no category of bill" | Pick one of the listed categories. |
-| "the jurisdiction stacks no levy *tax* on its VAT" | The coop's province adds no such tax; give the line only the taxes it does. |
+| "the jurisdiction stacks no levy *tax* on its VAT" | The org's province adds no such tax; give the line only the taxes it does. |
 
 ## Where it connects
 

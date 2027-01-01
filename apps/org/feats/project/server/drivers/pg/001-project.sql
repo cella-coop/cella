@@ -83,7 +83,7 @@ CREATE FUNCTION project.budgets(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN p.id IS NULL THEN 'no project ' || coalesce(w.id::text, 'none') || '. Name a project the coop holds.'
+    WHEN p.id IS NULL THEN 'no project ' || coalesce(w.id::text, 'none') || '. Name a project the org holds.'
     WHEN cella.minor(p.budget) IS DISTINCT FROM w.cents THEN coalesce(p.id::text, 'none') || '''s budget was not set by this write. Set the budget the payload names.'
   END
   FROM (SELECT payload ->> 'project' AS id, (payload ->> 'amount')::bigint AS cents) w

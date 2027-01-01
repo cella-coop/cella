@@ -1,9 +1,9 @@
 +++
 title = "Bill"
-updated = 2026-12-24
+updated = 2026-12-28
 +++
 
-What the coop is billed: a supplier's bill recorded as it came, with its
+What the org is billed: a supplier's bill recorded as it came, with its
 lines, its VAT by rate and its due date; approved by someone with the
 power to, within their mandate's limit; and paid from the bank. A bill
 names its supplier as text; what it charges and pays in the books is the
@@ -13,7 +13,7 @@ names its supplier as text; what it charges and pays in the books is the
 
 | Entity | Fields | Notes |
 |---|---|---|
-| bill | `id`, `supplier`, `reference`, `issued`, `due`, `label`, `category`, `currency`, `lines[]`, `net`, `vat?`, `total`, `status`, `recorded`, `recorder`, `approved?`, `approver?`, `paid?` | `id` is `bi-0001` and up, its number four digits or more, so `bi-10000` follows `bi-9999`, in every list too, which orders ids by their number, never as text; `reference` is the supplier's own number for it; `category` the account of class 6 it is charged to; `currency` the bill's, the coop's base unless it says otherwise, its amounts and its lines' in that currency's minor units, and the entries recording, approving and paying it carry it |
+| bill | `id`, `supplier`, `reference`, `issued`, `due`, `label`, `category`, `currency`, `lines[]`, `net`, `vat?`, `total`, `status`, `recorded`, `recorder`, `approved?`, `approver?`, `paid?` | `id` is `bi-0001` and up, its number four digits or more, so `bi-10000` follows `bi-9999`, in every list too, which orders ids by their number, never as text; `reference` is the supplier's own number for it; `category` the account of class 6 it is charged to; `currency` the bill's, the org's base unless it says otherwise, its amounts and its lines' in that currency's minor units, and the entries recording, approving and paying it carry it |
 | line | `description`, `quantity`, `unit_price`, `amount`, `vat_rate`, `stacked[]` | `amount` = quantity × unit price, as an invoice's line; `vat_rate` its VAT's rate and `stacked` each levy its jurisdiction stacks on it, as an invoice's ([stacked taxes](../invoice/index.md#stacked-taxes)) |
 
 A bill's lines, their amounts and their VAT are counted as an invoice's
@@ -120,7 +120,7 @@ waits on a contact feat.
 `bill` (`server/drivers/pg/`):
 
 - `bill.bill`, numbered from `bill.number`, which a refused write may
-  leave a gap in, since a bill's number is the coop's handle on it and
+  leave a gap in, since a bill's number is the org's handle on it and
   not a legal series as an invoice's is: as recorded, the supplier,
   its reference, the date it bears (`issued`), `due` (thirty days after
   it when the supplier names none), the label, the category, `net`, `vat`
@@ -178,7 +178,7 @@ A bill keeps a body, its free-form discussion, a Loro snapshot of core body's bl
 
 An approval or a payment of a bill not there is refused by its handler
 before its payload is built, in its guard's words: `no bill <id>. Name
-a bill the coop holds.`
+a bill the org holds.`
 
 Each guard's conditions are bill's rules, declared once as data in
 `shared/models/rules.ts` ([guards from
@@ -244,7 +244,7 @@ transaction `write` opens:
   policy they read by; an approval, a payment or a body's save of a bill
   not there, or of one the actor cannot read, is refused here, before
   its payload is built, in its guard's words, `no bill <id>. Name a
-  bill the coop holds.`, so a
+  bill the org holds.`, so a
   refusal never tells that a bill exists. Inside the transaction a move
   reads the write's verdict date. A record has no state to load: inside
   the transaction it prices its lines
@@ -255,7 +255,7 @@ transaction `write` opens:
   amounts, fills in its due day thirty days after the day it bears
   where the supplier named none, reserves its number from `bill.number`
   and names its circle, the root's where it names none, and its
-  currency, the coop's base. The same supplier's reference recorded
+  currency, the org's base. The same supplier's reference recorded
   again loads the bill it merges into instead, and the record writes
   nothing new.
 - **Decide** reads the command as the event its entry will be (`event`),

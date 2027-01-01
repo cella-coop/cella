@@ -152,7 +152,7 @@ export const empty = (): Instalments => ({ plans: new Map(), spreads: new Map(),
 
 // The domain event an entry of the log is, or null for another slice's
 // and for a run's payment that kept nothing of this graft's. Each
-// currency the coop's base, `base`, where the entry names none.
+// currency the org's base, `base`, where the entry names none.
 export function event(entry: Entry, base: string): Event | null {
   const { n, payload: p } = entry
   if (entry.op === 'account:capital:spread') {
@@ -175,7 +175,7 @@ export function event(entry: Entry, base: string): Event | null {
 // it; a fresh state, the one before it unchanged. A spread makes or
 // replaces the member's plan, counting what evolve holds withheld from
 // them before it; a payment's figures are each in the currency of its
-// associate's plan, the coop's base, `base`, where they have none. It
+// associate's plan, the org's base, `base`, where they have none. It
 // refuses what the tables' keys refuse, an instalment withheld twice in a
 // month and a payment in recorded twice.
 export function evolve(before: Instalments, e: Event, base: string): Instalments {
@@ -261,7 +261,7 @@ export function carried(entry: Entry): Instalments | null {
 // The state a log's settled entries make, in order: from the rows its
 // founding carried, each event upcast from the version its entry was
 // written at to the latest and evolved on the state before it, each
-// currency the coop's base, `base`, where its entry names none. An
+// currency the org's base, `base`, where its entry names none. An
 // entry's erasures follow its event, as its folds are followed by them.
 export function replay(entries: Iterable<Entry>, base: string): Instalments {
   let state = empty()

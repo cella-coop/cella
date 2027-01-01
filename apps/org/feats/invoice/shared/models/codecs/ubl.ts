@@ -6,7 +6,7 @@ import type { Rounding } from '@cella/org-db'
 import { fromUbl as readUbl, toUbl as writeUbl, Unread } from '@cella/org-gobl'
 import { coded, fromGobl, toGobl, Unmapped, vatOnly, type Codes, type Endpoints, type Standard } from './gobl.ts'
 
-// An invoice as a UBL invoice's text: `country` is the coop's, which an
+// An invoice as a UBL invoice's text: `country` is the org's, which an
 // address that names none is in; `at`, each party's Peppol endpoint,
 // where it travels over Peppol. EN 16931 carries one tax a line, the
 // VAT, so a GST or an HST travels as the line's VAT, and an invoice a line
@@ -22,7 +22,7 @@ export function toUbl(s: Standard, country: string, at?: Endpoints, codes: Codes
 }
 
 // A UBL invoice's text as the invoice it carries, exactly or not at all,
-// as `fromGobl` reads it, `country` the coop's, each line's one tax its
+// as `fromGobl` reads it, `country` the org's, each line's one tax its
 // VAT; refused with why (`Unmapped`).
 export function fromUbl(xml: string, mode: Rounding, country: string): Standard {
   try {

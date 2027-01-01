@@ -25,7 +25,7 @@ const entry = (n: number, op: string, date: string, payload: Record<string, unkn
 // it, its kind, wording, day and the policy it replaces.
 const adopted: { motion: string; kind: string; wording: string; applies: string; replaces: string | null }[] = [
   { motion: 'mo-9301', kind: 'mandate', wording: 'The {role: finance} role holds {power: pay-supplier}, up to {limit: 3 000 €} a write', applies: '2026-11-21', replaces: null },
-  { motion: 'mo-9302', kind: 'rule', wording: 'The coop publishes its {publish: circles, roles} to everyone signed in', applies: '2026-11-21', replaces: null },
+  { motion: 'mo-9302', kind: 'rule', wording: 'The org publishes its {publish: circles, roles} to everyone signed in', applies: '2026-11-21', replaces: null },
   { motion: 'mo-9303', kind: 'mandate', wording: 'The {role: finance} role holds {power: pay-supplier}, up to {limit: 5 000 €} a write', applies: '2026-12-01', replaces: 'mo-9301/1' },
 ]
 

@@ -166,7 +166,7 @@ const given = (v: string | number | undefined) => v !== undefined && v !== ''
 // of every circle, or the circle itself, by motion, the power, what it grants in words, its cap, a limit per write
 // or a budget over a month or a year, and its scope, the circle it covers,
 // the holder's own circle, the record they hold the role for or the
-// holder's own records, none for the whole coop. The form shows it as it
+// holder's own records, none for the whole org. The form shows it as it
 // will read before anything is proposed.
 export function worded(args: Put['args']): string {
   const cap = given(args.limit)

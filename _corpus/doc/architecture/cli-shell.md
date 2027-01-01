@@ -7,7 +7,7 @@ updated = 2026-12-28
 
 One `cella` serves everyone: the user's, the admin's and the
 developer's commands in one tool, and what a person sees depends only
-on their powers in this coop and on their build
+on their powers in this org and on their build
 ([the CLI](../../../apps/org/core/shells/cli/index.md#one-cella)).
 
 - **Developer commands**, such as `check`, `test` and `db`, exist only
@@ -20,6 +20,6 @@ on their powers in this coop and on their build
 - **User commands** are the slices' calls, `cella <slice> <call>`,
   generated from each slice's served commands and queries, each signed
   with the person's key and shown only where the person's powers in this
-  coop allow it, as an admin or under a support mandate, each read from
+  org allow it, as an admin or under a support mandate, each read from
   the scope's own description of its calls
   ([the CLI](../../../apps/org/core/shells/cli/index.md)).

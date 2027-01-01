@@ -39,7 +39,7 @@ Where cella differs:
 - Feats never import each other, only require each other at install.
   No system we know works this way: this is the bet.
 - Membership is a feat, not core: who a member is is core's person,
-  and the authority a coop gives is core's circles, their roles and
+  and the authority an org gives is core's circles, their roles and
   tenures; a membership names a core person as a feat's row names a
   circle ([people are core](feats.md#people-are-core)).
 

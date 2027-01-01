@@ -5,7 +5,7 @@ import { upcast } from '@cella/org-models'
 // "Domain events over time"): a file stored under the id its entry names,
 // of its class and about its subject, with its type and size, uploaded by
 // the entry's actor on its day, by an upload or by the store an attaching
-// graft's entry carries; the coop's own file with its name and the bytes
+// graft's entry carries; the org's own file with its name and the bytes
 // its entry keeps, a personal file's name and bytes as the commitments
 // the log keeps, an erasure of its class about its subject taking them.
 // A file's hash, which the database computes from its bytes, evolve
@@ -45,7 +45,7 @@ export interface Committed {
 }
 
 // A file as evolve holds it, with its blob's name, type, size, bytes and
-// day: the coop's own with its name and its bytes, in hex; a personal
+// day: the org's own with its name and its bytes, in hex; a personal
 // file with its name and bytes as their commitments.
 // Not its hash, its circle or its body.
 export interface Evolved {
@@ -178,7 +178,7 @@ export function evolve(before: Map<string, Evolved>, e: Event): Map<string, Evol
 
 // The files the log's founding, its first entry, carries, each with the
 // blob it points at from its class's part, as
-// evolve holds them: the coop's own with their name and bytes, a personal
+// evolve holds them: the org's own with their name and bytes, a personal
 // one's name and bytes the commitments the founding keeps; none for any
 // other entry.
 export function carried(entry: Entry): Map<string, Evolved> | null {

@@ -224,7 +224,7 @@ BEGIN
     WHERE x.id = register_role.id;
   ELSE
     RAISE EXCEPTION 'role % is %: % cannot register it, and registers its own role by another id',
-      register_role.id, coalesce('registered by ' || held, 'the coop''s, made by motion'), register_role.owner
+      register_role.id, coalesce('registered by ' || held, 'the org''s, made by motion'), register_role.owner
       USING ERRCODE = 'unique_violation';
   END IF;
 END

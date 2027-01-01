@@ -16,7 +16,7 @@ export async function template(db: Db, p: templates.Parameters): Promise<{ templ
 }
 
 // A founding's terms from the template the founders chose and kept, as
-// the founding page founds a coop: the template generated again from
+// the founding page founds an org: the template generated again from
 // its parameters, each action the founders struck left out and each they
 // edited carried at their wording, a policy edited taking no default;
 // its founders, each with the device `keys` names for them and one share;
@@ -30,7 +30,7 @@ export async function chosen(db: Db, c: Chosen, keys: ReadonlyMap<string, { key:
     return made
   }
   if (c.founders.length === 0) {
-    return { refused: { reason: 'a coop is founded by its founders, and none is named', fix: 'Name each founder.' } }
+    return { refused: { reason: 'an org is founded by its founders, and none is named', fix: 'Name each founder.' } }
   }
   const t = made.template
   const struck = new Set(c.struck)
@@ -63,7 +63,7 @@ export async function chosen(db: Db, c: Chosen, keys: ReadonlyMap<string, { key:
     founders,
     root: { circle: 'ag', name: 'Assembly', purpose: 'every member, one vote', procedure: 'consent' },
     decides: {
-      title: 'Found the coop and adopt its statutes',
+      title: 'Found the org and adopt its statutes',
       body: `The founders adopt the statutes the template ${t.name} offers, as they kept and edited them.`,
       actions,
       stances: founders.map((f) => ({ member: f.address, stance: 'consent' as const })),
@@ -81,7 +81,7 @@ function parsed(posted: string): Chosen | null {
   }
 }
 
-// How the founding page founds a coop, which the shell serves through
+// How the founding page founds an org, which the shell serves through
 // the registry: the forms the register offers that the generator has
 // tables for, with the kinds, sizes and books values its tables take; the
 // template of the parameters; the first founder, who signs; and the

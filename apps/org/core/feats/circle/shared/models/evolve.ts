@@ -13,7 +13,7 @@ import { upcast } from '@cella/org-models'
 // make, its mandates, and the grantees a circle or a role brings, are
 // left out. A circle's own rows follow its writes too: a group shown, a
 // menu item hidden and a feature enabled or not, its icon and its saved
-// views; and the coop's installs, each feat installed, retired and
+// views; and the org's installs, each feat installed, retired and
 // reinstated, as `012-features.sql` to `017-retire.sql` fold them.
 
 // An entry of the log, as evolve reads it.
@@ -97,7 +97,7 @@ export interface EvolvedItem {
   feat: string
 }
 
-// A feat the coop installed, as `circle.installed_feat` holds it: the
+// A feat the org installed, as `circle.installed_feat` holds it: the
 // day it retired it, null while it is installed.
 export interface EvolvedInstall {
   feat: string
@@ -119,7 +119,7 @@ export interface EvolvedView {
 // memberships and tenures by seat id, the layout's groups by id and menu
 // items by feat, the features it knew when last arranged; each circle's
 // shown groups, hidden items and enabled features by the circle and the
-// row's group or feat (`key`), the coop's installs by feat and the views
+// row's group or feat (`key`), the org's installs by feat and the views
 // by id.
 export interface Evolved {
   circles: Map<string, EvolvedCircle>
@@ -262,7 +262,7 @@ export function rooted(entry: Entry): Event {
 // `circle.fold_root` writes it: each circle made beside the root, under
 // `circles`, as a creation makes one, with its founders seated in it from
 // the entry's day; and the feats it installed, under `installs`, as an
-// install makes them on a coop that has none. Each event is made at its
+// install makes them on an org that has none. Each event is made at its
 // latest version, as an admission's is, since the founding's entry is
 // stamped with `rooted`'s alone. None for any other entry.
 export function beside(entry: Entry): Event[] {
@@ -413,7 +413,7 @@ const unlike = (was: Record<string, unknown>, held: Record<string, unknown>) =>
 // the feats an install names installed, a retired one reinstated, and
 // those a retire names retired on its day. As the folds do, it refuses
 // an amendment or an arrangement of a record that is not there, or that
-// was not what its entry says; a row, or the coop's installs, not what
+// was not what its entry says; a row, or the org's installs, not what
 // its entry says it was; and a view of no circle, or by an id taken.
 export function evolve(s: Evolved, e: Event): Evolved {
   switch (e.type) {
@@ -560,7 +560,7 @@ export function evolve(s: Evolved, e: Event): Evolved {
       const live = [...s.installs.values()].filter((i) => i.retired === null).map((i) => i.feat).sort()
       const said = [...e.was].sort()
       if (live.join(',') !== said.join(',')) {
-        throw new Error(`circle: entry ${e.n} says the coop had ${said.join(', ') || 'none'} installed before it, where evolve has ${live.join(', ') || 'none'}`)
+        throw new Error(`circle: entry ${e.n} says the org had ${said.join(', ') || 'none'} installed before it, where evolve has ${live.join(', ') || 'none'}`)
       }
       const installs = new Map(s.installs)
       for (const feat of new Set(e.feats)) {

@@ -25,7 +25,7 @@ CREATE FUNCTION membership.invites(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN m.address IS NULL THEN 'no such member. Name a member the coop holds.'
+    WHEN m.address IS NULL THEN 'no such member. Name a member the org holds.'
     WHEN m.status <> 'invited' OR m.invited IS DISTINCT FROM cella.verdict_date()
       THEN 'the write did not invite the member on its day. Invite someone by an address no one holds.'
   END
@@ -47,7 +47,7 @@ CREATE FUNCTION membership.ends(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN m.address IS NULL THEN 'no such member. Name a member the coop holds.'
+    WHEN m.address IS NULL THEN 'no such member. Name a member the org holds.'
     WHEN split_part(cella.action(), ':', 3) = 'suspend'
       AND (m.status <> 'suspended' OR m.suspended IS DISTINCT FROM cella.verdict_date())
       THEN 'the write did not suspend the member on its day. Suspend an active member.'
@@ -76,7 +76,7 @@ BEGIN ATOMIC
   SELECT CASE
     WHEN p.address IS DISTINCT FROM cella.actor()
       THEN 'a member withdraws, applies and erases for themselves alone. Sign in as the member it is of.'
-    WHEN m.address IS NULL THEN 'no such member. Name a member the coop holds.'
+    WHEN m.address IS NULL THEN 'no such member. Name a member the org holds.'
     WHEN m.status <> 'exited' OR m.exited IS DISTINCT FROM cella.verdict_date() OR m.exit IS DISTINCT FROM 'withdrew'
       THEN 'the write did not withdraw the member on its day. Withdraw as an active or suspended member.'
   END
@@ -96,7 +96,7 @@ BEGIN ATOMIC
   SELECT CASE
     WHEN p.address IS DISTINCT FROM cella.actor()
       THEN 'a member withdraws, applies and erases for themselves alone. Sign in as the member it is of.'
-    WHEN m.address IS NULL THEN 'no such member. Name a member the coop holds.'
+    WHEN m.address IS NULL THEN 'no such member. Name a member the org holds.'
     WHEN m.status <> 'invited'
       THEN 'the applicant is ' || coalesce(m.status::text, 'none') || ', and only someone not yet a member applies. Apply before you are a member.'
     WHEN m.applied IS DISTINCT FROM cella.verdict_date() THEN 'the write did not apply on its day. Apply for yourself.'

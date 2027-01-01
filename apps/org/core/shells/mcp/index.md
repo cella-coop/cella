@@ -1,17 +1,17 @@
 +++
 title = "MCP shell"
-updated = 2026-12-27
+updated = 2026-12-28
 +++
 
 The MCP shell (`apps/org/core/shells/mcp`, `@cella/org-mcp`) serves a
-coop's calls to an agent's model as a few broad tools, over MCP's stdio
+org's calls to an agent's model as a few broad tools, over MCP's stdio
 transport, and signs every write with the agent's own Ed25519 key
 ([MCP](../../../../../_corpus/doc/architecture/shells.md#mcp),
 [how an agent authenticates](../../../../../_corpus/doc/26-12-07-mcp-auth.md#model-a-the-agents-key-beside-it)).
 It runs beside the agent, on the machine where the agent runs, as `cella
 mcp --server <url> --agent <address>` (`CELLA_SERVER` and `CELLA_AGENT`
 where the flags are not given), which runs `src/main.ts` with node,
-its key in the operating system's keystore. It reaches the coop's server over HTTP alone, as a client with no page does
+its key in the operating system's keystore. It reaches the org's server over HTTP alone, as a client with no page does
 ([over HTTP](../web/index.md#over-http)), and holds no database.
 
 ```
@@ -47,12 +47,12 @@ server, its agent or a keystore that answers.
 
 ## The tools
 
-Three, each broad, read from the coop's own description of its calls,
-`GET /api/openapi.json`, so the same shell serves every coop:
+Three, each broad, read from the org's own description of its calls,
+`GET /api/openapi.json`, so the same shell serves every org:
 
 | Tool | What |
 |---|---|
-| `calls` | lists what the coop serves, a line each: every command as `<feat>/<verb>`, its op, whether it takes `items`, the forms that run it and the fields its form declares, as the description names them, each `name:kind`, `?` after one a call may leave out and a choice's values after it, a family as its declared name, `arg.*`; every query by its path and arguments; every collection |
+| `calls` | lists what the org serves, a line each: every command as `<feat>/<verb>`, its op, whether it takes `items`, the forms that run it and the fields its form declares, as the description names them, each `name:kind`, `?` after one a call may leave out and a choice's values after it, a family as its declared name, `arg.*`; every query by its path and arguments; every collection |
 | `call` | makes a command as the agent, `POST /api/<feat>/<verb>`: `{ feat, verb, items?: [{ id?, fields }], fields?, id?, form?, atomic? }`, the body the web shell takes. Each signature the server asks for (202, `sign`) is made by the key and its proof posted back to the same address, until the outcome; the answer is the status, `done` and a plural call's `called`, marked `isError` where it was refused or failed, or where no item applied |
 | `ask` | reads as the agent, `GET /api/<path>?<args>`: a query, `<slice>/<query>`, a collection's rows, `<collection>`, or an item, `<collection>/<id>`; the answer is its JSON |
 
@@ -123,7 +123,7 @@ its own.
 ## Tests
 
 `_tests/`, run by `cella test slice mcp` on a database of core alone,
-which they never read, against a coop's server faked over HTTP
+which they never read, against an org's server faked over HTTP
 (`_tests/server.ts`) and a Secret Service of their own, a D-Bus session
 bus and gnome-keyring on a keyring in a fresh directory
 (`_tests/secrets.ts`): the shell makes the agent's key in the keystore

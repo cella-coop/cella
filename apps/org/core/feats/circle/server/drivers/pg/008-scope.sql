@@ -1,5 +1,5 @@
 -- Whether a mandate's scope covers a record's owning circle `about`: a
--- mandate marking none covers the whole coop, every circle's records;
+-- mandate marking none covers the whole org, every circle's records;
 -- one on a circle that circle's alone; one on `own` those of the circle
 -- `held`, where its holder is a member or holds the role; one on `held` no circle's:
 -- it covers the one record its holder's tenure is held for, as an end a

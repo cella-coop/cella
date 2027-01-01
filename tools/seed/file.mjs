@@ -1,4 +1,4 @@
-// seed, files: loads a mock coop's blobs into core blob, each one's bytes
+// seed, files: loads a mock org's blobs into core blob, each one's bytes
 // read from the fixture's files/ directory: the files the file feat keeps,
 // each pointing at its blob of the same number, the grafts that attach
 // them (expense-file's receipts), and the attachments on records

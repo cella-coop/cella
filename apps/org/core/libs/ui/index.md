@@ -60,7 +60,7 @@ ink. Components read roles, never shades:
 - type: the brand's, Urbanist for the shell's display and headings, its
   buttons and the mark (`--font-display`), Inter for everything read or
   measured (`--font-text`, which the shell reads as `--font-ui`), the
-  coop's own writing whole, a document's headings and `Prose` included,
+  org's own writing whole, a document's headings and `Prose` included,
   Geist Mono for code (`--font-mono`), self-hosted
   from Fontsource through the brand's `fonts.css`; headings take the
   brand's weight and tracking, the body its weight and leading. The
@@ -105,7 +105,7 @@ ink. Components read roles, never shades:
   every day (16 Oct 2026) and is how a date field reads and types one
   (16/10/2026; 10/16/2026 in en-US, 2026-10-16 in en-CA), whatever the browser's language, and
   so does a calendar. An amount is whole
-  minor units of its document's currency, `base` (the coop's, which `cella registry`
+  minor units of its document's currency, `base` (the org's, which `cella registry`
   writes into `models/jurisdiction.ts` from `app.toml`'s jurisdiction, as
   `cella.base()` reads it) unless it names another: `money(minor, currency?)` writes it
   the French way, 1 234,56 €, 5 000 ISK, or in the United States and
@@ -176,11 +176,11 @@ draws.
 
 - `Shell`: the grid, sidebar · content. The sidebar shows the circle
   the member is in. Its top and foot stay put and only its middle
-  scrolls. Its top is the coop selector, the coop's mark and name,
+  scrolls. Its top is the org selector, the org's mark and name,
   followed by the circle's name where the member is in one but the
   assembly, "Lanterne / Web", so the circle they are in is never
   hidden. Its menu lists the scopes the shell serves (one today) with
-  their legal names; the coop row, whose root is the assembly, chooses
+  their legal names; the org row, whose root is the assembly, chooses
   the assembly and is checked where the member is in it, and below it
   come the circles the member sits in, with the one they are in where
   they do not sit in it; no row lists all circles or reads every
@@ -243,18 +243,18 @@ draws.
   after another, so the sign-in page names them once they sign out;
   Sign out leaves only once those writes have ended, so a sign-out just
   after a rename shows the new name. Settings is its own
-  sidebar, one for the member and the coop, in place of
+  sidebar, one for the member and the org, in place of
   the top and the features while one of its pages is open: Back to app,
   which returns to the last page left, then Settings' own heading, the
   sidebar's title, above the `platform` collections in two groups, each
   under a small, dim label naming its `subgroup`: Personal, the
-  member's own (Devices), then Organization, the coop's (Mandates,
+  member's own (Devices), then Organization, the org's (Mandates,
   which are its permissions, Imports, and Features, the circle the member is in, the same page More…
   opens). The account menu's Settings opens
-  it at Personal's first page, the coop menu's at Organization's. A demo build's banner (`DemoBanner`) is one
+  it at Personal's first page, the org menu's at Organization's. A demo build's banner (`DemoBanner`) is one
   fixed strip along the viewport's foot, on every page, never dismissed,
   which pads the page it sits on by its own height so it hides nothing: a
-  flask, "Prototype · mock coop", its tooltip the operator's notice and,
+  flask, "Prototype · mock org", its tooltip the operator's notice and,
   on a visitor's copy, that Lanterne is a mock and the copy the
   visitor's own; a timer and the time left, shown once there is one to
   watch, the room's lifetime once its first member has signed in, else
@@ -267,14 +267,14 @@ draws.
   edges (`--frame-margin`, `--drawer-inset`), its + at its end bringing
   the strip back; the drawer keeps clear of it. The last write's
   outcome floats above.
-- `Logo`: the coop's mark in its square, `md` in the selector, the
+- `Logo`: the org's mark in its square, `md` in the selector, the
   sign-in card and the gate, `sm` in the selector's menu: the logo its
   particulars mark, an SVG drawn as an image from a `data:` URL and
   never inlined, so no script in it runs and nothing outside it loads
-  ([the coop's particulars](../../feats/circle/index.md#the-coops-particulars));
+  ([the org's particulars](../../feats/circle/index.md#the-orgs-particulars));
   with none, its name's initial on the accent fill.
 - `Gate`: what a person reaches before signing in, alone on the page,
-  the coop's mark and name above one panel, in a demo build the same
+  the org's mark and name above one panel, in a demo build the same
   banner at the viewport's foot; `SignIn` in it, a button for
   each device this browser keeps for the scope, which signs the server's
   challenge, the fixture members on the dev server, a demo's leading the
@@ -287,7 +287,7 @@ draws.
   hold sits under its own disclosure too. Their buttons are pending as
   any write's are, past 100 ms of the browser taking the invitation
   up.
-- `Found`: a coop's founding page, on a scope whose log is empty, in the
+- `Found`: an org's founding page, on a scope whose log is empty, in the
   gate across its width: the legal form, kind, size and books chosen,
   each generating the template again by the page's `load`; the
   founders, each a name, an address and a device's label; and the
@@ -295,7 +295,7 @@ draws.
   checkbox, struck drawn through, a policy's wording edited in place
   and marked edited. Found derives the first founder's TEST-ONLY key
   and keeps it in this browser, posts the founding by the page's
-  write, which that device signs, and loads the new coop's Inbox
+  write, which that device signs, and loads the new org's Inbox
   afresh (`FoundState`).
 - `Popover`: the one popover and menu, opened from its trigger in the
   top layer (native `popover`), so nothing clips it: Escape and a click
@@ -380,7 +380,7 @@ draws.
   sidebar shows them, muted, a link back to the collection, a small
   caret, then the item's title in the text's colour, which alone gives
   way to a narrow row, cut short by an ellipsis (the circle is left out,
-  since the coop menu names it); on a collection its icon and its name;
+  since the org menu names it); on a collection its icon and its name;
   the page's caption as the name's tooltip, with its count and status
   badges; the
   page's tabs right after, a collection's views, scrolling in their own
@@ -713,7 +713,7 @@ draws.
   versioned object (`Saved`), ready to move into a member's preferences,
   and renames, updates and deletes them; presets are not editable. One
   of the viewer's own views is saved to the circle the member is in
-  from its chip's menu, Save to the circle or Publish to the coop, the
+  from its chip's menu, Save to the circle or Publish to the org, the
   circle's write `circle:view:save` under its `arrange-features`
   ([views](../../feats/circle/index.md#views)): every member in that circle
   finds it as a tab after the presets, and one published, a dashboard
@@ -980,7 +980,7 @@ draws.
   unresolved: what the shell's Mention was, now Chip's own), `Person` (a person wherever one appears:
   their name, their address on hover; a column, property or event of the
   `person` kind is an address drawn so, from the names of the people the
-  coop knows, which the shell reads once for its pages; a column of the
+  org knows, which the shell reads once for its pages; a column of the
   `circle` kind is a circle's id drawn as its name, as the circles a
   mandate names are), `Grid` (figures to type into, a row per
   thing and a column per day, each cell showing what it holds and taking
@@ -1468,7 +1468,7 @@ fixed categories, `backlog`, `unstarted`, `started`, `completed` and
 `cancelled`, with a tone of its own only where the house keeps one
 (a member positive, a former member neutral). A column, a
 property or an option of the `status` kind names its lifecycle
-(`states`), and the kit reads the category, never the word, so a coop's
+(`states`), and the kit reads the category, never the word, so an org's
 "review" or "à valider" both read as under way:
 
 - its pill is a `Badge` with its category's glyph (`Glyph`) in place of
@@ -1551,7 +1551,7 @@ Its value is one listing (`models/arrange.ts`): the choices on, in
 order, separated by commas, an accordion's run after its name and a
 colon, the runs separated by semicolons, as a circle's features are
 written ([features](../../feats/circle/index.md#features)). One declared
-`grouped`, as the coop's layout is, puts every choice on show in an
+`grouped`, as the org's layout is, puts every choice on show in an
 accordion, called a group: a choice lands in a group only, never at the
 top level, a group named blank keeps its name, New group makes one, and
 those not shown are not enabled. How to drag is the help icon's tooltip
@@ -1682,13 +1682,13 @@ under it their devices, the one their session signs with marked as this
 device and each other current one with its revoke, as on their page.
 Its fields are all the reader's own, so none opens a motion.
 
-Organization, the coop's own, comes first under Organization at
-`/settings/organization`, which the coop menu's Settings opens: a
-`Settings` form of the coop's particulars in force, its name, legal
+Organization, the org's own, comes first under Organization at
+`/settings/organization`, which the org menu's Settings opens: a
+`Settings` form of the org's particulars in force, its name, legal
 name, legal form, capital, seat, SIREN, trade register and VAT number,
 none saved by anyone's write, since only a motion of the assembly
-adopts them ([the coop's
-particulars](../../feats/circle/index.md#the-coops-particulars)). A value's
+adopts them ([the org's
+particulars](../../feats/circle/index.md#the-orgs-particulars)). A value's
 edit, as it commits, joins the changes to propose to the assembly, and
 the motion proposing them carries one Adopt a policy replacing the
 particulars with every value changed, its procedure the one their
@@ -2181,7 +2181,7 @@ and the page it is on, so the list only shrinks and a new violation of
 that rule elsewhere still fails. It lists none.
 
 What it holds the components to: a popover's trigger is named by its
-visible text, the coop's mark and the account's initials hidden from
+visible text, the org's mark and the account's initials hidden from
 assistive technology; a list of errors is a list inside its live
 region, never a list made one; and a region that scrolls with nothing
 in it the keyboard reaches, the page frame's content or a table's
@@ -2228,7 +2228,7 @@ as `viewer`, for what only the viewer may do on the page; `Done` a write's outco
 the page receives it. `MenuEntry` is an item of a `ContextMenu` or the
 `rule` between them, as data, so a record's menu is built from its
 writes: a write the reader holds no power for an item `disabled` with
-the reason, a "Move to" a submenu of where it may go, each a `state`. `Lens` is a circle the coop selector offers, its id,
+the reason, a "Move to" a submenu of where it may go, each a `state`. `Lens` is a circle the org selector offers, its id,
 name, own icon and features spelt as one listing, the shape `ShellState`'s
 `lens` and `circles` take and a slice's own circle choices may
 ([the circle you are in](../../../../../_corpus/doc/architecture/the-shell.md#the-circle-you-are-in)).

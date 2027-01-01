@@ -6,7 +6,7 @@
   import Field from './Field.svelte'
   import { verb } from '../verbs.ts'
 
-  // A coop's founding page, on a scope whose log is empty: its founders
+  // An org's founding page, on a scope whose log is empty: its founders
   // choose its legal form, its kind, its size and whether they keep its
   // books here from the start; the template the generator makes of them
   // is shown as its founding motion will carry it, grouped by what each
@@ -68,13 +68,13 @@
 </script>
 
 <div class="found">
-  <h1 class="title">Found a coop</h1>
+  <h1 class="title">Found an organization</h1>
   <p class="hint">
-    Choose what your coop is, and cella offers a starting set of statutes and settings, decided in one founding motion. Strike or
+    Choose what your org is, and cella offers a starting set of statutes and settings, decided in one founding motion. Strike or
     edit anything before you found it; every part can be changed later by motion.
   </p>
 
-  <section class="choices" aria-label="What the coop is">
+  <section class="choices" aria-label="What the org is">
     <Field label="Legal form" options={offered.forms.map((f) => ({ value: f.id, label: f.name }))} bind:value={() => state.form, (v) => void state.choose('form', String(v))} />
     <Field label="Kind" options={state.kinds.map((k) => ({ value: k, label: kinds[k] ?? k }))} bind:value={() => state.kind, (v) => void state.choose('kind', String(v))} />
     <Field label="Size" options={offered.sizes.map((s) => ({ value: s, label: sizes[s] ?? s }))} bind:value={() => state.size, (v) => void state.choose('size', String(v))} />
@@ -86,7 +86,7 @@
     {#each state.founders as founder, i (i)}
       <div class="founder">
         <Field label="Name" bind:value={founder.name} />
-        <Field label="Address" bind:value={founder.address} placeholder="name@coop.example" />
+        <Field label="Address" bind:value={founder.address} placeholder="name@org.example" />
         <Field label="Device" bind:value={founder.label} placeholder="laptop" />
         {#if state.founders.length > 1}
           <Button onclick={() => state.remove(i)} title="Remove this founder">Remove</Button>
@@ -124,7 +124,7 @@
   {/if}
 
   <div class="actions">
-    <Button lead={verb('Found')} tone="positive" busy={state.busy} disabled={!state.generated || 'refused' in state.generated} onclick={() => state.found()}>Found the coop</Button>
+    <Button lead={verb('Found')} tone="positive" busy={state.busy} disabled={!state.generated || 'refused' in state.generated} onclick={() => state.found()}>Found the org</Button>
   </div>
   {#if state.problem}
     <p class="problem" role="alert">{state.problem}</p>

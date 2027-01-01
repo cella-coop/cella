@@ -1,7 +1,7 @@
 // Replay equality on a fixture log (architecture/getting-there.md, "Replay equality"),
 // on a database holding the app's core and this feat, unseeded, in a
 // transaction rolled back after: the log folded by file's SQL folds and
-// replayed by its evolve gives the same files, row for row, the coop's
+// replayed by its evolve gives the same files, row for row, the org's
 // own with its name and bytes and a personal file's name and bytes as the
 // commitments the fold applies, a file an attaching graft's entry stores
 // among them; evolve refuses a file stored twice, one of a class no part
@@ -32,7 +32,7 @@ const grafts = new Set(['expense-file:expense:attach', 'employment-file:worker:a
 const storing = (e: Entry) =>
   grafts.has(e.op) || (e.op === 'expense:expense:capture' && typeof e.payload.file === 'string') ? e.payload : null
 
-// The fixture log: a file of the coop's own uploaded; a receipt attached
+// The fixture log: a file of the org's own uploaded; a receipt attached
 // to Ana's expense; a record attached to Camille's membership; a claim
 // with no receipt and another feat's entry, which store none.
 const log: Entry[] = [

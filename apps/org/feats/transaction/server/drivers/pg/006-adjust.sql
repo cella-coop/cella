@@ -3,6 +3,6 @@
 INSERT INTO cella.power (op, power, amount, owner) VALUES
   ('transaction:transaction:adjust', 'record-entry', NULL, 'transaction');
 
--- A correcting entry is an entry of the coop's books, the root's: it names
+-- A correcting entry is an entry of the org's books, the root's: it names
 -- no circle, its row the assembly's.
 SELECT circle.register_rootward('transaction:transaction:adjust', 'transaction');

@@ -8,7 +8,7 @@ updated = 2026-12-28
 A shell is core's. It builds one interface from the contracts slices
 declare: commands and queries in the server's api, views and plugs in
 the client's api, and models with their sockets. So a new transport
-touches one shell. Each coop's shells are compiled from its `app.toml`:
+touches one shell. Each org's shells are compiled from its `app.toml`:
 building is installing ([Composition](axioms.md#iv-composition)). There are
 seven, web, rest, graphql, cli, mcp, docs and analytics, and one
 pipeline, [operations](#operations), changes which slices they compose.
@@ -44,7 +44,7 @@ const answer = await submit(input)
 ```
 
 ```
-core/shells/web/        built per coop
+core/shells/web/        built per org
 ├── index.ts            serves the calls, wires the ports, fits the plugs
 ├── routes/             generated: one per view, mounted by spec
 ├── remote.ts           generated: a remote function per call
@@ -229,7 +229,7 @@ expense(id: "e1") {
 ```
 
 ```
-core/shells/graphql/            built per coop
+core/shells/graphql/            built per org
 ├── schema.graphql              generated: types from models, fields from queries
 └── resolvers.ts                generated: batched, read as the reader
 expense-project/server/api/     the link that adds chargedTo
@@ -239,12 +239,12 @@ expense-project/server/api/     the link that adds chargedTo
 
 One `cella` for everyone: the slices' calls beside admin commands. Each
 command and query is a subcommand, each field of its shape a flag. What
-you see depends only on your powers in this coop and on your build.
+you see depends only on your powers in this org and on your build.
 
 | | |
 |---|---|
 | Dry runs | `--dry-run` runs decide without the append, so nothing is written: decide is pure. Rest offers the same ([user commands](#user-commands)). |
-| One tool | User, admin and developer commands in one `cella`. Your powers in this coop, as a member, an admin or under a support mandate, decide what you see. Developer commands, like check, test and db reset, exist only in a developer build. |
+| One tool | User, admin and developer commands in one `cella`. Your powers in this org, as a member, an admin or under a support mandate, decide what you see. Developer commands, like check, test and db reset, exist only in a developer build. |
 | Signed | Each command is signed with the person's key. |
 | Plural | Repeat a flag to act on several items. It prints what applied and what was refused. |
 
@@ -257,7 +257,7 @@ dry run: nothing was signed or logged; unjudged: expense.submits
 ```
 
 ```
-core/shells/cli/        one binary for every coop
+core/shells/cli/        one binary for every org
 ├── src/scope.rs        the scopes this terminal knows, and the description each served
 ├── src/device.rs       the person's key in the OS keystore, enrolled and revoked
 └── src/call.rs         cella <slice> <call>: signed in, posted, signed, printed
@@ -277,8 +277,8 @@ recommended one, and the operator took every recommendation on 18 Dec
 `cella registry` writes each installed call, its kind, its schema and
 its command's label into the crate, and the binary builds its
 subcommands from them. A command is then only as current as the
-binary, and a binary is one coop's: a member of two coops whose builds
-differ needs two, and the open question of per-coop builds for a native
+binary, and a binary is one org's: a member of two orgs whose builds
+differ needs two, and the open question of per-org builds for a native
 client ([open](open.md)) lands on every member's terminal. *At run
 time*, which is built: the binary reads the scope's own description,
 `GET /api/openapi.json`, signed in ([rest](#rest)), keeps it in the
@@ -287,7 +287,7 @@ user's cache directory, `cella/<address>.openapi.json` under
 and finds each call in it, reading it again only when a call answers
 with another fingerprint, which every answer of a call names in its
 `cella-description` header, or names a call the kept one lacks. One
-binary serves every coop, showing what that coop installed, and the
+binary serves every org, showing what that org installed, and the
 shape is the one the e2e already holds the shell to (`openapi`), so no
 second generator is written. For a host's build it changes nothing:
 `cella-org` keeps the admin commands alone, and the user commands'
@@ -313,7 +313,7 @@ another so, `cella scope list` lists them with each one's enrolled key,
 and `--scope` names another for one run. Adding one asks its server
 which scope it serves, `GET /session`, and refuses an address of
 another scope, or a URL that is not HTTPS but on the machine's own
-loopback. A person in two coops holds an address, and a key, in each,
+loopback. A person in two orgs holds an address, and a key, in each,
 since a device key is enrolled in one scope's keyring. Every call goes
 over HTTPS to the scope's server, as a client with no page does ([keys
 and addresses](../trust.md#keys-and-addresses)): a run opens a session by
@@ -490,17 +490,17 @@ signed.
 ## MCP
 
 Tools for agents: the served commands and queries as three broad MCP
-tools, `calls`, `call` and `ask`, read from the coop's own description
-of its calls, `openapi.json`, so one shell serves every coop, each agent
+tools, `calls`, `call` and `ask`, read from the org's own description
+of its calls, `openapi.json`, so one shell serves every org, each agent
 acting as itself ([agents](agents.md),
 [the MCP shell](../../../apps/org/core/shells/mcp/index.md)).
 
 | | |
 |---|---|
-| Why MCP | It fits cella's case: remote agents, authentication per agent, and the coop in control. A local agent with a shell can use `cella`. Both are generated from the same calls. |
+| Why MCP | It fits cella's case: remote agents, authentication per agent, and the org in control. A local agent with a shell can use `cella`. Both are generated from the same calls. |
 | Lean | Few broad tools: plural calls and paginated results keep the surface small. |
 | As itself | Each agent signs in and signs every write with its own key, and the notary checks its operator and its agent's mandate ([every agent has an operator](agents.md#every-agent-has-an-operator)). |
-| Transport | stdio: `cella mcp` runs beside the agent and holds its key, as MCP has a stdio server take its credentials from its environment. The operating system's keystore keeps the key, the Secret Service on Linux, never a plain file, across the shell's restarts and the machine's, and the shell signs with it unextractable in its own process; any program running as the person can read it out of the keystore, so it is not non-exportable, which only hardware makes a key, and the notary verifies hardware's P-256, though no shell keeps a key there yet ([signatures](../signatures.md#a-devices-algorithm)). Its operator enrols it once (`circle-person:device:enrol`) and revokes it (`circle-person:device:unenrol`); the server holds no agent's key. B follows when a hosted client needs it: an OAuth 2.1 resource server whose token names only the agent and the coop, bound to the agent's key, every write still carrying that key's signature ([how an agent authenticates](../26-12-07-mcp-auth.md#the-pick)). |
+| Transport | stdio: `cella mcp` runs beside the agent and holds its key, as MCP has a stdio server take its credentials from its environment. The operating system's keystore keeps the key, the Secret Service on Linux, never a plain file, across the shell's restarts and the machine's, and the shell signs with it unextractable in its own process; any program running as the person can read it out of the keystore, so it is not non-exportable, which only hardware makes a key, and the notary verifies hardware's P-256, though no shell keeps a key there yet ([signatures](../signatures.md#a-devices-algorithm)). Its operator enrols it once (`circle-person:device:enrol`) and revokes it (`circle-person:device:unenrol`); the server holds no agent's key. B follows when a hosted client needs it: an OAuth 2.1 resource server whose token names only the agent and the org, bound to the agent's key, every write still carrying that key's signature ([how an agent authenticates](../26-12-07-mcp-auth.md#the-pick)). |
 
 ```json
 {
@@ -511,7 +511,7 @@ acting as itself ([agents](agents.md),
 ```
 
 ```
-core/shells/mcp/        one for every coop, run beside the agent
+core/shells/mcp/        one for every org, run beside the agent
 ├── src/main.ts         the entry: its server and agent, the key, the loop
 ├── src/tools.ts        calls, call and ask
 ├── src/sessions.ts     each agent's session, opened by its key; its mandate renewed before it ends, read by the notary at each verdict
@@ -521,22 +521,22 @@ expense/server/api/     the calls it serves
 
 ## Docs
 
-The reference for what this coop installed, and nothing else: a site
+The reference for what this org installed, and nothing else: a site
 with a page per slice for people, and `llms.txt` with a text file per
 slice for agents, built from everything an installed slice declares.
 
 | | |
 |---|---|
-| Per coop | Built from this coop's `app.toml`, so it documents only what is installed. |
+| Per org | Built from this org's `app.toml`, so it documents only what is installed. |
 | The slice's words | Each slice's `index.md` heads its page. |
 
 ```
-# This coop's cella
+# This org's cella
 - [expense](/docs/expense.txt): commands submit; queries mine; events submitted
 ```
 
 ```
-core/shells/docs/       built per coop
+core/shells/docs/       built per org
 ├── site/               generated: a page per installed slice
 └── llms.txt            generated: one text file per slice, for agents
 expense/index.md        the slice's own words, at the top of its page
@@ -605,7 +605,7 @@ core/shells/analytics/              DuckDB over the published views
 
 ## Operations
 
-Every change to a coop's composition runs one pipeline, on the coop's
+Every change to an org's composition runs one pipeline, on the org's
 own server: plan, check, build, rehearse, switch and verify. Every step
 is logged, and a failure before the switch changes nothing; on a
 failure, verify rolls back to the previous generation and its snapshot.
@@ -623,6 +623,6 @@ motion and revocable by motion, so no one votes on every detail.
 
 | | |
 |---|---|
-| Security fixes | A signed release arrives, and the coop's server rebuilds its own composition through the same pipeline, as its upgrade policy allows. |
+| Security fixes | A signed release arrives, and the org's server rebuilds its own composition through the same pipeline, as its upgrade policy allows. |
 | Support access | A support mandate, granted by motion: a named outside person at a support organisation holds one role in one circle, the role's mandates and their scopes and no more, so a role holding `read` alone is read-only diagnostics and one holding an admin's powers admin, until a day at most 30 days on; a later motion ends it sooner, and one granting it again renews it. It is no seat, so it gives no vote. Its holder signs every write with their own device key, as anyone does, and every write is an entry naming them. No backdoor, no shared credentials ([support mandates](../../../apps/org/core/grafts/circle-person/index.md#support-mandates)). |
 | One cella | The pipeline is `cella install`, `cella upgrade` and `cella retire`, beside the slices' calls in the same tool. |

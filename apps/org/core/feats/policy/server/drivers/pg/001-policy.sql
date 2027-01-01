@@ -14,7 +14,7 @@ CREATE SCHEMA policy;
 
 -- A legal form in a region, as cella offers it: a kind of coop the law
 -- knows, `scop-sarl-fr`, a SCOP SARL in France, with its ready-made
--- policies. Cella offers the forms; a coop chooses one.
+-- policies. Cella offers the forms; an org chooses one.
 CREATE TABLE policy.form (
   id text PRIMARY KEY CHECK (id ~ '^[a-z][a-z0-9-]*$'),
   label text NOT NULL,
@@ -155,7 +155,7 @@ END;
 -- decimal is refused, never rounded; `20 %` a share in percent,
 -- `2026-01-01` or `1 January 2026` a day, `10` a number; a value named
 -- `role` or `power`, or ending so (`payer_role`), a role or a power by
--- its id; the coop's SIREN and capital (`particulars_siren`,
+-- its id; the org's SIREN and capital (`particulars_siren`,
 -- `particulars_capital`) text, as its papers print them; anything else
 -- text. `currency` is an amount's, and null for any other value.
 CREATE FUNCTION policy.typed(name text, literal text) RETURNS TABLE (type text, value jsonb, currency char(3))

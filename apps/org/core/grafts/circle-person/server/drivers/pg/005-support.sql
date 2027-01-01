@@ -14,7 +14,7 @@
 
 -- Why a support mandate on these terms is not sound on the day, or null:
 -- a circle there is, not the assembly, whose seats are members' alone; a
--- person the coop knows, and no agent; a role of the circle's own or one
+-- person the org knows, and no agent; a role of the circle's own or one
 -- every working circle has;
 -- no support mandate the person holds on the day in another circle or
 -- role, since a person holds one at a time, while the same terms renew it;
@@ -28,7 +28,7 @@ BEGIN ATOMIC
   SELECT CASE
     WHEN c.id IS NULL THEN 'no circle ' || coalesce(support_flaw.circle, 'is named') || ': name the circle whose records the support is for'
     WHEN c.assembly THEN 'support is never held in the assembly, whose seats are members'' alone: name the circle whose records it is for'
-    WHEN p.address IS NULL THEN 'the person named is no one the coop knows: support is held by a person it knows, named by their address'
+    WHEN p.address IS NULL THEN 'the person named is no one the org knows: support is held by a person it knows, named by their address'
     WHEN p.kind <> 'person' THEN 'the person named is an agent: support is held by people, and an agent acts under its operator''s mandate'
     WHEN r.id IS NULL OR r.circle NOT IN (c.id, '*') THEN 'no role ' || coalesce(support_flaw.role, 'is named') || ' in ' || c.id || ': name one of its roles, or a role every working circle has'
     WHEN h.person IS NOT NULL
@@ -78,7 +78,7 @@ LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
     WHEN circle_person.support_flaw(payload ->> 'circle', payload ->> 'person', payload ->> 'role', payload ->> 'until', cella.verdict_date()) IS NOT NULL
-      THEN 'the support mandate''s terms are not sound (' || coalesce((circle_person.support_flaw(payload ->> 'circle', payload ->> 'person', payload ->> 'role', payload ->> 'until', cella.verdict_date()))::text, 'none') || '). Grant support in a circle, to a person the coop knows, as a role of it, until a day at most 30 days on.'
+      THEN 'the support mandate''s terms are not sound (' || coalesce((circle_person.support_flaw(payload ->> 'circle', payload ->> 'person', payload ->> 'role', payload ->> 'until', cella.verdict_date()))::text, 'none') || '). Grant support in a circle, to a person the org knows, as a role of it, until a day at most 30 days on.'
     WHEN s.person IS NULL OR s.granted <> cella.verdict_date() OR s.revoked IS NOT NULL
       OR to_char(s.until, 'YYYY-MM-DD') <> payload ->> 'until' OR s.organisation IS DISTINCT FROM payload ->> 'organisation'
       THEN 'the support mandate was not granted by this write. Grant it with this write, until the day and for the organisation it names.'

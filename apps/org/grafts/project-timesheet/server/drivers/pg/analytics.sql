@@ -35,7 +35,7 @@ COMMENT ON VIEW project_timesheet.costs IS 'audience: scoped by circle';
 -- billable time spent at the billing rate and all its time cost at the
 -- cost rate, in cents; the share of its budget spent; how far through its
 -- span it is; and its spend at completion at the pace so far. Its
--- spend and cost are in the coop's base, the rates' only currency, so its
+-- spend and cost are in the org's base, the rates' only currency, so its
 -- budget and its burn are read only for a project budgeted in the base:
 -- one in another currency has neither, never a share of unlike
 -- currencies, until foreign exchange is built. A project's own columns
@@ -100,7 +100,7 @@ COMMENT ON COLUMN project_timesheet.forecasts_contributions.person IS 'personal:
 -- Each project's time over its life: its hours and billable hours, what
 -- its billable time spent at the billing rate and what all of it cost at
 -- the cost rate, each summed by minutes before it is divided into hours
--- and rounded to the minor unit by the coop's rounding mode, which a
+-- and rounded to the minor unit by the org's rounding mode, which a
 -- project's page reads through the port as its reader. Every project has
 -- a row, one no one has logged time on a row of no figure, which is no
 -- one's and reads, so a project the page finds no row of is withheld.
@@ -139,7 +139,7 @@ GROUP BY b.project, e.person, e.circle;
 COMMENT ON VIEW project_timesheet.burn_contributions IS 'audience: contributions to project_timesheet.burn, read by timesheet; floor 5 contributors, largest 50%, two 80%; drawing on timesheet.months_contributions';
 COMMENT ON COLUMN project_timesheet.burn_contributions.person IS 'personal: whose time it is, which only the port reads';
 
--- Amounts held to the coop's base until foreign exchange is built, which
+-- Amounts held to the org's base until foreign exchange is built, which
 -- a report may sum with no currency beside them.
 COMMENT ON COLUMN project_timesheet.burn.spent IS 'money: base';
 COMMENT ON COLUMN project_timesheet.burn.cost IS 'money: base';

@@ -17,7 +17,7 @@ export type { Chosen } from '../../shared/models/templated.ts'
 
 export const slice: Slice = {
   name: 'membership-motion',
-  // How the founding page founds a coop.
+  // How the founding page founds an org.
   founds,
   extends: {
     motions: { item: async (db, motion) => ({ asked: (await asked(db, 'motion', [motion]))[0], people: (await people(db, [motion]))[0] }) },

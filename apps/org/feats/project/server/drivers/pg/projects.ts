@@ -4,7 +4,7 @@ import type { By, OpenProjects, Projects } from '../../ports/index.ts'
 
 // Who writes, as the write's transaction reads (`write` sets it; the
 // notary's `cella.actor()` names them only as it judges), the verdict
-// date and the coop's base currency.
+// date and the org's base currency.
 const by = `current_setting('cella.actor') AS actor, to_char(cella.verdict_date(), 'YYYY-MM-DD') AS today, cella.base() AS base`
 
 // A project's columns as evolve holds them, but its milestones, its

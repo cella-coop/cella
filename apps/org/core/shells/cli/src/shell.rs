@@ -20,7 +20,7 @@ pub struct Serve<'a> {
 /// is stopped, applies any new migration, then runs until stopped. Dev
 /// mode is Vite's dev server, whose sign-in page offers the fixture
 /// members; `prod` builds the shell and runs it as a scope's server,
-/// offering no one, or with `demo` a demo of a mock coop, offering its
+/// offering no one, or with `demo` a demo of a mock org, offering its
 /// fixture members, each marked as a demo member. Either way members sign
 /// in and sign every write with their own devices, and sessions are MACed
 /// with `.data/session.key`.
@@ -104,7 +104,7 @@ pub fn serve(repo: &Repo, steps: &Steps, how: &Serve) -> Result {
 
 /// The MCP shell, `apps/org/core/shells/mcp`, run by node until its
 /// agent's harness closes its stdin: its stdin and stdout are the agent's
-/// JSON-RPC, so this prints nothing, and it reaches the coop's server over
+/// JSON-RPC, so this prints nothing, and it reaches the org's server over
 /// HTTP alone, with no database, cluster or build. `server` and `agent` are
 /// handed on where given; else the shell reads `CELLA_SERVER` and `CELLA_AGENT`.
 pub fn mcp(repo: &Repo, server: Option<&str>, agent: Option<&str>) -> Result {
@@ -127,7 +127,7 @@ pub fn build(repo: &Repo, steps: &Steps, app: Option<&Path>) -> Result {
         return Ok(());
     }
     repo.install(steps)?;
-    // A build carries only the registry its coop's app.toml makes.
+    // A build carries only the registry its org's app.toml makes.
     let mut registry = repo.node("registry.mjs");
     registry.arg("--check");
     if let Some(app) = app {

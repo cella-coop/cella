@@ -23,9 +23,9 @@ the app that each read the core person and neither knows the other, and
 a person's roles are derived: a member is a person who holds a
 membership, a worker one who holds an employment. An agent is a later
 feat of the same shape. A contact, an organisation or a
-person the coop deals with, is not one: most contacts are organisations,
+person the org deals with, is not one: most contacts are organisations,
 so `contact` is a top-level feat of its own, and a person among them is
-no person of the coop. What everything grafts onto belongs in the
+no person of the org. What everything grafts onto belongs in the
 parent's core, not in a feat.
 
 A feat's name is unique in its app, at any depth, since it names its
@@ -60,7 +60,7 @@ circles to another core feat is a core graft, as `circle-policy` joins
 them to the register ([core grafts](#core-grafts)).
 
 Circles know no policy. A mandate, a right, open books' disclosure
-values, the publication and the coop's particulars are each copied from a policy as it is
+values, the publication and the org's particulars are each copied from a policy as it is
 adopted, and the circles keep them in their own tables by the policy's
 id; what reads the policy is the core graft joining the circles to the
 register, `circle-policy` ([core grafts](#core-grafts)).

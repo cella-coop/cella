@@ -130,7 +130,7 @@ export function numberOf(id: string, series: string): number {
 
 // The domain event an entry of the log is, or null for one that changes
 // no invoice's row: a payment, a row of its own, or a body's save. An
-// invoice is in the currency its entry names, `base`, the coop's, where
+// invoice is in the currency its entry names, `base`, the org's, where
 // it names none, as its fold reads it.
 export function event(entry: Entry, base: string): Event | null {
   const p = entry.payload
@@ -284,7 +284,7 @@ export function erased(entry: Entry): string[] {
 // founding carried, each event upcast from the version its entry was
 // written at to the latest and evolved on the invoice it names. An
 // entry's erasures follow its event, as its folds are followed by them.
-// `base` is the coop's base currency, `cella.base()`.
+// `base` is the org's base currency, `cella.base()`.
 export function replay(entries: Iterable<Entry>, base: string): Map<string, Evolved> {
   const state = new Map<string, Evolved>()
   for (const entry of entries) {

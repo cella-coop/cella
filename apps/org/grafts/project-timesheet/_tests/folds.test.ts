@@ -1,11 +1,11 @@
 // project-timesheet's fold (`server/drivers/pg/004-folds.sql`), on a database holding
 // the app's core, the project and timesheet feats and this graft, in a
 // transaction rolled back after: an entry the timesheet feat's fold logged
-// booked to the project its entry names, one naming none left the coop's
+// booked to the project its entry names, one naming none left the org's
 // own, and one booked to an archived project refused as its handler's
-// was; a rate and a cost held to the coop's base, and a project budgeted
+// was; a rate and a cost held to the org's base, and a project budgeted
 // in ISK given no budget nor burn against them; and its spend and cost
-// summed by minutes before they round, by the coop's mode. Run by `cella
+// summed by minutes before they round, by the org's mode. Run by `cella
 // test slice project-timesheet`.
 
 import { after, before, test } from 'node:test'
@@ -39,7 +39,7 @@ after(async () => {
   await db.end()
 })
 
-test('an entry folds booked to the project its entry names, one naming none the coop\'s own, one to an archived project refused', async () => {
+test('an entry folds booked to the project its entry names, one naming none the org\'s own, one to an archived project refused', async () => {
   await fold(1, logged('9001', 'folded-site'))
   await fold(2, logged('9002'))
   assert.deepEqual((await db.query(`SELECT entry, project FROM project_timesheet.booking WHERE entry IN (9001, 9002)`)).rows, [
@@ -50,7 +50,7 @@ test('an entry folds booked to the project its entry names, one naming none the 
   await db.query('ROLLBACK TO SAVEPOINT refused')
 })
 
-test('a rate and a cost are in the coop\'s base, and a project budgeted in another currency has no budget nor burn read against them', async () => {
+test('a rate and a cost are in the org\'s base, and a project budgeted in another currency has no budget nor burn read against them', async () => {
   for (const table of ['rate', 'cost']) {
     await db.query('SAVEPOINT unlike')
     await assert.rejects(
@@ -64,7 +64,7 @@ test('a rate and a cost are in the coop\'s base, and a project budgeted in anoth
   assert.deepEqual(rows, [{ budget: null, burn: null }])
 })
 
-test('a project\'s spend and cost sum minutes at the rate before they round, by the coop\'s mode, so twenty minutes at 3 an hour are 1 in every mode, ten a half each mode rounds its own way, and two entries of ten 1 again', async () => {
+test('a project\'s spend and cost sum minutes at the rate before they round, by the org\'s mode, so twenty minutes at 3 an hour are 1 in every mode, ten a half each mode rounds its own way, and two entries of ten 1 again', async () => {
   await db.query('SAVEPOINT minutes')
   try {
     await db.query(`INSERT INTO project.project (id, title, started) VALUES ('folded-minutes', 'Folded, minutes', '2041-01-02')`)

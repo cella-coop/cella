@@ -36,7 +36,7 @@ export interface Founder {
 // founders' terms by the page's write, signed by the first founder's
 // device, its TEST-ONLY key derived here from their address and label and
 // kept as this browser's own, as the dev sign-in keeps one; founded, the
-// new coop's Inbox, loaded afresh under the first founder's session.
+// new org's Inbox, loaded afresh under the first founder's session.
 // Until this browser runs the page's script, its button does nothing, so
 // the page the server sends reads as busy and a click waits for it.
 export class FoundState {
@@ -149,7 +149,7 @@ export class FoundState {
         location.assign('/inbox')
         return
       }
-      this.problem = ('done' in result ? result.done?.reason : undefined) ?? 'the coop could not be founded'
+      this.problem = ('done' in result ? result.done?.reason : undefined) ?? 'the org could not be founded'
     } finally {
       this.busy = false
     }

@@ -4,7 +4,7 @@
 
 -- What `storing` stored, in the write of entry `n`, by its actor on its
 -- day: the blob `stored` names, folded by blob's `blob.fold_storing`, of
--- the coop's own with its name and the bytes its entry keeps, personal
+-- the org's own with its name and the bytes its entry keeps, personal
 -- with its name `redacted` and its bytes null, as erasure leaves them;
 -- then the file under the id it names, pointing at that blob, of its
 -- class and about its subject.
@@ -17,7 +17,7 @@ BEGIN
 END
 $$;
 
--- file:file:upload: the coop's own file, uploaded by the entry's actor
+-- file:file:upload: the org's own file, uploaded by the entry's actor
 -- on its day.
 CREATE FUNCTION file.fold_upload(entry jsonb) RETURNS void
 LANGUAGE sql

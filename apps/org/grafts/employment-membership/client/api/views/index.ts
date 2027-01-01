@@ -27,7 +27,7 @@ export const app: App = mounted('employment-membership', [], [
       },
     ],
     // People grouped by where they stand on the path: members,
-    // candidates and former members are the coop's real split.
+    // candidates and former members are the org's real split.
     look: { by: 'stage', lanes: { stage: ['employee', 'candidate', 'invited', 'member', 'gone'] } },
     page: {
       blocks: [{ tab: peopleTabs.membership, block: PathBlock }],

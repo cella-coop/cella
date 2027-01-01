@@ -38,15 +38,19 @@ it may name a product as an inspiration, "inspired by Linear" or
 "inspired by Notion's block editor", once where naming it helps, never
 in wording that reads as copying it: no product's possessive as the
 model of a part, no "as it chooses them", and never what another
-product would do as the test. A product a coop runs today, named as a
+product would do as the test. A product an org runs today, named as a
 fact, is no reference. No tool sees it; review holds it.
 
 ## Spelling
 
-Write "coop" and "coops", never with a hyphen, in every string, reason,
-comment, fixture, doc and test. A proper name keeps its own spelling,
-as "Co-operatives UK" and a legal form's "co-operative" do; `cella
-check spelling` refuses the hyphenated word by file and line.
+The subject cella serves is an org, written "org" ("organization" where a
+sentence reads better whole) in every string, reason, comment, fixture,
+doc and test; "coop" names only a cooperative as such (a legal form, a
+fixture org that is one, as Lanterne is, the coop template, concors and
+civitas), and is never written with a hyphen. A proper name keeps its
+own spelling, as "Co-operatives UK" and a legal form's "co-operative" do;
+`cella check spelling` refuses the hyphenated word by file and line. No
+tool sees which of the two a sentence means; review holds it.
 
 ## Labels of a write
 

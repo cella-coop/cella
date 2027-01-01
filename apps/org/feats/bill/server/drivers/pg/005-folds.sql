@@ -2,7 +2,7 @@
 -- before it (architecture/commands.md, "Folds").
 
 -- bill:bill:record: the bill under the id the entry names, in its circle,
--- in the currency the entry names, the coop's base where it names none,
+-- in the currency the entry names, the org's base where it names none,
 -- recorded on the entry's day by its actor, and its lines and each levy
 -- stacked on a line's VAT, as the entry keeps them, in its circle. A
 -- record that merged into a bill recorded before adds nothing.

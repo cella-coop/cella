@@ -127,7 +127,7 @@ const scheduling = (input: Schedule, open: Open): Write<Scheduled> => ({
     const base = `${input.circle}-${input.day}`
     const { taken, known, by } = await port.claim(base, input.circle)
     if (!known) {
-      throw refusal(`no circle ${input.circle}: a meeting names its circle by its id`, 'Choose a circle the coop has, by its id.')
+      throw refusal(`no circle ${input.circle}: a meeting names its circle by its id`, 'Choose a circle the org has, by its id.')
     }
     const id = taken ? `${base}-${taken + 1}` : base
     const named = { meeting: id, circle: input.circle, title: input.title, at: `${input.day}T${input.time}`, place: input.place ?? '', link: input.link || null }

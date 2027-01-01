@@ -5,7 +5,7 @@ updated = 2026-12-28
 
 A document's lines, their amounts and the taxes on them
 (`@cella/org-vat`), the one way every feat that bills or is billed counts them, so an invoice the
-coop issues and a bill it receives add up alike. The `invoice` and
+org issues and a bill it receives add up alike. The `invoice` and
 `bill` feats each keep their own lines in their own schema and take the
 arithmetic from here, never from each other.
 
@@ -20,7 +20,7 @@ the circles' and the register's
 
 - `cella.line_amount(quantity numeric, unit_price bigint)`: a line's
   amount in cents, its quantity times its unit price rounded to the cent by the
-  coop's rounding mode, `cella.rounding()`.
+  org's rounding mode, `cella.rounding()`.
 - `cella.line_vat(amount bigint, rate numeric)`: the tax on a line's
   amount at a rate in percent (`5.50`), rounded to the cent by the same
   mode, each levy's on its own. A document's tax is the sum of its lines'
@@ -62,10 +62,10 @@ lowest of its reduced ones, apart from a supply exempt from VAT, which
 bears none. All three countries round a line's VAT to the cent, a half
 cent away from zero (in Spain by Ley 46/1998, art. 11; in the UK one of
 the ways HMRC's VAT Notice 700, section 17.5.1, allows, kept
-consistently), which is the coop's rounding mode unless its record
+consistently), which is the org's rounding mode unless its record
 names another.
 
-The United States levies no VAT, so a line in a coop there carries a
+The United States levies no VAT, so a line in an org there carries a
 rate of 0 unless it names another, and its VAT is nothing; what a sale
 owes is its state's and locality's sales tax, which no table of the
 library holds: an invoice reads it from a rate service at the sale's

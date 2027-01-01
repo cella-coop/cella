@@ -1,6 +1,6 @@
 +++
 title = "invoice-transaction"
-updated = 2026-12-26
+updated = 2026-12-28
 +++
 
 An issued invoice, its payments and its void post balanced transactions,
@@ -258,7 +258,7 @@ Invoices to issue from a spreadsheet, a CSV with a row for each line,
 rows sharing an `invoice` making one and an `address` column giving the
 address billed, without which an invoice is refused at issue: the
 importer `invoices`, each issued now, a call of one, as the importing
-member, numbered in the coop's current series, the latest with numbers left, as the invoice feat's published `invoice.numbering` reads it, and posted.
+member, numbered in the org's current series, the latest with numbers left, as the invoice feat's published `invoice.numbering` reads it, and posted.
 Invoices issued before cella are in the old books and come in through the
 FEC as entries, so nothing is posted twice
 ([import](../../feats/import/index.md)). A unit price is read by string into
@@ -269,7 +269,7 @@ rounded.
 An invoice in UBL 2.1 from another tool, as EN 16931 and Peppol BIS
 Billing 3.0 lay it out, one to a file: the importer `ubl`, read through
 the invoice's UBL codec ([standards](../../feats/invoice/index.md#standards))
-and issued now as the CSV's are, in the coop's current series, as the
+and issued now as the CSV's are, in the org's current series, as the
 importing member, and posted, its line labelled by the other tool's
 number and due the day it names, refused with why where that day is
 before the one it is issued. It is read exactly or not at all: a
@@ -277,8 +277,8 @@ line whose amount is not its quantity times its price, a price past the
 currency's decimals, a total that does not add up, a VAT subtotal's
 taxable amount, tax or rate, or a total without VAT or payable, that
 says other than its lines make, a tax stated where it is not subject to
-VAT, VAT the coop would
-round otherwise, a rate past two decimals, a currency but the coop's,
+VAT, VAT the org would
+round otherwise, a rate past two decimals, a currency but the org's,
 and anything the codec does not read are refused with why, never
 rounded: an allowance or a charge, a buyer's reference or a means of
 payment, a buyer's VAT number, registration or Peppol endpoint, an

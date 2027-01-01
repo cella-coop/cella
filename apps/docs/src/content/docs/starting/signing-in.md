@@ -6,21 +6,21 @@ sidebar:
   order: 2
 ---
 
-The app knows everyone in the coop by the address they sign with, and
+The app knows everyone in the org by the address they sign with, and
 each device they use holds a key that signs what they do. There is no
 password: your browser makes its own key, which never leaves it.
 
 ## Your first device
 
-You join from the invitation link the coop sent you.
+You join from the invitation link the org sent you.
 
-1. Open the link. The page reads **Join Lanterne** (your coop's name)
+1. Open the link. The page reads **Join Lanterne** (your org's name)
    and says whom it invites.
 2. Give this device a name under **This device**, such as *laptop*.
 3. Choose **Take up the invitation**. The browser makes its key, and
    that key signs your acceptance.
 
-If the coop hired you first, your hire set up your first device.
+If the org hired you first, your hire set up your first device.
 
 ## Signing in
 
@@ -56,7 +56,7 @@ Enrol only a browser you are holding.
 Your **Account** settings (account menu, then **Settings**) hold:
 
 - **Name**, **Email** and **Phone**, each saved as you leave it;
-- **My figures in open books**: whether your coop's open books rule may
+- **My figures in open books**: whether your org's open books rule may
   share totals that include your own figures. It is off (**Kept**) by
   default and only you can switch it;
 - **Theme**: the system's, light or dark;
@@ -70,7 +70,7 @@ only one.
 
 ## People
 
-**People** lists everyone the coop knows, by name, with the circles they
+**People** lists everyone the org knows, by name, with the circles they
 sit in; **Member** and **Worker** are fields to filter and group by. A person's page
 has four tabs:
 
@@ -85,7 +85,7 @@ has four tabs:
 A tab with nothing in it is not shown. On your own page you can
 **Rename** yourself from the header, and your current device is marked.
 
-The circles, seats and mandates on a person's page are the coop's
+The circles, seats and mandates on a person's page are the org's
 structure, which members read. Someone who is not a member sees none of
 it.
 
@@ -110,7 +110,7 @@ person's profile or revokes another person's device.
 | "a person edits their own profile alone" | Sign in as the person whose profile it is. |
 | "a person opts their own figures in or out of open books' disclosure rule alone" | Sign in as the person whose figures they are: no mandate, motion or role opts in for them. |
 | "device (its key) is another person's, and a person revokes only their own" | Sign in as the person whose device it is. |
-| "no device (its key) is enrolled" | Name a device the coop holds. |
+| "no device (its key) is enrolled" | Name a device the org holds. |
 | "a person enrols a device for their own address alone" | Sign in as the person the device is for. |
 
 ## Where it connects

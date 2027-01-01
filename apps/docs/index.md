@@ -1,6 +1,6 @@
 +++
 title = "Docs"
-updated = 2026-12-23
+updated = 2026-12-28
 +++
 
 `apps/docs` (`@cella/docs`) is cella's docs shell, for the people who
@@ -40,7 +40,7 @@ meets them, each listing the pages of its directory:
 | Deciding together | `deciding/` | motions, meetings, and installing a feature by motion |
 | The books | `books/` | accounts, the journal, bills, invoices, expenses, returns and reports |
 | Work and people | `work/` | membership, employment, timesheets, payslips, projects, tasks, contacts, documents, files and imports |
-| The features a coop installs | `features/` | one table of every feat, what it is for, whether it is builtin, and its page |
+| The features an org installs | `features/` | one table of every feat, what it is for, whether it is builtin, and its page |
 
 A section's `index.md` introduces it and links its pages; each page sets
 its place in the sidebar by `sidebar.order`. A page about a feature is

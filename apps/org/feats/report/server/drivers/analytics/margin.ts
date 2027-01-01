@@ -9,7 +9,7 @@ const n = (v: Value | undefined) => (v === null || v === undefined ? null : Numb
 const m = (v: Value | undefined) => whole(v, true)
 
 // A percent to a tenth, as SQL's `round(x, 1)` shows it, half away from
-// zero: a figure, not money, which rounds by the coop's mode, `divided`.
+// zero: a figure, not money, which rounds by the org's mode, `divided`.
 const tenths = (x: number) => (Math.sign(x) * Math.round(Math.abs(x) * 10)) / 10
 
 // A percent the port reads, `90` or `12.5`, in hundredths of a percent,

@@ -33,7 +33,7 @@ export const whole = (minor: number, box = '?'): string => {
 // refused, since HMRC takes pounds only.
 export function body(periodKey: string, r: VatReturn): string {
   if (r.currency !== 'GBP') {
-    throw new Error(`a VAT return in ${r.currency} is refused: HMRC takes a return in GBP, the base of a UK coop's books`)
+    throw new Error(`a VAT return in ${r.currency} is refused: HMRC takes a return in GBP, the base of a UK org's books`)
   }
   if (!/^[A-Z0-9#]{4}$/.test(periodKey)) {
     throw new Error(`“${periodKey}” is no period key HMRC gives: it is four characters, as an obligation names it`)

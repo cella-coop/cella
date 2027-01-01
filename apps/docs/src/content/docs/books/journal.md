@@ -1,12 +1,12 @@
 ---
 title: The journal
-description: The coop's journal of balanced entries, where every movement of money is recorded once and never changed.
+description: The org's journal of balanced entries, where every movement of money is recorded once and never changed.
 feats: [transaction]
 sidebar:
   order: 2
 ---
 
-The journal is the coop's record of every movement of money, as
+The journal is the org's record of every movement of money, as
 double-entry entries. Each entry is a set of lines, each debiting or
 crediting one account, and its debits always equal its credits. Every
 balance and statement in the app is summed from the journal; nothing
@@ -14,7 +14,7 @@ stores a balance beside it.
 
 ## What you see
 
-**Transactions** sits in the sidebar's Books group (a coop can arrange
+**Transactions** sits in the sidebar's Books group (an org can arrange
 its groups by motion). Its caption reads "The journal: every
 transaction in order", and it lists entries month by month, the latest
 first. Each row shows:
@@ -31,7 +31,7 @@ The entry's number (`je-0001` and up, with no gaps) and the entry it
 corrects, if any, are hidden columns you can show.
 
 An entry's page is titled by its label, with its number beneath. Its
-properties are its **Date**, its **Receipt** (its place in the coop's
+properties are its **Date**, its **Receipt** (its place in the org's
 log) and, for a correction, the entry it **Corrects**. It opens on its
 **Lines**: each line's **Account**, **Debit** and **Credit**, each
 account linking to its page. Below them are its **Notes**, where
@@ -58,7 +58,7 @@ records, in the same step as that event:
 - distributing a year's surplus ([Returns](/books/returns/));
 - a member's subscription, payments in, draws and capital repaid
   ([Accounts](/books/accounts/));
-- entries carried over from the coop's previous tool by an import
+- entries carried over from the org's previous tool by an import
   ([Imports](/work/imports/)).
 
 If the entry is refused, the event is refused with it: a bill is never
@@ -76,12 +76,12 @@ second correction has to build on the latest one.
 ## Currency
 
 Each entry carries one currency, the currency of the document it
-posts. Today the journal is kept in the coop's base currency only, and
+posts. Today the journal is kept in the org's base currency only, and
 an entry in any other is refused until foreign exchange is built.
 
 ## Sales taxes
 
-Each sales tax the coop charges or pays is posted to its own accounts.
+Each sales tax the org charges or pays is posted to its own accounts.
 In France or Spain that is the VAT alone. In Quebec the GST and the QST
 stacked on it are each owed in their own account, `2200` and `2210`,
 and each is claimed back on purchases, bills and expenses alike, in its
@@ -96,12 +96,12 @@ back of it and what is owed, month by month, for its return.
 
 A line that is one person's own figure, such as a member's draw or the
 capital they pay in, names that person. Its amount is their personal
-data: the coop's log keeps only a sealed commitment to it, never the
+data: the org's log keeps only a sealed commitment to it, never the
 figure itself.
 
 ## Who may
 
-Powers come from a mandate, a collective mandate or a right the coop
+Powers come from a mandate, a collective mandate or a right the org
 adopts by motion.
 
 - **Post an entry or correct one**: `record-entry`, with no limit,
@@ -117,7 +117,7 @@ adopts by motion.
   expenses, and Brand's print buyer for Brand's bills.
 - **Read the journal**: whoever holds `record-entry`, `carry-books` or
   `close-period` reads every line. Every other member reads the lines
-  on the coop's own accounts in the circles they read, and the lines on
+  on the org's own accounts in the circles they read, and the lines on
   their own capital account. An entry shows wherever one of its lines
   does.
 - **Discuss an entry** in its Notes: `discuss` in the entry's circle,
@@ -135,7 +135,7 @@ feature it is.
 | "*entry* is dated *day*, in no period of the books" | Date the entry in a period the books hold. |
 | "*period* is closed: *entry* cannot post into it" | Date it in an open period. |
 | "*entry* posts to *code*, a cash account: money moves through pay or payroll" | Move money through the write that pays it: a bill's, an expense's, a pay run's, or a payment to a supplier. |
-| "an entry in *currency* is refused: the journal is kept in the coop's base, *base*, until foreign exchange is built: record it in *base*" | Record it in the base currency. |
+| "an entry in *currency* is refused: the journal is kept in the org's base, *base*, until foreign exchange is built: record it in *base*" | Record it in the base currency. |
 | "*corrected* moved: its correction is *latest*, not *base*. Read its latest correction and correct again." | Someone corrected it since you read it; correct the latest correction. |
 
 ## Where it connects

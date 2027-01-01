@@ -1,7 +1,7 @@
 CREATE SCHEMA document_membership;
 
 -- A member's reading of a document's version, on a day: what joining asks
--- of a new member, to read the texts the coop adopted. The version is
+-- of a new member, to read the texts the org adopted. The version is
 -- named by id and the member by address, with no foreign key into either
 -- feat. A member reads a version once; a later version is read anew. A
 -- link, no record of its own: it keeps no circle and reads where its
@@ -35,7 +35,7 @@ LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
     WHEN p.member IS DISTINCT FROM cella.actor() THEN 'a member may mark only their own reading. Mark a text read as yourself.'
-    WHEN v.id IS NULL THEN 'no version ' || coalesce(p.version::text, 'none') || '. Name a version the coop holds.'
+    WHEN v.id IS NULL THEN 'no version ' || coalesce(p.version::text, 'none') || '. Name a version the org holds.'
     WHEN r.read IS DISTINCT FROM cella.verdict_date()
       THEN 'the write did not mark the reading of ' || coalesce(p.version::text, 'none') || ' on its day. Mark the version read.'
   END

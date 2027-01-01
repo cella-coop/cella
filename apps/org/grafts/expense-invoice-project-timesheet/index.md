@@ -1,6 +1,6 @@
 +++
 title = "expense-invoice-project-timesheet"
-updated = 2026-12-18
+updated = 2026-12-25
 +++
 
 Retired. A project's margin, its budget burn, its forecasts and its watch

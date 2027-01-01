@@ -168,7 +168,7 @@ const minor = (figure: string, exponent: number, literal: string): string => {
 // `policy.marks` and `policy.typed` type it: an amount in the minor units
 // of its currency, by `exponent`, `€` the euro's sign; a share or a number
 // as its decimal; a day as YYYY-MM-DD; a value named `role` or `power`, or
-// ending so, by its id; the coop's SIREN and capital, and anything else,
+// ending so, by its id; the org's SIREN and capital, and anything else,
 // text; an amount in a currency `exponent` holds none of, text.
 export function marked(policy: string, legal: string, exponent: Exponent): ValueRow[] {
   const out: ValueRow[] = []

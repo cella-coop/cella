@@ -19,7 +19,7 @@ $$;
 -- returns:distribution:draft: the year's split as its handler drafts
 -- it, from the surplus and the percents the entry keeps: the basis of the
 -- terms governing the year, and each share split from the surplus to the
--- minor unit, in the currency the entry names, the coop's base where it
+-- minor unit, in the currency the entry names, the org's base where it
 -- names none.
 CREATE FUNCTION returns.fold_draft(entry jsonb) RETURNS void
 LANGUAGE plpgsql AS $$

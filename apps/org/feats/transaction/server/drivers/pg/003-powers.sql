@@ -4,6 +4,6 @@
 INSERT INTO cella.power (op, power, amount, owner) VALUES
   ('transaction:transaction:post', 'record-entry', NULL, 'transaction');
 
--- An entry of the coop's books is the root's: a post names no circle, its
+-- An entry of the org's books is the root's: a post names no circle, its
 -- row the assembly's.
 SELECT circle.register_rootward('transaction:transaction:post', 'transaction');

@@ -17,8 +17,8 @@ export { against } from '../drivers/pg/replay.ts'
 // given.
 const uploaded = { file: { kind: 'file', required: true } } as const satisfies FormFields
 
-// The files the coop keeps, each one's bytes for whoever may open them,
-// and a file of the coop's own uploaded from the collection's page.
+// The files the org keeps, each one's bytes for whoever may open them,
+// and a file of the org's own uploaded from the collection's page.
 export const slice: Slice = {
   name: 'file',
   queries: { ...contract, ...queries },

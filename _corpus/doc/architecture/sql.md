@@ -24,7 +24,7 @@ creation, and refuses a statement of a form it does not read, so none
 passes unread. Only the notary's SQL is exempt, and a node's core also
 makes event triggers and grants roles.
 
-A coop's customisations are custom feats: a feat of its own, with its own
+An org's customisations are custom feats: a feat of its own, with its own
 schema, SQL and grafts, built on the same primitives and enabled by
 motion. Custom feats are how cella is extended.
 
@@ -40,7 +40,7 @@ circle table, `circle text NOT NULL DEFAULT circle.assembly() REFERENCES
 circle.circle`. Data is scoped by circle, as in an ERP: a record that is
 a circle's work names that circle, as a project names the circle that
 runs it and an expense the one it was spent for, and a record that is
-the whole coop's, the books, pay, membership, invoices and contacts and
+the whole org's, the books, pay, membership, invoices and contacts and
 every record no circle runs, is the root's, the assembly's, which a
 write naming no circle names. Three records are never the root's by
 default, and their `circle` has none: a circle's settings
@@ -215,7 +215,7 @@ that currency's minor units beside its code
 
 The **currency belongs to the document**, never to each amount: every
 table holding a `cella.amount` carries `currency char(3) NOT NULL
-DEFAULT cella.base()`, the coop's base currency, its jurisdiction
+DEFAULT cella.base()`, the org's base currency, its jurisdiction
 record's ([the jurisdiction record](locales.md#the-jurisdiction-record)), or reaches a table that does by its
 foreign key, as an invoice's lines and payments reach the invoice, and
 all its amounts are in that currency. `cella check feats` refuses a `cella.amount` column on a table that
@@ -291,7 +291,7 @@ block; and a slice's or a core library's function that calls one, since
 only the app's write appends (`tools/sql-check.mjs`, its negative test
 in `tools/_tests/powers.test.mjs`). SQL built at run time and run by
 `EXECUTE` is review's, as [writes stay home](graft-placement.md#writes-stay-home) says.
-Data a coop holds enters by its commands, as the fixture's founding and
+Data an org holds enters by its commands, as the fixture's founding and
 every write after it do. A migration's id is stable: its app, the feat or graft whose
 SQL it is, and its file name, `org:membership/003-seats.sql`, or
 `org:core/notary/001-cella.sql` for a core, so a feat that moves in the
@@ -432,7 +432,7 @@ comment, one of two:
   row-level policy takes, never by the circle alone. Only core's field
   store publishes one, `audience: scoped by circle as read by feat`.
 - **shared**, `audience: shared by <columns>`: only sums and counts,
-  grouped by the columns it names and no finer. It is the whole coop's
+  grouped by the columns it names and no finer. It is the whole org's
   figure, read by every reader, and a report filters it by no field
   below that grain. It sums at its own top level, each key of its
   `GROUP BY` a column it shows and names, as `payslip.months` sums by
@@ -463,7 +463,7 @@ Beside its contributions a counted view's contract declares its
 <p>%, two <q>%`, the fewest contributors a cell of it may count, the most
 of any one measure one of them may put in, and two of them, in percent.
 It is the slice's default, the values its cells are released at where
-the coop's disclosure rule names none for the view
+the org's disclosure rule names none for the view
 ([open books](../../../apps/org/core/feats/circle/index.md#open-books)); the
 disclosure study's defaults, 5, 50 % and 80 %, are every floor's today.
 A measure that is a legally special category of a person's data, as

@@ -1,9 +1,9 @@
 +++
 title = "Document"
-updated = 2026-12-26
+updated = 2026-12-28
 +++
 
-The coop's texts: statutes, internal rules, rate cards, policies and
+The org's texts: statutes, internal rules, rate cards, policies and
 minutes, written together and adopted by motion. A document is a Loro
 tree of blocks that members edit at once; a version is a named, immutable
 point in its history, named by the hash of its canonical form; adoption
@@ -62,7 +62,7 @@ kind no slice keeps, is none.
 A document may be generated from a circle's policies, as the statutes
 are from the assembly's: `document.generated` names the circle, by id
 as the policy register names it, and the template, the fixed text of the
-coop's legal form, as blocks (the fragments `create` takes). In the
+org's legal form, as blocks (the fragments `create` takes). In the
 template, an `embed` block of kind `policies` stands where the policies
 read, its `ref` a kind (`procedure`, `mandate` or `rule`), or empty for
 every kind. Generating replaces each with one `numbered` block per
@@ -394,7 +394,7 @@ What each does:
   onto the draft and leaves it with a canonical form (bytes that are not
   are thrown, not logged), appends it with a receipt and submits its
   BLAKE3 digest, its number and its bytes in hex: a document's text is
-  the coop's, so the log keeps it as it is.
+  the org's, so the log keeps it as it is.
 - `version` (confluent) merges the updates, snapshots the document at
   the given frontier or the latest, and saves it with its frontier and
   version vector; the payload carries the hash the database computed,

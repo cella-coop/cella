@@ -3,7 +3,7 @@
 // ISO 3166-1 code, whole in the feat's shape; a state or province by its
 // ISO 3166-2 code, and a locality by its law's name after its state's or
 // its country's code and a slash, each setting only what it changes of
-// the level above. The registry merges the levels a coop's record names,
+// the level above. The registry merges the levels an org's record names,
 // the most specific winning.
 
 // What a level below the country may set: any part of the shape, an

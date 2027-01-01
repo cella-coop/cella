@@ -8,7 +8,7 @@
 // which she is no project member of, is refused, naming Brand. Thomas,
 // neither a project member of the shop nor holding charge-project over
 // Brand, is refused, naming Brand, and files once he holds it over the
-// coop, as finance does. Run by `cella test slice expense-project`.
+// org, as finance does. Run by `cella test slice expense-project`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -74,7 +74,7 @@ test('a project member files their own expense under the project they hold the r
   assert.match(why, /charge-project/, 'it names the power the filing asks over the project')
 })
 
-test('one who neither is a project member nor holds charge-project over its circle is refused, and files once they hold it over the coop', async () => {
+test('one who neither is a project member nor holds charge-project over its circle is refused, and files once they hold it over the org', async () => {
   const why = reason(await rebill({ expense: 'ex-9002', project: 'shop' }, as(thomas)))
   assert.match(why, /^expense-project:expense:rebill binds a record of brand: the actor holds no mandate for charge-project over brand's records/)
   await db.query(

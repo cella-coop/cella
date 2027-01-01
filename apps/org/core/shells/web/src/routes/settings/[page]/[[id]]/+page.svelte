@@ -9,7 +9,7 @@
 
   const name = $derived(here.params.page ?? '')
   // The one thing a page of one is of, `/settings/<name>/<id>`; none on a
-  // page of the coop's or the person's own.
+  // page of the org's or the person's own.
   const id = $derived(here.params.id ?? '')
   // Its writes are posted to the page's, and a save that took or reached
   // a verdict reads the page again.

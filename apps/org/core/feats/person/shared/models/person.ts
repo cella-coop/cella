@@ -55,7 +55,7 @@ export interface Forget {
   person: string
 }
 
-// A founder, whom a coop's founding brings in as a person, by the address
+// A founder, whom an org's founding brings in as a person, by the address
 // they sign with and their name, with the one device they sign with: its
 // public key in hex, the algorithm it is in and its label.
 export interface Founder {
@@ -66,7 +66,7 @@ export interface Founder {
   label: string
 }
 
-// The founders of a coop, which person's part of its founding writes.
+// The founders of an org, which person's part of its founding writes.
 export interface Found {
   founders: Founder[]
 }

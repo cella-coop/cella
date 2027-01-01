@@ -2,7 +2,7 @@
   import { date, Field, Form, Section, Table, type Column } from '@cella/org-ui'
   import type { Text, Texts } from '../../shared/models/reading.ts'
 
-  // Joining's reading: each text the coop adopted, in its binding
+  // Joining's reading: each text the org adopted, in its binding
   // version, and whether the member has read it; a member marks their own.
   // A reading of a version its reader cannot read is a Restricted row
   // after them, linking nowhere, keyed by its place, since it shows no id.
@@ -20,7 +20,7 @@
 </script>
 
 <Section title="Texts">
-  <Table {columns} {rows} href={(t: Row) => (t.document === null ? undefined : `/documents/${t.document}`)} empty="The coop has adopted no text yet." />
+  <Table {columns} {rows} href={(t: Row) => (t.document === null ? undefined : `/documents/${t.document}`)} empty="The org has adopted no text yet." />
   {#if data.own && unread.length}
     <Form action="read" submit="Mark read" tone="quiet" inline>
       <Field label="Text" name="version" options={unread} value={unread[0].value} />

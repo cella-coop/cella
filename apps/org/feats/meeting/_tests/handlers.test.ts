@@ -138,7 +138,7 @@ test('what the triggers and the hold\'s guard would refuse is refused before the
   assert.equal(reason(await once(add, { meeting: made, title: 'Any other business' }, as(keeper), open)), `${made} was held on 2026-10-24: its agenda is fixed`)
   assert.equal(reason(await once(cancel, { meeting: made }, as(keeper), open)), `${made} was held on 2026-10-24`)
   assert.equal(reason(await once(move, { meeting: ahead.meeting, item: 999999, to: 0 }, as(keeper), open)), `${ahead.meeting} has no item 999999`)
-  assert.equal(reason(await once(hold, { meeting: 'nowhere' }, as(keeper), open)), 'no meeting nowhere. Name a meeting the coop holds.')
+  assert.equal(reason(await once(hold, { meeting: 'nowhere' }, as(keeper), open)), 'no meeting nowhere. Name a meeting the org holds.')
   assert.equal(seen.appends, 0, 'no refused write reached the append')
   settledOf(await once(cancel, { meeting: later }, as(keeper), open))
   assert.equal(reason(await once(minute, { meeting: later }, as(keeper), open)), `${later} was cancelled: it has no minutes`)

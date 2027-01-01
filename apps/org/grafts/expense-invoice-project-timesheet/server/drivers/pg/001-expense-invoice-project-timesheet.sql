@@ -3,7 +3,7 @@ CREATE SCHEMA expense_invoice_project_timesheet;
 -- When a project is watched, from a day on: once its billable time has
 -- spent `burn` percent of its budget, or once what it invoiced keeps less
 -- than `margin` percent after its costs. A parameter, seeded with the
--- coop's figures; a threshold per project is not built.
+-- org's figures; a threshold per project is not built.
 CREATE TABLE expense_invoice_project_timesheet.threshold (
   circle text NOT NULL DEFAULT circle.assembly() REFERENCES circle.circle,
   since date PRIMARY KEY,

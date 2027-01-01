@@ -1,6 +1,6 @@
 +++
 title = "Lanterne"
-updated = 2026-12-26
+updated = 2026-12-28
 +++
 
 # Lanterne
@@ -401,7 +401,7 @@ work for their circle, unbooked, never a project member), and what the coop char
   VAT number and logo are `scope.toml`'s, which `cella seed` words as its
   particulars, a rule of the assembly the founding motion adopts as its
   last action, protected by the extraordinary assembly's procedure
-  ([the coop's particulars](../../core/feats/circle/index.md#the-coops-particulars)):
+  ([the org's particulars](../../core/feats/circle/index.md#the-orgs-particulars)):
   its invoices print them, and the shell calls it Lanterne and draws its
   logo, a lantern whose amber glass glows on a teal tile, in the
   selector, the sign-in card and the gate. Its capital

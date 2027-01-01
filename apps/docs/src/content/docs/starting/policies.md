@@ -1,14 +1,14 @@
 ---
 title: Policies
-description: The coop's policies, each a sentence a circle adopted by motion, and where to read them.
+description: The org's policies, each a sentence a circle adopted by motion, and where to read them.
 feats: [policy]
 sidebar:
   order: 4
 ---
 
 A policy is one binding sentence a circle adopted by motion. Every
-mandate, right, rule and procedure in the coop is a policy, and the app
-reads its values from the sentence as it is adopted, so what the coop
+mandate, right, rule and procedure in the org is a policy, and the app
+reads its values from the sentence as it is adopted, so what the org
 agreed is what the app enforces.
 
 ## What a policy is
@@ -20,7 +20,7 @@ Each policy has a kind:
 - **Right**: what every person, member or employee may do as such.
   *Every employee holds log-time, to log, correct and submit their own
   time.*
-- **Rule**: what else the coop agreed. *At least 15 % of each year's
+- **Rule**: what else the org agreed. *At least 15 % of each year's
   surplus goes to the reserves.*
 - **Procedure**: how a circle decides. *A motion passes if no one
   objects.*
@@ -36,11 +36,11 @@ earlier policy, which then ends the day the new one applies.
 
 ## Defaults of the legal form
 
-Your coop's legal form comes with default policies, the ones its law or
+Your org's legal form comes with default policies, the ones its law or
 common practice expects. Lanterne's founding motion takes its form's
 defaults for its procedures and many of its rights. A policy that takes a default shows **Default**, or
 **Default, since updated** where cella has since changed that default's
-wording; one the coop wrote itself shows **Its own**.
+wording; one the org wrote itself shows **Its own**.
 
 Some policies are **protected**: only a motion decided by a named
 procedure, or a stricter one, replaces or ends them. Lanterne protects
@@ -64,7 +64,7 @@ where its policy ran out, or **Never taken**.
 
 A mandate's page reads as its policy's sentence and links the motion
 that adopted it. The assembly's Policies tab also shows **Open books**,
-the coop's rule on sharing totals of members' own figures.
+the org's rule on sharing totals of members' own figures.
 
 ## How to adopt a policy
 
@@ -85,7 +85,7 @@ for you (see [Circles](/starting/circles/)).
 
 ## Who may
 
-- Members of the coop read every policy. Someone who is not a member
+- Members of the org read every policy. Someone who is not a member
   reads none, unless the assembly publishes the register by motion.
 - Adopting a policy needs a collective *Adopt policy* mandate for the
   circle whose motion adopts it, and ending one *End policy*. In

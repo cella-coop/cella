@@ -211,7 +211,7 @@ export const collection = {
       // the write's name: every circle the rows drawn name, judged in one
       // read, which their menus read.
       refused: who.actor ? await refusals(db, name, [...new Set(rows.map(circleOf))]) : {},
-      // The feats the coop retired: the page draws no form of a slice
+      // The feats the org retired: the page draws no form of a slice
       // joining one, which is built read-only.
       retired: await retired(db),
     }
@@ -315,7 +315,7 @@ export const item = {
       borrow((db) => made(db, [id])),
       // The scope's day, which a write the page predicts is dated by.
       borrow((db) => today(db)),
-      // The feats the coop retired, whose slices the page draws read-only.
+      // The feats the org retired, whose slices the page draws read-only.
       borrow((db) => retired(db)),
     ])
     if (!found) {
@@ -347,7 +347,7 @@ export const item = {
       jumps: jumped,
       linking: linked,
       embedded: embeds,
-      // The feats the coop retired: the page draws no form of a slice
+      // The feats the org retired: the page draws no form of a slice
       // joining one, which is built read-only.
       retired: gone,
     }
@@ -538,10 +538,10 @@ export const index = {
 }
 
 // What the shell around every page reads: the scope, who is signed in,
-// everyone the coop knows by address, so a person shows by name wherever
-// a page names them, the circles the coop selector offers, each with the
+// everyone the org knows by address, so a person shows by name wherever
+// a page names them, the circles the org selector offers, each with the
 // menu items it shows, which the sidebar draws for the circle the member is in, and
-// the one the member lensed the coop on, and how many rows the counted collections
+// the one the member lensed the org on, and how many rows the counted collections
 // hold for them, as what waits on them, the owner's and its extensions',
 // counted in SQL. `waiting` is every one of them, whole whatever the lens,
 // as a shut accordion's dot reads it; `counts` those in the lensed circle,

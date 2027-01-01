@@ -27,7 +27,7 @@ const commit = (c: string) => ({ $commit: c.repeat(64) })
 // A draft of one paragraph, then a second, as two Loro updates, and a
 // snapshot after each.
 const doc = createDoc()
-edits.paste(doc, undefined, 0, [{ type: 'paragraph', runs: [{ text: 'The coop keeps its books open.' }], children: [] }])
+edits.paste(doc, undefined, 0, [{ type: 'paragraph', runs: [{ text: 'The org keeps its books open.' }], children: [] }])
 doc.commit()
 const opening = doc.export({ mode: 'update' })
 const first = doc.export({ mode: 'snapshot' })

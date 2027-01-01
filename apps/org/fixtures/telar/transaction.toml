@@ -55,7 +55,7 @@ debit = 121000
 account = "430"
 credit = 121000
 
-# A proofreader's bill, 500 € and 21 % VAT, owed until the coop pays it.
+# A proofreader's bill, 500 € and 21 % VAT, owed until the org pays it.
 [[entry]]
 id = "je-0004"
 date = 2026-10-05

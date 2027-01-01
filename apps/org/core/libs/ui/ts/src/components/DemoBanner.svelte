@@ -14,7 +14,7 @@
 
   // A demo build's banner, one fixed strip along the viewport's bottom, on
   // every page it serves, signed in or not: that this is a prototype for
-  // demo purposes and no place for real work, and that its coop is a
+  // demo purposes and no place for real work, and that its org is a
   // mock anyone may sign in to, behind its tooltip. On a visitor's
   // copy, now a room, which `cella demo serve` serves (`copy`, the
   // seconds idle before it resets, `ends`, when its lifetime ends once a

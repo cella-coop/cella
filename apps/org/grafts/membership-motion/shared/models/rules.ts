@@ -522,7 +522,7 @@ export const rules = [
   rule<Scoping>({
     on: found,
     when: (s) => s.entries.le(0),
-    refuse: { reason: 'a coop is founded once, as its log\'s first entry; the log holds {entries} already', fix: 'Found it on an empty log.' },
+    refuse: { reason: 'an org is founded once, as its log\'s first entry; the log holds {entries} already', fix: 'Found it on an empty log.' },
   }),
   rule<Scoping>({
     on: found,
@@ -547,7 +547,7 @@ export const rules = [
   rule<Scoping>({
     on: found,
     when: (s) => s.roots.eq(1),
-    refuse: { reason: 'a coop is founded with one assembly; this founding makes {roots}', fix: 'Make one assembly.' },
+    refuse: { reason: 'an org is founded with one assembly; this founding makes {roots}', fix: 'Make one assembly.' },
   }),
   rule({
     on: found,
@@ -567,17 +567,17 @@ export const rules = [
   rule<Scoping>({
     on: found,
     when: (s) => s.circle.eq(s.root),
-    refuse: { reason: 'motion {motion} is a motion of {circle}, not of {root}: a coop is founded by a motion of its root', fix: 'Name a motion of the assembly.' },
+    refuse: { reason: 'motion {motion} is a motion of {circle}, not of {root}: an org is founded by a motion of its root', fix: 'Name a motion of the assembly.' },
   }),
   rule<Scoping>({
     on: found,
     when: (s) => s.closed.exists(),
-    refuse: { reason: 'motion {motion} is not closed: a coop is founded by a motion its founders closed', fix: 'Close the founding motion first.' },
+    refuse: { reason: 'motion {motion} is not closed: an org is founded by a motion its founders closed', fix: 'Close the founding motion first.' },
   }),
   rule({
     on: found,
     sqlOnly: 'several records: the founding motion\'s stances, counted by its procedure, by motion.passes',
-    refuse: { reason: 'motion {motion} is not carried by {decided} as its roll counts it: a coop is founded by a motion its founders carried', fix: 'Carry the founding motion.' },
+    refuse: { reason: 'motion {motion} is not carried by {decided} as its roll counts it: an org is founded by a motion its founders carried', fix: 'Carry the founding motion.' },
   }),
   rule({
     on: found,

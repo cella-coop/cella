@@ -15,7 +15,7 @@ export const category = (b: Listed) => categories.find((c) => c.code === b.categ
 // VAT by rate and its totals, then its notes; its postings in a tab.
 export const bills = collection('bills', {
   title: 'Bills',
-  caption: 'What suppliers bill the coop, approved within a mandate and paid from the bank',
+  caption: 'What suppliers bill the org, approved within a mandate and paid from the bank',
   icon: icons.Receipt,
   create: Record,
   columns: [

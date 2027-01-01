@@ -75,7 +75,7 @@ export interface Draft {
   year: number
   surplus: number
   // The surplus's currency, which must be the one the year was first
-  // drafted in; the coop's base for a first draft naming none.
+  // drafted in; the org's base for a first draft naming none.
   currency?: string | null
   work: number
   legal: number
@@ -85,7 +85,7 @@ export interface Draft {
 
 export interface Drafted extends Draft {
   distribution: string
-  // The split's currency, the coop's base unless it says otherwise.
+  // The split's currency, the org's base unless it says otherwise.
   currency: string
   // The distribution's owning circle.
   circle: string

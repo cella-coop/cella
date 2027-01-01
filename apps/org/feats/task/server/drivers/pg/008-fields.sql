@@ -6,7 +6,7 @@
 -- whoever edits a task sets its fields.
 
 -- A task's owning circle, and the person it concerns, none: a task is the
--- coop's. Null for no such task.
+-- org's. Null for no such task.
 CREATE FUNCTION task.holding(id text) RETURNS jsonb
 LANGUAGE sql STABLE
 BEGIN ATOMIC

@@ -26,7 +26,7 @@ export interface Circles {
   // on the verdict date, and returns the bundle and each copy with the
   // template it was copied from.
   furnish(id: string): Promise<Omit<Created, 'circle'>>
-  // Loads the coop's layout to arrange at the root `circle`, held against
+  // Loads the org's layout to arrange at the root `circle`, held against
   // every other arrangement: the root, the layout's groups, menu items
   // and the features it knows, and every circle's shown groups and
   // hidden items; with the layout as spelt, the features installed and
@@ -38,10 +38,10 @@ export interface Circles {
   // with the circle and the group or the item it names, each held against
   // an arrangement dropping it.
   row(table: Row, circle: string, of: string): Promise<{ held: Evolved; by: By }>
-  // Loads the coop's installs, with the feats the names name and the
+  // Loads the org's installs, with the feats the names name and the
   // grafts joining those of them installed and not retired.
   installs(names: string): Promise<{ held: Evolved; named: string[]; grafts: string[]; by: By }>
-  // Why a coop that has installed nothing may not install the names, as
+  // Why an org that has installed nothing may not install the names, as
   // `circle.install_flaw` says it, or null.
   uninstalled(names: string): Promise<string | null>
   // Holds the circles named, in their ids' order, for a write about to
@@ -65,7 +65,7 @@ export interface Circles {
   // where they are still as loaded, and its icon; a seat it ended ended
   // only where its end is still as loaded; the layout it arranged laid; a circle's row
   // set or cleared; and a feat installed, retired or reinstated only where
-  // the coop's install of it is still as loaded. False where any changed
+  // the org's install of it is still as loaded. False where any changed
   // no row.
   append(next: Evolved, from: Evolved): Promise<boolean>
 }

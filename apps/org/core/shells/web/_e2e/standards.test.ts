@@ -2,7 +2,7 @@
 // Lanterne issued maps to GOBL by the invoice's codec and back, and to
 // UBL and back, the same invoice, its lines, VAT by rate, buyer and
 // seller; a GOBL invoice that does not add up exactly is refused, never
-// rounded. Julien imports an invoice in UBL, issued in the coop's series
+// rounded. Julien imports an invoice in UBL, issued in the org's series
 // and posted, and one already due and one priced past the euro's cents
 // are refused; an invoice is served in UBL and in GOBL to whoever reads
 // it. Every invoice travels over Peppol as BIS Billing 3.0, both
@@ -195,7 +195,7 @@ test('Julien imports an invoice in UBL: issued now in the current series and pos
   const done = await imported(as(julien), 'ubl', 'invoice.xml', new TextEncoder().encode(xml), false)
   assert.equal(done.lines[0].done.state, 'settled', done.lines[0].done.reason)
   const { rows: [made] } = await reader(app, julien).query<{ id: string }>('SELECT id FROM invoice.invoice WHERE bill_to = $1 ORDER BY number DESC LIMIT 1', [s.bill_to])
-  assert.notEqual(made.id, s.id, 'it is numbered in the coop\'s series, not the file\'s')
+  assert.notEqual(made.id, s.id, 'it is numbered in the org\'s series, not the file\'s')
   const [again] = await printed(reader(app, julien), [made.id])
   const issued = standard(again)
   assert.deepEqual(

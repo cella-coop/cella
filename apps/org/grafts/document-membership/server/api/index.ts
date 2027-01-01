@@ -11,7 +11,7 @@ export { against } from '../drivers/pg/replay.ts'
 // Marking a text read reads the version read.
 const read = { version: { kind: 'text', required: true } } as const satisfies FormFields
 
-// On a member's page, the texts the coop adopted and whether they read
+// On a member's page, the texts the org adopted and whether they read
 // each, and marking one read, their own.
 export const slice: Slice = {
   name: 'document-membership',

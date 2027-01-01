@@ -1,6 +1,6 @@
 +++
 title = "account-membership-payslip-transaction"
-updated = 2026-12-24
+updated = 2026-12-28
 +++
 
 An associate's subscription paid in monthly instalments withheld from
@@ -21,7 +21,7 @@ and on `payslip-transaction`, whose payment it adds lines to. Declared by
   each, the day they chose them and how many their pay had withheld before it;
   their own register, which spreading again replaces.
 - `withheld`: what a month's pay withheld from each associate, in their
-  plan's `currency` (`currency_of(member)`, the coop's base where they
+  plan's `currency` (`currency_of(member)`, the org's base where they
   have none), and the entry, the run's payment, that posted it.
 - `due(month)`: what a month's run withholds from each associate on a plan
   with a payslip in it, while the plan has instalments left: an

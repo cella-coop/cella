@@ -5,7 +5,7 @@
 
 import { base, country, rounding, subdivision } from './jurisdiction.ts'
 
-// The coop's base currency, which a document carries unless it says
+// The org's base currency, which a document carries unless it says
 // otherwise, the mode it rounds money by, its country and its province or
 // state, if it names one, generated from its jurisdiction.
 export { base, country, rounding, subdivision }
@@ -14,7 +14,7 @@ export { base, country, rounding, subdivision }
 // `cella.rounding_modes()` names them.
 export type Rounding = 'half-away-from-zero' | 'half-even' | 'toward-zero' | 'away-from-zero'
 
-// `x` to a whole number by `mode`, the coop's unless it names another,
+// `x` to a whole number by `mode`, the org's unless it names another,
 // as the notary's `cella.round` rounds a numeric.
 export function round(x: number, mode: Rounding = rounding): number {
   const t = Math.trunc(x)
@@ -25,7 +25,7 @@ export function round(x: number, mode: Rounding = rounding): number {
 }
 
 // `whole` minor units divided by the decimal `by`, a string as SQL gives
-// a numeric, rounded to a whole number by `mode`, the coop's unless it
+// a numeric, rounded to a whole number by `mode`, the org's unless it
 // names another: exactly as the notary's `cella.round` rounds the numeric
 // quotient, never through a float.
 export function divided(whole: number, by: string, mode: Rounding = rounding): number {

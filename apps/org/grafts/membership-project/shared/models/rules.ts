@@ -29,7 +29,7 @@ const place = 'membership-project:project:place'
 export const held = rule<Placing>({
   on: place,
   when: (s) => s.project.exists(),
-  refuse: { reason: 'no project {named}', fix: 'Name a project the coop holds.' },
+  refuse: { reason: 'no project {named}', fix: 'Name a project the org holds.' },
 })
 
 // In the order its guard tries them: the first that refuses says why.
@@ -43,7 +43,7 @@ export const rules = [
   rule<Placing>({
     on: place,
     when: (s) => s.inactive.exists().not(),
-    refuse: { reason: 'a project member named is no active member: a project\'s members are active members', fix: 'Place active members of the coop alone.' },
+    refuse: { reason: 'a project member named is no active member: a project\'s members are active members', fix: 'Place active members of the org alone.' },
   }),
 ]
 

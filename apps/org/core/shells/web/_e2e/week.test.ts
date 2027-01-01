@@ -44,7 +44,7 @@ eachBrowser((browserName, launch) => {
       const rows = (await grid.locator('tbody th').allInnerTexts()).map((t) => t.trim())
       assert.ok(rows.includes('Les Halles Paysannes, online shop'), 'the shop he works on, Web\'s, is listed')
       assert.ok(!rows.includes('Maison Ferrand, packaging'), 'Brand\'s packaging, never his, is not')
-      assert.equal(rows.at(-1), 'The coop’s own time')
+      assert.equal(rows.at(-1), 'The org’s own time')
       assert.deepEqual(errors, [])
     } finally {
       await browser.close()

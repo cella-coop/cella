@@ -259,11 +259,11 @@ makes is held to it by tooling, never by hand:
   private structure, not even their own seats, the circles and roles
   those name or the mandates on those roles
   ([circle](../../../apps/org/core/feats/circle/index.md#who-reads-the-structure)),
-  and the parts of it the coop publishes by a rule of the assembly,
+  and the parts of it the org publishes by a rule of the assembly,
   as open books' values are set: its circles, roles, mandates, seats or
   register, which core copies into its own rows at adoption and its
   policies read by a function, never the rule's wording
-  ([what the coop publishes](../../../apps/org/core/feats/circle/index.md#what-the-coop-publishes)).
+  ([what the org publishes](../../../apps/org/core/feats/circle/index.md#what-the-org-publishes)).
   A slice's policy, view or invoker function that reads core reads it
   as its reader; a guard reads it whole, as the guards role, and so
   does a write's transaction. What a reader needs of core before a

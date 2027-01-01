@@ -11,7 +11,7 @@ const op = 'employment-membership:candidacy:open' satisfies keyof typeof actions
 const when = (v: string | null) => (v === null ? null : day(v))
 
 // A candidacy naming no worker yet, refused in the handler's words.
-const none = () => refusal('the candidacy names no worker yet: a candidacy runs from a hire', 'name a worker the coop has hired')
+const none = () => refusal('the candidacy names no worker yet: a candidacy runs from a hire', 'name a worker the org has hired')
 
 // The worker as their reader loads them, before the write's transaction:
 // none, or one they cannot read, refused in the same words, so a refusal

@@ -8,11 +8,11 @@
 // and the motion drawn open as read, never closed. Let through, her close
 // is refused by the guard that keeps a closed motion closed, which never
 // reaches the log, and the page draws Thomas's settled close, read again,
-// on the coop's day and passed; once drawn, it stays. On the second
+// on the org's day and passed; once drawn, it stays. On the second
 // motion, closed by no one else, her Close motion is pending the same
 // way, the browser's clock pinned a month apart, the motion drawn open as
 // read and nothing in the log; let through, it settles: the button idle
-// again, the motion closed on the coop's day and passed, as the server
+// again, the motion closed on the org's day and passed, as the server
 // counted it, with no mark. The guard decides on the server; the browser
 // predicts no close. Run by `cella test e2e closing`.
 // covers: motion membership-motion
@@ -152,7 +152,7 @@ const untilSome = async (list: string[], some: (s: string) => boolean) => {
   }
   return list.some(some)
 }
-const coopDay = /\bClosed\b.*(\b24\b.*\bOct|\bOct\b.*\b24\b)/
+const orgDay = /\bClosed\b.*(\b24\b.*\bOct|\bOct\b.*\b24\b)/
 // Close motion's button, pending past the kit's 100 ms while its write
 // waits.
 const pending = (page: Page) => form(page, 'close').locator('button[type="submit"][aria-busy="true"]')
@@ -182,7 +182,7 @@ const closedFirst = (motion: string): Promise<void> => {
 }
 
 eachBrowser((engine, launch) => {
-  test(`${engine}: Close motion is pending until the server answers, the motion drawn open as read, never closed before; refused by one closed first, it draws that settled close; settled, the motion closed on the coop's day and passed`, async () => {
+  test(`${engine}: Close motion is pending until the server answers, the motion drawn open as read, never closed before; refused by one closed first, it draws that settled close; settled, the motion closed on the org's day and passed`, async () => {
     const id = motions.get(engine) ?? ''
     const browser = await launch()
     const dev = await serve()
@@ -230,7 +230,7 @@ eachBrowser((engine, launch) => {
       }
       const settledAt = seen.findIndex((s) => /\bpassed\b/.test(s))
       assert.ok(settledAt >= 0 && seen.slice(settledAt).every((s) => /\bpassed\b/.test(s)), `${engine}: once the settled close is drawn, never drawn otherwise: ${seen.join(' | ')}`)
-      assert.match(doomedStood, coopDay, `${engine}: drawn closed on the coop's day Thomas closed it, ${clock}: ${doomedStood}`)
+      assert.match(doomedStood, orgDay, `${engine}: drawn closed on the org's day Thomas closed it, ${clock}: ${doomedStood}`)
       assert.match(doomedStood, /\bpassed\b/, `${engine}: the server counted it passed: ${doomedStood}`)
       assert.equal(await form(his.page, 'close').count(), 0, `${engine}: closed, by Thomas, the close form is gone`)
       assert.equal(await form(his.page, 'vote').count(), 0, `${engine}: closed, no stance is taken`)
@@ -257,7 +257,7 @@ eachBrowser((engine, launch) => {
       for (let i = 0; i < 100 && (await closedOn(id)) !== clock; i++) {
         await new Promise((done) => setTimeout(done, 100))
       }
-      assert.equal(await closedOn(id), clock, `${engine}: the write settled on the coop's day`)
+      assert.equal(await closedOn(id), clock, `${engine}: the write settled on the org's day`)
       // The record read again once the write stands: its state drawn as
       // the server counted it, the vote tally's own render a beat behind
       // the header's.
@@ -266,7 +266,7 @@ eachBrowser((engine, launch) => {
         await new Promise((done) => setTimeout(done, 100))
         stood = await head(hers.page)
       }
-      assert.match(stood, coopDay, `${engine}: settled, closed on the coop's day, ${clock}, not the browser's: ${stood}`)
+      assert.match(stood, orgDay, `${engine}: settled, closed on the org's day, ${clock}, not the browser's: ${stood}`)
       assert.match(stood, /\bpassed\b/, `${engine}: the server counted it passed: ${stood}`)
       assert.equal(await form(hers.page, 'close').count(), 0, `${engine}: the server's motion stands, closed`)
       assert.equal(await hers.page.getByRole('button', { name: /^Why .* was not done$/ }).count(), 0, `${engine}: no mark`)

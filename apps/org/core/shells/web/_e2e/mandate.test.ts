@@ -261,7 +261,7 @@ test('an expense in ISK is refused before finance\'s cap in euros is compared, a
   } finally {
     await currency('EUR')
   }
-  assert.match(refused, /names an amount in ISK, and a mandate's or a right's limit is in the coop's base, EUR, until foreign exchange is built: record it in EUR, or have it made by someone whose mandate for approve-expense has no limit/)
+  assert.match(refused, /names an amount in ISK, and a mandate's or a right's limit is in the org's base, EUR, until foreign exchange is built: record it in EUR, or have it made by someone whose mandate for approve-expense has no limit/)
   assert.equal((await one<{ status: string }>('SELECT status FROM expense.expense WHERE id = $1', [small])).status, 'submitted', 'refused, the claim stands as it was')
   // In euros, the same claim is judged by the caps and approved, its
   // charge posted; an amount in euros past a cap is refused by it, as

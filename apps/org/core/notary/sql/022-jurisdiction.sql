@@ -1,15 +1,15 @@
--- The coop's jurisdiction record (architecture/locales.md, "The jurisdiction
+-- The org's jurisdiction record (architecture/locales.md, "The jurisdiction
 -- record"): the law its incorporation answers to, a hierarchy of a
 -- country, a state or province within it and a locality within that,
 -- with its base currency, its fiscal year and the mode it rounds money
 -- by. It sits in `cella`, beside the currencies, since every feat's SQL
 -- may read `cella.*` and every document's currency defaults to its base.
 -- It is a build input, no state: `cella migrate` writes its one row once,
--- from the record `cella registry` makes of the coop's `app.toml`, so no
+-- from the record `cella registry` makes of the org's `app.toml`, so no
 -- entry carries it and a fold's database holds the same.
 
 -- Rounding by a named mode (architecture/locales.md, "Money"): every rounding of
--- money to a whole minor unit names its mode, and the coop's is its
+-- money to a whole minor unit names its mode, and the org's is its
 -- jurisdiction record's, never an implicit `round()`. The modes:
 -- `half-away-from-zero`, a half going away from zero, as `round()`
 -- rounds a numeric (2.5 to 3, -2.5 to -3); `half-even`, a half going to
@@ -62,7 +62,7 @@ CREATE TABLE cella.jurisdiction (
 REVOKE ALL ON cella.jurisdiction FROM PUBLIC;
 GRANT SELECT ON cella.jurisdiction TO PUBLIC;
 
--- The coop's base currency, which a document carries unless it says
+-- The org's base currency, which a document carries unless it says
 -- otherwise: its jurisdiction record's. A database whose record
 -- `cella migrate` has not written refuses to name one, never guessing.
 -- It reads the record as its owner, so a view the analytics role reads,
@@ -75,7 +75,7 @@ DECLARE
 BEGIN
   SELECT j.currency INTO code FROM cella.jurisdiction j;
   IF code IS NULL THEN
-    RAISE EXCEPTION 'the coop has no jurisdiction record, so no base currency: name its [jurisdiction] in app.toml and run cella migrate';
+    RAISE EXCEPTION 'the org has no jurisdiction record, so no base currency: name its [jurisdiction] in app.toml and run cella migrate';
   END IF;
   RETURN code;
 END
@@ -94,7 +94,7 @@ RETURN (
        LATERAL (SELECT CASE WHEN day >= t.this THEN t.this ELSE (t.this - interval '1 year')::date END AS s) u
 );
 
--- The mode the coop rounds its money by, its record's, read as its
+-- The mode the org rounds its money by, its record's, read as its
 -- owner as the base is.
 CREATE FUNCTION cella.rounding() RETURNS text
 LANGUAGE sql STABLE PARALLEL SAFE SECURITY DEFINER
@@ -103,7 +103,7 @@ RETURN (SELECT j.rounding FROM cella.jurisdiction j);
 
 GRANT EXECUTE ON FUNCTION cella.base(), cella.fiscal_year(date), cella.rounding(), cella.round(numeric, text), cella.rounding_modes() TO cella_app, cella_guards;
 
--- Each installed slice's data for the coop's jurisdiction (architecture/locales.md,
+-- Each installed slice's data for the org's jurisdiction (architecture/locales.md,
 -- "Jurisdictions in the feats"): a JSON object in the shape the slice's
 -- models declare, from its `models/jurisdictions/<code>.ts`. It is a build
 -- input, as the record is: `cella migrate` writes every row in each run,
@@ -127,7 +127,7 @@ DECLARE
 BEGIN
   SELECT d.data INTO held FROM cella.jurisdiction_data d WHERE d.slice = jurisdiction_data.slice;
   IF held IS NULL THEN
-    RAISE EXCEPTION 'the build holds no jurisdiction data for %: give it a models/jurisdictions/<code>.ts for the coop''s country and run cella registry and cella migrate', slice;
+    RAISE EXCEPTION 'the build holds no jurisdiction data for %: give it a models/jurisdictions/<code>.ts for the org''s country and run cella registry and cella migrate', slice;
   END IF;
   RETURN held;
 END

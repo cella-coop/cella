@@ -41,7 +41,7 @@ const attach = (n: number, blob: string, attachment: string, subject: string, c:
     class: 'profile', subject, type: 'application/pdf', size: 3, hash: commitment(c), name: commitment(c === 'c' ? 'd' : 'f'),
   })
 
-// The fixture log: the coop's own statutes and Sofia's receipt stored by
+// The fixture log: the org's own statutes and Sofia's receipt stored by
 // a host's writes, Camille's and Sacha's records attached to their member
 // records, Sacha's profile erased, and another feat's entry, which stores
 // no blob.
@@ -111,7 +111,7 @@ test('evolve refuses what blob.blob and blob.attachment refuse: a blob broken, a
   const broken = (payload: Record<string, unknown>) => entry(7, hosted, { ...own(7, 'bl-9105').payload, ...payload })
   assert.throws(() => replay([...log(), broken({ type: 'PDF' })], stores), /entry 7 stores bl-9105 of the type "PDF", no media type/)
   assert.throws(() => replay([...log(), broken({ size: 4 })], stores), /entry 7 stores bl-9105 of 4 bytes, holding 3/)
-  assert.throws(() => replay([...log(), broken({ bytes: undefined })], stores), /entry 7 stores bl-9105, the coop's own, without its bytes/)
+  assert.throws(() => replay([...log(), broken({ bytes: undefined })], stores), /entry 7 stores bl-9105, the org's own, without its bytes/)
   assert.throws(() => replay([...log(), own(7, 'bl-9101')], stores), /entry 7 stores bl-9101, which is already there/)
   assert.throws(() => replay([...log(), attach(7, 'bl-9105', 'at-9101', sofia, 'g')], stores), /entry 7 attaches at-9101, which is already there/)
 })
@@ -126,7 +126,7 @@ test('a blob breaking what blob.blob holds is refused before it is stored, in wo
   assert.match(made({ name: '' }) ?? '', /^a file has a name: upload it with one$/)
   assert.match(made({ type: 'PDF' }) ?? '', /^a file is of a media type/)
   assert.match(made({ size: 0, bytes: '' }) ?? '', /^a file holds something, and at most 10 MiB/)
-  assert.match(made({ bytes: undefined }) ?? '', /^the coop's own file keeps its bytes in the log/)
+  assert.match(made({ bytes: undefined }) ?? '', /^the org's own file keeps its bytes in the log/)
 })
 
 test('replay starts from the blobs and attachments the founding carried', async () => {

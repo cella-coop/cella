@@ -3,7 +3,7 @@
 -- are the members of the scope's, and so is the register of policies,
 -- which core's graft `circle-policy` puts under the same test. A member
 -- reads every row; anyone else signed in, none of it, not even their
--- own seats, but the parts the coop publishes by motion; no one signed
+-- own seats, but the parts the org publishes by motion; no one signed
 -- in, none. A write's transaction and a superuser's session read the
 -- whole, and the guards role every row.
 
@@ -100,7 +100,7 @@ RETURN ARRAY(
   SELECT unnest(circle.held())
   ORDER BY 1
 );
--- Whether the coop publishes a part of its structure to the reader, who
+-- Whether the org publishes a part of its structure to the reader, who
 -- is signed in: the one publication in force on the verdict date
 -- (`circle.overlap_flaw`) names it. It runs as its owner, as `inside` does, and says no more than
 -- whether.
@@ -116,10 +116,10 @@ RETURN cella.reader() IS NOT NULL AND coalesce((
   LIMIT 1
 ), false);
 
--- The coop's particulars in force on the verdict date: those of the one
+-- The org's particulars in force on the verdict date: those of the one
 -- rule standing then (`circle.overlap_flaw`), none where no rule stands.
 -- It runs as its owner, so every reader reads them, signed in or not:
--- the coop's name and its mentions are what its every paper prints, and
+-- the org's name and its mentions are what its every paper prints, and
 -- its logo what the sign-in shows before anyone is signed in.
 CREATE FUNCTION circle.particulars() RETURNS TABLE (policy text, name text, legal_name text, form text, capital text, siren text,
                                                     rcs text, vat text, qst text, seat text, logo text)
@@ -134,7 +134,7 @@ BEGIN ATOMIC
   ORDER BY r."from" DESC, r.id DESC
   LIMIT 1;
 END;
-COMMENT ON FUNCTION circle.particulars() IS 'audience: shared: the coop''s name and the mentions its every paper prints are no one''s to keep from a reader';
+COMMENT ON FUNCTION circle.particulars() IS 'audience: shared: the org''s name and the mentions its every paper prints are no one''s to keep from a reader';
 REVOKE EXECUTE ON FUNCTION circle.particulars() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION circle.particulars() TO cella_app;
 
@@ -153,7 +153,7 @@ GRANT EXECUTE ON FUNCTION circle.inside(), circle.held(), circle.own(), circle.p
 
 -- Every table of the structure under row-level security, enabled and
 -- forced: `structure` for the app role, which reads the whole in a
--- write's transaction, every row as a member, and each part the coop
+-- write's transaction, every row as a member, and each part the org
 -- publishes (`published`), never a non-member's own seats;
 -- `structure_guards`, every row for the guards role.
 
@@ -242,7 +242,7 @@ CREATE POLICY registry ON circle.setting_value TO cella_app USING (true) WITH CH
 CREATE POLICY registry_guards ON circle.setting_value FOR SELECT TO cella_guards USING (true);
 
 -- Which commands only a person makes is no one's secret: whoever acts,
--- or operates an agent that does, reads what the coop's rules keep from
+-- or operates an agent that does, reads what the org's rules keep from
 -- agents.
 ALTER TABLE circle.human_only ENABLE ROW LEVEL SECURITY, FORCE ROW LEVEL SECURITY;
 CREATE POLICY registry ON circle.human_only TO cella_app USING (true) WITH CHECK (true);

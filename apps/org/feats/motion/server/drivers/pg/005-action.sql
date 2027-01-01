@@ -112,7 +112,7 @@ CREATE FUNCTION motion.proposes(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN d.id IS NULL THEN 'no motion ' || coalesce(p.id::text, 'none') || '. Name a motion the coop holds.'
+    WHEN d.id IS NULL THEN 'no motion ' || coalesce(p.id::text, 'none') || '. Name a motion the org holds.'
     WHEN d.proposed IS DISTINCT FROM cella.verdict_date() OR d.closed IS NOT NULL
       THEN 'the write did not propose motion ' || coalesce(d.id::text, 'none') || '. Propose a new motion.'
     WHEN d.deadline <= d.proposed THEN 'motion ' || coalesce(d.id::text, 'none') || '''s deadline, ' || coalesce(d.deadline::text, 'none') || ', does not come after ' || coalesce(d.proposed::text, 'none') || ', the day it is proposed. Set a deadline after ' || coalesce(d.proposed::text, 'none') || '.'

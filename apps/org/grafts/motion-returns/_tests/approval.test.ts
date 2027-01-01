@@ -44,7 +44,7 @@ after(async () => {
 test('approving cites the motion that approves the distribution, never another', async () => {
   assert.equal(await guard('motion_returns.approves', { distribution: '2025', motion: 'm-12' }), null)
   assert.equal(await guard('motion_returns.approves', { distribution: '2025', motion: 'm-11' }), 'motion m-11 does not approve distribution 2025. Cite the motion that moved to approve it.')
-  assert.equal(await guard('motion_returns.approves', { distribution: '2025', motion: 'm-9' }), 'no motion m-9. Cite a motion the coop holds.')
+  assert.equal(await guard('motion_returns.approves', { distribution: '2025', motion: 'm-9' }), 'no motion m-9. Cite a motion the org holds.')
 })
 
 test('the actions cite a motion, so the roll\'s guard attaches to them, and what follows an approval is judged by the motion that approved it', async () => {

@@ -1,4 +1,4 @@
--- The coop's menu: the coop's layout, every menu item it lists, each in
+-- The org's menu: the org's layout, every menu item it lists, each in
 -- its place under one of its groups, and what each other circle shows of
 -- it, the groups it shows and the menu items it hides inside them. A menu
 -- item is one collection of a feature, `feature.collection`, as
@@ -60,7 +60,7 @@ CREATE TABLE circle.hidden (
 -- whether it is `builtin`, always installed; and the countries it keeps
 -- jurisdiction data for, a file each in its models' `jurisdictions/`,
 -- null where it keeps none, so it serves every country. A feat of it the
--- coop has not installed is available.
+-- org has not installed is available.
 CREATE TABLE circle.catalogue (
   feat text PRIMARY KEY CHECK (feat ~ '^[a-z]+$'),
   category text NOT NULL CHECK (category ~ '^[a-z]+$'),
@@ -71,7 +71,7 @@ CREATE TABLE circle.catalogue (
 
 COMMENT ON TABLE circle.catalogue IS 'registry: the feats the build holds, written by cella migrate from each feat.toml, the same in every scope';
 
--- A feat of the catalogue the coop installed, by motion
+-- A feat of the catalogue the org installed, by motion
 -- (`016-install.sql`), kept once it retires it with the day it did,
 -- `retired`, null while it is installed (`017-retire.sql`).
 CREATE TABLE circle.installed_feat (
@@ -79,7 +79,7 @@ CREATE TABLE circle.installed_feat (
   retired date
 );
 
--- A feature the coop had installed when its layout was last arranged:
+-- A feature the org had installed when its layout was last arranged:
 -- one the layout lists, or leaves out and so enables nowhere. One
 -- installed since, which it does not hold, waits in the default group.
 CREATE TABLE circle.known (
@@ -93,7 +93,7 @@ CREATE FUNCTION circle.waiting_group() RETURNS text
 LANGUAGE sql IMMUTABLE
 RETURN 'New';
 
--- The features the coop installed: core's collections a circle shows
+-- The features the org installed: core's collections a circle shows
 -- or not, its circles and mandates, its people and its register, and
 -- every feat of the catalogue `builtin` or installed by motion, retired
 -- or not, since a retired feat stays a feature, its rows and its place in
@@ -110,7 +110,7 @@ BEGIN ATOMIC
   ORDER BY f;
 END;
 
--- The feats of the catalogue the coop has neither installed nor retired,
+-- The feats of the catalogue the org has neither installed nor retired,
 -- in the order of their names.
 CREATE FUNCTION circle.available() RETURNS SETOF text
 LANGUAGE sql STABLE
@@ -120,7 +120,7 @@ BEGIN ATOMIC
   ORDER BY c.feat;
 END;
 
--- The feats the coop installed by motion and has not retired, in the
+-- The feats the org installed by motion and has not retired, in the
 -- order of their names: those an install or a retire judges against.
 CREATE FUNCTION circle.live() RETURNS SETOF text
 LANGUAGE sql STABLE
@@ -128,7 +128,7 @@ BEGIN ATOMIC
   SELECT i.feat FROM circle.installed_feat i WHERE i.retired IS NULL ORDER BY i.feat;
 END;
 
--- The feats the coop retired, in the order of their names.
+-- The feats the org retired, in the order of their names.
 CREATE FUNCTION circle.retired() RETURNS SETOF text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
@@ -230,7 +230,7 @@ BEGIN ATOMIC
   ORDER BY x.position;
 END;
 
--- A circle's features, spelt as one listing: the root's, the coop's
+-- A circle's features, spelt as one listing: the root's, the org's
 -- layout and the default group after it; another's, what it shows of it;
 -- empty where it shows none.
 CREATE FUNCTION circle.features(circle text) RETURNS text
@@ -238,7 +238,7 @@ LANGUAGE sql STABLE
 RETURN (SELECT circle.spell(coalesce(array_agg(s.feat ORDER BY s.position), '{}'), coalesce(array_agg(s.name ORDER BY s.position), '{}'))
         FROM circle.showing(features.circle) s);
 
--- The coop's layout as arranged, spelt as one listing, without the
+-- The org's layout as arranged, spelt as one listing, without the
 -- default group: what an arrangement replaces, as its entry's `was`.
 CREATE FUNCTION circle.layout() RETURNS text
 LANGUAGE sql STABLE
@@ -326,12 +326,12 @@ BEGIN
 END
 $$;
 
--- What is wrong with a listing of the coop's layout, arranged at
+-- What is wrong with a listing of the org's layout, arranged at
 -- `circle`, that would replace `was`, the layout it has, while the
 -- features `waiting` wait in the default group, or null: the
 -- circle is the root, for another shows groups of the layout and hides
 -- menu items, never arranges them; each entry a menu item
--- `feature.collection` of a feature the coop installed
+-- `feature.collection` of a feature the org installed
 -- (`circle.installed`), never a feature, which its items place, none
 -- twice, each under a group named, each group's items listed together;
 -- and it changes something of `was`, compared as spelt (`circle.spelt`),
@@ -344,16 +344,16 @@ LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
     WHEN c.id IS NULL
-      THEN 'no circle ' || coalesce(listing_flaw.circle, 'is named') || ': the coop''s features are arranged at its root, ' || coalesce(circle.assembly(), 'the assembly')
+      THEN 'no circle ' || coalesce(listing_flaw.circle, 'is named') || ': the org''s features are arranged at its root, ' || coalesce(circle.assembly(), 'the assembly')
     WHEN NOT c.assembly
-      THEN c.id || ' is no root: the coop''s features are arranged at ' || coalesce(circle.assembly(), 'the assembly')
+      THEN c.id || ' is no root: the org''s features are arranged at ' || coalesce(circle.assembly(), 'the assembly')
         || ', and ' || c.id || ' shows groups of them and hides menu items in them (show-group, hide-item)'
     WHEN w.feat IS NOT NULL
       THEN w.feat || ' is a feature, no menu item: list the menu items that place it, as ' || w.feat || '.collection'
         || coalesce(', as the layout does: ' || (SELECT string_agg(l.feat, ', ' ORDER BY l.position) FROM circle.listed(listing_flaw.was) l
           WHERE circle.feature_of(l.feat) = w.feat), '')
     WHEN u.feat IS NOT NULL
-      THEN u.feat || ' is no menu item of a feature the coop has installed: name one as feature.collection, of '
+      THEN u.feat || ' is no menu item of a feature the org has installed: name one as feature.collection, of '
         || (SELECT string_agg(i, ', ') FROM circle.installed() i)
     WHEN t.feat IS NOT NULL
       THEN 'the features of ' || c.id || ' name ' || t.feat || ' twice: list each once'
@@ -415,11 +415,11 @@ LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
     WHEN c.id IS NULL
-      THEN 'no circle ' || coalesce(row_flaw.circle, 'is named') || ': a circle there is, by its id, shows groups of the coop''s features'
+      THEN 'no circle ' || coalesce(row_flaw.circle, 'is named') || ': a circle there is, by its id, shows groups of the org''s features'
     WHEN c.assembly
-      THEN c.id || ' is the root, which shows every feature of the coop''s layout: arrange the layout instead (arrange-features)'
+      THEN c.id || ' is the root, which shows every feature of the org''s layout: arrange the layout instead (arrange-features)'
     WHEN NOT EXISTS (SELECT FROM circle.feature_group g WHERE g.id = row_flaw."group")
-      THEN 'no group ' || coalesce(row_flaw."group", 'is named') || ' in the coop''s layout: show one of '
+      THEN 'no group ' || coalesce(row_flaw."group", 'is named') || ' in the org''s layout: show one of '
         || coalesce((SELECT string_agg(g.id, ', ' ORDER BY g.position) FROM circle.feature_group g), 'none')
   END
   FROM (SELECT row_flaw.circle AS circle) p
@@ -435,13 +435,13 @@ LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
     WHEN c.id IS NULL
-      THEN 'no circle ' || coalesce(item_flaw.circle, 'is named') || ': a circle there is, by its id, hides menu items of the coop''s features'
+      THEN 'no circle ' || coalesce(item_flaw.circle, 'is named') || ': a circle there is, by its id, hides menu items of the org''s features'
     WHEN c.assembly
-      THEN c.id || ' is the root, which shows every feature of the coop''s layout: arrange the layout instead (arrange-features)'
+      THEN c.id || ' is the root, which shows every feature of the org''s layout: arrange the layout instead (arrange-features)'
     WHEN strpos(coalesce(item_flaw.item, ''), '.') = 0
       THEN coalesce(nullif(item_flaw.item, ''), 'no item') || ' is no menu item: name one as feature.collection'
     WHEN NOT EXISTS (SELECT FROM circle.feature f WHERE f.feat = item_flaw.item)
-      THEN item_flaw.item || ' is no menu item of the coop''s layout: hide one of '
+      THEN item_flaw.item || ' is no menu item of the org''s layout: hide one of '
         || coalesce((SELECT string_agg(f.feat, ', ' ORDER BY f.position) FROM circle.feature f), 'none')
   END
   FROM (SELECT item_flaw.circle AS circle) p
@@ -493,7 +493,7 @@ END;
 -- circle:feature:arrange and circle:circle:arrange — the layout a holder
 -- of `arrange-features` over the root wrote, at once or by the motion it
 -- cites, is a sound listing of it, judged against what its entry says it
--- was and waited (`circle.listing_flaw`), and the coop has it now, its groups by the
+-- was and waited (`circle.listing_flaw`), and the org has it now, its groups by the
 -- ids its entry gives, and knows the features installed as it was
 -- arranged, as its entry gives them (`installed`), so none waits. Whether
 -- the actor holds the power over the root is
@@ -508,10 +508,10 @@ BEGIN ATOMIC
     CASE WHEN circle.layout() IS DISTINCT FROM circle.spelt(payload ->> 'features')
       THEN 'the features of ' || (payload ->> 'circle') || ' are not ' || coalesce(payload ->> 'features', 'none') || ' as its entry says' END,
     CASE WHEN circle.groups() IS DISTINCT FROM ARRAY(SELECT jsonb_array_elements_text(payload -> 'groups'))
-      THEN 'the coop''s groups are ' || array_to_string(circle.groups(), ', ') || ', not ' || coalesce(payload ->> 'groups', 'none') || ' as its entry says' END,
+      THEN 'the org''s groups are ' || array_to_string(circle.groups(), ', ') || ', not ' || coalesce(payload ->> 'groups', 'none') || ' as its entry says' END,
     CASE WHEN ARRAY(SELECT circle.installed()) IS DISTINCT FROM ARRAY(SELECT i FROM jsonb_array_elements_text(payload -> 'installed') i ORDER BY i)
         OR ARRAY(SELECT k.feat FROM circle.known k ORDER BY k.feat) IS DISTINCT FROM ARRAY(SELECT circle.installed())
-      THEN 'the coop has installed ' || array_to_string(ARRAY(SELECT circle.installed()), ', ') || ', not '
+      THEN 'the org has installed ' || array_to_string(ARRAY(SELECT circle.installed()), ', ') || ', not '
         || coalesce(payload ->> 'installed', 'none') || ' as its entry says' END
   );
 END;
@@ -533,7 +533,7 @@ BEGIN ATOMIC
     WHEN jsonb_typeof(payload -> 'was') IS DISTINCT FROM 'boolean'
       THEN 'a group''s write says whether it was shown before. Say which, was true or false.'
     WHEN circle.row_flaw(payload ->> 'circle', payload ->> 'group') IS NOT NULL
-      THEN 'the circle ' || coalesce((payload ->> 'circle')::text, 'none') || ' or the group ' || coalesce((payload ->> 'group')::text, 'none') || ' is none there is to show (' || coalesce(circle.row_flaw(payload ->> 'circle', payload ->> 'group')::text, 'none') || '). Show a group of the coop''s layout in a circle there is, no root.'
+      THEN 'the circle ' || coalesce((payload ->> 'circle')::text, 'none') || ' or the group ' || coalesce((payload ->> 'group')::text, 'none') || ' is none there is to show (' || coalesce(circle.row_flaw(payload ->> 'circle', payload ->> 'group')::text, 'none') || '). Show a group of the org''s layout in a circle there is, no root.'
     WHEN (payload ->> 'was')::boolean = (payload ->> 'shown')::boolean AND (payload ->> 'shown')::boolean = TRUE
       THEN 'the circle ' || coalesce((payload ->> 'circle')::text, 'none') || ' shows the group ' || coalesce((payload ->> 'group')::text, 'none') || ' so already. Show or hide another group.'
     WHEN (payload ->> 'was')::boolean = (payload ->> 'shown')::boolean AND (payload ->> 'shown')::boolean = FALSE
@@ -557,7 +557,7 @@ BEGIN ATOMIC
     WHEN jsonb_typeof(payload -> 'was') IS DISTINCT FROM 'boolean'
       THEN 'a menu item''s write says whether it was hidden before. Say which, was true or false.'
     WHEN circle.item_flaw(payload ->> 'circle', coalesce(payload ->> 'item', '')) IS NOT NULL
-      THEN 'the circle ' || coalesce((payload ->> 'circle')::text, 'none') || ' or the menu item ' || coalesce((payload ->> 'item')::text, 'none') || ' is none there is to hide (' || coalesce((circle.item_flaw(payload ->> 'circle', coalesce(payload ->> 'item', '')))::text, 'none') || '). Hide a menu item of the coop''s layout in a circle there is, no root.'
+      THEN 'the circle ' || coalesce((payload ->> 'circle')::text, 'none') || ' or the menu item ' || coalesce((payload ->> 'item')::text, 'none') || ' is none there is to hide (' || coalesce((circle.item_flaw(payload ->> 'circle', coalesce(payload ->> 'item', '')))::text, 'none') || '). Hide a menu item of the org''s layout in a circle there is, no root.'
     WHEN (payload ->> 'was')::boolean = (payload ->> 'hidden')::boolean AND (payload ->> 'hidden')::boolean = TRUE
       THEN 'the circle ' || coalesce((payload ->> 'circle')::text, 'none') || ' hides the menu item ' || coalesce((payload ->> 'item')::text, 'none') || ' so already. Hide or show another menu item.'
     WHEN (payload ->> 'was')::boolean = (payload ->> 'hidden')::boolean AND (payload ->> 'hidden')::boolean = FALSE
@@ -613,7 +613,7 @@ INSERT INTO cella.guard (op, fn, owner) VALUES
   ('circle:item:hide', 'circle.hid(jsonb)', 'circle'),
   ('circle:circle:hide-item', 'circle.hid(jsonb)', 'circle');
 
--- An arrangement lays the coop's features out; a circle's write sets one
+-- An arrangement lays the org's features out; a circle's write sets one
 -- of its rows.
 GRANT SELECT ON circle.feature_group, circle.feature, circle.shown, circle.hidden, circle.known TO cella_app, cella_guards;
 GRANT INSERT, UPDATE, DELETE ON circle.feature_group, circle.feature TO cella_app;
@@ -622,7 +622,7 @@ GRANT SELECT ON circle.catalogue, circle.installed_feat TO cella_app, cella_guar
 GRANT INSERT, UPDATE ON circle.installed_feat TO cella_app;
 GRANT INSERT, DELETE ON circle.shown, circle.hidden TO cella_app;
 
--- The layout is the coop's, read by everyone in it, as every sidebar
+-- The layout is the org's, read by everyone in it, as every sidebar
 -- draws it; a circle's rows are the structure's, read as the circles are.
 -- Named `registry`, as `circle.scoped()` would have named it itself for a
 -- table with no owning circle: the denial scenario reads every reader's

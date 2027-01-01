@@ -41,10 +41,10 @@
   // The shell: the sidebar and the content beside it; the last write's
   // outcome floats above. ] shows or hides every page's drawer. The
   // sidebar shows the circle the member is in: its top stays put, the
-  // coop selector, the Inbox, Activity and Pinned, the views the
+  // org selector, the Inbox, Activity and Pinned, the views the
   // member pinned, the same in every circle. Its middle, which alone
   // scrolls, lists the features the circle shows, each under its group,
-  // in the coop's layout's order, so a feature two circles show sits in
+  // in the org's layout's order, so a feature two circles show sits in
   // the same group in the same place in both, then More…. Its foot stays put too: the command menu and
   // the acting member's account.
   let {
@@ -65,7 +65,7 @@
     lens = null,
     children,
   }: {
-    // The coop the shell serves: its address, name and legal name.
+    // The org the shell serves: its address, name and legal name.
     scope: { address: string; name: string; legal: string | null; logo?: string | null }
     nav: Nav
     actor: Person | null
@@ -84,7 +84,7 @@
     drawer: boolean
     // The sidebar accordions the viewer opened or shut, as their cookie holds them.
     kept?: string
-    // The names of the people the coop knows, by address.
+    // The names of the people the org knows, by address.
     people: Record<string, string>
     // The circles the member reads, the assembly first, then those they
     // sit in, each with its features spelt as one listing, and the one
@@ -135,7 +135,7 @@
   const owner = (collection: string) => nav.flatMap((g) => g.items).find((i) => i.href === `/${collection}`)?.icon
   // The circles the selector lists: those the member sits in, and the one
   // they are in where they do not, so it shows checked; the assembly is the
-  // coop's own row.
+  // org's own row.
   const sat = $derived(circles.filter((c) => !c.assembly && (c.sits || c.id === lens?.id)))
   // The theme button cycles system, light, dark; its icon is the current one.
   const cycle = { system: 'light', light: 'dark', dark: 'system' } as const
@@ -143,7 +143,7 @@
   const next = $derived(cycle[theme])
 
   // The circle the member is in, the assembly where the server named none,
-  // and whether it is the assembly, the coop's own row.
+  // and whether it is the assembly, the org's own row.
   const root = $derived(circles.find((c) => c.assembly) ?? null)
   const inside = $derived(lens ?? root)
   const working = $derived(inside && inside.id !== root?.id ? inside : null)
@@ -186,8 +186,8 @@
     return parted.sort((a, b) => areas.indexOf(a.sub) - areas.indexOf(b.sub))
   }
   // Settings is its own sidebar, in place of the features, while a page
-  // of it is open: the member's own pages, then the coop's. The account
-  // menu leads into it at Personal, the coop menu at Organization.
+  // of it is open: the member's own pages, then the org's. The account
+  // menu leads into it at Personal, the org menu at Organization.
   const areas = ['Personal', 'Organization']
   const settings = $derived(held === 'platform')
   const opens = (area: string) => (parts('platform').find((p) => p.sub === area) ?? parts('platform')[0])?.items[0]?.href
@@ -238,11 +238,11 @@
     </div>
     {:else}
     <div class="top">
-    <div class="coop">
-      <Popover label="Coop: {scope.name}{working ? ` / ${working.name}` : ''}">
+    <div class="org">
+      <Popover label="Organization: {scope.name}{working ? ` / ${working.name}` : ''}">
         {#snippet trigger()}
           <Logo name={scope.name} logo={scope.logo} />
-          <!-- Through a circle, the circle is the name and the coop its
+          <!-- Through a circle, the circle is the name and the org its
                eyebrow. -->
           {#if working}
             <span class="names"><span>{scope.name}</span><b class="name">{working.name}</b></span>
@@ -251,10 +251,10 @@
           {/if}
           <Icon icon={CaretUpDown} size="0.9em" />
         {/snippet}
-        <!-- The coop and its circles are one radio group: the coop, whose
+        <!-- The org and its circles are one radio group: the org, whose
              root is the assembly, chooses the assembly, a circle chooses itself,
              and every collection reads the one chosen's own records. -->
-        <form method="post" action="/lens" class="list" role="group" aria-label="Coop">
+        <form method="post" action="/lens" class="list" role="group" aria-label="Organization">
           <input type="hidden" name="back" value={back} />
           <button role="menuitemradio" aria-checked={!working} class="item" name="lens" value={root?.id ?? ''}>
             <Logo name={scope.name} logo={scope.logo} size="sm" />
@@ -622,7 +622,7 @@
     color: var(--text-muted);
   }
   /* Settings' own title, standing apart from its subsections (.group):
-     the sidebar's heading, as the coop's name is the main sidebar's. */
+     the sidebar's heading, as the org's name is the main sidebar's. */
   .heading {
     margin: 0;
     padding: var(--space-2) var(--space-2) var(--space-3);

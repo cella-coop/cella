@@ -22,11 +22,11 @@ export const actions = {
   // ordered, since the procedure it sets decides the motions put to the
   // circle after it
   'circle:circle:amend': ordered({ power: 'amend-circle', atomic: true }),
-  // the coop's layout of features, at its root, by the motion it cites,
+  // the org's layout of features, at its root, by the motion it cites,
   // of a circle holding `arrange-features` over the root; ordered, as
   // what a motion carries is, and since it replaces the whole layout
   'circle:circle:arrange': ordered({ power: 'arrange-features', atomic: true }),
-  // the coop's layout of features, at once, by whoever holds
+  // the org's layout of features, at once, by whoever holds
   // `arrange-features` over the root by a seat; ordered, since it replaces
   // the whole layout from the one its entry says it was, so two saves at
   // once do not commute
@@ -51,11 +51,11 @@ export const actions = {
   // a feature a circle enables or not, at once by whoever holds
   // `arrange-features` over it by a seat; ordered on its one row
   'circle:feature:enable': ordered({ power: 'arrange-features', atomic: 'caller' }),
-  // feats, or whole categories, the coop installs, by the motion it cites;
+  // feats, or whole categories, the org installs, by the motion it cites;
   // ordered, since an install changes what every later write of the
   // layout judges installed
   'circle:circle:install': ordered({ power: 'install-feats', atomic: true }),
-  // feats, or whole categories, the coop retires, and the grafts that
+  // feats, or whole categories, the org retires, and the grafts that
   // retire with them, by the motion it cites; ordered, as an install is
   'circle:circle:retire': ordered({ power: 'install-feats', atomic: true }),
   // a new role in a circle, or a `*` role every working circle has, by the
@@ -79,7 +79,7 @@ export const actions = {
   // a cosmetic setting, apart from what it arranges; at once by a holder
   // of `arrange-features` over the circle, the last writer wins
   'circle:circle:icon': confluent({ power: 'arrange-features', atomic: false }),
-  // a view of a collection the circle keeps, or publishes to the coop, at
+  // a view of a collection the circle keeps, or publishes to the org, at
   // once by a holder of `arrange-features` over it; confluent, since a
   // save adds a view of its own id and never changes another
   'circle:view:save': confluent({ power: 'arrange-features', atomic: false }),

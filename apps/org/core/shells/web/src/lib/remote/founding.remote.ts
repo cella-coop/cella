@@ -10,14 +10,14 @@ import { keep } from '#lib/server/session.ts'
 import { founding as served } from '#lib/server/slices.ts'
 import { failed, reason, step, type Answer } from '#lib/server/write.ts'
 
-// Whether this server founds a coop from its founding page: the dev
+// Whether this server founds an org from its founding page: the dev
 // server, or a demo's room, whose founders sign by TEST-ONLY keys derived
 // from their addresses, as the dev sign-in does; only while its log is
 // empty; and only where a slice serves the founding (`founds`,
 // membership-motion's), as no scope of core alone does.
 const offers = (dev || Boolean(copy)) && Boolean(served)
 const unfounded = async () => (await using(null, entered)) === 0
-const serving = (): Founds => served ?? error(404, 'no slice of this build founds a coop')
+const serving = (): Founds => served ?? error(404, 'no slice of this build founds an org')
 
 // The founding page: whether the scope is founded already, and whether
 // this server founds from it; the scope's address; and the choices the
@@ -56,15 +56,15 @@ export const found = command(texts(['chosen', 'run', 'proof'], 1 << 16), async (
     run.give(proof(given.proof)!)
   } else {
     if (!offers) {
-      error(404, 'this server founds no coop from a page')
+      error(404, 'this server founds no org from a page')
     }
     if (!(await unfounded())) {
-      return failed(400, 'the coop is founded already: sign in', founds.op)
+      return failed(400, 'the org is founded already: sign in', founds.op)
     }
     const address = await using(null, scope)
     const first = founds.signer(given.chosen)
     if (!address || !first) {
-      return failed(400, address ? 'a coop is founded by its founders, and none is named' : 'the scope has no address; a host names it', founds.op)
+      return failed(400, address ? 'an org is founded by its founders, and none is named' : 'the scope has no address; a host names it', founds.op)
     }
     const keys = new Map<string, string>()
     for (const f of (JSON.parse(given.chosen) as { founders: { address: string; label: string }[] }).founders) {

@@ -35,7 +35,7 @@ export const rules = [
   rule<Judged>({
     on: adopt,
     when: (s) => s.id.exists(),
-    refuse: { reason: 'no motion {cited}', fix: 'Cite a motion the coop holds.' },
+    refuse: { reason: 'no motion {cited}', fix: 'Cite a motion the org holds.' },
   }),
   rule<Judged>({
     on: adopt,

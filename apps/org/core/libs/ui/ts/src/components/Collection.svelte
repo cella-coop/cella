@@ -331,7 +331,7 @@
     ...(shell.lens
       ? [
           { label: `Save to ${shell.lens.name}`, onselect: () => keep(c, false) },
-          { label: 'Publish to the coop', onselect: () => keep(c, true) },
+          { label: 'Publish to the org', onselect: () => keep(c, true) },
         ]
       : []),
     rule,
@@ -461,7 +461,7 @@
   }
 
   // One of the viewer's own views saved to the circle they are in, as a
-  // tab every member in it sees beside All, or published to the coop
+  // tab every member in it sees beside All, or published to the org
   // too: the circle's write, signed as the acting member, which its
   // power refuses for anyone it does not grant.
   async function keep(c: Custom, published: boolean) {

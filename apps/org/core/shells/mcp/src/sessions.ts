@@ -1,4 +1,4 @@
-// The agent's session with its coop's server, as a client with no page
+// The agent's session with its org's server, as a client with no page
 // holds one: opened by its key's answer to the server's challenge, its
 // cookie kept and opened again where the server answers 401; each write
 // posted to `POST /api/<feat>/<verb>` and every signature the server asks

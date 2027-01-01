@@ -2,8 +2,8 @@
 // seeded Lanterne through the dev server (architecture/code.md, "Immediate
 // intent"). Thomas makes a task, and on its page presses Complete while
 // the page's posts are held back: the task reads done at once, completed
-// on the coop's day the page read, the browser's clock set to another
-// day and the coop's to a third, Complete gone and the header pending,
+// on the org's day the page read, the browser's clock set to another
+// day and the org's to a third, Complete gone and the header pending,
 // before anything reaches the server. Let through, it settles: the
 // header idle again, the task still done on that day, with no mark. The
 // browser predicts by task's own evolve; the guard decides on the
@@ -33,7 +33,7 @@ const completedOn = async (id: string) => (await one<{ completed: string | null 
 const logged = async (id: string) => (await one<{ n: number }>("SELECT count(*)::int AS n FROM cella.log WHERE form->>'task' = $1", [id])).n
 
 // The server's day, and the browser's, apart from it, so what the page
-// predicts on the coop's day is told apart from the browser's own.
+// predicts on the org's day is told apart from the browser's own.
 const clock = '2026-10-24'
 const browserDay = new Date('2026-10-27T12:00:00Z')
 
@@ -108,7 +108,7 @@ const until = async (list: string[]) => {
 }
 
 eachBrowser((engine, launch) => {
-  test(`${engine}: Complete shows the task done at once, on the coop's day; settled, the server's task stands`, async () => {
+  test(`${engine}: Complete shows the task done at once, on the org's day; settled, the server's task stands`, async () => {
     const id = await made(`Proof the catalogue, ${engine}`)
     const browser = await launch()
     const dev = await serve()
@@ -122,7 +122,7 @@ eachBrowser((engine, launch) => {
       await waiting(his.page).waitFor({ state: 'attached', timeout: 2_000 })
       assert.match((await property(his.page, 'Status')) ?? '', /done/i, `${engine}: the task reads done at once`)
       const predicted = await property(his.page, 'Completed')
-      assert.match(predicted ?? '', /\b24\b.*\bOct|\bOct\b.*\b24\b/, `${engine}: the task reads completed on the coop's day the page read, ${clock}, not the browser's: ${predicted}`)
+      assert.match(predicted ?? '', /\b24\b.*\bOct|\bOct\b.*\b24\b/, `${engine}: the task reads completed on the org's day the page read, ${clock}, not the browser's: ${predicted}`)
       assert.equal(await completedOn(id), null, `${engine}: before the server has it`)
       assert.equal(await logged(id), before, `${engine}: nothing reached the log yet`)
       assert.ok(await until(his.posts), `${engine}: the completion's post left the browser`)
@@ -131,7 +131,7 @@ eachBrowser((engine, launch) => {
       for (let i = 0; i < 100 && (await completedOn(id)) !== clock; i++) {
         await new Promise((done) => setTimeout(done, 100))
       }
-      assert.equal(await completedOn(id), clock, `${engine}: the write settled on the coop's day`)
+      assert.equal(await completedOn(id), clock, `${engine}: the write settled on the org's day`)
       await waiting(his.page).waitFor({ state: 'detached', timeout: 20_000 })
       assert.equal(await property(his.page, 'Completed'), predicted, `${engine}: settled, completed on the same day, ${clock}`)
       assert.equal(await form(his.page, 'complete').count(), 0, `${engine}: the server's task stands where the prediction was`)

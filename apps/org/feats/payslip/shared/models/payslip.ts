@@ -19,7 +19,7 @@ export interface Payslip {
   employee: number
   employer: number
   net: number
-  // What the coop pays for it: gross pay and the employer's charges.
+  // What the org pays for it: gross pay and the employer's charges.
   cost: number
   state: State
   generated: string

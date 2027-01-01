@@ -2,7 +2,7 @@
 -- before it (architecture/commands.md, "Folds").
 
 -- account:capital:spread: the member's plan, in the currency the entry
--- names, the coop's base where it names none, each instalment as its
+-- names, the org's base where it names none, each instalment as its
 -- commitment, from the entry's day, counting the instalments their pay
 -- withheld before it, as its handler counts them.
 CREATE FUNCTION account_membership_payslip_transaction.fold_spread(entry jsonb) RETURNS void

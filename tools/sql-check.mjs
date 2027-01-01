@@ -288,7 +288,7 @@ const circles = (o) => o.kind === 'core' && !o.joins && o.lib === CIRCLES
 // reads: its policies and their values, never their wording.
 const REGISTER = 'policy'
 
-// Core's people, org's core feat `person`: everyone the coop knows,
+// Core's people, org's core feat `person`: everyone the org knows,
 // their devices and the rights, which every feat and graft may name, as
 // a comment's author or a task's assignee, as it names a circle.
 const PEOPLE = 'person'
@@ -1989,7 +1989,7 @@ function unnested(select) {
 }
 
 // `circle_person.register_unbound(op, member, owner)`: a payload member
-// of an op naming a member of the coop, which is no end, declared by a
+// of an op naming a member of the org, which is no end, declared by a
 // graft under its own name, each argument a literal, so the check sees
 // every op that binds only a member (architecture/grafts.md, "Permission
 // propagation").
@@ -3318,7 +3318,7 @@ function contributions(view, aud, of, sums, names, selects, declared, fail) {
 }
 
 // The contributions to a counted view declare its floor, the values its
-// cells are released at where the coop's rule names none: the fewest
+// cells are released at where the org's rule names none: the fewest
 // contributors, a whole number from 1 to 200, and the largest share and
 // the two largest's, in percent, the two's no less than one's; and draw
 // only on other contributions of the feats a graft joins, or of its
@@ -3326,7 +3326,7 @@ function contributions(view, aud, of, sums, names, selects, declared, fail) {
 function floor(view, aud, o, fail) {
   const f = aud.floor
   if (!f) {
-    fail(`${view} declares no floor: comment it 'audience: contributions to ${aud.contributions}, read by ${aud.feat}; floor <n> contributors, largest <p>%, two <q>%', the values its cells are released at where the coop's rule names none (architecture/sql.md, "Analytical contracts")`)
+    fail(`${view} declares no floor: comment it 'audience: contributions to ${aud.contributions}, read by ${aud.feat}; floor <n> contributors, largest <p>%, two <q>%', the values its cells are released at where the org's rule names none (architecture/sql.md, "Analytical contracts")`)
     return
   }
   if (!Number.isInteger(f.contributors) || f.contributors < 1 || f.contributors > 200) {

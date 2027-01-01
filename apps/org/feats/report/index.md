@@ -1,9 +1,9 @@
 +++
 title = "Report"
-updated = 2026-12-24
+updated = 2026-12-28
 +++
 
-The coop's reports: what the books and the work add up to, read through
+The org's reports: what the books and the work add up to, read through
 the [analytics port](../../core/feats/analytics/index.md) and drawn with core/ui's
 sheets, tables and charts. A report only describes: it reads the views the
 slices publish in their analytical contracts, joined in the analytics
@@ -73,7 +73,7 @@ meeting none:
   and that margin as a percent of what it invoiced;
 - its margin at completion (`landing`): its budget, or what it invoiced
   when it has none, less its costs so far at the pace so far, divided
-  exactly and rounded to the minor unit by the coop's rounding mode, as
+  exactly and rounded to the minor unit by the org's rounding mode, as
   SQL rounds it (`divided` in `@cella/org-db`);
 - its watch, by the threshold in force on the day, in this order:
   `budget spent`, its burn has reached the threshold while it is under

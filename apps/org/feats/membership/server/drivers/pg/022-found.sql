@@ -1,4 +1,4 @@
--- Membership's part of a coop's founding, the log's first entry: its
+-- Membership's part of an org's founding, the log's first entry: its
 -- founders' memberships (`membership:member:found`), whose state the
 -- founding's write runs inside its own and whose fold the founding's own
 -- fold calls.
@@ -12,7 +12,7 @@
 CREATE FUNCTION membership.founds(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
-  SELECT 'membership''s part of a founding, the founders'' memberships, is never a write of its own: it is written inside the founding''s write, the log''s first entry. Found the coop through membership-motion:scope:found.'::text;
+  SELECT 'membership''s part of a founding, the founders'' memberships, is never a write of its own: it is written inside the founding''s write, the log''s first entry. Found the org through membership-motion:scope:found.'::text;
 END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES

@@ -1,12 +1,12 @@
 ---
 title: Contacts
-description: The companies and people the coop deals with, which of them are clients, and what they owe.
+description: The companies and people the org deals with, which of them are clients, and what they owe.
 feats: [contact]
 sidebar:
   order: 7
 ---
 
-Contacts are the companies and people the coop deals with: clients, prospects and the people who work at them. A client is not a separate list: it is a contact holding the client role.
+Contacts are the companies and people the org deals with: clients, prospects and the people who work at them. A client is not a separate list: it is a contact holding the client role.
 
 ## What you see
 
@@ -16,7 +16,7 @@ Beside **All**, the **Clients** view keeps only the contacts holding the client 
 
 A contact's page has three tabs:
 
-- **Overview** opens on the **Client** panel, its client role, then **Notes**, the coop's free-form notes on the contact, written in the block editor and saved as you pause.
+- **Overview** opens on the **Client** panel, its client role, then **Notes**, the org's free-form notes on the contact, written in the block editor and saved as you pause.
 - **Projects** lists the projects it commissioned.
 - **Invoices** lists the invoices that bill it.
 
@@ -64,9 +64,9 @@ A person's contact details are erased on their request by whoever holds erase-pe
 |---|---|
 | "*Contact* is no client, so no invoice bills it: set its client role on its page first" | Set the contact's client role, then link the invoice. |
 | "*Contact* is no client, so no project is for it: set its client role on its page first" | Set the contact's client role, then link the project. |
-| "no contact *id*. Name a contact the coop holds." | The contact is gone or not readable to you; pick another. |
+| "no contact *id*. Name a contact the org holds." | The contact is gone or not readable to you; pick another. |
 | "the actor holds no mandate for edit-contact over *circle*'s records: …" | A tenure of a role that holds it, or a motion granting it, as the reason says. |
-| An import line: "the coop holds this contact already, as *id*" | The contact is already there; leave the line out. |
+| An import line: "the org holds this contact already, as *id*" | The contact is already there; leave the line out. |
 | An import line: "a person is known by an address: give their email" | Add the person's email to the line. |
 
 ## Where it connects

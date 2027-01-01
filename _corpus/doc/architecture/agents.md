@@ -40,7 +40,7 @@ another than its own
 An agent writes only under **the agent's mandate**, its operator's
 grant of authority to act at all, short-lived. Whoever answers for its
 operator grants it for one to seven whole days, over one circle's
-records or the whole coop's; the agent renews it before it ends, signed
+records or the whole org's; the agent renews it before it ends, signed
 by its own key, with no person signing in; and whoever answers for its
 operator revokes it, the agent's next write seeing it. Its key has no
 end date: what ends is the mandate. Core's agent check refuses every
@@ -60,7 +60,7 @@ still its seats' and rights', bounded by its operator's
 
 ## Human-only commands
 
-Some decisions are people's alone, and which is the coop's to say,
+Some decisions are people's alone, and which is the org's to say,
 never cella's: a rule its assembly adopts by motion, as every policy is
 ([policies](policies.md)), marks the commands only a person makes, each
 by its id, and the notary refuses an agent there. Cella hardcodes none,
@@ -70,8 +70,8 @@ and no command declares it.
 Only a person, never an agent, makes a payment: {human_only: bill:bill:pay, expense:expense:reimburse, payslip:run:pay, transaction:transaction:pay}
 ```
 
-- **Which**: the commands the coop's human-only rules in force mark; a
-  coop that adopted none lists none. A rule may name a command of a
+- **Which**: the commands the org's human-only rules in force mark; an
+  org that adopted none lists none. A rule may name a command of a
   feat not yet installed, which it holds once the feat is.
 - **Copied at adoption**: core copies each command into its own rows,
   `circle.human_only`, as the rule is adopted, and revokes them as it
@@ -83,13 +83,13 @@ Only a person, never an agent, makes a payment: {human_only: bill:bill:pay, expe
   person making it or a motion ending the rule; the preview says the
   same before it is made
   ([circle-person](../../../apps/org/core/grafts/circle-person/index.md#human-only-commands)).
-- **Started from a template**: a new coop's rules come from the template
+- **Started from a template**: a new org's rules come from the template
   it adopts in one motion ([templates](policies.md#templates)); every template the
   generator builds carries five, each a default of the form, naming its
-  votes, approvals, payments, employment and membership, which a coop
+  votes, approvals, payments, employment and membership, which an org
   leaves by motion as it leaves any default. Lanterne's founding motion
   takes the same five.
-- **Why**: a coop keeps agents out of the AI Act's high-risk areas and
+- **Why**: an org keeps agents out of the AI Act's high-risk areas and
   the automated decisions of GDPR Article 22 by saying so here.
 
 ## Where agents run
@@ -97,9 +97,9 @@ Only a person, never an agent, makes a payment: {human_only: bill:bill:pay, expe
 Outside is the baseline; inside is optional.
 
 - **Outside, in core**: core gives an agent its identity, its operator
-  and its mandates, and the mcp shell, and a coop brings any MCP client.
+  and its mandates, and the mcp shell, and an org brings any MCP client.
 - **Inside, optional**: an `agent` feat runs built-in jobs, each
   triggered by a public domain event and run by a runner with a model
-  provider the coop chooses by motion.
+  provider the org chooses by motion.
 - **Scribe** is the first job: it drafts motions from finalised
   minutes, operated by the secretary role.

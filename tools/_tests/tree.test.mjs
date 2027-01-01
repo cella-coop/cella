@@ -129,7 +129,7 @@ test('a feat sits flat in its app\'s feats/, never in another feat\'s', async ()
 test('each feat names its category, and requires only its app\'s other feats', async () => {
   assert.equal(await tree({ requires: { motion: ['party', 'membership'] } }), '')
   const errors = await tree({ categories: { party: '', employment: 'finanse' }, requires: { motion: ['motion', 'ledger'] } })
-  assert.match(errors, /apps\/org\/feats\/party\/feat\.toml: names no category; each feat names the category a coop finds it in/)
+  assert.match(errors, /apps\/org\/feats\/party\/feat\.toml: names no category; each feat names the category an org finds it in/)
   assert.match(errors, /apps\/org\/feats\/employment\/feat\.toml: names the category finanse, none of governance, business, operations, people, finance, office/)
   assert.match(errors, /apps\/org\/feats\/motion\/feat\.toml: requires motion, which is no other feat of apps\/org/)
   assert.match(errors, /apps\/org\/feats\/motion\/feat\.toml: requires ledger, which is no other feat of apps\/org/)

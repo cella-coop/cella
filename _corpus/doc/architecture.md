@@ -6,14 +6,14 @@ updated = 2026-12-28
 # Architecture
 
 Feats do the work, [grafts](architecture/grafts.md) and plugins join them, and core
-carries them all. An app is one coop's: **core**, always installed; the
+carries them all. An app is one org's: **core**, always installed; the
 **feats** it installs, each one area of work with its own data; the
 **grafts**, the heavy joints that own what needs two or more feats; and
 the **plugins**, the light joints that tie an owner feat into a host
 and hold no memory. Five axioms hold it, Sealing, Grafting, Layering,
 Composition and Evolution, each with the checks that follow from it,
 every check labelled by what holds it. Categories and requirements
-help a coop find and install feats; they are packaging, not
+help an org find and install feats; they are packaging, not
 architecture. The words are [the glossary's](glossary.md#architecture).
 The design is the Cella Architecture page, version 94, its text on the
 box at `/srv/designs/cella-architecture-v94.md`.

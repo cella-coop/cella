@@ -1,7 +1,7 @@
 <script module lang="ts">
   export const meta = {
-    title: 'A coop joins the federation',
-    alt: 'Worldlines with time running down. Two coops, each its own scope, exchange signed records. A third coop, not yet in the federation, asks to join; the second deliberates and consents. From then on records flow to the newcomer too, each signed by the scope that sent it.',
+    title: 'An org joins the federation',
+    alt: 'Worldlines with time running down. Two orgs, each its own scope, exchange signed records. A third org, not yet in the federation, asks to join; the second deliberates and consents. From then on records flow to the newcomer too, each signed by the scope that sent it.',
     made: 'ai',
   } as const
 </script>
@@ -24,12 +24,12 @@
   <Axis x={14} y1={start} y2={end} />
 
   <Line x={a} y1={start} y2={end} kind="rails" />
-  <Name x={a} y={head} icon="users-three" name="Lanterne" kind="coop" />
+  <Name x={a} y={head} icon="users-three" name="Lanterne" kind="org" />
   <Line x={b} y1={start} y2={end} kind="rails" />
-  <Name x={b} y={head} icon="users-three" name="Fourneau" kind="coop" />
+  <Name x={b} y={head} icon="users-three" name="Fourneau" kind="org" />
   <Line x={c} y1={start} y2={joins} kind="rails" vacant />
   <Line x={c} y1={joins} y2={end} kind="rails" />
-  <Name x={c} y={head} icon="users-three" name="Yours" kind="coop" />
+  <Name x={c} y={head} icon="users-three" name="Yours" kind="org" />
 
   <!-- two scopes trade signed records -->
   <Particle kind="record" x1={a} y1={100} x2={b - 10} y2={111} />

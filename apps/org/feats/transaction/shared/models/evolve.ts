@@ -177,7 +177,7 @@ export function evolve(s: Journal, e: Event, base: string): Journal {
   }
   const currency = text(p.currency) ?? base
   if (currency !== base) {
-    throw new Error(`transaction: entry ${n} posts ${id} in ${currency}: the journal is kept in the coop's base, ${base}`)
+    throw new Error(`transaction: entry ${n} posts ${id} in ${currency}: the journal is kept in the org's base, ${base}`)
   }
   if (e.corrects !== null && !s.entries.has(e.corrects)) {
     throw new Error(`transaction: entry ${n} posts ${id} correcting ${e.corrects}, which the journal does not hold`)
@@ -278,7 +278,7 @@ export function erased(entry: Logged): string[] {
 // The journal a log's settled entries make, in order: from the one its
 // founding carried, each event upcast from the version its entry was
 // written at to the latest and evolved on it. An entry's erasures follow
-// its event, as its folds are followed by them. `base` is the coop's
+// its event, as its folds are followed by them. `base` is the org's
 // base currency, `cella.base()`; `posted` reads what a graft's write
 // posted.
 export function replay(entries: Iterable<Logged>, base: string, posted?: Posting): Journal {

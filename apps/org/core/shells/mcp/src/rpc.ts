@@ -67,7 +67,7 @@ export class Server {
           protocolVersion: typeof asked === 'string' && REVISIONS.includes(asked) ? asked : LATEST,
           capabilities: { tools: {} },
           serverInfo: { name: 'cella', version: '1' },
-          instructions: `You act in a coop as the agent ${this.#session.agent}, each write signed by your own key. Run calls first to see what this coop serves.`,
+          instructions: `You act in an org as the agent ${this.#session.agent}, each write signed by your own key. Run calls first to see what this org serves.`,
         })
       }
       case 'ping':

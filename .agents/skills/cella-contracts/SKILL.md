@@ -41,7 +41,7 @@ check that refuses each mistake.
 
 ## Installing and retiring
 
-1. A coop installs and retires a feat by motion; core and a `builtin`
+1. An org installs and retires a feat by motion; core and a `builtin`
    feat are always installed
    ([installing](../../../apps/org/core/feats/circle/index.md#installing),
    [IV. Composition](../../../_corpus/doc/architecture/axioms.md#iv-composition)).

@@ -54,7 +54,7 @@ CREATE OR REPLACE FUNCTION timesheet.corrects(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN e.id IS NULL THEN 'no entry ' || coalesce(w.entry::text, 'none') || '. Name an entry the coop holds.'
+    WHEN e.id IS NULL THEN 'no entry ' || coalesce(w.entry::text, 'none') || '. Name an entry the org holds.'
     WHEN e.member IS DISTINCT FROM cella.actor() THEN 'the actor may not correct another member''s time. Sign in as the worker who logged it.'
   END
   FROM (SELECT payload ->> 'entry' AS entry) w

@@ -1,6 +1,6 @@
 +++
 title = "Arbor"
-updated = 2026-12-23
+updated = 2026-12-28
 +++
 
 # Arbor
@@ -17,7 +17,7 @@ invented.
 
 ## Its build
 
-Its `app.toml` installs the feats and grafts the tree's coop installs, so
+Its `app.toml` installs the feats and grafts the tree's org installs, so
 the tree's shell serves it, and names its jurisdiction record at three
 levels: the United States, the state of California (`US-CA`) and the
 city of Oakland, its seat; the dollar, a calendar year and money
@@ -74,7 +74,7 @@ It holds no SIREN, no trade register and no VAT number, which are
 France's and Spain's and which its invoices need not carry
 ([jurisdiction data](../../feats/invoice/index.md#jurisdiction-data)). The fixture check
 holds it to every check but the richness, which is Lanterne's alone,
-since Lanterne is the coop the app is shown on (`tools/fixture-check.mjs`).
+since Lanterne is the org the app is shown on (`tools/fixture-check.mjs`).
 
 ## Its scenario
 

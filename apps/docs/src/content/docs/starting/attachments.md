@@ -8,7 +8,7 @@ sidebar:
 
 An attachment is a file kept on a record: a signed subscription on a
 member's record, a contract on a worker's. The app keeps each file once,
-with its name, type and size, and the coop's log keeps a fingerprint of
+with its name, type and size, and the org's log keeps a fingerprint of
 it, so the file shown later is the one that was uploaded.
 
 Two kinds of record take attachments today: a member's record and a
@@ -38,7 +38,7 @@ Camille as manager.
 3. Choose **File**.
 
 The form shows only on your own page, and only while you have not left
-the coop.
+the org.
 
 ## How to attach an employment record
 
@@ -80,5 +80,5 @@ is erased when they ask once they have left.
 
 - [Membership](/work/membership/): a member's records.
 - [Employment](/work/employment/): a worker's records.
-- [Files](/work/files/): the coop's shared files, kept the same way.
+- [Files](/work/files/): the org's shared files, kept the same way.
 - [Expenses](/books/expenses/): a receipt is kept the same way.

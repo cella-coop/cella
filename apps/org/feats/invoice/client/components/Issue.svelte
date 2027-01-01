@@ -4,7 +4,7 @@
   import { useIssue } from '../hooks/useIssue.ts'
 
   // A new invoice: numbered next in its series by the server, dated on the
-  // verdict, its amounts computed in SQL from its lines. Where the coop's
+  // verdict, its amounts computed in SQL from its lines. Where the org's
   // data taxes a sale at its destination, it asks where the sale is
   // delivered, and a line whose rate is left empty takes the sales tax
   // read there. Each levy stacked on the VAT takes a rate of its own,

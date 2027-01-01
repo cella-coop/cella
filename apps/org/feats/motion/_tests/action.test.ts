@@ -113,7 +113,7 @@ test('an action is fixed with the proposal: none is added once a stance is given
 
 test('motion.proposes refuses a proposal this write did not make, or one deciding otherwise than its payload', async () => {
   assert.match((await proposes({ motion: 'm-2026-012', actions: [{}] })) ?? '', /the write did not propose motion m-2026-012\. Propose a new motion\./)
-  assert.equal(await proposes({ motion: 'nowhere' }), 'no motion nowhere. Name a motion the coop holds.')
+  assert.equal(await proposes({ motion: 'nowhere' }), 'no motion nowhere. Name a motion the org holds.')
 })
 
 test('an action is carried only under a collective mandate whose scope covers the circle it concerns: seats in Web, not in Brand, under seat-member on Web', async () => {
@@ -145,7 +145,7 @@ test('an action is carried only under a collective mandate whose scope covers th
     // The cited write's payload names its circle, as the action did.
     assert.equal(await concerns('test:seat:add', { motion: 'm-2099-922', circle: 'brand', member: sofia }), 'brand')
     // A mandate adopted concerns the circle it marks, another policy the deciding circle's own,
-    // and a write naming no circle the whole coop, the assembly's.
+    // and a write naming no circle the whole org, the assembly's.
     assert.equal(await concerns('motion:policy:adopt', { kind: 'mandate', wording: 'The {circle: web} circle holds {power: seat-member}, to seat members, by motion' }), 'web')
     assert.equal(await concerns('motion:policy:adopt', { kind: 'rule', wording: 'Stand-ups are at 9:30' }), 'coordination')
     assert.equal(await concerns('test:member:admit', { member: sofia }), (await db.query<{ a: string }>('SELECT circle.assembly() AS a')).rows[0].a)

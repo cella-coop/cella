@@ -107,7 +107,7 @@ after(async () => {
 
 test('each handler writes the rows evolve leaves, which its entries replay to, row for row', async () => {
   const { open } = counted()
-  const made = settledOf<Created>(await create([{ title: 'House rules', blocks: [paragraph('The coop keeps its books open.')] }], as(writer), open))
+  const made = settledOf<Created>(await create([{ title: 'House rules', blocks: [paragraph('The org keeps its books open.')] }], as(writer), open))
   assert.equal(made.document, 'house-rules')
   assert.match(made.digest ?? '', /^[0-9a-f]{64}$/)
   settledOf(await create([{ title: 'Blank page' }], as(writer), open))
@@ -129,7 +129,7 @@ test('each handler writes the rows evolve leaves, which its entries replay to, r
   const { rows } = await db.query<{ text: string; quote: string | null }>('SELECT text, quote FROM document.comment ORDER BY id')
   assert.deepEqual(rows, [{ text: 'Which books?', quote: 'books open' }, { text: 'Ready to adopt.', quote: null }])
   const plain = (await db.query<{ plain: string }>(`SELECT plain FROM document.version WHERE id = 'house-rules@1'`)).rows[0].plain
-  assert.equal(plain, 'The coop keeps its books open.\nEvery member reads them.')
+  assert.equal(plain, 'The org keeps its books open.\nEvery member reads them.')
 })
 
 test('a write of no document, a version it does not hold, a comment on no version and a taken id are refused before the append', async () => {

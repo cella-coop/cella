@@ -72,10 +72,10 @@ to whom its guard or an extension's `allows` opens them; `/sign-in`,
 the one slice that serves invitations, membership's `accept` as its slice
 serves it (`joins`), and no one's where none does; `/settings/[page]`, a settings page a slice
 serves, with its writes and `theme`, which saves the theme as `/theme`
-does; `/theme` for the user menu; `/lens` for the coop selector's circles; `/journal`, the transactions' old address,
+does; `/theme` for the user menu; `/lens` for the org selector's circles; `/journal`, the transactions' old address,
 which redirects to them; `/specimens/settings`, on the dev server alone, a
 settings form of no slice for the browser test to see
-([settings](../../../apps/org/core/libs/ui/index.md#settings)); and `/`, which lands a member in their Inbox until the coop has a
+([settings](../../../apps/org/core/libs/ui/index.md#settings)); and `/`, which lands a member in their Inbox until the org has a
 first page of its own. A collection's owner is a feat,
 or a core library, the log or the circles. A graft extends only a collection of a feat it
 joins, or of a feat one of them nests in, and a nested feat its parent's,
@@ -420,10 +420,10 @@ date picker or checkbox.
 
 ## The circle you are in
 
-A member is always in one of the coop's circles, which they choose from
-the coop selector ([the shell](../../../apps/org/core/libs/ui/index.md#components)):
+A member is always in one of the org's circles, which they choose from
+the org selector ([the shell](../../../apps/org/core/libs/ui/index.md#components)):
 the circles they read, the assembly first and the default. The
-assembly is the coop's root, and being in it is being in a circle as
+assembly is the org's root, and being in it is being in a circle as
 any other is: it reads its own records, those the assembly owns, and
 none of another circle's. No row of the selector reads every circle,
 and none leaves the member in no circle. The circle the member is in,
@@ -463,7 +463,7 @@ member, read whatever circle the member is in. A view across circles is
 a viewer's own view (`across`,
 [views](../../../apps/org/core/libs/ui/index.md#components)) that only drops the
 circle's condition: it reads every circle's rows the reader may read,
-so the row-level policies and the coop's disclosure policies bound it
+so the row-level policies and the org's disclosure policies bound it
 as they bound every read, no feature holds a read of its own for it,
 and nothing says how many rows the circle the member is in would have
 left out, nor how many another circle holds.

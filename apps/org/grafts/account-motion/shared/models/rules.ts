@@ -28,7 +28,7 @@ export const rules = [
   rule<Citing>({
     on: [subscribe, withdraw, freeze, adopt],
     when: (s) => s.motion.exists(),
-    refuse: { reason: 'no motion {cited}', fix: 'Cite a motion the coop holds.' },
+    refuse: { reason: 'no motion {cited}', fix: 'Cite a motion the org holds.' },
   }),
   rule({
     on: subscribe,

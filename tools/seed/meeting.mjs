@@ -1,4 +1,4 @@
-// seed, meetings: loads a mock coop's meetings with their agendas into
+// seed, meetings: loads a mock org's meetings with their agendas into
 // the meeting schema, and its grafts' rows: how each circle meets
 // (the meeting feat), who came (meeting-membership), the motions agenda
 // items table (meeting-motion) and the minutes' documents

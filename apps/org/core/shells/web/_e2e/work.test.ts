@@ -213,7 +213,7 @@ test('Thomas logs time against the shop for Web, its circle, which the page offe
 
 test('Thomas logs his week from the form, each row naming the circle its time is worked for, and both rows land in Web\'s October', async () => {
   // The week names each row's circle: the shop's offers Web first, the
-  // coop's own time the root's, and he chooses Web for it, the time he
+  // org's own time the root's, and he chooses Web for it, the time he
   // gave Web's own meeting. The week is read as the server reads it for
   // him, through the app's connection as its actor.
   const app = new pg.Client({ user: 'cella_app' })
@@ -316,7 +316,7 @@ test('a lead\'s mandates cover their own circle\'s projects: Yusuf, Web\'s lead,
   const brand = await shell.act('/projects/velo-identity', 'budget', { amount: '3400' }, yusuf)
   assert.equal(brand.state, 'refused')
   assert.match(brand.reason ?? '', /holds set-budget by no mandate covering brand's records/)
-  // His mandates mark their scope; the manager's mark none and cover the whole coop.
+  // His mandates mark their scope; the manager's mark none and cover the whole org.
   const scopes = await one<{ lead: string[]; manager: string[] }>(
     `SELECT array_agg(DISTINCT coalesce(scope, '—')) FILTER (WHERE grantee = 'lead' AND power IN ('manage-project', 'set-budget')) AS lead,
             array_agg(DISTINCT coalesce(scope, '—')) FILTER (WHERE grantee = 'manager' AND power IN ('manage-project', 'set-budget')) AS manager

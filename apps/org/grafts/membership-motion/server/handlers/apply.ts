@@ -26,7 +26,7 @@ export interface Applied {
 export async function apply(input: Applying, deps: Deps, open: Open): Promise<Settled<Applied> | Refused> {
   const found = await open(deps.db).applying(input.member)
   if (!found) {
-    throw new Error('no circle decides this: the coop has no assembly')
+    throw new Error('no circle decides this: the org has no assembly')
   }
   const a = applying({ member: input.member })
   const proposal: Propose = {

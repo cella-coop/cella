@@ -6,7 +6,7 @@
 -- whoever hires keeps a worker's records, by blob's own command.
 
 -- A worker's owning circle and the person their record concerns,
--- themselves, or null for an address the coop employs under no contract.
+-- themselves, or null for an address the org employs under no contract.
 CREATE FUNCTION employment.holding(id text) RETURNS jsonb
 LANGUAGE sql STABLE
 BEGIN ATOMIC

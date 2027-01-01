@@ -24,7 +24,7 @@ CREATE FUNCTION motion_returns.approves(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN d.id IS NULL THEN 'no motion ' || coalesce(p.motion::text, 'none') || '. Cite a motion the coop holds.'
+    WHEN d.id IS NULL THEN 'no motion ' || coalesce(p.motion::text, 'none') || '. Cite a motion the org holds.'
     WHEN NOT EXISTS (SELECT FROM motion_returns.approval a WHERE a.distribution = p.distribution AND a.motion = d.id)
       THEN 'motion ' || coalesce(p.motion::text, 'none') || ' does not approve distribution ' || coalesce(p.distribution::text, 'none') || '. Cite the motion that moved to approve it.'
   END
@@ -75,7 +75,7 @@ CREATE FUNCTION motion_returns.adopts(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN d.id IS NULL THEN 'no motion ' || coalesce(p.motion::text, 'none') || '. Cite a motion the coop holds.'
+    WHEN d.id IS NULL THEN 'no motion ' || coalesce(p.motion::text, 'none') || '. Cite a motion the org holds.'
     WHEN r.motion IS DISTINCT FROM d.id OR r.kind IS DISTINCT FROM 'rule' OR m.kind IS DISTINCT FROM 'policy'
       THEN 'motion ' || coalesce(p.motion::text, 'none') || ' adopted no rule ' || coalesce(p.policy::text, 'none') || '. Cite the motion whose policy action adopted the rule.'
   END

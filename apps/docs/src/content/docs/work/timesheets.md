@@ -20,12 +20,12 @@ A month is in one circle: time you work for Web and for Brand in October makes t
 
 ## How to log time
 
-Where the coop employs you, **New** on Timesheets opens your week:
+Where the org employs you, **New** on Timesheets opens your week:
 
-1. Each row is one of your projects, the coop's own time last; each column a day from Monday.
+1. Each row is one of your projects, the org's own time last; each column a day from Monday.
 2. Pick the **Circle** each row's time is worked for. A project's circle comes first where you sit in it.
 3. Type the hours to add into a day and press Enter; the arrows move between days.
-4. Press **Log the week**. Each cell you filled becomes an entry. Time on a project is billable; the coop's own time is not.
+4. Press **Log the week**. Each cell you filled becomes an entry. Time on a project is billable; the org's own time is not.
 
 You can switch between this week and **The week before**. A cell only adds time: what is already logged shows in it.
 
@@ -70,7 +70,7 @@ Approving a month closes it to new entries and corrections in that circle.
 | "the worker is not employed on (day)" | Log a day of your employment. |
 | "the member is (suspended or exited), and a member suspended or gone logs no time" | Log time for a member who is active, or a worker employed. |
 | "the member's (month) in (circle) was approved on (day): it takes no new entries" | Log the time in a month still open. |
-| "(project) was archived on (day): it takes no time" | Book the time to a project still running, or to the coop's own time. |
+| "(project) was archived on (day): it takes no time" | Book the time to a project still running, or to the org's own time. |
 | "entry (id) is corrected only by lowering its time" | Correct it to fewer hours; log missed time as a new entry. |
 | "the member's (month) in (circle) has no time in it" | Log time in it first. |
 | "the member's (month) in (circle) is not submitted" | Ask its member to submit it. |

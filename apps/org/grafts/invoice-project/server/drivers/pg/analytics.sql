@@ -33,6 +33,6 @@ GROUP BY c.project, i.currency;
 COMMENT ON VIEW invoice_project.invoiced IS 'audience: shared by project, currency';
 COMMENT ON COLUMN invoice_project.invoiced.net IS 'money: currency';
 
--- Amounts held to the coop's base until foreign exchange is built, which
+-- Amounts held to the org's base until foreign exchange is built, which
 -- a report may sum with no currency beside them.
 COMMENT ON COLUMN invoice_project.totals.net IS 'money: base';

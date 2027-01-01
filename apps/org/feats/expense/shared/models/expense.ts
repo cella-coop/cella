@@ -21,7 +21,7 @@ export interface Expense {
   // Its category's label, as the build's jurisdiction data names its
   // code, where a read gives it and the data labels it.
   named?: string | null
-  // Its currency, the coop's base unless it says otherwise, which its
+  // Its currency, the org's base unless it says otherwise, which its
   // amounts are in, in minor units.
   currency: string
   net: number
@@ -42,7 +42,7 @@ export interface Expense {
 }
 
 // What a new claim's form offers: its default day, the categories its
-// jurisdiction charges an expense to, the name of the coop's VAT, and
+// jurisdiction charges an expense to, the name of the org's VAT, and
 // each levy its jurisdiction stacks on it, by its key and name, `qst` and
 // `QST` in Quebec.
 export interface Offered {
@@ -64,7 +64,7 @@ export interface Capture {
   // Each levy its jurisdiction stacks on its VAT, by its key and its tax as
   // the receipt prints it, `qst` in Quebec; none where it is left out.
   levies?: Levied[] | null
-  // The currency its figures are in; the coop's base where it names none.
+  // The currency its figures are in; the org's base where it names none.
   currency?: string | null
   receipt: string | null
   // The circle it was spent for, by id; the root's, the assembly's, when
@@ -232,7 +232,7 @@ const commitment = (value: unknown, n: number, what: string): Committed | null =
 
 // The domain event an entry of the log is, or null for one that changes
 // no expense, as a body's save, whose fold is the body's. A claim is in
-// the currency its entry names, `base`, the coop's, where it names none,
+// the currency its entry names, `base`, the org's, where it names none,
 // as its fold reads it.
 export function event(entry: Entry, base: string): Event | null {
   const p = entry.payload
@@ -446,7 +446,7 @@ export function erased(entry: Entry): string[] {
 // founding carried, each event upcast from the version its entry was
 // written at to the latest and evolved on the expense it names. An
 // entry's erasures follow its event, as its folds are followed by them.
-// `base` is the coop's base currency, `cella.base()`, which an expense is
+// `base` is the org's base currency, `cella.base()`, which an expense is
 // in where its entry names none.
 export function replay(entries: Iterable<Entry>, base: string): Map<string, Evolved> {
   const state = new Map<string, Evolved>()

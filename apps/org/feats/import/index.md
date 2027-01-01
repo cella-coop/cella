@@ -1,10 +1,10 @@
 +++
 title = "Import"
-updated = 2026-12-26
+updated = 2026-12-28
 +++
 
-What a coop brings in from the tools it leaves, the five to eight a small
-coop runs before cella ([users](../../../../_corpus/doc/users.md)): each
+What an org brings in from the tools it leaves, the five to eight a small
+org runs before cella ([users](../../../../_corpus/doc/users.md)): each
 import of a file, what each of its lines came to, and the Imports page.
 
 ## How an import runs
@@ -19,7 +19,7 @@ owns a write is the one that knows its fields:
 | `contacts` | `contact` | a contact added | CSV: name, kind, form, email, phone, tags |
 | `fec` | `account-transaction` | an entry carried over, opening the accounts it names | the FEC (Livre des procédures fiscales, art. A47 A-1) |
 | `invoices` | `invoice-transaction` | an invoice issued and posted | CSV: a row per line |
-| `toggl` | `employment-project-timesheet` | a worker's own time booked to a project, or the coop's | Toggl Track's detailed report |
+| `toggl` | `employment-project-timesheet` | a worker's own time booked to a project, or the org's | Toggl Track's detailed report |
 | `harvest` | `employment-project-timesheet` | as Toggl's | Harvest's detailed time report |
 | `projects` | `project` | a project created | CSV: title, circle, summary, due |
 | `tasks` | `project-task` | a task, in the project it names | CSV, or Asana's task export |
@@ -31,7 +31,7 @@ like any write, and records the run here. A line the slice cannot read is
 refused before any write. A **dry run** makes each write and rolls it back,
 so it says what would be created and what refused; since the notary takes
 one receipt for a transaction, each write runs in its own, and a line is
-judged on the coop as it stands, not on the lines before it.
+judged on the org as it stands, not on the lines before it.
 The root's import action reads the import's command only as it is
 called, never as its module loads, so the import and the slices it runs
 load in either order: a test importing the import first finds the root
@@ -45,11 +45,11 @@ are an à-nouveaux entry dated in the first open month.
 
 ## After the founding
 
-A coop is founded once, by the log's first entry, the founding
+An org is founded once, by the log's first entry, the founding
 ([membership-motion](../../grafts/membership-motion/index.md#founding)),
-which `cella seed` makes for a mock coop from its fixture, carrying the
+which `cella seed` makes for a mock org from its fixture, carrying the
 state it held before its log with it. Every import comes after it: a
-coop leaving its tools brings its books in after its founding, never in
+org leaving its tools brings its books in after its founding, never in
 it, each import below a write under the importer's mandates, as a FEC's
 entries are carried over by the power `carry-books`.
 

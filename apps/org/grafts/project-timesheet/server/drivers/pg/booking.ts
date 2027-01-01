@@ -27,7 +27,7 @@ export const burns = `SELECT p.id, coalesce(b.hours, 0) AS hours, coalesce(b.use
 // Restricted; and its circle and the acting member's seats, each circle
 // they have sat in with its spans, from which the form offers the circles
 // of the day its entry names; for each of the projects it reads, in their
-// order. What every project shares, the coop's rate, today and the
+// order. What every project shares, the org's rate, today and the
 // actor's seats, is read once for the call.
 export async function time(port: Analytics, db: Db, projects: readonly string[], actor: string | null = null): Promise<Time[]> {
   const { rows, failed } = await port

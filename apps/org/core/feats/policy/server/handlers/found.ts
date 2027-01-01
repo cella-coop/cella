@@ -6,12 +6,12 @@ import type { Offered, Open } from '../ports/index.ts'
 
 const op = 'policy:policy:found' satisfies keyof typeof actions
 
-// Policy's part of a coop's founding: its first policies, each as the
+// Policy's part of an org's founding: its first policies, each as the
 // founding motion's action carries it, by the action's number there, of
 // its kind, worded, friendly and protected as the action holds them, the
 // founders' terms as they kept or edited them, applying from the verdict
 // date, as an adoption adopts what its action carries; one taking a
-// default of the coop's legal form takes it as it reads on that day, in
+// default of the org's legal form takes it as it reads on that day, in
 // the form's order, and the procedure the root decides by is among them.
 // Load: the log's length, a log holding an entry refused, since a
 // founding is its first; then the form's defaults in its order. Decide:
@@ -32,10 +32,10 @@ export const founding = (input: Found, open: Open): Write<Founded> => ({
     const register = open(tx)
     const logged = await register.logged()
     if (logged > 0) {
-      throw refusal(`the first policies come in with the founding, the log's first entry; the log holds ${logged} already`, 'Found the coop on an empty log.')
+      throw refusal(`the first policies come in with the founding, the log's first entry; the log holds ${logged} already`, 'Found the org on an empty log.')
     }
     if (input.defaults.length === 0) {
-      throw refusal('a coop is founded with its first policies, and this founding adopts none', `Take the defaults of ${input.form}.`)
+      throw refusal('an org is founded with its first policies, and this founding adopts none', `Take the defaults of ${input.form}.`)
     }
     const offered = await register.offered(input.form)
     if (offered.length === 0) {

@@ -1,5 +1,5 @@
--- Policy's part of a coop's founding, the log's first entry: its first
--- policies, each a default of the coop's legal form, the root's procedure
+-- Policy's part of an org's founding, the log's first entry: its first
+-- policies, each a default of the org's legal form, the root's procedure
 -- among them (`policy:policy:found`), whose state the founding's write
 -- runs inside its own and whose fold the founding's own fold calls.
 
@@ -12,7 +12,7 @@
 CREATE FUNCTION policy.founds(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
-  SELECT 'policy''s part of a founding, the first policies, is never a write of its own: it is written inside the founding''s write, the log''s first entry. Found the coop through membership-motion:scope:found.'::text;
+  SELECT 'policy''s part of a founding, the first policies, is never a write of its own: it is written inside the founding''s write, the log''s first entry. Found the org through membership-motion:scope:found.'::text;
 END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES

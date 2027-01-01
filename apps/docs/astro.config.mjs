@@ -19,7 +19,7 @@ export default defineConfig({
         section('Deciding together', 'deciding'),
         section('The books', 'books'),
         section('Work and people', 'work'),
-        section('The features a coop installs', 'features'),
+        section('The features an org installs', 'features'),
       ],
     }),
   ],

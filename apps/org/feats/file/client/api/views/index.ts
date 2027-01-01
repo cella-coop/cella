@@ -8,7 +8,7 @@ const Upload = lazy(() => import('../../components/Upload.svelte'))
 const Kept = lazy(() => import('../../components/Kept.svelte'))
 const Preview = lazy(() => import('../../components/Preview.svelte'))
 
-// The feat's client side: the files the coop keeps, a file of its own
+// The feat's client side: the files the org keeps, a file of its own
 // uploaded from the list, and a file's page, which opens on the file and
 // opening its bytes, then its notes.
 
@@ -21,7 +21,7 @@ const files = collection<any>('files', {
   // stop in the sidebar; the command menu reaches the list.
   listed: false,
   title: 'Files',
-  caption: 'What the coop keeps on file: its own papers, receipts, employment and member records',
+  caption: 'What the org keeps on file: its own papers, receipts, employment and member records',
   icon: icons.Paperclip,
   create: Upload,
   columns: [

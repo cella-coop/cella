@@ -1,4 +1,4 @@
--- The founders of a coop founded by a motion: the members whose
+-- The founders of an org founded by a motion: the members whose
 -- membership began by the day it closed; whether each sat in its circle
 -- with a vote that day, a seat counting then and, where its procedure
 -- has roles that vote, holding one (`motion.votes`); and whether each gave it a
@@ -31,11 +31,11 @@ END;
 -- refuse, so each WHEN of such a guard holds only where it has.
 
 -- membership-motion:scope:found — the founding, the log's first
--- entry, its check `first`: refused once the log holds any, so a coop is
--- founded once. It names the legal form the coop chose, one cella
+-- entry, its check `first`: refused once the log holds any, so an org is
+-- founded once. It names the legal form the org chose, one cella
 -- offers, and the template it started from, if any, is of that form;
 -- its policies take that form's defaults and no other form's,
--- at least one of them. Once its state is written, the coop can decide:
+-- at least one of them. Once its state is written, the org can decide:
 -- one assembly, deciding by a procedure a policy in force there makes,
 -- never only one every scope starts with. It names its founding motion,
 -- the root's, closed, carried by its procedure as its roll counts it, and
@@ -50,14 +50,14 @@ CREATE FUNCTION membership_motion.founds(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN x.n > 0 THEN 'a coop is founded once, as its log''s first entry; the log holds ' || coalesce(x.n::text, 'none') || ' already. Found it on an empty log.'
+    WHEN x.n > 0 THEN 'an org is founded once, as its log''s first entry; the log holds ' || coalesce(x.n::text, 'none') || ' already. Found it on an empty log.'
     WHEN f.id IS NULL THEN 'the founding names ' || coalesce(x.form::text, 'none') || ', no legal form cella offers. Found it as a form cella offers.'
     WHEN x.started IS NOT NULL AND x.started IS DISTINCT FROM f.id THEN 'the founding is of ' || coalesce(f.id::text, 'none') || ', but the template it started from is of ' || coalesce(x.started::text, 'none') || '. Found it from a template of the form founded.'
     WHEN EXISTS (SELECT FROM policy.policy p JOIN policy.default d ON d.id = p.takes WHERE d.form <> f.id)
       THEN 'a policy takes the default of another form than ' || coalesce(f.id::text, 'none') || '. Take the defaults of the form founded.'
     WHEN NOT EXISTS (SELECT FROM policy.policy p JOIN policy.default d ON d.id = p.takes WHERE d.form = f.id)
       THEN 'no policy takes one of the defaults of ' || coalesce(f.id::text, 'none') || '. Take its defaults.'
-    WHEN x.roots <> 1 THEN 'a coop is founded with one assembly; this founding makes ' || coalesce(x.roots::text, 'none') || '. Make one assembly.'
+    WHEN x.roots <> 1 THEN 'an org is founded with one assembly; this founding makes ' || coalesce(x.roots::text, 'none') || '. Make one assembly.'
     WHEN NOT EXISTS (
       SELECT FROM motion.followed p
       JOIN policy.in_force(r.id, cella.verdict_date()) i ON i.id = p.policy AND i.kind = 'procedure'
@@ -68,11 +68,11 @@ BEGIN ATOMIC
     WHEN m.id IS NULL
       THEN 'the founding names ' || coalesce(x.motion::text, 'none') || ', which is no motion. Name the motion of ' || coalesce(r.id::text, 'none') || ' that adopted the form''s defaults.'
     WHEN m.circle <> r.id
-      THEN 'motion ' || coalesce(m.id::text, 'none') || ' is a motion of ' || coalesce(m.circle::text, 'none') || ', not of ' || coalesce(r.id::text, 'none') || ': a coop is founded by a motion of its root. Name a motion of the assembly.'
+      THEN 'motion ' || coalesce(m.id::text, 'none') || ' is a motion of ' || coalesce(m.circle::text, 'none') || ', not of ' || coalesce(r.id::text, 'none') || ': an org is founded by a motion of its root. Name a motion of the assembly.'
     WHEN m.closed IS NULL
-      THEN 'motion ' || coalesce(m.id::text, 'none') || ' is not closed: a coop is founded by a motion its founders closed. Close the founding motion first.'
+      THEN 'motion ' || coalesce(m.id::text, 'none') || ' is not closed: an org is founded by a motion its founders closed. Close the founding motion first.'
     WHEN NOT coalesce(motion.passes(m.id), false)
-      THEN 'motion ' || coalesce(m.id::text, 'none') || ' is not carried by ' || coalesce(m.procedure::text, 'none') || ' as its roll counts it: a coop is founded by a motion its founders carried. Carry the founding motion.'
+      THEN 'motion ' || coalesce(m.id::text, 'none') || ' is not carried by ' || coalesce(m.procedure::text, 'none') || ' as its roll counts it: an org is founded by a motion its founders carried. Carry the founding motion.'
     WHEN EXISTS (SELECT FROM policy.policy p WHERE p.takes IS NOT NULL AND p.motion <> m.id)
       THEN coalesce(((SELECT p.id || ' takes ' || p.takes || ' but was adopted by ' || p.motion FROM policy.policy p WHERE p.takes IS NOT NULL AND p.motion <> m.id ORDER BY p.id LIMIT 1))::text, 'none') || ', not ' || coalesce(m.id::text, 'none') || ': the founding motion adopts every policy taking a default of the form. Adopt them all by it.'
     WHEN NOT EXISTS (SELECT FROM membership_motion.founders(m.id))

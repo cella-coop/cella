@@ -1,19 +1,19 @@
 ---
-title: The features a coop installs
-description: Every feature cella offers a coop, what it is for, and whether it is always installed.
+title: The features an org installs
+description: Every feature cella offers an org, what it is for, and whether it is always installed.
 sidebar:
   order: 0
   label: Overview
 ---
 
-A coop chooses which features it uses. Its assembly installs a feature,
+An org chooses which features it uses. Its assembly installs a feature,
 or a whole category of them, by a motion, and retires one the same way
 ([installing a feature](/deciding/installing/)). A feature marked
-**always** is installed in every coop and is never retired. Some
+**always** is installed in every org and is never retired. Some
 features need another beside them: the books' features, bills, invoices,
 expenses, payslips and returns, need the accounts and the journal.
 
-Beneath every feature sits what every coop has: people, circles, roles
+Beneath every feature sits what every org has: people, circles, roles
 and mandates, policies, attachments and custom fields
 ([Starting](/starting/)).
 
@@ -30,8 +30,8 @@ and mandates, policies, attachments and custom fields
 |---|---|---|
 | [Accounts](/books/accounts/) | the chart of accounts, members' capital accounts, reserves, funds and the periods the books are kept in | |
 | [The journal](/books/journal/) | every movement of money, as balanced entries | |
-| [Bills](/books/bills/) | what suppliers bill the coop, approved and paid | |
-| [Invoices](/books/invoices/) | what the coop bills, sent, paid against or voided | |
+| [Bills](/books/bills/) | what suppliers bill the org, approved and paid | |
+| [Invoices](/books/invoices/) | what the org bills, sent, paid against or voided | |
 | [Expenses](/books/expenses/) | what workers spend from their own pocket, claimed, approved and paid back | |
 | [Returns](/books/returns/) | the year's surplus, split as the law and the statutes say, and each worker's part of it | |
 | [Reports](/books/reports/) | what the books and the work add up to | |
@@ -44,9 +44,9 @@ and mandates, policies, attachments and custom fields
 | [Employment](/work/employment/) | a person's job and contract, member or not | |
 | [Timesheets](/work/timesheets/) | time worked, by worker and day, submitted and approved each month | |
 | [Payslips](/work/payslips/) | each worker's salary and the monthly pay run | |
-| [Projects](/work/projects/) | the coop's initiatives, with their milestones and budget | |
+| [Projects](/work/projects/) | the org's initiatives, with their milestones and budget | |
 | [Tasks](/work/tasks/) | the single items of work, alone or in a project | |
-| [Contacts](/work/contacts/) | the organisations and people the coop deals with | |
-| [Documents](/work/documents/) | the coop's texts, written together and adopted by motion | |
-| [Files](/work/files/) | the papers, receipts and records the coop keeps | always |
-| [Imports](/work/imports/) | what a coop brings in from the tools it leaves | always |
+| [Contacts](/work/contacts/) | the organisations and people the org deals with | |
+| [Documents](/work/documents/) | the org's texts, written together and adopted by motion | |
+| [Files](/work/files/) | the papers, receipts and records the org keeps | always |
+| [Imports](/work/imports/) | what an org brings in from the tools it leaves | always |

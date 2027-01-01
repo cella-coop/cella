@@ -13,7 +13,7 @@ import { Handle, mint, minted } from './handle.ts'
 // Where the sidebar puts a collection that is not a feature's: `home`,
 // what waits on the acting member, always shown; and `platform`,
 // Settings, a sidebar of its own, its collections under Personal, the
-// member's own, or Organization, the coop's, as each names its
+// member's own, or Organization, the org's, as each names its
 // `subgroup`. A collection that names neither is its feat's, in the
 // sidebar where the circle the member is in enabled that feature.
 export type Group = 'home' | 'platform'

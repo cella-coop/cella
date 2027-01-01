@@ -46,7 +46,7 @@ CREATE FUNCTION account_motion.adopts(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN d.id IS NULL THEN 'no motion ' || coalesce(p.motion::text, 'none') || '. Cite a motion the coop holds.'
+    WHEN d.id IS NULL THEN 'no motion ' || coalesce(p.motion::text, 'none') || '. Cite a motion the org holds.'
     WHEN NOT EXISTS (
       SELECT FROM policy.policy r JOIN motion.actions m ON m.motion = r.motion AND m.n = r.n
       WHERE r.id = p.policy AND r.motion = d.id AND r.kind = 'rule' AND m.kind = 'policy'

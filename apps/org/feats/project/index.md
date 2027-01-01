@@ -1,9 +1,9 @@
 +++
 title = "Project"
-updated = 2026-12-24
+updated = 2026-12-28
 +++
 
-The coop's initiatives: a piece of work a client commissioned, or one of
+The org's initiatives: a piece of work a client commissioned, or one of
 its own, with its milestones and its budget. A project is the container
 the work is planned and counted in; its tasks, its time, its client and
 the shares of its budget are the grafts'. Its body is its free-form
@@ -15,7 +15,7 @@ project` and `cella scaffold comments project` wrote as the task's are
 
 | Entity | Fields | Notes |
 |---|---|---|
-| project | `id`, `title`, `circle?`, `summary`, `started`, `due?`, `currency`, `budget?`, `archived?`, `body?` | `id` is a slug of the title; `budget` in the minor units of `currency`, the project's, the coop's base unless it says otherwise, which a budget's entry carries; `body` a Loro snapshot of core body's blocks |
+| project | `id`, `title`, `circle?`, `summary`, `started`, `due?`, `currency`, `budget?`, `archived?`, `body?` | `id` is a slug of the title; `budget` in the minor units of `currency`, the project's, the org's base unless it says otherwise, which a budget's entry carries; `body` a Loro snapshot of core body's blocks |
 | milestone | `project`, `n`, `title`, `due?`, `completed?` | numbered in the order added |
 | comment | `id`, `project`, `author`, `parent?`, `text`, `posted`, `resolved?` | numbered by its write's receipt; a reply's `parent` is a root of the same project |
 | mention | `comment`, `n`, `person` | each person a comment's text mentions, in order |
@@ -85,7 +85,7 @@ A write over a project not there, or a milestone it has not, or over one
 its actor cannot read, is refused by its handler as it loads it, before
 its payload is built, in the same words, its guard's: `no project <id>`,
 `<project> has no milestone <n>`, a budget's in its rule's, `no project
-<id>. Name a project the coop holds.`, so a refusal never tells that a
+<id>. Name a project the org holds.`, so a refusal never tells that a
 project exists.
 `002-powers.sql` registers each power in `cella.power`, and the
 membership feat checks it; `005-body.sql` and `006-comments.sql`
@@ -116,7 +116,7 @@ project is still as archived as it was loaded, its version, so an
 append over a project another write archived since changes nothing and
 is refused, `<id> moved on since it was read`. A creation has no
 project to load: inside the transaction its claim reads whether the id is taken, names the
-circle the command names by its id or the assembly's, and the coop's base
+circle the command names by its id or the assembly's, and the org's base
 currency; a circle named by anything but the id of one there is, its
 name among them, is refused, `no circle <it>: a project names its circle
 by its id`, and the append inserts the project evolve makes from none,
@@ -139,7 +139,7 @@ drivers](../../../../_corpus/doc/architecture/package.md#ports-and-drivers-laid-
 each opened on the reader's connection for a load and on the write's
 transaction for the rest: `Projects`, to claim a new project's id,
 load a project as evolve holds it, as its reader reads it, lock it and
-read its milestones with who writes, the verdict date and the coop's
+read its milestones with who writes, the verdict date and the org's
 base currency, append what evolve left, and lock and save its body; and
 `Threads`, to post a comment with its mentions, resolve or reopen a
 root, read a comment's project and circle or a project's circle, and
@@ -173,11 +173,11 @@ it: each graft registers the project its op binds with it
 guard on the power judges it over the project's circle beside the
 power over the record's own
 ([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)).
-Who holds it is the coop's, granted by motion: a mandate scoped `held`
+Who holds it is the org's, granted by motion: a mandate scoped `held`
 on the project member role covers the one project its holder holds the
 role for and no other of the same circle
 ([mandates](../../core/feats/circle/index.md#mandates)), and one scoped
-to the coop every project. `003-reads.sql` names it among the powers
+to the org every project. `003-reads.sql` names it among the powers
 that read projects, so its holder over a circle reads that circle's
 projects, as `manage-project`'s does; a mandate scoped `held` opens no
 rows.
@@ -195,7 +195,7 @@ rows.
   terms of its row-level policy (`project.legible`), and replaces only
   the body its `base` names, the hash the handler read of it under the
   row's lock (`project.based`); a reply answers a root, a mention names a
-  person the coop knows, and only a root is resolved (`project.posts`,
+  person the org knows, and only a root is resolved (`project.posts`,
   `project.resolves`); a reaction is one of the six, refused where the
   circle turned reactions off (`project.reacts`). An archived project's
   body is frozen with the rest.
@@ -203,7 +203,7 @@ rows.
 Each guard's conditions are project's rules, declared once as data in
 `shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture/record-changes.md#guards-from-rules)), in
-the order its guards try them; that a mention names someone the coop
+the order its guards try them; that a mention names someone the org
 knows, that a comment's mentions are those its payload names, that its
 circle has reactions on and that a reaction is on or off as its payload
 names read several records and are `sqlOnly`. The guards stay
@@ -285,7 +285,7 @@ reopened; the reaction on or off.
 Its evolve (`shared/models/evolve.ts`) makes a project and its
 milestones from its domain events as its folds do: started under the id
 its entry names, in its circle, with its title, summary, start and due
-day, in the coop's base currency with no budget; a milestone added
+day, in the org's base currency with no budget; a milestone added
 under its number in its project's circle, with its title and due day;
 complete on the day its entry names, keeping the first; the budget and
 its currency its entry names, the base where it names none; the icon it
@@ -347,7 +347,7 @@ archived on the day the page read it, predicted by its evolve
 until the write's answer reads the project again; refused, the project
 returns as read. Set budget and Complete answer at once too, each
 predicted from its form's fields: Set budget shows the amount typed,
-read as its command reads it, in the coop's base currency's minor
+read as its command reads it, in the org's base currency's minor
 units, and an amount its command would refuse predicts nothing, its
 answer shown once it settles; Complete shows the milestone its form
 names done on the day the page read, keeping the first day of one done
@@ -367,7 +367,7 @@ written at once, before anything reaches the log, and settle the same,
 with no mark; in Chromium, Firefox and WebKit
 (`_e2e/archived.test.ts`, the shell's, `cella test e2e archived`) Hugo
 presses Archive on a project of Brand's while its post is held back,
-and it reads archived at once, on the coop's day the page read, not the
+and it reads archived at once, on the org's day the page read, not the
 browser's, before anything reaches the log; let through, it settles on
 that day, with no mark. Its page is laid out as `body` ([record page
 layout](../../../../_corpus/doc/architecture/the-shell.md#record-page-layout)): its

@@ -1,8 +1,8 @@
 CREATE SCHEMA person;
 
--- Someone the coop knows, by the address they sign with, for good: their
+-- Someone the org knows, by the address they sign with, for good: their
 -- name and how to reach them. Whether they are a member is membership's,
--- whether they work for the coop employment's; a person holds neither
+-- whether they work for the org employment's; a person holds neither
 -- until one of them says so. Its kind is a person's or an agent's, an AI
 -- acting for its operator, set as it comes in and never changed.
 -- `discloses` is whether they opted in, by their own write, so open
@@ -27,7 +27,7 @@ CREATE FUNCTION person.own_profile(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN x.address IS NULL THEN 'no such person. Name a person the coop knows.'
+    WHEN x.address IS NULL THEN 'no such person. Name a person the org knows.'
     WHEN x.address <> cella.actor() THEN 'a person edits their own profile alone. Sign in as the person whose profile it is.'
   END
   FROM (SELECT payload ->> 'person' AS address) p

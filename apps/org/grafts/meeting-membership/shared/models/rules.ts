@@ -35,7 +35,7 @@ const items = ['meeting:item:add', 'meeting:item:move', 'meeting:item:remove']
 export const known = rule<Seating>({
   on: [...items, record],
   when: (s) => s.meeting.exists(),
-  refuse: { reason: 'no meeting {named}', fix: 'Name a meeting the coop holds.' },
+  refuse: { reason: 'no meeting {named}', fix: 'Name a meeting the org holds.' },
 })
 
 // In the order each guard tries them: the first that refuses says why.

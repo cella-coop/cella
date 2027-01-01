@@ -14,13 +14,13 @@ export interface Entry {
   date: string
   label: string
   lines: Line[]
-  // The currency its lines are in, the document's it posts: the coop's
+  // The currency its lines are in, the document's it posts: the org's
   // base where it names none, which recording it names.
   currency?: string
 }
 
 // A payment to a supplier: the amount leaves the bank and settles what
-// the coop owes its suppliers, each the code its role has in the chart.
+// the org owes its suppliers, each the code its role has in the chart.
 export interface Pay {
   date: string
   label: string

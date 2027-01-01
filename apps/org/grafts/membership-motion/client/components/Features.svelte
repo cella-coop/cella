@@ -2,10 +2,10 @@
   import { arrangement, itemised, Section, Settings, useShell, type Declared } from '@cella/org-ui'
   import type { Featuring } from '../../shared/models/asking.ts'
 
-  // A circle's features page in Settings. The root's arranges the coop's
+  // A circle's features page in Settings. The root's arranges the org's
   // layout: the tree of the menu items it lists, in its order, each under
   // a group, a feature waiting in the default group drawn as its feat's
-  // items, and the rest of the menu items of the features the coop
+  // items, and the rest of the menu items of the features the org
   // installed, left out, each placed by dragging, apart from its feat's
   // others. Any other circle's lists the layout's groups in its order,
   // each with a switch showing it in the circle, and under each its menu
@@ -60,7 +60,7 @@
     const off = before.filter((f) => !now.includes(f)).map(named)
     const parts = [on.length ? `add ${and(on)}` : '', off.length ? `drop ${and(off)}` : ''].filter(Boolean)
     const said = parts.join(' and ')
-    return said ? `${said.charAt(0).toUpperCase()}${said.slice(1)} in the coop's menu` : `Rearrange the coop's features`
+    return said ? `${said.charAt(0).toUpperCase()}${said.slice(1)} in the org's menu` : `Rearrange the org's features`
   }
 
   const layout: Declared[] = $derived([
@@ -86,7 +86,7 @@
           value: shown ? 'yes' : 'no',
           options: toggle,
           ...(i === 0
-            ? { help: `The coop's menu items sit in its groups, in the coop's order. ${data.name} shows the groups switched on, and of each the menu items switched on; what it does not show is left out of its sidebar, never moved, and changes nothing it may write: a feature's records are written in ${data.name} only where it enables the feature, below.` }
+            ? { help: `The org's menu items sit in its groups, in the org's order. ${data.name} shows the groups switched on, and of each the menu items switched on; what it does not show is left out of its sidebar, never moved, and changes nothing it may write: a feature's records are written in ${data.name} only where it enables the feature, below.` }
             : {}),
           ...write('show'),
           post: (v) => ({ group: g.id, shown: v }),

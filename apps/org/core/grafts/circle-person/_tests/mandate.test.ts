@@ -1,6 +1,6 @@
 // The agent's mandate, against the notary itself, on a database holding
 // the app's core: whoever answers for an agent's operator grants it, for
-// 1 to 7 whole days, over a circle's records or the whole coop's; the
+// 1 to 7 whole days, over a circle's records or the whole org's; the
 // agent renews it by its own key before its end, no person signing; and
 // whoever answers for its operator revokes it, the agent's next write
 // refused. An agent holding none in force writes nothing, its renewal
@@ -146,7 +146,7 @@ test('a scoped mandate refuses a power over another circle\'s records, and lets 
   assert.equal(refusedAt(await grantMandate([{ agent: scribe, scope: 'web' }], as(ana))), '')
   const acting = async (about: string) =>
     (await db.query<{ r: string | null }>(`SELECT circle_person.unoperated($1, 'mandate-test', NULL, $2, '2026-10-27') AS r`, [scribe, about])).rows[0].r
-  assert.match((await acting('brand'))!, /the actor is an agent whose mandate covers web's records alone, and the write concerns brand's: its operator granting it a mandate over brand, or the whole coop, would allow it/)
+  assert.match((await acting('brand'))!, /the actor is an agent whose mandate covers web's records alone, and the write concerns brand's: its operator granting it a mandate over brand, or the whole org, would allow it/)
   assert.doesNotMatch((await acting('web')) ?? '', /covers web's records alone/)
   assert.equal(reason(await named(scribe, 'Scoped')), '', 'a right reaches past the scope, as its renewal does')
 })

@@ -1,6 +1,6 @@
 +++
 title = "SQL"
-updated = 2027-01-01
+updated = 2027-01-02
 +++
 
 # SQL
@@ -665,7 +665,19 @@ file anywhere else fails `cella test`:
   nor one no test reads, such as the forge's flows or a new top-level
   folder, reaches no suite and no scenario, and the run names it
   unmapped, since the whole suite after merge is the backstop, never a
-  reason to run it before. So a change in one feat
+  reason to run it before. That map is static, read from the tree; the
+  whole e2e, as the whole suite after merge runs it, also keeps what each
+  scenario was seen to reach, the files its processes load or read and
+  the slices whose tables it changed, whose commands it wrote and whose
+  pages it opened, in a ref of cella's repository pushed to `origin`,
+  keyed by the commit it observed, so every gate reads the same copy;
+  `--since` reads the record of the nearest observed ancestor of the
+  commit it gates, fetched from `origin`, names it, and runs a scenario
+  the static map leaves out where that record says it reaches the diff,
+  and says what the static map missed
+  ([gates](../../../apps/org/core/shells/cli/index.md#gates)). A helper
+  in `_e2e/` the diff removes that no scenario imports now reaches none:
+  what imported it changed with it. So a change in one feat
   runs its slice tests and the scenarios reaching it, and nothing else;
   without `--since` every suite runs, as the whole suite after merge
   does. A diff reaching every scenario, as one touching the core does,

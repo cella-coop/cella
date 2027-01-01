@@ -1,19 +1,29 @@
-// A TEST-ONLY trace of what a scenario reaches, which `cella test e2e
-// --overlap` loads into the scenario and every server it starts
-// (`NODE_OPTIONS=--import`), never `cella serve`: named a file by
-// `CELLA_E2E_TRACE`, each process appends to it, once each, a line
-// `command <op>` for each write it submits to the notary, `cella.submit`'s
-// or `cella.follow`'s, refused or not; `read <schema>.<name>` for each
-// relation a query's text names, of which the run keeps those the
-// database holds; and `route <method> <path>` for each request its server
-// answers, a remote function by its id, its assets left out, which the run
-// matches against the shell's route tree.
+// A TEST-ONLY trace of what a scenario reaches, which `cella test e2e`
+// loads into the scenario and every node it starts (`NODE_OPTIONS=--import`)
+// where it traces, as `--overlap` and the whole e2e do, never into `cella
+// serve`: named a file by `CELLA_E2E_TRACE`, each process appends to it,
+// once each, a line `command <op>` for each write it submits to the notary,
+// `cella.submit`'s or `cella.follow`'s, refused or not; `read
+// <schema>.<name>` for each relation a query's text names, of which the run
+// keeps those the database holds; `route <method> <path>` for each request
+// its server answers, a remote function by its id, its assets left out,
+// which the run matches against the shell's route tree; and `file <path>`
+// for each file of the checkout it loads as a module or reads, outside
+// `node_modules` and this file, which the whole e2e keeps as what the
+// scenario was seen to reach (`src/observed.rs`).
 
-import { appendFileSync } from 'node:fs'
+import fs, { appendFileSync } from 'node:fs'
 import http from 'node:http'
+import { registerHooks, syncBuiltinESMExports } from 'node:module'
+import { resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import pg from 'pg'
 
 const file = process.env.CELLA_E2E_TRACE
+
+// The checkout this file sits in, `<root>/apps/org/core/shells/web/_e2e/`.
+const self = fileURLToPath(import.meta.url)
+const root = resolve(self, '../../../../../../..')
 
 const seen = new Set<string>()
 const note = (line: string) => {
@@ -57,4 +67,43 @@ if (file) {
     }
     return emit.apply(this, [event, ...args])
   } as typeof http.Server.prototype.emit
+
+  // A file of the checkout, by its absolute path, where it is one: what a
+  // module's URL or a read's path names, outside `node_modules` and this
+  // file; the run keeps those git tracks.
+  const checkout = (at: unknown) => {
+    const path = at instanceof URL ? (at.protocol === 'file:' ? fileURLToPath(at) : undefined) : typeof at === 'string' ? (at.startsWith('file:') ? fileURLToPath(at) : resolve(at)) : undefined
+    if (path && path.startsWith(`${root}/`) && path !== self && !path.includes('/node_modules/')) note(`file ${path}`)
+  }
+
+  registerHooks({
+    load(url, context, next) {
+      checkout(url)
+      return next(url, context)
+    },
+  })
+
+  // Each read by a path, whichever of fs's readers takes it; the readers
+  // a module imported by name see these too (`syncBuiltinESMExports`).
+  const readFileSync = fs.readFileSync
+  fs.readFileSync = function (this: unknown, ...args: unknown[]) {
+    checkout(args[0])
+    return (readFileSync as (...a: unknown[]) => unknown).apply(this, args)
+  } as typeof fs.readFileSync
+  const readFile = fs.readFile
+  fs.readFile = function (this: unknown, ...args: unknown[]) {
+    checkout(args[0])
+    return (readFile as (...a: unknown[]) => unknown).apply(this, args)
+  } as typeof fs.readFile
+  const createReadStream = fs.createReadStream
+  fs.createReadStream = function (this: unknown, ...args: unknown[]) {
+    checkout(args[0])
+    return (createReadStream as (...a: unknown[]) => unknown).apply(this, args)
+  } as typeof fs.createReadStream
+  const promised = fs.promises.readFile
+  fs.promises.readFile = function (this: unknown, ...args: unknown[]) {
+    checkout(args[0])
+    return (promised as (...a: unknown[]) => unknown).apply(this, args)
+  } as typeof fs.promises.readFile
+  syncBuiltinESMExports()
 }

@@ -12,6 +12,7 @@ use crate::cli::Test;
 use crate::clock::Clock;
 use crate::db::{self, Dev};
 use crate::fold;
+use crate::observed;
 use crate::overlap;
 use crate::pruned;
 use crate::reach::{self, Part};
@@ -655,7 +656,12 @@ fn e2e(
             trace.as_deref(),
         );
     }
-    let trace = overlaps.then(|| overlap::dir(repo)).transpose()?;
+    // A whole run, no scenario named nor any diff, as the whole suite after
+    // merge is, keeps what each scenario was seen to reach ([`observed`]).
+    let record = only.is_none() && since.is_none() && flakes.is_none();
+    let trace = (overlaps || record)
+        .then(|| overlap::dir(repo))
+        .transpose()?;
     // The load is read before the build, whose own cores it would count. A
     // landing gate, `--since` and no qualify's flakes, takes three workers
     // whatever the load; every other run what the idle cores leave room for.
@@ -703,14 +709,35 @@ fn e2e(
     // The overlaps are written only from a whole run that passed, the
     // relations a read may name read from the seeded template.
     let written = match (&ran, trace) {
-        (Ok(()), Some(dir)) => overlap::write(repo, &dev, TEMPLATE, dir),
+        (Ok(()), Some(dir)) if overlaps => overlap::write(repo, &dev, TEMPLATE, dir),
+        _ => Ok(()),
+    };
+    // What each scenario that passed was seen to reach is kept, though
+    // another failed.
+    let seen = match trace {
+        Some(dir) if record => observe(repo, &named, dir),
         _ => Ok(()),
     };
     if let Some(dir) = trace {
         let _ = fs::remove_dir_all(dir);
     }
     let cleaned = drop_templates(&dev, steps);
-    ran.and(written).and(cleaned)
+    ran.and(written).and(seen).and(cleaned)
+}
+
+/// Keeps what the traces in `dir` saw of each scenario of `named`, read
+/// against its app's tree and shell and its static reading
+/// ([`observed::record`]).
+fn observe(repo: &Repo, named: &[(String, PathBuf)], dir: &Path) -> Result {
+    let (suite, apps) = suite(repo, named)?;
+    let scenarios: Vec<(String, String)> = named
+        .iter()
+        .map(|(n, f)| (n.clone(), reach::rel(&repo.root, f)))
+        .collect();
+    observed::record(repo, dir, &scenarios, |me| {
+        let (tree, shell) = apps.get(&app_of(repo, &repo.root.join(me)))?;
+        Some((tree, shell, suite.get(me)?))
+    })
 }
 
 /// What the diff from `rev` reaches of `cella test` but its e2e: each part
@@ -816,12 +843,41 @@ fn reached<'a>(
         );
     }
     let (suite, apps) = suite(repo, named)?;
+    let (judging, aside) = reach::settled(&files, &suite, |f| repo.root.join(f).exists());
+    for file in &aside {
+        println!(
+            "{:<22} removed, and no scenario imports it now: each file that did changed with it",
+            format!("gone {file}")
+        );
+    }
+    // The record every gate reads alike: the nearest observed ancestor's,
+    // fetched from origin, named with the commit it observed.
+    let record = match observed::Record::reachable(&repo.root, "HEAD") {
+        Ok((r, from)) => {
+            let now = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_or(0, |d| d.as_secs());
+            println!(
+                "{:<22} {} on {from}: the whole suite at {} saw {} scenarios, {} hours ago",
+                "e2e observed",
+                observed::REF,
+                r.at,
+                r.scenarios.len(),
+                r.hours(now)
+            );
+            Some(r)
+        }
+        Err(why) => {
+            println!("{:<22} {why}: the static map alone", "e2e observed");
+            None
+        }
+    };
     let judged: Vec<_> = chosen
         .into_iter()
         .map(|pair| {
             let (tree, _) = &apps[&app_of(repo, &pair.1)];
             let me = reach::rel(&repo.root, &pair.1);
-            let verdict = reach::reaches(&files, &me, &suite, tree);
+            let verdict = reach::reaches(&judging, &me, &suite, tree);
             (pair, me, verdict)
         })
         .collect();
@@ -839,11 +895,26 @@ fn reached<'a>(
             (Some(_), Ok(why)) if suite[&me].smoke => Ok(format!("of the smoke set, as {why}")),
             (_, verdict) => verdict,
         };
+        // The record runs one the static map leaves out where the whole
+        // suite saw it reach the diff: whole for a file it read.
+        let (tree, shell) = &apps[&app_of(repo, file)];
+        let mut whole = false;
+        let verdict = verdict.or_else(|left| {
+            match record.as_ref().and_then(|r| r.reaches(&files, &me, tree)) {
+                Some(seen) => {
+                    whole = seen.whole;
+                    Ok(format!("{}, which the static map misses", seen.why))
+                }
+                None => Err(left),
+            }
+        });
         match verdict {
             Ok(why) => {
                 println!("{:<22} {why}", format!("reached e2e/{name}"));
-                let (tree, shell) = &apps[&app_of(repo, file)];
-                if let Some(walked) = reach::walk(&files, &me, &suite, tree, shell) {
+                let walked = (!whole)
+                    .then(|| reach::walk(&judging, &me, &suite, tree, shell))
+                    .flatten();
+                if let Some(walked) = walked {
                     let slices: Vec<&str> = walked.slices.iter().map(String::as_str).collect();
                     println!("{:<22} {}", format!("walks e2e/{name}"), slices.join(", "));
                     walks.insert(name.clone(), walked.json());
@@ -1054,7 +1125,9 @@ fn scenario(
     let began = Instant::now();
     steps.run(&format!("e2e {name}"), &mut [test], tap)?;
     if let (Some(dir), Some(seeded)) = (trace, seeded) {
-        overlap::logged(dev, &worker.db, seeded, dir, name, began.elapsed())?;
+        let took = began.elapsed();
+        observed::stats(dev, &worker.db, dir, name)?;
+        overlap::logged(dev, &worker.db, seeded, dir, name, took)?;
     }
     // What the scenario wrote, folded from its log into a fresh database,
     // matches it row for row, every slice folded, so a write whose entry

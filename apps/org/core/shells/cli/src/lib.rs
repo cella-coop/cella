@@ -24,6 +24,8 @@ pub mod fold;
 mod key;
 mod keychain;
 #[cfg(feature = "dev")]
+mod observed;
+#[cfg(feature = "dev")]
 mod overlap;
 #[cfg(feature = "dev")]
 mod pnpm;

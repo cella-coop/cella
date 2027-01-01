@@ -20,7 +20,9 @@
 //! where a slice it touches shares a feat with one the scenario reaches,
 //! or where it changes the scenario's own file or a helper the scenario
 //! imports, directly or through other helpers; another scenario's file, or
-//! a removed one, reaches no other. It reaches every scenario where it
+//! a removed one, reaches no other, nor does a removed helper no scenario
+//! imports now ([`settled`]). What the whole suite saw each scenario reach
+//! adds to this map in a landing gate ([`crate::observed`]). It reaches every scenario where it
 //! touches any other file outside a slice's package that a scenario may
 //! read, a file in `_e2e/` no scenario imports among them
 //! ([tests](../../../../../../_corpus/doc/architecture/sql.md#tests)). The
@@ -923,7 +925,7 @@ pub fn mapped(rel: &str) -> bool {
 
 /// A file no test reads: a markdown doc, the records, the research, the
 /// agents' settings, the site, the diagrams or the docs shell.
-fn unread(rel: &str) -> bool {
+pub fn unread(rel: &str) -> bool {
     let first = rel.split('/').next().unwrap_or(rel);
     rel.ends_with(".md")
         || ["_corpus", "research", ".claude"].contains(&first)
@@ -1253,7 +1255,7 @@ pub fn pruned_reached(slice: &str, touched_slices: &Reach) -> std::result::Resul
 
 /// The feats a slice the diff touches is made of: the tree's where it
 /// holds it, else, for a slice the diff removes, its name's.
-fn feats(slice: &str, tree: &Tree) -> BTreeSet<String> {
+pub fn feats(slice: &str, tree: &Tree) -> BTreeSet<String> {
     tree.get(slice)
         .cloned()
         .unwrap_or_else(|| joined(slice, &[]))
@@ -1283,7 +1285,7 @@ pub fn diff(root: &Path, rev: &str) -> Result<Vec<String>> {
 }
 
 /// Whether a file is in an app's `_e2e/`, a markdown doc aside.
-fn in_e2e(rel: &str) -> bool {
+pub fn in_e2e(rel: &str) -> bool {
     let parts: Vec<&str> = rel.split('/').collect();
     parts.len() >= 7
         && parts[0] == "apps"
@@ -1349,6 +1351,26 @@ pub fn reaches(
         "it reaches no slice".into()
     } else {
         format!("the diff reaches none of {}", names.join(", "))
+    })
+}
+
+/// The diff's files a landing gate judges the scenarios by, and those it
+/// sets aside: a file in `_e2e/` but a scenario's own that the diff
+/// removes, `exists` saying it is gone, and that no scenario reads now.
+/// Each file that imported it changed with it to import it no more, and
+/// reaches its scenarios by its own change, as a rename's new path reaches
+/// those importing it; so the removed path reaches none, where the map
+/// would read it as a file no scenario imports and reach every one.
+pub fn settled(
+    files: &[String],
+    suite: &Suite,
+    exists: impl Fn(&str) -> bool,
+) -> (Vec<String>, Vec<String>) {
+    files.iter().cloned().partition(|f| {
+        !in_e2e(f)
+            || f.ends_with(".test.ts")
+            || exists(f)
+            || suite.values().any(|s| s.reads.contains(f))
     })
 }
 
@@ -1467,8 +1489,8 @@ pub fn walk(
 mod tests {
     use super::{
         Bound, Part, Reach, Scenario, Shell, Suite, Tree, blocks, imports, joined, mapped, package,
-        parts, pruned_reached, reaches, reacting, rusty, select, slice_reached, smoked, specs,
-        through, touched, unmapped, unsmoked,
+        parts, pruned_reached, reaches, reacting, rusty, select, settled, slice_reached, smoked,
+        specs, through, touched, unmapped, unsmoked,
     };
     use std::collections::BTreeSet;
     use std::path::Path;
@@ -2193,6 +2215,54 @@ mod tests {
         }
         let list = files(&["apps/org/core/shells/web/_e2e/overlap.md"]);
         assert!(reaches(&list, X, &s, &t).is_err());
+    }
+
+    /// A helper the diff removes that no scenario reads now is set aside:
+    /// what imported it changed with it, and reaches its own scenarios, as
+    /// a rename's new path does; one still imported, one still on disk, a
+    /// removed scenario and a file outside `_e2e/` are judged as before.
+    #[test]
+    fn a_removed_helper_reaches_through_what_imported_it() {
+        let t = tree();
+        let s = suite(slices(&["motion"]), &["new.ts"]);
+        let at = |f: &str| format!("apps/org/core/shells/web/_e2e/{f}");
+        let diff = vec![
+            at("old.ts"),
+            at("new.ts"),
+            at("shared.ts"),
+            at("gone.test.ts"),
+            at("data.json"),
+        ];
+        let gone = [at("old.ts"), at("shared.ts"), at("gone.test.ts")];
+        let (kept, aside) = settled(&diff, &s, |f| !gone.iter().any(|g| g == f));
+        assert_eq!(aside, [at("old.ts")]);
+        assert_eq!(
+            kept,
+            [
+                at("new.ts"),
+                at("shared.ts"),
+                at("gone.test.ts"),
+                at("data.json")
+            ]
+        );
+        assert_eq!(
+            reaches(&kept, X, &s, &t),
+            Ok("it imports new.ts, which changed".into())
+        );
+        let kept = &kept[..3];
+        assert!(reaches(kept, "apps/org/core/shells/web/_e2e/y.test.ts", &s, &t).is_ok());
+        // Left in, the removed path would reach every scenario.
+        assert!(
+            reaches(
+                &files(&[&at("old.ts")]),
+                "apps/org/core/shells/web/_e2e/y.test.ts",
+                &s,
+                &t
+            )
+            .is_ok()
+        );
+        let (_, none) = settled(&files(&["apps/org/feats/motion/x.ts"]), &s, |_| false);
+        assert!(none.is_empty());
     }
 
     /// The org app's own scenarios: a diff touching one feat runs those

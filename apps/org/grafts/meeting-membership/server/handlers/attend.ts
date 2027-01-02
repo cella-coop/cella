@@ -32,11 +32,12 @@ const loading = (meeting: string, open: Open) => async (db: Db): Promise<void> =
 // words of the graft's trigger before anything is written; the command
 // read as its domain event, `marked`, by the actor on the verdict date,
 // and evolved on the mark loaded; judged by meeting-membership's rules
-// over the mark evolve leaves, in the rule's words, so `mark` is a
-// member's own and `record` names a meeting; and appended. The guards,
-// `meeting_membership.marks` and `meeting_membership.records`, and the
-// trigger, which alone reads whether the member is active, judge it
-// again as the notary settles it, the authority. The payload names the
+// over the mark evolve leaves, in the rule's words, so `record` names a
+// meeting; and appended. The guard `meeting_membership.records`, core's
+// guard on the power, which holds `mark` to the actor's own as the op
+// registers whose record it concerns, and the trigger, which alone reads
+// whether the member is active, judge it again as the notary settles
+// it, the authority. The payload names the
 // meeting's circle, which the guard reads the keep-minutes mandate's
 // scope against. A call marks each item alone, every status checked
 // before it is signed, each item loading the mark the items before it

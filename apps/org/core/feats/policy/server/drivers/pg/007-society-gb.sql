@@ -2,7 +2,7 @@
 -- FCA as a bona fide co-operative under the Co-operative and Community
 -- Benefit Societies Act 2014, and its default policies, in the SCOP
 -- SARL's order: the procedures, the mandates of every circle's members,
--- the general meeting's collective mandates, the rights, and the law's
+-- the general meeting's collective mandates, the open mandates, whose grantee the org names, and the law's
 -- cap on a member's withdrawable shares. Each names the law it states, by
 -- its section, and by the numbered matter of section 14 its rules must
 -- provide for, or none where it is cella's practice, worded as the SCOP
@@ -74,57 +74,61 @@ SELECT policy.offer('society-gb', 'arrange-features', 'mandate',
 SELECT policy.offer('society-gb', 'install-feats', 'mandate',
   'The {circle: ag} circle holds {power: install-feats}, to install feats in the coop, by motion',
   NULL, NULL, NULL);
-SELECT policy.offer('society-gb', 'withdraw-membership', 'right',
-  'Every {right: person} holds {power: withdraw-membership}, to withdraw their own membership',
-  NULL, 'extraordinary', 'CCBS Act 2014 s. 14, matter 11');
-SELECT policy.offer('society-gb', 'erase-own-data', 'right',
-  'Every {right: person} holds {power: erase-own-data}, to erase their own personal data once they have left',
-  NULL, 'extraordinary', 'UK GDPR art. 17');
-SELECT policy.offer('society-gb', 'keep-profile', 'right',
-  'Every {right: person} holds {power: keep-profile}, to keep their own profile and contact details',
-  NULL, 'extraordinary', 'UK GDPR art. 16');
-SELECT policy.offer('society-gb', 'keep-devices', 'right',
-  'Every {right: person} holds {power: keep-devices}, to enrol and revoke their own devices',
+SELECT policy.offer('society-gb', 'keep-devices', 'mandate',
+  'Those the org grants it to hold {power: keep-devices}, to enrol and revoke their own devices, over the records of its {scope: holder} alone',
   NULL, 'extraordinary', NULL);
-SELECT policy.offer('society-gb', 'keep-agents', 'right',
-  'Every {right: person} holds {power: keep-agents}, to grant, renew and revoke the mandates of the agents they answer for',
+SELECT policy.offer('society-gb', 'keep-agents', 'mandate',
+  'Those the org grants it to hold {power: keep-agents}, to grant, renew and revoke the mandates of the agents they answer for, over the records of its {scope: holder} alone',
   NULL, 'extraordinary', NULL);
-SELECT policy.offer('society-gb', 'upload-file', 'right',
-  'Every {right: person} holds {power: upload-file}, to upload a file of the coop''s',
+SELECT policy.offer('society-gb', 'upload-file', 'mandate',
+  'Those the org grants it to hold {power: upload-file}, to upload a file of the coop''s',
   NULL, 'extraordinary', NULL);
-SELECT policy.offer('society-gb', 'accept-invitation', 'right',
-  'Every {right: person} holds {power: accept-invitation}, to take up their invitation to join',
+SELECT policy.offer('society-gb', 'file-record', 'mandate',
+  'Those the org grants it to hold {power: file-record}, to file a record of their own, over the records of its {scope: holder} alone',
   NULL, 'extraordinary', NULL);
-SELECT policy.offer('society-gb', 'file-record', 'right',
-  'Every {right: person} holds {power: file-record}, to file a record of their own',
+SELECT policy.offer('society-gb', 'mark-read', 'mandate',
+  'Those the org grants it to hold {power: mark-read}, to mark a text the coop adopted read, over the records of its {scope: holder} alone',
   NULL, 'extraordinary', NULL);
-SELECT policy.offer('society-gb', 'mark-read', 'right',
-  'Every {right: person} holds {power: mark-read}, to mark a text the coop adopted read',
+SELECT policy.offer('society-gb', 'record-import', 'mandate',
+  'Those the org grants it to hold {power: record-import}, to record an import of their own, over the records of its {scope: holder} alone',
   NULL, 'extraordinary', NULL);
-SELECT policy.offer('society-gb', 'record-import', 'right',
-  'Every {right: person} holds {power: record-import}, to record an import of their own',
+SELECT policy.offer('society-gb', 'draw-account', 'mandate',
+  'Those the org grants it to hold {power: draw-account}, to draw on their own account within its draw limit, over the records of its {scope: holder} alone',
   NULL, 'extraordinary', NULL);
-SELECT policy.offer('society-gb', 'draw-account', 'right',
-  'Every {right: member} holds {power: draw-account}, to draw on their own account within its draw limit',
+SELECT policy.offer('society-gb', 'spread-capital', 'mandate',
+  'Those the org grants it to hold {power: spread-capital}, to spread what they owe for their shares over their pay, over the records of its {scope: holder} alone',
   NULL, 'extraordinary', NULL);
-SELECT policy.offer('society-gb', 'spread-capital', 'right',
-  'Every {right: member} holds {power: spread-capital}, to spread what they owe for their shares over their pay',
+SELECT policy.offer('society-gb', 'mark-attendance', 'mandate',
+  'Those the org grants it to hold {power: mark-attendance}, to mark their own attendance at a meeting, over the records of its {scope: holder} alone',
   NULL, 'extraordinary', NULL);
-SELECT policy.offer('society-gb', 'mark-attendance', 'right',
-  'Every {right: member} holds {power: mark-attendance}, to mark their own attendance at a meeting',
+SELECT policy.offer('society-gb', 'save-report', 'mandate',
+  'Those the org grants it to hold {power: save-report}, to save a report of their own, over the records of its {scope: holder} alone',
   NULL, 'extraordinary', NULL);
-SELECT policy.offer('society-gb', 'save-report', 'right',
-  'Every {right: member} holds {power: save-report}, to save a report of their own',
+SELECT policy.offer('society-gb', 'log-time', 'mandate',
+  'Those the org grants it to hold {power: log-time}, to log, correct and submit their own time, over the records of its {scope: holder} alone',
   NULL, 'extraordinary', NULL);
-SELECT policy.offer('society-gb', 'log-time', 'right',
-  'Every {right: employee} holds {power: log-time}, to log, correct and submit their own time',
+SELECT policy.offer('society-gb', 'claim-expense', 'mandate',
+  'Those the org grants it to hold {power: claim-expense}, to claim their expenses and file their receipts, over the records of its {scope: holder} alone',
   NULL, 'extraordinary', NULL);
-SELECT policy.offer('society-gb', 'claim-expense', 'right',
-  'Every {right: employee} holds {power: claim-expense}, to claim their expenses and file their receipts',
-  NULL, 'extraordinary', NULL);
-SELECT policy.offer('society-gb', 'apply-membership', 'right',
-  'Every {right: employee} holds {power: apply-membership}, to apply to join once they have worked a year, which the assembly must rule on',
+SELECT policy.offer('society-gb', 'apply-membership', 'mandate',
+  'Those the org grants it to hold {power: apply-membership}, to apply to join once they have worked a year, which the assembly must rule on, over the records of its {scope: holder} alone',
   NULL, 'extraordinary', NULL);
 SELECT policy.offer('society-gb', 'share-cap', 'rule',
   'A member holds at most {share_cap: 100 000 GBP | less is stricter} of the society''s withdrawable shares',
   'No member holds more than £100,000 of withdrawable shares.', NULL, 'CCBS Act 2014 s. 24 and s. 14, matter 7');
+
+-- The legal mandates, the powers the law prescribes, each the law's by its
+-- article: held by every org of the form from its founding while the law
+-- stands, adopted by no motion, each over its holder's own alone.
+SELECT policy.enact('society-gb', 'withdraw-membership', 'person', 'withdraw-membership', 'holder',
+  'to withdraw their own membership',
+  'CCBS Act 2014 s. 14, matter 11');
+SELECT policy.enact('society-gb', 'erase-own-data', 'person', 'erase-own-data', 'holder',
+  'to erase their own personal data once they have left',
+  'UK GDPR art. 17');
+SELECT policy.enact('society-gb', 'keep-profile', 'person', 'keep-profile', 'holder',
+  'to keep their own profile and contact details',
+  'UK GDPR art. 16');
+SELECT policy.enact('society-gb', 'post-approved', 'person', 'post-approved', 'holder',
+  'to post the entry their own withdrawal makes to their own account, until it is settled',
+  'CCBS Act 2014 s. 14, matter 11');

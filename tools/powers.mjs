@@ -1,6 +1,6 @@
 // powers: every action declares the power it needs, registered in SQL,
 // which the guards read and which is the source of truth: in cella.power
-// for a power an individual mandate or a right grants, or in
+// for a power an individual mandate or a legal mandate grants, or in
 // motion.cites for one a collective mandate grants, used by a motion of
 // its circle, or in motion.stance_power for the one a procedure gives the
 // seats on a motion's roll. It is mirrored in the action's label in
@@ -8,7 +8,9 @@
 // in the other, with the same amount field. No action is allowed by
 // omission: the one with no power, the log's first entry, declares the
 // check `first`, which SQL must back. And every power is one an org can
-// grant: a mandate a fixture adopts names it. Every action folds, too:
+// grant, or the law gives: a mandate a fixture adopts, or a legal mandate
+// a pack enacts, names it; and every op a mandate scoped to its holder
+// covers registers whose record it concerns. Every action folds, too:
 // a slice's SQL registers how its entry applies to the state before it
 // (architecture/commands.md, "Folds").
 
@@ -105,16 +107,20 @@ export function agree(ops, registered, cites = [], stances = []) {
 // The checks a label may declare: `first`, backed by a guard registered on
 // the action in cella.guard; `host`, a socket's command, backed by the
 // socket a core feat offers for it (`cella.lets_socket`), on whose command
-// circle-person's guard judges the power the record's own feat names.
-const checks = new Set(['first', 'host'])
+// circle-person's guard judges the power the record's own feat names;
+// `link`, the membership feat's acceptance of an invitation alone, backed
+// by its guard in cella.guard, whose authority is the link the invitation
+// made.
+const checks = new Set(['first', 'host', 'link'])
+const linked = new Set(['membership:member:accept'])
 
 // Where an action is allowed by omission: it names no power, and declares no
 // check, or one that no SQL backs. `found` holds the literal rows the SQL
 // registers: `guards` in cella.guard. A stance on a roll, `roll`, is no
 // check: it needs the power its procedure gives the seats on the roll.
 // What is the actor's own, `self`, is
-// no check, with a power or without one: it needs the power their right
-// grants, every person's, member's or employee's. Nor is a seat: what a
+// no check, with a power or without one: it needs the power a mandate
+// scoped to its holder grants, `{scope: holder}`. Nor is a seat: what a
 // seat allows is its roles' mandates and those granted to its circle's
 // members. Nor is a passed motion, `decided`: what it carries needs the power
 // its circle's collective mandate grants.
@@ -126,7 +132,7 @@ export function covered(ops, found) {
     errors.push(`${o.file}: ${o.op} checks roll, which is no check: a stance needs the power its procedure gives the seats on the roll, so name it, vote, and list it in motion.stance_power`)
   }
   for (const o of ops.filter((o) => o.check === 'self')) {
-    errors.push(`${o.file}: ${o.op} checks self, which is no check: what is the actor's own needs the power their right grants, every person's, member's or employee's, so name the power, as keep-profile or log-time`)
+    errors.push(`${o.file}: ${o.op} checks self, which is no check: what is the actor's own needs the power a holder-scoped mandate grants, {scope: holder}, so name the power, as keep-profile or log-time`)
   }
   for (const o of ops.filter((o) => o.check === 'seat')) {
     errors.push(`${o.file}: ${o.op} checks seat, which is no check: a seat allows what its roles' mandates and its circle's members' grant, so name the power, as propose or discuss`)
@@ -139,6 +145,8 @@ export function covered(ops, found) {
       errors.push(`${o.file}: ${o.op} names neither a power nor a check: no action is allowed by omission`)
     } else if (!checks.has(o.check)) {
       errors.push(`${o.file}: ${o.op} declares the check ${o.check}, which is none of ${[...checks].join(', ')}`)
+    } else if (o.check === 'link' && !linked.has(o.op)) {
+      errors.push(`${o.file}: ${o.op} checks link, which only the membership feat's acceptance of an invitation declares: its authority is the link its invitation made, and any other write needs a power`)
     } else if (o.check === 'host') {
       if (!(found.sockets ?? []).some((s) => s.op === o.op)) {
         errors.push(`${o.file}: ${o.op} checks host, but no core feat offers a socket whose command it is, by cella.lets_socket: circle-person's guard judges a socket's command alone`)
@@ -181,26 +189,36 @@ export function unfollowed(sources, follows) {
   return out
 }
 
-// The powers a fixture's org grants: every mandate and right among the
-// policies its closed motions adopt, as the seed adopts them, to a role,
-// to a circle or to the people a right names, by the power its sentence
-// marks, `{power: pay-supplier}`. `motions` is the fixture's motion.toml
-// `[[motion]]` list.
+// The powers a fixture's org grants: every mandate among the policies its
+// closed motions adopt, as the seed adopts them, to a role, to a circle or
+// to a circle's members, by the power its sentence marks, `{power:
+// pay-supplier}`, with the scope it marks, `{scope: holder}`, or none.
+// `motions` is the fixture's motion.toml `[[motion]]` list.
 export function mandates(motions, fixture) {
   const out = []
   for (const m of (motions ?? []).filter((m) => m.closed)) {
-    for (const a of (m.action ?? []).filter((a) => a.kind === 'policy' && ['mandate', 'right'].includes(a.args?.kind))) {
-      for (const [, power] of (a.args.wording ?? '').matchAll(/\{power:\s*([^}]*?)\s*\}/g)) {
-        out.push({ power, fixture, motion: m.id })
+    for (const a of (m.action ?? []).filter((a) => a.kind === 'policy' && a.args?.kind === 'mandate')) {
+      const wording = a.args.wording ?? ''
+      const scope = wording.match(/\{scope:\s*([^}]*?)\s*\}/)?.[1] ?? null
+      for (const [, power] of wording.matchAll(/\{power:\s*([^}]*?)\s*\}/g)) {
+        out.push({ power, scope, fixture, motion: m.id })
       }
     }
   }
   return out
 }
 
+// The powers the packs hold as the law's, each legal mandate a form's
+// migration enacts (`policy.enact`), as tools/legal.mjs reads its rows,
+// `{ row, at }`, which every org of the form holds with no motion; a row
+// repealing the law grants no power, and none here.
+export function enacted(rows) {
+  return rows.filter(({ row }) => row.power).map(({ row, at }) => ({ power: row.power, scope: row.scope, fixture: `${row.form}'s law`, motion: null, file: at }))
+}
+
 // Where an action needs a power no org can be seen to grant: no
-// mandate, collective mandate or right among the fixtures' adopted
-// policies names it. A stance's power, listed in motion.stance_power, is
+// mandate or collective mandate among the fixtures' adopted policies, nor
+// legal mandate a pack enacts, names it. A stance's power, listed in motion.stance_power, is
 // the procedure's to give the seats on a roll, and no mandate's.
 export function granted(ops, grants, stances = []) {
   const given = new Set(stances.map((s) => s.op))
@@ -208,7 +226,49 @@ export function granted(ops, grants, stances = []) {
   const where = [...new Set(grants.map((g) => g.fixture))].join(', ') || 'no fixture'
   return ops
     .filter((o) => o.power && !given.has(o.op) && !powers.has(o.power))
-    .map((o) => `${o.file}: ${o.op} needs ${o.power}, which no mandate, collective mandate or right grants in ${where}: adopt one in a fixture's closed motion, or declare the action only once it is built`)
+    .map((o) => `${o.file}: ${o.op} needs ${o.power}, which no mandate, collective mandate or legal mandate grants in ${where}: adopt one in a fixture's closed motion, or declare the action only once it is built`)
+}
+
+// Where a mandate scoped to its holder, `{scope: holder}`, a fixture
+// adopts or a pack enacts covers an op that registers no person its
+// record concerns (`circle.lets_own`, as the SQL check reads it, `own`):
+// core's guard would judge its holder's own by nothing the payload says.
+// `listed` names the ops whose payload names only their record's id, or
+// whose record the write itself makes, each with why
+// (tools/whose.mjs), whose feat's guard keeps "their own" until their
+// payload names their person; each is one its slice registers as its
+// actor's own (`circle.lets_actor_own`, `actors`), so core's guard takes
+// the actor as its person, and no op is registered so unlisted. It is a
+// list that only shrinks, so a listed op that registers its person, or
+// that no holder-scoped mandate covers, is refused too
+// (architecture/commands.md, "Every power from a mandate").
+export function unregistered(ops, grants, own, listed = new Map(), stances = [], actors = []) {
+  const out = []
+  const given = new Set(stances.map((s) => s.op))
+  const registered = new Set(own.map((r) => r.op))
+  const actor = new Map(actors.map((r) => [r.op, r]))
+  const holder = new Map()
+  for (const g of grants.filter((g) => g.scope === 'holder')) {
+    holder.set(g.power, [...new Set([...(holder.get(g.power) ?? []), g.fixture])])
+  }
+  const covered = ops.filter((o) => o.power && !given.has(o.op) && holder.has(o.power))
+  for (const o of covered.filter((o) => !registered.has(o.op) && !listed.has(o.op))) {
+    out.push(`${o.file}: ${o.op} needs ${o.power}, which ${holder.get(o.power).join(', ')} grants scoped to its holder, but registers no person its record concerns: register whose it is by circle.lets_own in its slice's pg driver, so core's guard judges the holder's own; until its payload names its person, list it in tools/whose.mjs with why, its feat's guard keeping "their own", and register it by circle.lets_actor_own`)
+  }
+  const known = new Map(ops.map((o) => [o.op, o]))
+  for (const [op] of listed) {
+    if (registered.has(op)) {
+      out.push(`tools/whose.mjs: lists ${op}, which registers whose record it concerns by circle.lets_own: strike it, as the list only shrinks`)
+    } else if (!covered.some((o) => o.op === op)) {
+      out.push(`tools/whose.mjs: lists ${op}, which ${known.has(op) ? 'no mandate scoped to its holder covers' : 'no commands.ts declares'}: strike it, as the list only shrinks`)
+    } else if (!actor.has(op)) {
+      out.push(`tools/whose.mjs: lists ${op}, which its slice does not register as its actor's own: register it by circle.lets_actor_own in its slice's pg driver, so core's guard takes the actor as its person, or core's guard reaches none of its records`)
+    }
+  }
+  for (const r of actors.filter((r) => !listed.has(r.op))) {
+    out.push(`${r.at ?? r.owner}: registers ${r.op} as its actor's own by circle.lets_actor_own, which tools/whose.mjs does not list: list it there with why, or register whose record it concerns by circle.lets_own`)
+  }
+  return out
 }
 
 // Where a feat keeps a body or threads but not whole, as

@@ -102,25 +102,28 @@ GROUP BY p.circle, p.member, p.month, p.submitted, p.approved, p.approver;
 -- fix with the values it read; _tests/conformance.test.ts holds them
 -- equal.
 
--- timesheet:entry:log — an entry is the actor's own time, on a day that
--- has come.
+-- timesheet:entry:log — an entry is on a day that has come. Whose time it
+-- is the op registers (`011-own.sql`), and core's guard on its power
+-- judges it: a right, or a mandate scoped holder, covers the actor's own
+-- time alone.
 CREATE FUNCTION timesheet.logs(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN w.member IS DISTINCT FROM cella.actor() THEN 'the actor may not log time for another member. Sign in as the worker who worked it.'
     WHEN w.day > cella.verdict_date() THEN 'an entry for ' || coalesce(w.day::text, 'none') || ' is in the future. Log it ' || coalesce(cella.verdict_date()::text, 'none') || ' or earlier.'
   END
   FROM (SELECT payload ->> 'member' AS member, (payload ->> 'day')::date AS day) w;
 END;
 
--- timesheet:period:submit — a member submits their own period in the
--- circle the payload names, and one with time in it.
+-- timesheet:period:submit — the write submitted the period of the
+-- circle the payload names, and one with time in it. Whose month it is
+-- the op registers (`011-own.sql`), and core's guard on its power judges
+-- it: a right, or a mandate scoped holder, covers the actor's own month
+-- alone.
 CREATE FUNCTION timesheet.submits(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN w.member IS DISTINCT FROM cella.actor() THEN 'the actor may not submit another member''s time. Sign in as the member whose month it is.'
     WHEN s.member IS NULL OR s.submitted IS NULL THEN 'the member''s ' || coalesce(w.month::text, 'none') || ' in ' || coalesce(w.circle::text, 'none') || ' was not submitted by this write. Submit a month that holds time.'
     WHEN s.entries = 0 THEN 'the member''s ' || coalesce(w.month::text, 'none') || ' in ' || coalesce(w.circle::text, 'none') || ' has no time in it. Log time in it first.'
   END

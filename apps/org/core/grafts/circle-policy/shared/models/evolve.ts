@@ -7,7 +7,7 @@ import { upcast } from '@cella/org-models'
 // motion feat's entries by the graft's own payload keys, as its folds
 // read them (`003-folds.sql`). A mandate policy's mandate, under the id
 // its entry names, issued by the circle that adopted it, to the grantee
-// its marks name; a right policy's right; a rule's copies, open books'
+// its marks name; a rule's copies, open books'
 // values, the publication, the particulars and a setting; and what the
 // policy it replaces granted, revoked the day it applies, its mandates
 // by the ids its entry lists. The policy's terms are the register's, which
@@ -64,7 +64,7 @@ export interface Mandate {
 }
 
 // The table each kind of copy is kept in, in the circles' schema.
-export type Table = 'right' | 'disclosure' | 'publication' | 'particulars' | 'setting_value' | 'human_only'
+export type Table = 'disclosure' | 'publication' | 'particulars' | 'setting_value' | 'human_only'
 
 // A copy a policy made, as its table holds it, but its values: the
 // policy, its days and the day it was revoked.
@@ -161,12 +161,9 @@ const particulars = ['particulars_name', 'particulars_legal_name', 'particulars_
 
 // The copies a policy's terms make, as `circle_policy.mandate_from` makes
 // them, in its order: a rule's open books' values, publication,
-// particulars, setting and human-only commands, or a right policy's right.
+// particulars, setting and human-only commands.
 export function copies(terms: Terms): Table[] {
   const named = Object.keys(terms.marks)
-  if (terms.kind === 'right') {
-    return ['right']
-  }
   if (terms.kind !== 'rule') {
     return []
   }
@@ -261,7 +258,7 @@ export function evolve(before: Evolved, e: Event): Evolved {
 export const none = (): Evolved => ({ mandates: new Map(), copies: new Map() })
 
 // The tables of copies, each as the founding carries it.
-const tables: Table[] = ['right', 'disclosure', 'publication', 'particulars', 'setting_value', 'human_only']
+const tables: Table[] = ['disclosure', 'publication', 'particulars', 'setting_value', 'human_only']
 
 // The mandates and copies the log's founding, its first entry, carries,
 // as evolve holds them: each mandate a policy granted, and each copy;

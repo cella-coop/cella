@@ -1,6 +1,6 @@
 +++
 title = "meeting-membership"
-updated = 2026-12-28
+updated = 2027-01-01
 +++
 
 Who came to a meeting, who was expected, the circle's seats on its day,
@@ -51,9 +51,14 @@ Each reads only a mark whose own record its reader reads: a meeting's only of a 
 | `POST /api/meeting-membership/attendance.mark` | confluent | each item alone | a register per member, the last mark winning; fixed by the hold |
 | `POST /api/meeting-membership/attendance.record` | confluent | each item alone | as mark |
 
-- **mark** is a member's own: `mark-attendance`, every member's right, and
-  `meeting_membership.marks` that it is theirs. A member not seated in the meeting's circle may
-  mark themselves, and comes as a guest, counted in no quorum.
+- **mark** is a member's own: `mark-attendance`, a mandate the org grants, scoped to its holder (Lanterne: the members of `ag`).
+  The op registers whose record it concerns, the member its payload
+  names, read by `meeting_membership.whose(jsonb)` (`circle.lets_own`,
+  `007-own.sql`), so core's guard on the power judges whose it is: a
+  right, or a mandate scoped to its holder, covers only the actor's own
+  mark, and the graft holds no guard of its own on it. A member not
+  seated in the meeting's circle may mark themselves, and comes as a
+  guest, counted in no quorum.
 - **record** is the minutes' keeper's, for anyone expected: it needs
   `keep-minutes` by a mandate covering the meeting's circle, which its
   payload names for core's guard on every power, and `meeting-membership`
@@ -168,7 +173,8 @@ does not hold yet, shows once it settles ([immediate
 intent](../../../../_corpus/doc/architecture/code.md#immediate-intent)).
 
 Slice tests: a mark as a register, fixed once held, only an active
-member's, and the self guard. `_tests/evolve.test.ts` (`cella test
+member's, and a mark's record read as the member its payload names,
+with no guard of the graft's on it. `_tests/evolve.test.ts` (`cella test
 slice meeting-membership`): a fixture log folded by its folds and
 replayed by its evolve gives the same marks, row for row, the last
 winning, from the marks the founding carried.
@@ -222,9 +228,8 @@ shell `meeting-membership/circles`, `api/circles.ts` and
 
 Each guard's conditions are meeting-membership's rules, declared once
 as data in `shared/models/rules.ts` ([guards from
-rules](../../../../_corpus/doc/architecture/record-changes.md#guards-from-rules)): a member marks
-themselves alone, the meeting is there, and an agenda's write has an
-actor. Whether one holds
+rules](../../../../_corpus/doc/architecture/record-changes.md#guards-from-rules)): the
+meeting is there, and an agenda's write has an actor. Whether one holds
 a seat in the meeting's circle reads its seats, several records, and
 is `sqlOnly`. Each guard says its rule's words, its reason and its
 fix with the values it read, a `sqlOnly` rule's among them, the

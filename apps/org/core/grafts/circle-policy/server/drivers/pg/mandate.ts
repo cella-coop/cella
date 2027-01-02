@@ -4,7 +4,7 @@ import { copied, type Copy, type Granted, type Mandate, type Table, type Worded 
 import type { Loaded, Mandates } from '../../ports/index.ts'
 
 // The function that copies each kind of copy a rule makes, in the write
-// that adopts it; a right is the grant's own (`circle_policy.grant_from`).
+// that adopts it.
 const from: Partial<Record<Table, string>> = {
   disclosure: 'circle_policy.disclosure_from',
   publication: 'circle_policy.publication_from',
@@ -37,8 +37,7 @@ async function load(tx: Db, policy: string): Promise<Loaded> {
                    'until', ${day('m.until')}, 'revoked', ${day('m.revoked')}))
                  FROM circle.mandate m WHERE m.policy IN (p.id, p.replaces)), '[]') AS mandates,
        coalesce((SELECT json_agg(c) FROM (
-                   SELECT 'right' AS "table", policy, ${day('"from"')} AS "from", ${day('until')} AS until, ${day('revoked')} AS revoked FROM circle.right
-                   UNION ALL SELECT 'disclosure', policy, ${day('"from"')}, ${day('until')}, ${day('revoked')} FROM circle.disclosure
+                   SELECT 'disclosure' AS "table", policy, ${day('"from"')} AS "from", ${day('until')} AS until, ${day('revoked')} AS revoked FROM circle.disclosure
                    UNION ALL SELECT 'publication', policy, ${day('"from"')}, ${day('until')}, ${day('revoked')} FROM circle.publication
                    UNION ALL SELECT 'particulars', policy, ${day('"from"')}, ${day('until')}, ${day('revoked')} FROM circle.particulars
                    UNION ALL SELECT 'setting_value', policy, ${day('"from"')}, ${day('until')}, ${day('revoked')} FROM circle.setting_value
@@ -92,14 +91,11 @@ export const postgres = (tx: Db): Mandates => ({
       ...(made.rows[0]?.disclosure ? { disclosure: Number(made.rows[0].disclosure) } : {}),
     }
     if (!grants) {
-      return { mandate: null, right: null, revoked, ...kept }
+      return { mandate: null, revoked, ...kept }
     }
     const { rows } = await tx.query<{ mandate: string | null }>('SELECT circle_policy.grant_from($1) AS mandate', [policy])
-    // The right it gave, read once given, as the entry carries its id.
-    const given = await tx.query<{ id: string }>('SELECT id FROM circle.right WHERE policy = $1', [policy])
     return {
       mandate: rows[0]?.mandate === null || rows[0]?.mandate === undefined ? null : Number(rows[0].mandate),
-      right: given.rows[0] ? Number(given.rows[0].id) : null,
       revoked,
       ...kept,
     }

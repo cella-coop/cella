@@ -292,8 +292,9 @@ const one = (v: string | string[] | undefined): string => (Array.isArray(v) ? (v
 // the write settles. The block's data names no member, so the plan is
 // evolved by a key of its own. Null for a count that is no whole number
 // above nought, which the shell refuses, where nothing is owed, and for
-// any other write. Whether the count is within what the statutes allow,
-// and the plan the actor's own, is its guard's, which still decides.
+// any other write. Whether the count is within what the statutes allow
+// is its guard's, and whether the plan is the actor's own core's guard
+// on the power's, which still decide.
 export function intended(action: string, p: Plan, by: { actor: string; day: string; fields: Record<string, string | string[]> }): Plan | null {
   const count = one(by.fields.instalments)
   if (action !== 'spread' || !/^[0-9]+$/.test(count) || Number(count) <= 0 || p.unpaid <= 0) {

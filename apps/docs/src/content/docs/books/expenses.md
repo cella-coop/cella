@@ -62,16 +62,16 @@ Approving charges the expense to its category and records what is owed to the me
 
 ## Who may
 
-- **Claim, edit a draft, submit, attach a receipt**: **claim-expense**, a right every employee holds, used only for your own expenses. Storing a receipt also takes **upload-file**, a right every person holds.
+- **Claim, edit a draft, submit, attach a receipt**: **claim-expense**, used only for your own expenses. Storing a receipt also takes **upload-file**.
 - **File under a project**: **claim-expense** for your own expense, and **charge-project** over the project's circle.
 - **Approve**: **approve-expense** over the expense's circle, within its mandate's limit for the expense's total and its budget for the month or year, and **post-approved** there to post the entry.
 - **Refuse**: **approve-expense** over the expense's circle.
 - **Reimburse**: **reimburse-expense** within its mandate's limit, and **post-approved**.
 - **See an expense**: whoever reads its circle, and whoever holds approve-expense or reimburse-expense over it. A receipt opens to the member it is about, who uploaded it, and holders of those two powers.
 
-The org grants powers by a mandate or a right it adopts by motion (see [motions](/deciding/motions/)), and the expenses feature must be enabled in the circle. In Lanterne:
+The org grants powers by a mandate it adopts by motion (see [motions](/deciding/motions/)), and the expenses feature must be enabled in the circle. In Lanterne:
 
-- every employee claims their own expenses by right, member or not;
+- the members of Web, Brand, Marketing and Operations claim their own expenses, and each hire makes its worker a member of one of them, so every employee claims, member of the org or not;
 - each circle's lead approves within 1 000 € a month of their own; Camille, as manager, approves up to 2 000 € an expense;
 - Julien, as finance, reimburses up to 3 000 € at a time;
 - a project member files their expenses onto the project they work on, and finance onto any project;

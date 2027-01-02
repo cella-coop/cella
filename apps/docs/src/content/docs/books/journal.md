@@ -101,7 +101,7 @@ figure itself.
 
 ## Who may
 
-Powers come from a mandate, a collective mandate or a right the org
+Powers come from a mandate or a collective mandate the org
 adopts by motion.
 
 - **Post an entry or correct one**: `record-entry`, with no limit,

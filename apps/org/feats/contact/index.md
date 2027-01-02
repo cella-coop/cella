@@ -1,6 +1,6 @@
 +++
 title = "Contact"
-updated = 2026-12-28
+updated = 2027-01-01
 +++
 
 The organisations and people the org deals with: its CRM. Companies
@@ -32,7 +32,7 @@ transaction, as an invitation or a hire does; a client who is also a
 member is one person, seen three ways. A company is no person and keeps
 its own name, email and phone. Each human is one entry in People, a lead, a client's
 accountant or a member alike; a person with no account keeps empty
-devices, keyring and rights. Removing the contact feat leaves its
+devices, keyring and mandates. Removing the contact feat leaves its
 people in People, unlinked (corollary 3.3).
 
 `parent` names another contact in this collection. `form` is the contact's

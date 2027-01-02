@@ -16,7 +16,6 @@ import { rule, type Day } from '@cella/org-models'
 // is none.
 export interface Drawer {
   member: string | null
-  actor: string | null
   status: string | null
   // Their capital account, and whether it is frozen.
   account: string | null
@@ -180,11 +179,6 @@ export const undrawn = rule<Repayee>({
 // in the words its guard says, its reason and its fix, a `{field}` in
 // them the value read (architecture/record-changes.md, "Conformance").
 export const rules = [
-  rule<Drawer>({
-    on: draw,
-    when: (s) => s.member.eq(s.actor),
-    refuse: { reason: 'a member draws only on their own account', fix: 'Sign in as the member who draws.' },
-  }),
   rule<Drawer>({
     on: draw,
     when: (s) => s.status.eq('active'),

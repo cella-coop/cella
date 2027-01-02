@@ -1,6 +1,6 @@
 +++
 title = "project-timesheet"
-updated = 2026-12-28
+updated = 2027-01-01
 +++
 
 Time against a project, what it spent of the budget, what it cost the
@@ -68,7 +68,8 @@ The feat's guards judge the entry, the graft's trigger the booking. An
 entry is booked when it is logged; moving it to another project is not
 built. `booking` (`./api`) books the entry a write logs, under that
 write's op: this graft's `logEntry` over the feat's log, which needs
-`log-time`, every employee's right, member or not; the week
+`log-time`, a mandate the org grants (Lanterne: each working circle's
+members, a member there by their hire), member or not; the week
 `employment-project-timesheet` builds books each project's cell through
 it.
 

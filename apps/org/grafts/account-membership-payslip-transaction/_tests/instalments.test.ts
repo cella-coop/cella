@@ -103,7 +103,7 @@ test('only the app\'s core, the feats it joins and its lower grafts are migrated
   assert.deepEqual(rows, [])
 })
 
-test('Inès spreads her 1 000 € over at most the statutes\' 10 instalments, in a plan only her own write sets', async () => {
+test('Inès spreads her 1 000 € over at most the statutes\' 10 instalments, in a plan her write sets, hers by the payload core\'s guard on the power reads', async () => {
   assert.equal((await one<{ unpaid: string }>('SELECT unpaid FROM account_membership_transaction.called WHERE member = $1', [ines])).unpaid, '100000')
   assert.equal(
     await guard('account_membership_payslip_transaction.spreads', { member: ines, instalments: 11 }),
@@ -114,8 +114,11 @@ test('Inès spreads her 1 000 € over at most the statutes\' 10 instalments, in
     'the member\'s plan of 10 instalments was not set by this write. Set the plan: the instalments asked, each what is owed divided by them, rounded up to the cent.',
   )
   await db.query(`INSERT INTO account_membership_payslip_transaction.plan (member, instalments, each, since, prior) VALUES ($1, 10, cella.amount(10000), cella.verdict_date(), 0)`, [ines])
-  // Outside a write there is no actor, so the guard's last word is whose it is.
-  assert.match((await guard('account_membership_payslip_transaction.spreads', { member: ines, instalments: 10 })) ?? '', /^an associate spreads only their own subscription\. Spread your own\.$/)
+  // Outside a write there is no actor, and the guard asks nothing of it:
+  // whose subscription it is, the member the payload names, core's guard
+  // on the power judges (`circle.whose`).
+  assert.equal(await guard('account_membership_payslip_transaction.spreads', { member: ines, instalments: 10 }), null)
+  assert.equal((await one<{ whose: string }>('SELECT circle.whose($1, $2) AS whose', ['account:capital:spread', { member: ines, instalments: 10 }])).whose, ines)
   assert.equal(await guard('account_membership_payslip_transaction.spreads', { member: 'nobody@x', instalments: 1 }), 'the member owes nothing on a subscription. Spread only what a subscription still owes.')
 })
 
@@ -199,7 +202,7 @@ test('spreading again counts the instalment her pay withheld: more than the ceil
     'a plan that does not count the instalment withheld before it',
   )
   await db.query(`UPDATE account_membership_payslip_transaction.plan SET prior = 1 WHERE member = $1`, [ines])
-  assert.match((await guard('account_membership_payslip_transaction.spreads', { member: ines, instalments: 9 })) ?? '', /^an associate spreads only their own subscription\. Spread your own\.$/)
+  assert.equal(await guard('account_membership_payslip_transaction.spreads', { member: ines, instalments: 9 }), null)
 })
 
 test('a net pay below her instalment withholds in exactly the plan\'s count of months, the last all her net pay allows, and nothing the month after', async () => {

@@ -9,7 +9,7 @@ A mock coop to build the prototype against: a creative agency in Montreuil,
 in the EU, run as a worker cooperative by its ten worker-members since
 2021, its members living around the world. Every word a reader sees in it
 is English: its titles, descriptions, motions, documents, minutes,
-policies, rights, roles and account labels, as is every word the
+policies, roles and account labels, as is every word the
 slices themselves show on it, their labels, notes and refusals, and no
 test asserts a French one; its people's names are international. The founding legal form reads “worker co-operative limited company
 with variable capital”; its `scop-sarl-fr` identifier, French street addresses,
@@ -171,9 +171,9 @@ their expenses onto the project they work on, and Julien charges
 invoices and expenses to any project, by `charge-project`, which
 m-2026-005 grants on 20 June 2026. Every member creates
 and moves tasks; every worker logs their own time and claims their
-expenses, by an employee's rights.
-Camille hires; a worker employed a year applies to join by their own
-right, which opens their candidacy and puts their admission to the
+expenses, as a member of their working circle by their hire.
+Camille hires; a worker employed a year applies to join over their own,
+by the law's legal mandate, which opens their candidacy and puts their admission to the
 assembly, and no one opens a candidacy for another.
 
 ## The years since the founding
@@ -307,35 +307,34 @@ work for their circle, unbooked, never a project member), and what the coop char
   exclude members, adopt and end policies, approve the distribution, adopt documents and
   seat members; coordination's to adopt and end policies, adopt
   documents and seat members. No working circle holds
-  one from the founding, so a motion of Web carries no action. The rights follow,
-  `m-2021-001/60` to `/71`, each a policy of the kind `right`, no
-  mandate, given to the people who hold it as such, with no seat and no
-  grantee, as `Every {right: employee} holds {power: claim-expense}, to
-  claim their expenses and file their receipts`, and among the first,
-  `m-2021-001/10`, `Every {right: employee} holds {power: log-time}, to
-  log, correct and submit their own time`, and
-  `m-2021-001/74`, `Every {right: person} holds {power:
-  withdraw-membership}, to withdraw their own membership`, and
-  `m-2021-001/75`, `Every {right: employee}
-  holds {power: apply-membership}, to apply to join once they have
-  worked a year, which the assembly must rule on`, and in the
-  collective mandates' place, `m-2021-001/50`, `Every {right: person}
-  holds {power: erase-own-data}, to erase their own personal data once
-  they have left`, and `m-2021-001/89`, `Every
-  {right: person} holds {power: keep-agents}, to grant, renew and
-  revoke the mandates of the agents they answer for`: every person keeps
-  their profile and devices, keeps the mandates of the agents they answer for,
-  uploads files, takes up an invitation, files
-  their records, marks a text read and records an import, a member
-  withdraws their own membership, and one who has left erases their
-  own data; every member
-  draws on their account, spreads what they owe, marks their attendance
-  and saves a report; every employee logs their own time, claims
-  their expenses and, once employed a year, applies to join. So Inès,
-  employed and no member, keeps her profile,
-  logs her time and claims an expense by her rights, beside the
-  mandates her seat in Web gives her there, and Paul,
-  gone since 30 November 2025, holds a person's alone. The rights, and
+  one from the founding, so a motion of Web carries no action. The
+  mandates taking the form's open defaults follow, each granted to the
+  members of a circle, with no seat of its own: to the members of every
+  circle, `{members: every}`, keeping their devices and the mandates of
+  the agents they answer for, uploading files, filing their records,
+  marking a text read and recording an import (`m-2021-001/61`, `/62`,
+  `/64` to `/66` and `/89`), as `m-2021-001/61`, `The members of
+  {members: every} circle hold {power: keep-devices}, to enrol and revoke
+  their own devices`; to the members of `ag`, its root circle, drawing on
+  their account, spreading what they owe, marking their attendance and
+  saving a report (`/67` to `/70`), as `m-2021-001/67`, `The members of
+  the {members: ag} circle hold {power: draw-account}, to draw on their
+  own account within its draw limit, over the records of its {scope:
+  holder} alone`; and to the members of Web, Brand, Marketing and
+  Operations, each by a policy of its own, logging their own time (`/10`,
+  `/50`, `/60`, `/63`) and claiming their expenses (`/71`, `/74`, `/75`,
+  `/94`), as `m-2021-001/10`, `The members of the {members: web} circle
+  hold {power: log-time}, to log, correct and submit their own time`, its
+  employees members there by their hire. The SCOP SARL's legal mandates
+  it holds with no motion, each over its holder's own alone: every person
+  keeps their profile, withdraws their own membership, erases their own
+  data once they have left and posts the entry their own withdrawal
+  makes, and the members of every circle apply to join once employed a
+  year ([legal mandates](../../core/feats/circle/index.md#legal-mandates)).
+  So Inès, employed and no member, keeps her profile by law, logs her
+  time and claims an expense as a member of Web, beside the mandates her
+  seat there gives her, and Paul, gone since 30 November 2025, holds
+  those the law gives every person alone. The open defaults' mandates, and
   the collective mandates that hand out mandates, the assembly's and
   coordination's to adopt and end policies and to seat members
   (`m-2021-001/51`, `/52`, `/55`, `/56`, `/57` and `/59`), are protected
@@ -413,8 +412,9 @@ work for their circle, unbooked, never a project member), and what the coop char
   each policy that is one names it (`takes = "scop-sarl-fr:ordinary"`),
   worded and protected as it reads. They are its six procedures, the
   mandates of every circle's members (`/45`, `/46`), the assembly's collective
-  mandates (`/47` to `/55` but `/50`, `/76` to `/78`), its rights (`/10`, `/50`, `/60` to `/71`, `/74`, `/75`) and the
-  floors on the surplus (`/72`, `/73`): 37 policies. Its role mandates,
+  mandates (`/47` to `/55` but `/50`, `/76` to `/78`), the mandates taking its open defaults (`/10`, `/50`, `/60` to `/71`, `/74`, `/75`, `/89`, `/94`) and the
+  floors on the surplus (`/72`, `/73`): 39 policies. Its legal mandates no
+  policy takes: the law's, they are held with no motion. Its role mandates,
   coordination's collective mandates and its capital and work share terms
   are its own. It has left none of the defaults, so its statutes say they
   leave none.
@@ -607,7 +607,7 @@ buyer's grant and change below.
 2. **A person's powers.** As Sofia, her own page's Authority tab: every
    power she holds and by what, Approve bill by her tenure of the print
    buyer, up to 1 200 € over Brand's, each mandate's line opening its
-   page; and her rights as a member, an employee and a person.
+   page; and what she holds as a member of her circles, and by law.
 3. **Each refusal.** Still as Sofia, three writes her mandates do not
    cover, each refused with the mandate missing or exceeded and what
    would fix it: Approve on Imprimerie du Parc's bill, 1 440 €, over

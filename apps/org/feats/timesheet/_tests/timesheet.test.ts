@@ -2,11 +2,12 @@
 // this feat: an entry makes its member's month in its circle, is corrected
 // only by lowering its time, an approved month takes no entry nor
 // correction and stays approved, another circle's month stays open, only a
-// submitted month is approved, and the guards refuse what is not the
-// actor's own; and its handlers write what evolve leaves, refusing a
-// write over an entry or a month not there, over an approved month or
-// that its rules refuse before the append, and an append over a month
-// approved since its load. Run by `cella test slice timesheet`.
+// submitted month is approved, the guards refuse a correction not the
+// actor's own, and a log and a submission register whose time they
+// concern, for core's guard to judge; and its handlers write what
+// evolve leaves, refusing a write over an entry or a month not there,
+// over an approved month or that its rules refuse before the append, and
+// an append over a month approved since its load. Run by `cella test slice timesheet`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -161,11 +162,15 @@ test('a person\'s months on core\'s people: a row for each circle\'s, keyed by i
   assert.deepEqual([theirs.own, theirs.acting], [false, true])
 })
 
-test('outside a write the guards judge no one\'s time their own', async () => {
-  assert.match((await guard('logs', { member: lea, day: '2026-10-12' })) ?? '', /^the actor may not log time for another member\. Sign in as the worker who worked it\.$/)
+test('outside a write the guards judge no one\'s entry their own, and leave whose time a log or a submission is to core\'s guard, by what each op registers', async () => {
+  assert.equal(await guard('logs', { member: lea, day: '2026-10-12' }), null)
+  for (const op of ['timesheet:entry:log', 'timesheet:period:submit']) {
+    assert.equal((await db.query<{ w: string | null }>('SELECT circle.whose($1, $2) AS w', [op, { member: lea, month: '2026-11' }])).rows[0].w, lea, op)
+  }
+  assert.equal((await db.query<{ w: string | null }>('SELECT circle.whose($1, $2) AS w', ['timesheet:entry:correct', { entry: '1' }])).rows[0].w, null)
   assert.match((await guard('corrects', { entry: '1', minutes: 0 })) ?? '', /^the actor may not correct another member's time\. Sign in as the worker who logged it\.$/)
   assert.equal(await guard('corrects', { entry: '0', minutes: 0 }), 'no entry 0. Name an entry the org holds.')
-  assert.match((await guard('submits', { member: lea, month: '2026-11' })) ?? '', /^the actor may not submit another member's time\. Sign in as the member whose month it is\.$/)
+  assert.match((await guard('submits', { member: lea, month: '2026-11' })) ?? '', /^the member's 2026-11 in \S+ was not submitted by this write\. Submit a month that holds time\.$/)
   assert.match((await guard('approves', { member: lea, month: '2026-10' })) ?? '', /was not approved by this write/)
   assert.match((await guard('approves', { member: lea, month: '2025-01' })) ?? '', /^the member has no timesheet for 2025-01 in \S+\. Name a month its member logged time in\.$/)
 })
@@ -325,16 +330,33 @@ test('a write over an entry or a month not there, over an approved month, or tha
   assert.equal(reason(await approve(october, as(approver), open)), `the member's 2026-10 in ${root} was approved on 2026-11-03`)
   assert.equal(reason(await approve({ ...october, month: '2026-09' }, as(approver), open)), `the member has no timesheet for 2026-09 in ${root}. Name a month its member logged time in.`)
   assert.equal(reason(await submit({ ...october, month: '2026-09' }, as(worker), open)), `the member's 2026-09 in ${root} has no time in it. Log time in it first.`)
-  assert.equal(reason(await logged({ member: approver, day: '2026-11-02', minutes: 60, billable: true }, as(worker), open)), 'the actor may not log time for another member. Sign in as the worker who worked it.')
   assert.equal(reason(await logged({ member: worker, day: '2026-11-04', minutes: 60, billable: true }, as(worker), open)), 'an entry for 2026-11-04 is in the future. Log it 2026-11-03 or earlier.')
   assert.equal(seen.appends, 0, 'no refused write reached the append')
   settledOf(await logged({ member: worker, day: '2026-11-02', minutes: 60, billable: true }, as(worker), open))
   const november = { ...october, month: '2026-11' }
   assert.equal(reason(await approve(november, as(approver), open)), `the member's 2026-11 in ${root} is not submitted`)
-  assert.equal(reason(await submit(november, as(approver), open)), 'the actor may not submit another member\'s time. Sign in as the member whose month it is.')
   settledOf(await submit(november, as(worker), open))
   assert.equal(reason(await approve(november, as(approver), open)), '2026-11 is not over. Approve it from 2026-12-01.')
   assert.equal(seen.appends, 2, 'only the log and the submission reached the append')
+})
+
+// Whose time a log or a submission is each op registers, and core's
+// guard on log-time judges it as the notary settles the write: held by a
+// mandate scoped to its holder, granted to every person, log-time covers
+// the actor's own time alone, so the approver logs and submits none of
+// the worker's.
+test('a log or a submission of another member\'s time is refused by core\'s guard where the actor holds log-time by a holder-scoped mandate', async () => {
+  const { open } = counted()
+  const november = { member: worker, month: '2026-11', circle: root }
+  await db.query(`INSERT INTO circle.mandate (grantee, issuer, power, policy, scope, "from") VALUES ('person', $1, 'log-time', 'm-test/log-time-holder', 'holder', '2025-01-01')`, [root])
+  try {
+    const id = (await db.query<{ id: string }>(`SELECT id::text FROM circle.mandate WHERE policy = 'm-test/log-time-holder'`)).rows[0].id
+    const words = `the actor holds log-time by no mandate covering ${root}'s records: mandate ${id} grants it to every person over its holder's own records alone, and the write concerns another person's; a tenure of a role holding it there, handlers-log-time in ${root} (mandate 1, issued by ${root}), or a motion of ${root} granting it over ${root}'s records would allow it`
+    assert.equal(reason(await logged({ member: worker, day: '2026-11-02', minutes: 60, billable: true }, as(approver), open)), words)
+    assert.equal(reason(await submit(november, as(approver), open)), words)
+  } finally {
+    await db.query(`DELETE FROM circle.mandate WHERE policy = 'm-test/log-time-holder'`)
+  }
 })
 
 test('an append over a month another write approved since its load is refused', async () => {

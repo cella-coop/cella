@@ -53,7 +53,10 @@ build back.
   member holds at least ten), a mandate letting any member pay a
   supplier up to 2 000 USD a write, one granting them
   `post-approved`, so the payment's entry posts in the books with it,
-  and one letting any member issue invoices.
+  and one letting any member issue invoices; and it grants `log-time`,
+  `claim-expense` and `apply-membership` to every circle's members, as
+  Lanterne grants them to the circles each hire makes its worker a
+  member of, each over its holder's own records.
 - **Its installs**: the finance category and the invoices, `invoice`,
   and the assembly enables the books, `account` and `transaction`, and
   the invoices they post.

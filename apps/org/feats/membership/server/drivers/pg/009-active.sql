@@ -20,9 +20,6 @@ RETURN EXISTS (
     END
 );
 
--- Every member's right is held by the active members, as core's person
--- asks of each right.
-SELECT person.register_right('member', 'membership.active(text, date)', 'membership');
 
 -- What the grafts joining membership call, published as its queries
 -- (architecture/package.md, "Queries in SQL").

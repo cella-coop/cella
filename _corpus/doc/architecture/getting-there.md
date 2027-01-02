@@ -1,6 +1,6 @@
 +++
 title = "How we get there"
-updated = 2026-12-28
+updated = 2027-01-01
 +++
 
 # How we get there
@@ -251,8 +251,8 @@ founding carried and each adoption and end a motion's write carries,
 handed each policy's terms from the action of the motion that carried
 it: the mandates a policy granted, comparing each with `circle.mandate`
 where a policy granted it, every column but its parent, cap and
-currency; and its rights, open books' values, publications,
-particulars and settings, comparing each with `circle.right`,
+currency; and open books' values, publications,
+particulars and settings, comparing each with
 `circle.disclosure`, `circle.publication`, `circle.particulars` and
 `circle.setting_value` by its policy and its days, every value the
 register types left out ([circle-policy's

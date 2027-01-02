@@ -8,7 +8,7 @@
 // from Inès's Work tab by blob's own command, under hire-worker, the
 // power employment's socket names, committed to in the log, never its
 // bytes; Thomas, who does not hire, may not. Camille files a record of her
-// own on her member record, by file-record, the right membership's socket
+// own on her member record, by file-record, the power membership's socket
 // names, and not on Hugo's. Attachments are read behind the record's own
 // read (blob's index.md, "Reads"). Run by `cella test e2e attachments`.
 // covers: employment membership
@@ -102,5 +102,5 @@ test('Camille files a record of her own on her member record, and not on Hugo\'s
   assert.match(page.text, /rib\.pdf/)
   const other = await shell.upload('/people/hugo@lanterne.example', 'file', {}, { record: pdf('rib hugo') }, camille)
   assert.equal(other.state, 'refused')
-  assert.match(other.reason ?? '', /holds file-record as a right, over a record of their own, and this record is not theirs/)
+  assert.match(other.reason ?? '', /holds file-record by no mandate covering .* over its holder's own records alone, and the write concerns another person's/)
 })

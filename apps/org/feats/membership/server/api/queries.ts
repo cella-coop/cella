@@ -17,7 +17,7 @@ export const queries: Record<string, Query> = {
   powers: {
     view: 'membership.powers',
     by: [],
-    columns: ['id', 'power', 'mandate', 'circle', 'circle_name', 'role', 'role_name', 'tenure', 'since', 'until', 'limit_minor', 'budget_minor', 'per', 'scope', 'scope_name', 'right_kind'],
+    columns: ['id', 'power', 'mandate', 'circle', 'circle_name', 'role', 'role_name', 'tenure', 'since', 'until', 'limit_minor', 'budget_minor', 'per', 'scope', 'scope_name', 'law'],
     order: ['power', 'id'],
   },
 }

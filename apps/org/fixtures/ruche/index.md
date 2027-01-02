@@ -1,6 +1,6 @@
 +++
 title = "Ruche"
-updated = 2026-12-28
+updated = 2027-01-01
 +++
 
 # Ruche
@@ -51,13 +51,17 @@ law asks of a coop's papers, French in Quebec, is not yet the build's.
   another's expense up to 2 000 CAD a write, one granting them
   `post-approved`, so the entry of a bill or an expense they approve or
   pay posts in the books with it, and one letting any member issue
-  invoices; every employee claims their expenses by right.
+  invoices; and it grants `log-time`, `claim-expense` and
+  `apply-membership` to every circle's members, as Lanterne grants them
+  to the circles each hire makes its worker a member of, each over its
+  holder's own records.
 - **Its installs**: the finance category, the invoices, `invoice`, and
   its workers' employment and expenses, `employment` and `expense`, and
   the assembly enables the books, `account` and `transaction`, the
   invoices and bills they post, and the employment and expenses.
 - **Its workers**: its three members, each employed full time since the
-  founding, so each claims their expenses by right.
+  founding, so each logs their time and claims their expenses by the
+  founding's mandates.
 - **Its books**: a chart in the four-digit numbering Canadian small
   businesses keep, each code the one Canada's data maps a role to, the
   members' capital accounts under the members' capital, `3100`, and a

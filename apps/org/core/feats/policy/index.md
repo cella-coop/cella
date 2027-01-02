@@ -1,12 +1,13 @@
 +++
 title = "Policy"
-updated = 2026-12-28
+updated = 2027-01-02
 +++
 
 The register of policies (`@cella/org-policy`): every binding sentence a
-circle adopted by motion, a mandate, a right, a rule or a procedure, with the
+circle adopted by motion, a mandate, a rule or a procedure, with the
 motion that adopted it, the days it applies and the default it takes, and
-the legal forms cella offers with their default policies
+the legal forms cella offers with their default policies and their
+legal mandates
 ([policies](../../../../../_corpus/doc/architecture/policies.md)). A core
 feat: it knows no other feat, core's circles among them, and every feat
 and graft reads it. What joins it to the circles is core's graft
@@ -21,7 +22,7 @@ and graft reads it. What joins it to the circles is core's graft
   ([legal forms](../../../../../_corpus/doc/forms.md)).
 - `policy.default`: a default policy of a form, `scop-sarl-fr:ordinary`,
   in the form's order: its kind, its legal wording and its friendly one,
-  their hash as `policy.hash` makes it, the procedure that alone changes
+  their hash as `policy.offered_hash` makes it, the procedure that alone changes
   it, if any, the law it states, by its article or section (`source`), or none where
   it is cella's practice, and the day a coop lawyer reviewed it
   (`reviewed`), empty until one has. Each form's own migration offers its
@@ -31,29 +32,44 @@ and graft reads it. What joins it to the circles is core's graft
   California's worker cooperative corporation's,
   `server/drivers/pg/007-society-gb.sql` Great Britain's co-operative
   society's and `server/drivers/pg/008-worker-coop-qc.sql` Quebec's
-  worker cooperative's. *Accepted*: a form's
-  rights leave its defaults, each the law prescribes held as a legal
-  mandate of the pack, a dated row of `policy.legal` naming as its
-  grantee the members of the root circle, the members of every circle
-  or `person`, read live, a change in the law an appended row
-  superseding the old and no motion taking it; the rest are offered
-  as mandate policies with no grantee of their own, the founding motion
-  or a later one naming whom each is granted to, until an org template
-  carries them ([every power from a
+  worker cooperative's. A default no law prescribes that a form offers
+  as a mandate marks no grantee, "Those the org grants it to hold
+  {power: keep-devices}, …", an open default, a name this page coins
+  (`policy.open(kind, legal)`): the policy taking it names whom it is
+  granted to, a role, a circle's members or every circle's, before the
+  same words, until an org template carries it ([every power from a
   mandate](../../../../../_corpus/doc/architecture/commands.md#every-power-from-a-mandate)).
+- `policy.legal`: a legal mandate of a form, a power the law prescribes,
+  by its id (`scop-sarl-fr:withdraw-membership`): its grantee, `person`,
+  every person the org knows, `root`, the members of its root circle,
+  or `every`, the members of every circle; its power, its scope, always
+  `holder` and never null, a check keeping it so, since a legal mandate
+  opens no one else's rows; perhaps a limit in the minor units of its currency, what it lets its holder do
+  (`says`) and the law it states, by its article (`source`); the day it
+  is in force from (`from`, the start unless it says), perhaps the
+  `until` the law fixed, and the row it supersedes (`supersedes`). Every
+  org of the form holds it from its founding while the law stands, and
+  no motion adopts, replaces or ends it: the law changing is cella
+  changing, a release appending a row that supersedes the old one from
+  its `from`, never editing it, and a law repealed with no successor is
+  a row superseding it that grants nothing (its power null). Each form's
+  migration enacts its own, `scop-sarl-fr` `withdraw-membership`,
+  `erase-own-data`, `keep-profile` and `post-approved` to `person` and
+  `apply-membership` to every circle's members, each scoped to its
+  holder ([legal forms](../../../../../_corpus/doc/forms.md)).
 - `policy.offering`: every wording each default was offered with, by the
   day it is in force from (`since`), with its kind, its hash and the
   procedure protecting it; the newest is the default as it reads. A
   default's first wording is in force from the start, `-infinity`, and
   one offered anew from the day `policy.offer`'s last argument, `since`,
-  says, after its newest. The forms, their defaults and their offerings
-  are registries (`cella.lets_registry`): a release's migrations write
+  says, after its newest. The forms, their defaults, their offerings
+  and their legal mandates are registries (`cella.lets_registry`): a release's migrations write
   them and no founding carries them, so a log folds into them as the
   release it is migrated to offers them
   ([folds](../../../../../_corpus/doc/architecture/commands.md#folds)).
 - `policy.policy`: a policy, named by the action that adopted it, its
   motion and its number there (`m-2026-013/1`); its circle, its kind
-  (`mandate`, `right`, `rule` or `procedure`), the BLAKE3 of its wordings
+  (`mandate`, `rule` or `procedure`), the BLAKE3 of its wordings
   (`policy.hash`), the day it was adopted, the day it applies from, the
   day it ends, if any, after the day it applies where its adoption sets
   it, since it binds until the day before it ends (`policy.in_force`),
@@ -110,7 +126,10 @@ Its functions:
   two as a JSON array, the friendly wording trimmed and an empty one
   none, as `policy.wording` keeps it. It is the one canonical form:
   `policy.adopt`, `policy.offer` and `policy.takes_flaw` hash only
-  through it, so a policy hashes as the wordings it keeps, and one that
+  through it, and `policy.offered_hash(kind, legal, friendly)`, what a
+  default keeps: for an open default, the hash of its wording from its
+  power on (`policy.predicate(legal)`, from the mark `{power:`), so a
+  policy naming any grantee before the same words takes it, so a policy hashes as the wordings it keeps, and one that
   takes a default with its friendly wording padded or left empty stands
   `taken`, never `updated`.
 - `policy.in_force(circle, day)`: a circle's policies applying on a day.
@@ -123,7 +142,8 @@ Its functions:
   force, a replacement of
   a policy not in force in that circle and kind, a default it does not
   read and is not protected as (`policy.takes_flaw`), and a default a
-  policy in force there takes already, unless this one replaces it
+  policy in force there takes already, unless this one replaces it or
+  the default is open, which a policy takes for each grantee it names
   (SQLSTATE `09000`); keeps the policy, its wordings and its values; and
   ends the policy it replaces the day it applies.
 - `policy.end(ref, by_motion, by_n)`: the other write, inside the write of
@@ -140,18 +160,32 @@ Its functions:
 - `policy.takes_flaw(takes, kind, legal, friendly, protected)`: what keeps
   a policy from taking a default, or null: the default is offered, and
   the policy is of its kind, hashes as its wordings in force on the
-  verdict date do and is protected as they are, so a fold judges an
+  verdict date do, or, for an open default, its wording from its power
+  on does, and is protected as they are, so a fold judges an
   adoption by the wording it took when it was carried. It reads no
   wording, so a guard may call it, as the motion feat's do.
 - `policy.standing(circle, day)`: where each default of every form the
   circle took any default of stands on a day, in the form's order: `taken`
-  by a policy in force as it reads; `updated`, taken as it read before
-  cella changed it; `left`, its last policy ended, by the motion's action
+  by a policy in force as it reads, an open default by the same
+  comparison; `updated`, taken as it read before cella changed it; `left`, its last policy ended, by the motion's action
   that replaced it with one taking none or that ended it (`left_by`), on
   `left_on`; `lapsed`, its last policy ended by its own until, on
   `left_on`, with no `left_by`; or `not taken`.
 - `policy.left_by(motion)`: the defaults a motion's actions left, each
   with the policy that took it and the action that left it.
+- `policy.enact(form, key, grantee, power, scope, says, source[, from,
+  until, supersedes, limit, currency])`: enacts a legal mandate of a
+  form, from the form's migration, and returns its id; it refuses a row
+  superseding one of another form, one superseded already, or one from
+  a day not after the row it supersedes (SQLSTATE `09000`). Only a
+  migration calls it.
+- `policy.founded()`: the org's legal form, that of the defaults its
+  policies take, null before a founding; `policy.law(day)`: the legal
+  mandates of that form in force on a day, from that day or before, not
+  past their `until`, superseded by no row from that day or before, a
+  repeal none. Core's graft joining the circles to the register reads
+  it for them (`circle_policy.law`,
+  [circle-policy](../../grafts/circle-policy/index.md#schema)).
 
 `policy.adopt` and `policy.end` run with their owner's rights, and only
 the app role may call them.
@@ -166,8 +200,8 @@ of it otherwise
 joining the circles to the register, circle-policy, puts its tables
 under row-level security, enabled and forced, in its
 `002-register.sql`, since the register knows no circle. The
-app reads the forms and their defaults whole, registries every reader
-reads, the guards role every column of a default but its wordings. A
+app reads the forms, their defaults and their legal mandates whole,
+registries every reader reads, the guards role the legal mandates too, the guards role every column of a default but its wordings. A
 slice's SQL that reads `policy.wording` is refused by `cella check
 feats`: a guard reads a policy's values from its own columns, never its
 sentence, which it may only quote, by `circle_policy.says`.
@@ -205,8 +239,8 @@ but by the founding motion its other parts carry and under its guard.
 Inside the founding's write, a founding being the log's first entry,
 its state reads the log empty before it writes, and refuses a log that
 holds one. What a
-founding policy makes beyond the register, a procedure, a mandate or a
-right, is the slices' that read its kind, as for any policy adopted:
+founding policy makes beyond the register, a procedure or a
+mandate, is the slices' that read its kind, as for any policy adopted:
 the motion feat's procedures, and what circle-policy copies to the root
 ([circle-policy](../../grafts/circle-policy/index.md#founding)).
 

@@ -1,6 +1,6 @@
 +++
 title = "Conflicts"
-updated = 2026-12-28
+updated = 2027-01-01
 +++
 
 # Conflicts
@@ -685,7 +685,7 @@ for the candidacy.
 | Pair | A first | B first | Both confluent |
 |---|---|---|---|
 | `hire` vs `hire`, one worker | the second refused | the first refused | two contracts for one person, neither the other's end |
-| `hire` vs `timesheet:entry.log` by them | the log stands | refused: no employee's right to `log-time` | — |
+| `hire` vs `timesheet:entry.log` by them | the log stands | refused: no mandate for `log-time` through a working circle the hire has not yet made them a member of | — |
 | `candidacy.open` vs `candidacy.open`, one worker | the second refused | as A | two probations, two pledges |
 | `candidacy.open` vs `membership.admit` | the admission follows | refused: a member is no candidate | — |
 | `membership.apply` vs `membership.apply`, one employee | the second refused before the notary: one applies once | as A | two motions to admit one person |

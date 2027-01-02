@@ -102,7 +102,7 @@ paid once each, in that order.
 
 ## Who may
 
-Powers come from a mandate, a collective mandate or a right the org
+Powers come from a mandate or a collective mandate the org
 adopts by motion, each over the circles it names.
 
 - **Record a bill**: `record-bill`. In Lanterne, Julien as finance.

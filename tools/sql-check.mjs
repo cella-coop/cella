@@ -289,7 +289,7 @@ const circles = (o) => o.kind === 'core' && !o.joins && o.lib === CIRCLES
 const REGISTER = 'policy'
 
 // Core's people, org's core feat `person`: everyone the org knows,
-// their devices and the rights, which every feat and graft may name, as
+// and their devices, which every feat and graft may name, as
 // a comment's author or a task's assignee, as it names a circle.
 const PEOPLE = 'person'
 
@@ -1759,7 +1759,7 @@ function registersBy(call, o, fail, found) {
     registersEnd(call, o, fail, found)
     return
   }
-  if (f === 'circle_person.register_owning' || f === 'circle.register_rootward') {
+  if (f === 'circle_person.register_owning' || f === 'circle.register_rootward' || f === 'circle.lets_own' || f === 'circle.lets_actor_own') {
     registersOwning(f, call, o, fail, found)
     return
   }
@@ -1949,14 +1949,19 @@ function registersEnd(call, o, fail, found) {
 // by design, each registered under its owner's own name, its op a literal
 // or each word of the `unnest(ARRAY[…])` its SELECT reads it from, so
 // `cella check flows` sees how every op's circle is judged
-// (architecture/grafts.md, "Permission propagation").
+// (architecture/grafts.md, "Permission propagation"); and
+// `circle.lets_own(op, fn, owner)`: whose record an op's payload
+// concerns, read alike, and `circle.lets_actor_own(op, owner)`: an op whose
+// record is its actor's own, its feat's guard holding it, so the feat
+// check sees which ops a mandate scoped `holder` can cover
+// (architecture/commands.md, "Every power from a mandate").
 function registersOwning(f, call, o, fail, found) {
   const args = call.args ?? []
   const literal = (a) => a?.A_Const?.sval?.sval
   const alias = (args[0]?.ColumnRef?.fields ?? []).map((x) => x.String?.sval)
   const ops = literal(args[0]) !== undefined ? [literal(args[0])] : alias.length === 1 ? found.unnested?.get(alias[0]) : undefined
   const rest = args.slice(1).map(literal)
-  if (args.length !== (f === 'circle.register_rootward' ? 2 : 3) || !ops || rest.includes(undefined)) {
+  if (args.length !== (f === 'circle.register_rootward' || f === 'circle.lets_actor_own' ? 2 : 3) || !ops || rest.includes(undefined)) {
     fail(`calls ${f} with an argument that is neither a literal string nor a word of the unnest(ARRAY[…]) it selects from, which the check cannot see`)
     return
   }
@@ -1967,6 +1972,10 @@ function registersOwning(f, call, o, fail, found) {
   for (const op of ops) {
     if (f === 'circle.register_rootward') {
       ;(found.rootward ??= []).push({ op, owner: name, at: found.at })
+    } else if (f === 'circle.lets_own') {
+      ;(found.own ??= []).push({ op, fn: rest[0], owner: name, at: found.at })
+    } else if (f === 'circle.lets_actor_own') {
+      ;(found.actors ??= []).push({ op, owner: name, at: found.at })
     } else {
       ;(found.owning ??= []).push({ op, fn: rest[0], owner: name, at: found.at })
     }

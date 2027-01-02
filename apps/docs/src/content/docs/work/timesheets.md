@@ -58,7 +58,7 @@ Approving a month closes it to new entries and corrections in that circle.
 
 ## Who may
 
-- **Log, correct and submit:** your own time only, by the power to log time. In Lanterne every employee holds it by right, member or not.
+- **Log, correct and submit:** your own time only, by the power to log time. In Lanterne the members of Web, Brand, Marketing and Operations hold it, and each hire makes its worker a member of one of them, so every employee holds it, member of the org or not.
 - **Approve:** whoever holds the power to approve time over the month's circle, never for their own time. In Lanterne a circle's lead approves their circle's months, and the manager and the treasurer approve anyone's.
 - **Read:** you read your own time. Whoever approves time, prepares payroll or distributes surplus over a circle reads that circle's time.
 

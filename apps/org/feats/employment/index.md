@@ -1,12 +1,12 @@
 +++
 title = "Employment"
-updated = 2026-12-28
+updated = 2027-01-01
 +++
 
 A person's employment, member or not: the job, the contract, the days it
 runs and the time it asks a week. In a worker coop most workers are
 members, 70 to 85 % of them, but not all: a new hire works a year before
-they may apply to join by right, and some never ask to.
+they may apply to join, by the law's legal mandate, and some never ask to.
 Employment is a feat of the app whose rows name a core person, as a
 feat's rows name a circle: who a worker is, their name and their
 devices, is core's person's ([person](../../core/feats/person/index.md)).
@@ -189,13 +189,14 @@ attaches a worker's records.
   hired unable to sign.
 - `employment.employed(address, day)` and `employment.employed_in(address,
   month)`: whether a worker is employed on a day, or on any day of a
-  month; the grafts that join employment read them. `employed` is who
-  holds every employee's right: `001-employment.sql` registers it with
-  core's person as `employee`, by `person.register_right`, so a worker
-  logs their own time, claims their expenses and, once employed a year,
-  applies to join, from the first day of
-  their contract to its last
-  ([rights](../../core/feats/circle/index.md#rights)).
+  month; the grafts that join employment read them. Employment registers
+  no power on them: a worker logs their own time, claims their expenses
+  and, once employed a year, applies to join by what the org grants the
+  members of their working circle, whose member the hire makes them, or
+  the law gives the members of a circle as a legal mandate; and its
+  standing below is what keeps one gone from counting there, from the
+  day after their contract's last
+  ([legal mandates](../../core/feats/circle/index.md#legal-mandates)).
 - `employment.standing(person, circle, day)`: why the circle membership
   a hire gave does not count on a day, or null where it bars nothing,
   registered with core's circle-person as the membership feat's is

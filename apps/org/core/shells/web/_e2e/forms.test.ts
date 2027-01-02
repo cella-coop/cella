@@ -98,26 +98,27 @@ test('Lanterne\'s policies show which are the SCOP SARL\'s defaults, and its sta
   const page = await circles.proposing(reader(app, camille), 'ag')
   assert.ok(page)
   const taking = page.policies.filter((p) => p.takes)
-  assert.equal(taking.length, 47)
+  assert.equal(taking.length, 48)
   assert.ok(taking.every((p) => p.takes?.startsWith('scop-sarl-fr:') && !p.outdated))
   assert.equal(page.policies.find((p) => p.id === 'm-2021-001/5')?.takes, 'scop-sarl-fr:ordinary')
   // Its role mandates and its terms are its own.
   assert.equal(page.policies.find((p) => p.id === 'm-2021-001/12')?.takes, null)
   assert.equal(page.policies.find((p) => p.id === 'm-2021-001/43')?.takes, null)
   assert.deepEqual(page.departures, [])
-  assert.deepEqual(await all(`SELECT standing, count(*)::int AS n FROM policy.standing('ag', '2026-11-07') GROUP BY 1`), [{ standing: 'taken', n: 47 }])
+  assert.deepEqual(await all(`SELECT standing, count(*)::int AS n FROM policy.standing('ag', '2026-11-07') GROUP BY 1`), [{ standing: 'taken', n: 42 }])
   assert.deepEqual(await all(`SELECT * FROM policy.standing('coordination', '2026-11-07')`), [])
   assert.ok((await statutes()).plain.split('\n').includes('These statutes leave none of their legal form\'s defaults.'))
   // Each default that states the law names it, form by form, and none is
-  // reviewed yet.
+  // reviewed yet. The law's own mandates, a person's over their own, are
+  // legal rows now, no longer among the defaults a motion takes.
   assert.deepEqual(
     await all(`SELECT form, count(*)::int AS n, count(*) FILTER (WHERE source IS NOT NULL)::int AS sourced, count(*) FILTER (WHERE reviewed IS NOT NULL)::int AS reviewed FROM policy.default GROUP BY form ORDER BY form`),
     [
-      { form: 'cta-es', n: 47, sourced: 10, reviewed: 0 },
-      { form: 'scop-sarl-fr', n: 47, sourced: 13, reviewed: 0 },
-      { form: 'society-gb', n: 39, sourced: 9, reviewed: 0 },
-      { form: 'worker-coop-ca', n: 38, sourced: 4, reviewed: 0 },
-      { form: 'worker-coop-qc', n: 38, sourced: 0, reviewed: 0 },
+      { form: 'cta-es', n: 43, sourced: 7, reviewed: 0 },
+      { form: 'scop-sarl-fr', n: 42, sourced: 9, reviewed: 0 },
+      { form: 'society-gb', n: 35, sourced: 6, reviewed: 0 },
+      { form: 'worker-coop-ca', n: 36, sourced: 3, reviewed: 0 },
+      { form: 'worker-coop-qc', n: 37, sourced: 0, reviewed: 0 },
     ],
   )
 })
@@ -142,18 +143,17 @@ test('Spain\'s cooperativa de trabajo asociado is offered beside it, its assembl
   // The practice both forms share is worded alike, so it hashes alike.
   assert.deepEqual(
     await one(`SELECT count(*)::int AS n FROM policy.default e JOIN policy.default f ON f.form = 'scop-sarl-fr' AND f.key = e.key AND f.hash = e.hash WHERE e.form = 'cta-es' AND e.source IS NULL`),
-    { n: 37 },
+    { n: 35 },
   )
 })
 
-test('California\'s worker cooperative corporation is offered too, its members\' approval and the right to resign the Corporations Code\'s, and no rule on the surplus', async () => {
+test('California\'s worker cooperative corporation is offered too, its members\' approval mandates the Corporations Code\'s, and no rule on the surplus', async () => {
   assert.deepEqual(
     await all(`SELECT key, kind, protected, source FROM policy.default WHERE form = 'worker-coop-ca' AND source IS NOT NULL ORDER BY n`),
     [
       { key: 'ordinary', kind: 'procedure', protected: null, source: 'Corporations Code §12224 and §12462' },
       { key: 'adopt-policy', kind: 'mandate', protected: 'extraordinary', source: 'Corporations Code §12330(b) and §12502(a)' },
       { key: 'end-policy', kind: 'mandate', protected: 'extraordinary', source: 'Corporations Code §12330(b) and §12502(a)' },
-      { key: 'withdraw-membership', kind: 'right', protected: 'extraordinary', source: 'Corporations Code §12430(a)' },
     ],
   )
   assert.deepEqual(await all(`SELECT key FROM policy.default WHERE form = 'worker-coop-ca' AND kind = 'rule'`), [])
@@ -161,25 +161,24 @@ test('California\'s worker cooperative corporation is offered too, its members\'
   // hashes alike; its extraordinary assembly is worded as Spain's.
   assert.deepEqual(
     await one(`SELECT count(*)::int AS n FROM policy.default e JOIN policy.default f ON f.form = 'scop-sarl-fr' AND f.key = e.key AND f.hash = e.hash WHERE e.form = 'worker-coop-ca' AND e.source IS NULL`),
-    { n: 33 },
+    { n: 29 },
   )
 })
 
 test('Great Britain\'s co-operative society is offered beside them, its rules\' provisions and the cap on withdrawable shares the 2014 Act\'s, and no reserve', async () => {
   assert.deepEqual(
-    await all(`SELECT key, kind, source FROM policy.default WHERE form = 'society-gb' AND key IN ('ordinary', 'extraordinary', 'approve-distribution', 'withdraw-membership', 'share-cap', 'reserves', 'work-share') ORDER BY n`),
+    await all(`SELECT key, kind, source FROM policy.default WHERE form = 'society-gb' AND key IN ('ordinary', 'extraordinary', 'approve-distribution', 'share-cap', 'reserves', 'work-share') ORDER BY n`),
     [
       { key: 'ordinary', kind: 'procedure', source: 'CCBS Act 2014 s. 14, matter 5' },
       { key: 'extraordinary', kind: 'procedure', source: 'CCBS Act 2014 s. 14, matter 5, and s. 16' },
       { key: 'approve-distribution', kind: 'mandate', source: 'CCBS Act 2014 s. 14, matter 12' },
-      { key: 'withdraw-membership', kind: 'right', source: 'CCBS Act 2014 s. 14, matter 11' },
       { key: 'share-cap', kind: 'rule', source: 'CCBS Act 2014 s. 24 and s. 14, matter 7' },
     ],
   )
   // The practice every form shares is worded alike, so it hashes alike.
   assert.deepEqual(
     await one(`SELECT count(*)::int AS n FROM policy.default e JOIN policy.default f ON f.form = 'scop-sarl-fr' AND f.key = e.key AND f.hash = e.hash WHERE e.form = 'society-gb' AND e.source IS NULL`),
-    { n: 30 },
+    { n: 28 },
   )
 })
 
@@ -189,7 +188,7 @@ test('Quebec\'s worker cooperative is offered too, every default cella\'s practi
   // alike.
   assert.deepEqual(
     await one(`SELECT count(*)::int AS n FROM policy.default e JOIN policy.default f ON f.form = 'worker-coop-ca' AND f.key = e.key AND f.hash = e.hash WHERE e.form = 'worker-coop-qc'`),
-    { n: 38 },
+    { n: 36 },
   )
 })
 
@@ -203,7 +202,12 @@ test('a policy taking a default worded otherwise, or one taken already, is refus
   assert.match(reason(otherwise), /a policy takes scop-sarl-fr:work-share worded as it reads: one worded otherwise takes no default/)
   const again = await proposal({ kind: 'rule', wording: workShare, friendly: 'At least a quarter of the surplus goes to the workers.', takes: 'scop-sarl-fr:work-share' })
   assert.match(reason(again), /m-2021-001\/72 takes scop-sarl-fr:work-share already: a policy taking it again replaces that one/)
-  const unprotected = await proposal({ kind: 'right', wording: 'Every {right: person} holds {power: mark-read}, to mark a text the coop adopted read', takes: 'scop-sarl-fr:mark-read', replaces: 'm-2021-001/65' })
+  const unprotected = await proposal({
+    kind: 'mandate',
+    wording: 'The members of {members: every} circle hold {power: mark-read}, to mark a text the coop adopted read, over the records of its {scope: holder} alone',
+    takes: 'scop-sarl-fr:mark-read',
+    replaces: 'm-2021-001/65',
+  })
   assert.match(reason(unprotected), /scop-sarl-fr:mark-read is protected by extraordinary: a policy takes it protected as it is/)
 })
 
@@ -247,7 +251,7 @@ test('an ordinary assembly\'s motion leaving two defaults marks each left, by it
   const s = await standing()
   assert.deepEqual(s.get('scop-sarl-fr:suspend-member'), { id: 'scop-sarl-fr:suspend-member', standing: 'left', left_by: `${motion}/1`, left_on: '2026-11-21' })
   assert.deepEqual(s.get('scop-sarl-fr:work-share'), { id: 'scop-sarl-fr:work-share', standing: 'left', left_by: `${motion}/2`, left_on: '2026-11-21' })
-  assert.equal([...s.values()].filter((d) => d.standing === 'taken').length, 45)
+  assert.equal([...s.values()].filter((d) => d.standing === 'taken').length, 40)
 
   const [page] = await detail(reader(app, camille), [motion])
   assert.deepEqual(

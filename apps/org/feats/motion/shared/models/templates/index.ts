@@ -11,7 +11,7 @@ import * as tables from './tables.ts'
 
 // The generator's version: a release that changes what it emits gives it
 // a new one, and changes no org.
-export const version = 1
+export const version = 2
 
 // What a template is generated from: the legal form, by its id in the
 // register; what the members are to the org; how many circles it starts
@@ -107,9 +107,17 @@ function takes(key: string, p: Parameters): boolean {
   return !gate || !gate.kind || gate.kind.includes(p.kind)
 }
 
+// An open default, a mandate whose wording marks no grantee, is granted
+// to the members of the root circle, its wording from its power on after
+// them, until the template work says whom each type of org grants it to
+// (`policy.open`).
+const open = (d: Default): boolean => d.kind === 'mandate' && !/\{\s*(circle|role|members)\s*:/.test(d.legal)
+const granted = (d: Default): string =>
+  open(d) ? `The members of the {members: ${tables.root}} circle hold ${d.legal.slice(d.legal.indexOf('{power:'))}` : d.legal
+
 // A policy taking the default, at its wording and protection.
 function policy(form: string, d: Default): Carried {
-  const args: Carried['args'] = { kind: d.kind, wording: d.legal }
+  const args: Carried['args'] = { kind: d.kind, wording: granted(d) }
   if (d.friendly) args.friendly = d.friendly
   if (d.protected) args.protected = d.protected
   args.takes = `${form}:${d.key}`

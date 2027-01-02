@@ -229,8 +229,9 @@ pub fn brand(repo: &Repo, steps: &Steps) -> Result {
 
 /// Records an expansion of the public contracts in apps/org/public.json,
 /// refusing a public op, or a member of its request, that went or changed;
-/// and a new domain event or version in apps/org/events.json, refusing one
-/// that went or whose shape changed.
+/// a new domain event or version in apps/org/events.json, refusing one
+/// that went or whose shape changed; and a new legal mandate in
+/// apps/org/legal.json, refusing one that went or changed.
 pub fn public(repo: &Repo, steps: &Steps) -> Result {
     repo.install(steps)?;
     let mut cmd = repo.node("public.mjs");
@@ -238,7 +239,10 @@ pub fn public(repo: &Repo, steps: &Steps) -> Result {
     steps.run("public", &mut [cmd], last_line)?;
     let mut cmd = repo.node("events.mjs");
     cmd.arg(&repo.root);
-    steps.run("events", &mut [cmd], last_line)
+    steps.run("events", &mut [cmd], last_line)?;
+    let mut cmd = repo.node("legal.mjs");
+    cmd.arg(&repo.root);
+    steps.run("legal", &mut [cmd], last_line)
 }
 
 /// Writes apps/org/flows.json from what the guards read: each op's ends, the

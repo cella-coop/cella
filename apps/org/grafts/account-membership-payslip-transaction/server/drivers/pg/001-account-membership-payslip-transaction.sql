@@ -176,12 +176,13 @@ END;
 -- where it names none, `<>` was unknown and refused nothing, as now.
 
 -- account:capital:spread — an associate spreads what they owe on their
--- subscription over monthly instalments from their pay: their own, no
--- more instalments than the statutes allow less those their pay has
+-- subscription over monthly instalments from their pay: no more
+-- instalments than the statutes allow less those their pay has
 -- withheld already, under this plan or an earlier one, a refusal quoting
 -- the rule they copy (`circle_policy.says`), each what is owed divided by them,
 -- rounded up to the cent, and set by this write, which counts those
--- withheld before it.
+-- withheld before it. That the subscription is the actor's own is core's
+-- guard on the power, by whose record the op registers (006-own.sql).
 CREATE FUNCTION account_membership_payslip_transaction.spreads(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
@@ -194,8 +195,6 @@ BEGIN ATOMIC
       OR x.instalments IS NOT NULL AND (p.instalments <> x.instalments OR cella.minor(p.each) <> (c.unpaid + x.instalments - 1) / x.instalments)
       OR p.prior <> k.n
       THEN 'the member''s plan of ' || coalesce(x.instalments::text, 'none') || ' instalments was not set by this write. Set the plan: the instalments asked, each what is owed divided by them, rounded up to the cent.'
-    WHEN x.member IS DISTINCT FROM cella.actor()
-      THEN 'an associate spreads only their own subscription. Spread your own.'
   END
   FROM (SELECT payload ->> 'member' AS member, (payload ->> 'instalments')::integer AS instalments) x
   LEFT JOIN account_membership_transaction.called c ON c.member = x.member

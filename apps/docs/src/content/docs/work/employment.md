@@ -53,7 +53,7 @@ Records are kept five years, as payroll records, member or not. Whoever reads th
 
 ## What an employee may do
 
-From the first day of their contract to the last, a worker holds an employee's rights, with no seat needed:
+From the first day of their contract to the last, a worker is a member of the working circle their hire names, and holds what the org grants that circle's members. In Lanterne they may:
 
 - Log their own time and submit their month ([Timesheets](/work/timesheets/)).
 - Claim their expenses ([Expenses](/books/expenses/)).

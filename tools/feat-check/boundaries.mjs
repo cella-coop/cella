@@ -8,7 +8,9 @@
 
 import { basename, join, relative } from 'node:path'
 import { amounted, facts, placed, schemaName, undeclared, unowned, unpriced, uncarried, unread, definers, executes, joined, links, bindings, unshared } from '../sql-check.mjs'
-import { agree, covered, declared, embodied, granted, mandates, unfolded, unfollowed, whole } from '../powers.mjs'
+import { agree, covered, declared, embodied, enacted, granted, mandates, unfolded, unfollowed, unregistered, whole } from '../powers.mjs'
+import { check as fingerprinted, read as law } from '../legal.mjs'
+import { listed } from '../whose.mjs'
 import { refuse, scanTs } from '../writes.mjs'
 import { agreeStates, lifecycles } from '../states.mjs'
 import { personal } from '../reasons.mjs'
@@ -109,9 +111,13 @@ export default async function boundaries(t) {
     })
   errors.push(...whole(feats, ops, found))
   errors.push(...embodied(repo, feats))
-  // The mandates each app's fixtures adopt, which every power must be
-  // among.
-  const grants = []
+  // The mandates each app's fixtures adopt, and the legal mandates its
+  // packs enact, which every power must be among; each op a mandate
+  // scoped to its holder covers registers whose record it concerns, but
+  // those tools/whose.mjs lists; and each legal mandate stands as
+  // apps/org/legal.json fingerprints it (tools/legal.mjs).
+  const enacting = law(repo)
+  const grants = enacted(Object.values(enacting.rows))
   for (const app of apps) {
     for (const name of folders(repo, join(app, 'fixtures'))) {
       const file = join(app, 'fixtures', name, 'motion.toml')
@@ -121,6 +127,8 @@ export default async function boundaries(t) {
     }
   }
   errors.push(...granted(ops, grants, found.stances))
+  errors.push(...unregistered(ops, grants, found.own ?? [], listed, found.stances, found.actors ?? []))
+  errors.push(...fingerprinted(repo).errors)
   // Each op a slice reacts to (`on`) is one a row of `cella.follows` its
   // own SQL registers lets an effect follow.
   const reacting = []

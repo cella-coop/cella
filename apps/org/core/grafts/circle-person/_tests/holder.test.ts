@@ -4,8 +4,14 @@
 // seat and in no circle; a mandate scoped `holder` covers a record whose
 // person, as its op registers it (`circle.lets_own`), is the actor using
 // it, in any circle, and nothing else: no read, no one else's record, no
-// write of an op registering none. Generated actors are and are not the
-// record's person. Run by `cella test slice circle-person`.
+// record of no one's, as `may` is asked for an op registering none,
+// which an op registering neither its person nor its record as its
+// actor's own is (`circle_person.whose`), while one registered so is
+// the actor's (`circle.lets_actor_own`);
+// and a mandate granted to `person` reaches only the actor's own record
+// where the op registers whose it is.
+// Generated actors are and are not the record's person. Run by `cella
+// test slice circle-person`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -138,12 +144,70 @@ test('the preview reads whose the record is from the payload, as the guard does'
       (await db.query<{ j: string | null }>('SELECT circle_person.judged($1, $2, $3) AS j', [op, 'web', payload])).rows[0].j
     assert.equal(await judged({ member: ana, circle: 'web' }), null, 'her own claim, allowed')
     assert.match((await judged({ member: bo, circle: 'web' })) ?? '', /over its holder's own records alone, and the write concerns another person's/)
-    assert.match((await judged(null)) ?? '', /and the write concerns a record that is no one's/, 'with no payload, no one\'s')
+    assert.equal(await judged(null), null, 'with no payload, as a page asks, the reader\'s own, the notary judging whose it is once the payload names it')
     assert.equal(
       (await db.query<{ w: string | null }>('SELECT circle.whose($1, $2) AS w', ['holder-test:claim:other', { member: ana }])).rows[0].w,
       null,
       'an op registering none concerns no one\'s record',
     )
+  } finally {
+    await db.query('ROLLBACK')
+  }
+})
+
+test('a mandate granted to person, scoped holder, reaches only the actor\'s own record where the op registers whose it is, refused naming no one', async () => {
+  await staged()
+  try {
+    await grant('person', 'claim-expense', 'holder', 'm-claim-person')
+    const id = (await db.query<{ id: string }>(`SELECT id::text FROM circle.mandate WHERE policy = 'm-claim-person'`)).rows[0].id
+    assert.equal(await may(bo, 'claim-expense', 'web', bo), true, 'Bo\'s mandate covers his own record')
+    assert.equal(await may(bo, 'claim-expense', 'web', ana), false, 'and not Ana\'s')
+    assert.equal(await may(bo, 'claim-expense', 'web', null), false, 'nor a record that is no one\'s')
+    assert.equal(await whyNot(bo, 'claim-expense', 'web', bo), null)
+    const why = (await whyNot(bo, 'claim-expense', 'web', ana)) ?? ''
+    assert.equal(
+      why,
+      `the actor holds claim-expense by no mandate covering web's records: mandate ${id} grants it to every person over its holder's own records alone, and the write concerns another person's; a motion of ag granting it over web's records would allow it`,
+    )
+    assert.doesNotMatch(why, /bo@|ana@/, 'it names neither person')
+    assert.equal(
+      (await db.query<{ u: boolean }>('SELECT circle_person.uncapped($1, $2, $3, $4, $5) AS u', [bo, 'claim-expense', 'web', day, ana])).rows[0].u,
+      false,
+      'nor does it lift a limit over another\'s record',
+    )
+    await db.query(`INSERT INTO cella.power (op, power, amount, owner) VALUES ($1, 'claim-expense', NULL, 'holder-test')`, [op])
+    await db.query(`SELECT set_config('cella.actor', $1, true)`, [bo])
+    const judged = async (payload: object | null) =>
+      (await db.query<{ j: string | null }>('SELECT circle_person.judged($1, $2, $3) AS j', [op, 'web', payload])).rows[0].j
+    assert.equal(await judged({ member: bo, circle: 'web' }), null, 'his own claim, the preview allows')
+    assert.match((await judged({ member: ana, circle: 'web' })) ?? '', /grants it to every person over its holder's own records alone, and the write concerns another person's/)
+    assert.equal(await judged(null), null, 'with no payload, as a page asks, the reader\'s own, the notary judging whose it is once the payload names it')
+  } finally {
+    await db.query('ROLLBACK')
+  }
+})
+
+test('an op registering no person is the actor\'s own only where its slice registers it so, and reached by no holder-scoped mandate otherwise', async () => {
+  await staged()
+  try {
+    const bare = 'holder-test:claim:edit'
+    const whose = async (o: string) =>
+      (await db.query<{ w: string | null }>('SELECT circle_person.whose($1, $2, $3) AS w', [ana, o, { claim: 'c-1' }])).rows[0].w
+    assert.equal(await whose(op), null, 'an op registering its person reads it from the payload, here naming none')
+    assert.equal(await whose(bare), null, 'an op registering neither concerns no one\'s record, so a holder-scoped mandate reaches none of it')
+    await grant(`members:web`, 'claim-expense', 'holder', 'm-claim')
+    await db.query(`INSERT INTO cella.power (op, power, amount, owner) VALUES ($1, 'claim-expense', NULL, 'holder-test')`, [bare])
+    await db.query(`SELECT set_config('cella.actor', $1, true)`, [ana])
+    const judged = async (payload: object | null) =>
+      (await db.query<{ j: string | null }>('SELECT circle_person.judged($1, $2, $3) AS j', [bare, 'web', payload])).rows[0].j
+    assert.match((await judged({ claim: 'c-1', circle: 'web' })) ?? '', /over its holder's own records alone, and the write concerns a record that is no one's/)
+    assert.match((await judged(null)) ?? '', /over its holder's own records alone/, 'nor does the preview offer it')
+    await db.query(`SELECT circle.lets_actor_own($1, 'holder-test')`, [bare])
+    assert.equal(await whose(bare), ana, 'registered as its actor\'s own, the actor, its feat\'s guard holding the rest')
+    assert.equal(await judged({ claim: 'c-1', circle: 'web' }), null)
+    await db.query('SAVEPOINT s')
+    await assert.rejects(db.query(`SELECT circle.lets_actor_own($1, 'other')`, [op]), /other registers whose record holder-test:claim:file concerns, which holder-test registered; an op registers it once/)
+    await db.query('ROLLBACK TO SAVEPOINT s')
   } finally {
     await db.query('ROLLBACK')
   }

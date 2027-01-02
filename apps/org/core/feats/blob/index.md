@@ -1,6 +1,6 @@
 +++
 title = "Blob"
-updated = 2026-12-28
+updated = 2027-01-01
 +++
 
 Core's store of uploaded bytes, and every record's attachments. A blob
@@ -82,7 +82,7 @@ the actor, of the class the record's kind takes and about the person it
 concerns, tied to the record in its circle, as the record's feat finds
 them (`cella.host`). It needs the power that feat names, over the
 record's circle: its label declares the check `host`, and
-circle-person's guard on every socket's command judges it, a right
+circle-person's guard on every socket's command judges it, a mandate scoped `holder`
 reaching only a record of the actor's own
 ([sockets](../../notary/index.md#sockets)). A record of a kind that
 takes no attachments, or none there is, is refused by the handler
@@ -221,7 +221,7 @@ and `cella.plug` its power and holder. `feat-check` holds the socket and
 the plug equal, and the power the feat's own
 ([attachments](../../../../../_corpus/doc/architecture/plugins.md#attachments)).
 Employment's names `hire-worker` for its workers, of class payroll;
-membership's `file-record`, every person's right, for its members, of
+membership's `file-record`, a mandate scoped `holder` the org grants (Lanterne: every circle's members), for its members, of
 class profile; motion's `propose` for its motions, of class profile about
 their proposer, whose proposal attaches each option's file in its own
 write by `attaching`.

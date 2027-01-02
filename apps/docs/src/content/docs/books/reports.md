@@ -46,7 +46,7 @@ The report's id is made from its title, so saving again under the same title rep
 
 ## Who may
 
-- **Save a report**: every member, by the right to save a report of their own. You save over only your own reports.
+- **Save a report**: whoever the org grants save-report to; in Lanterne, the members of the assembly. You save over only your own reports.
 - **Write its Notes**: whoever may discuss in the report's circle and can read the report.
 - **Read and run reports**: every member.
 

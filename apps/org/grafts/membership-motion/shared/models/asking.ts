@@ -19,14 +19,15 @@ export interface Decider {
 
 // On a member's page: what may be proposed of their membership, as it
 // stands, and the open motions about them. On one's own page, with no
-// membership or only invited, whether one may apply: an employee who has
+// membership or only invited, whether one may apply: one holding
+// apply-membership over their own record (`eligible`) who has
 // not, the motion's deadline starting two weeks on.
 export interface Standing {
   member: string
   status: 'invited' | 'active' | 'suspended' | 'exited' | null
   applied: string | null
   own: boolean
-  employee: boolean
+  eligible: boolean
   until: string
   decider: Decider
   open: { motion: string; title: string; deadline: string }[]

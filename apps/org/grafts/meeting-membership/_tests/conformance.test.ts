@@ -14,7 +14,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import pg from 'pg'
 import { day, replays, type Written } from '@cella/org-models'
 import { disagreeing, seedOf, unheld, unlisted, unsaid, vary } from '@cella/org-db'
-import { evolve, rules, upcasters, versions, type Event, type Marked, type Marking, type Seating } from '../shared/models/index.ts'
+import { evolve, rules, upcasters, versions, type Event, type Marked, type Seating } from '../shared/models/index.ts'
 import { guards } from '../server/drivers/pg/rules.ts'
 
 const dir = new URL('../server/drivers/pg/', import.meta.url)
@@ -56,10 +56,6 @@ const seating = {
   absent: { meeting: null, circle: null, day: null },
 }
 const near = {
-  'meeting-membership:attendance:mark': {
-    fitting: { member: malik, actor: malik } satisfies Marking,
-    others: { member: [null, thomas], actor: [null, thomas] },
-  },
   'meeting:item:add': seating,
   'meeting:item:move': seating,
   'meeting:item:remove': seating,

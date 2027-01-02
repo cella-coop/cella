@@ -10,6 +10,9 @@
 // refused, and nothing is frozen, as the freeze's write and as the
 // `freezing` a graft composes. A call freezing two holders, one who holds
 // no account, is refused whole, each by its place, and freezes neither.
+// The member's own freeze concerns the holder its payload names
+// (`circle.whose`), and `account.owns` still asks that they are the
+// actor, whatever mandate grants its power.
 // Run by `cella test slice account`.
 
 import { after, before, test } from 'node:test'
@@ -161,4 +164,10 @@ test('a call freezing two holders, one who holds no account, is refused whole, e
   assert.match(out.refused[0].reason, /^the call is atomic and item 1 was refused$/)
   const { rows } = await db.query<{ frozen: boolean }>(`SELECT frozen FROM account.account WHERE code = '901307'`)
   assert.equal(rows[0].frozen, false, 'the call froze neither')
+})
+
+test('the member\'s own freeze concerns the holder its payload names, and stays the actor\'s own whatever mandate grants it', async () => {
+  const { rows } = await db.query<{ whose: string | null }>(`SELECT circle.whose('account:own:freeze', $1::jsonb) AS whose`, [JSON.stringify({ holder: ana, accounts: [], circle: 'web' })])
+  assert.equal(rows[0]?.whose, ana)
+  assert.deepEqual((await db.query(`SELECT fn::text AS fn FROM cella.guard WHERE op = 'account:own:freeze' AND owner = 'account' ORDER BY 1`)).rows, [{ fn: 'account.freezes(jsonb)' }, { fn: 'account.owns(jsonb)' }])
 })

@@ -50,8 +50,12 @@ INSERT INTO cella.guard (op, fn, owner) VALUES ('account:account:freeze', 'accou
 
 -- account:own:freeze, account:own:withdraw — the same freeze and
 -- withdrawal of capital as the member's own, once they withdrew by their
--- right: the holder, or the member, the payload names is the actor. That
--- they left by their own withdrawal is the grafts' guards'.
+-- right: the holder, or the member, the payload names is the actor,
+-- whatever mandate grants withdraw-membership, since whose withdrawal it
+-- follows is identity, not a power. Each op registers whose capital it
+-- concerns too (020-own.sql and account-membership-transaction's
+-- 008-own.sql), for core's guard on the power. That they left by their
+-- own withdrawal is the grafts' guards'.
 CREATE FUNCTION account.owns(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC

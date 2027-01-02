@@ -363,10 +363,13 @@ test('a query written in SQL reads as its reader: Inès reads the tasks of Web\'
     assert.deepEqual(rows, (await su.query(read(q))).rows, `and ${what}, as every reader reads them`)
   }
   const rights = async (rows: Record<string, unknown>[]) => {
-    assert.ok(rows.length > 0 && rows.every((r) => r.mandate === null && r.right_kind !== null), 'Paul reads his rights, and no mandate')
-    const kinds = rows.map((r) => r.right_kind as string)
-    const held = await su.query<{ held: boolean }>('SELECT bool_and(person.holds($1, k, cella.verdict_date())) AS held FROM unnest($2::text[]) k', [paul, kinds])
-    assert.ok(held.rows[0].held, `each a right he holds: ${kinds.join(', ')}`)
+    assert.ok(rows.length > 0 && rows.every((r) => r.mandate === null && r.law !== null), 'Paul reads his legal mandates, and no mandate')
+    const powers = rows.map((r) => r.power as string)
+    const held = await su.query<{ held: boolean }>(
+      'SELECT bool_and(EXISTS (SELECT FROM circle_person.lawful($1, cella.verdict_date()) l WHERE l.power = p)) AS held FROM unnest($2::text[]) p',
+      [paul, powers],
+    )
+    assert.ok(held.rows[0].held, `each a legal mandate he holds: ${powers.join(', ')}`)
   }
   const own: Record<string, (rows: Record<string, unknown>[], q: Query) => Promise<void>> = {
     'membership.roster': his('address', 'membership'),

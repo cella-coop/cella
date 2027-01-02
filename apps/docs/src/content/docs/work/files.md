@@ -49,8 +49,8 @@ A file you may not open does not appear to you at all.
 
 | Action | Power | In Lanterne |
 |---|---|---|
-| Upload a file of the org's own | upload-file | every person, as a right |
-| Attach a receipt to an expense | claim-expense, and upload-file | every employee, as a right |
+| Upload a file of the org's own | upload-file | every circle's members, by the org's grant |
+| Attach a receipt to an expense | claim-expense, and upload-file | the members of Web, Brand, Marketing and Operations, where each hire makes its worker a member, by the org's grants |
 | Write a file's notes | discuss | every seat, in every circle |
 
 ## When it is refused

@@ -47,7 +47,6 @@
       { title: 'How the assembly decides', items: of((a) => a.kind === 'amend-circle') },
       { title: 'Procedures', items: of(policy('procedure')) },
       { title: 'Mandates', items: of(policy('mandate')) },
-      { title: 'Rights', items: of(policy('right')) },
       { title: 'Rules', items: of(policy('rule')) },
       { title: 'Features installed', items: of((a) => a.kind === 'install-feat') },
     ].filter((g) => g.items.length > 0)

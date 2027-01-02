@@ -11,8 +11,8 @@ const op = 'person:device:enrol' satisfies keyof typeof actions
 // Enrols a device under the person's address on the verdict date, naming
 // the device that signed. Load: the device the key names, the one that
 // signed and the verdict date. Decide: a device for another address
-// refused in `person.enrols`' words, an enrolment naming no algorithm and a
-// key that is not a key of the algorithm it names before anything is
+// refused in `person.enrols`' words, whatever mandate the actor holds,
+// an enrolment naming no algorithm and a key that is not a key of the algorithm it names before anything is
 // written, and a key enrolled already as the guard refuses it, but one the actor enrolled from this device today, a retry,
 // which writes nothing and answers no day; the enrolment read as the event
 // its entry will be, evolved and judged by person's rules. Append: the

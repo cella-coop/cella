@@ -1,6 +1,6 @@
 +++
 title = "expense-file"
-updated = 2026-12-28
+updated = 2027-01-02
 +++
 
 The receipts on an expense: files of class `expense-receipt` about its
@@ -32,13 +32,13 @@ shows to a reader of either end, the other as Restricted
   carrying its receipt: the claim, then the receipt stored and attached,
   in one write. A claim without one attaches nothing. Each claim of a
   call stands alone, as the expense feat's label declares.
-- `expense-file:expense:attach` (confluent, `claim-expense`, every employee's right, each item alone): a receipt attached
+- `expense-file:expense:attach` (confluent, `claim-expense`, a mandate the org grants, each item alone): a receipt attached
   to an expense already claimed.
 
 Each stores the receipt about the acting member, and the log commits to
 its name and BLAKE3. Each binds the receipt it stores too, so it also
 needs `upload-file`, the power the file feat names over its files and
-every person's right, over the file's circle: `001-expense-file.sql`
+a mandate the org grants (Lanterne: every circle's members), over the file's circle: `001-expense-file.sql`
 registers that end of both, the payload's `file` read by
 `expense_file.bound(file)`, its owning circle through file's
 `file.kept`, its kind `files`, with `circle_person.register_binding`,
@@ -90,7 +90,10 @@ The guard's conditions are expense-file's rules, declared once as data
 in `shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture/record-changes.md#guards-from-rules)), in
 that order: the expense is there, the actor's own, neither refused nor
-reimbursed, and the file attached to it. A capture that carries no
+reimbursed, and the file attached to it. An attach names only its expense,
+so it registers it as its actor's own (`circle.lets_actor_own`,
+`005-own.sql`, `tools/whose.mjs`), and core's guard judges a mandate
+scoped `holder` as the actor's. A capture that carries no
 receipt attaches nothing, which is each rule's other way to hold, so the
 guard has no `WHEN` that lets the write stand. Its last, the file
 feat's `file.stored`, the check that the file was uploaded by this

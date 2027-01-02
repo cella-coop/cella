@@ -1,6 +1,6 @@
 +++
 title = "Account"
-updated = 2026-12-28
+updated = 2027-01-01
 +++
 
 The org's accounts and what its members own: the chart of accounts,
@@ -137,20 +137,20 @@ day their rule applies.
 
 | Action | Label | Atomic | Why |
 |---|---|---|---|
-| `POST /api/account/draw` | bounded, `draw-account`, every member's right | all or nothing | a member's draw on their own account, spending the draw limit granted in advance |
+| `POST /api/account/draw` | bounded, `draw-account`, a mandate scoped `holder` | all or nothing | a member's draw on their own account, spending the draw limit granted in advance |
 | `POST /api/account/terms.adopt` | ordered, `adopt-policy` by motion | all or nothing | the capital rule a passed motion adopted copied into its terms, once |
 | `POST /api/account/period.open` | ordered | all or nothing | the month after the latest opens, so entries dated in it post; the next month's opening follows it |
 | `POST /api/account/period.close` | ordered | all or nothing | nothing posts into a closed period |
 | `POST /api/account/capital.pay` | confluent | each item alone | money an associate pays in on their subscription, a deposit |
-| `POST /api/account/capital.spread` | confluent, `spread-capital`, every member's right | each item alone | an associate spreads what they owe over monthly instalments from their pay |
+| `POST /api/account/capital.spread` | confluent, `spread-capital`, a mandate scoped `holder` | each item alone | an associate spreads what they owe over monthly instalments from their pay |
 | `POST /api/account/capital.repay` | ordered | all or nothing | a departed associate's capital repaid, one repayment, once and in its turn |
 | `POST /api/account/account.freeze` | ordered, `exclude-member` by motion | all or nothing | an excluded member's capital accounts frozen, citing the motion that excluded them |
-| `POST /api/account/own.freeze` | ordered, `withdraw-membership`, every person's right | all or nothing | a member who withdrew freezes their own capital accounts |
+| `POST /api/account/own.freeze` | ordered, `withdraw-membership`, the legal mandate of the org's form, `person`'s, over their own | all or nothing | a member who withdrew freezes their own capital accounts |
 | `POST /api/account/capital.subscribe` | ordered, `admit-member` by motion | all or nothing | a member admitted subscribes their shares: their capital account opened and the shares called, citing the motion that admitted them |
 | `POST /api/account/capital.withdraw` | ordered, `exclude-member` by motion | all or nothing | an excluded associate's capital moved to what is owed them and its repayments drawn up, citing the motion that excluded them |
-| `POST /api/account/own.withdraw` | ordered, `withdraw-membership`, every person's right | all or nothing | an associate who withdrew moves their own capital to what is owed them, its repayments drawn up |
+| `POST /api/account/own.withdraw` | ordered, `withdraw-membership`, the legal mandate of the org's form, `person`'s, over their own | all or nothing | an associate who withdrew moves their own capital to what is owed them, its repayments drawn up |
 
-- **draw** is bounded because it spends a right granted in advance, the
+- **draw** is bounded because it spends a limit granted in advance, the
   member's draw limit, which the `account-membership` graft holds. A draw
   within it settles at once and, at rung 2, offline; beyond it, it is
   refused. It posts, so its handler and its guard are the
@@ -194,11 +194,16 @@ day their rule applies.
   `account-membership-transaction`'s, reacting to the admission and the
   exclusion.
 - **own.freeze** and **own.withdraw** are the same two writes as the
-  member's own, once they withdrew by their right: no motion decides a
+  member's own, once they withdrew: no motion decides a
   withdrawal, so what follows it is signed by the member who withdrew
-  and needs the same right, `withdraw-membership`, the guard that the
-  accounts are theirs this feat's (`account.owns`). A power is a seat's
-  or a motion's, never both, so each is an action of its own.
+  and needs the same power, `withdraw-membership`, the guard that the
+  accounts are theirs this feat's (`account.owns`), whatever mandate
+  grants that power, since whose withdrawal it follows is identity, not
+  a power. Each registers whose record it concerns too
+  (`circle.lets_own`), and core's guard on the power judges it first: a
+  legal mandate or a mandate scoped `holder` covers the actor's own
+  capital alone. A power is a seat's or a motion's, never both, so each
+  is an action of its own.
 
 Every command this feat's handlers write, a period's opening and close,
 an adoption, a freeze and a body's save, takes a list of items and
@@ -226,20 +231,20 @@ so it only expands (`cella check public`): `account:account:draw`, `account:acco
 
 No role is hard-coded. A write needs a power held through a mandate, and
 the holder is whoever holds the role the mandate is granted to, the
-circle whose motion carries it, or every member, by a right
-([rights](../../core/feats/circle/index.md#rights)).
+circle whose motion carries it, the members of the circle it is granted to,
+or every person the law of the org's form gives it to ([legal mandates](../../core/feats/circle/index.md#legal-mandates)).
 
 | Action | Power | Lanterne |
 |---|---|---|
-| draw | `draw-account`, every member's right: their own, within their draw limit | every member, 500 € |
+| draw | `draw-account`, scoped `holder`: their own, within their draw limit | the members of `ag`, every member, 500 € |
 | terms.adopt | `adopt-policy`, a collective mandate: it follows the adoption of the capital rule | the founding assembly's rule, `m-2021-001/43` |
 | period.open | `close-period`: the power that keeps the periods | Julien, as finance |
 | period.close | `close-period` | Julien, as finance |
 | capital.pay | `record-receipt` | Julien, as finance |
-| capital.spread | `spread-capital`, every member's right: the associate's own | Inès, once admitted |
+| capital.spread | `spread-capital`, scoped `holder`: the associate's own | the members of `ag`: Inès, once admitted |
 | capital.repay | `repay-capital` | Julien, as finance |
 | account.freeze, capital.subscribe, capital.withdraw | `exclude-member`, `admit-member`, `exclude-member`, collective mandates: carried by the motion that admits or excludes the member | whoever closes the assembly's motion |
-| own.freeze, own.withdraw | `withdraw-membership`, every person's right: the holder is the actor, who left | the member who withdrew, after their withdrawal |
+| own.freeze, own.withdraw | `withdraw-membership`, the legal mandate of the org's form, `person`'s, scoped `holder`: the holder is the actor, who left | the member who withdrew, after their withdrawal |
 
 `002-powers.sql` registers period.close's, draw's and capital.spread's powers in `cella.power`, `004-capital.sql` own.freeze's and own.withdraw's,
 `006-terms.sql` capital.pay's and capital.repay's, and `010-period.sql`
@@ -379,8 +384,9 @@ A period, capital terms and an account each keep a body, its free-form discussio
   the holder. That the holder left is `account-membership`'s guard. It
   runs on `account:own:freeze` too.
 - `account.owns`, on `account:own:freeze` and `account:own:withdraw`:
-  the holder, or the member, the payload names is the actor. That they
-  left by their own withdrawal is the grafts' guards'.
+  the holder, or the member, the payload names is the actor, whatever
+  mandate grants `withdraw-membership`. That they left by their own
+  withdrawal is the grafts' guards'.
 
 `account:period:close` and `account:own:freeze` judge their power over
 the record's own circle, the period's or the accounts', read by
@@ -388,6 +394,16 @@ the record's own circle, the period's or the accounts', read by
 never over a circle their payload names (`circle_person.register_owning`,
 [permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)).
 The capital's ops are registered by the account-membership grafts.
+
+Whose record an op concerns is registered by `circle.lets_own`, read
+from its payload alone, and core's guard on the op's power judges it: a
+legal mandate or a mandate scoped `holder` covers the actor's own record alone.
+`account:own:freeze` concerns the holder its payload names,
+`account.whose_holder(jsonb)`; the capital's ops, whose payloads name
+their member only in the account-membership grafts, are registered
+there. `account.owns` asks again that the actor is the holder, or the
+member, of the member's own freeze and withdrawal, whatever mandate
+grants their power.
 
 A close or an open of a month the books do not hold is refused by its
 handler before its payload is built, in its guards' words: `no period
@@ -598,7 +614,9 @@ already, by the guard; an append over an account another write froze,
 handed to another holder or moved to another circle since its load is
 refused, nothing frozen, as the freeze's write and as the `freezing` a
 graft composes; a call freezing two holders, one who holds no account, is
-refused whole, each by its place, and freezes neither.
+refused whole, each by its place, and freezes neither; and the member's
+own freeze concerns the holder its payload names (`circle.whose`), and
+`account.owns` stays one of its guards.
 `_tests/tmo.test.ts`: each half of each year of France's TMO carries
 its rate and its notice, the years follow one another, and the build
 holds them as the file writes them; the ceiling at an assembly in 2026

@@ -661,7 +661,7 @@ test('January: the year\'s periods close, the 2026 split is drafted, moved and a
   settled(await forget({ person: hugo }, as(hugo)))
 })
 
-test('a year after his hire, Bastien applies by his right, and his candidacy opens', async () => {
+test('a year after his hire, Bastien applies by the law\'s mandate, and his candidacy opens', async () => {
   await on('2027-11-02')
   settled(await apply({ member: bastien, shares: 20, deadline: '2027-11-16', body: 'I have worked with the org for a year and ask to join.' }, as(bastien)))
   head = Number((await one<{ n: string }>('SELECT n FROM cella.head')).n)

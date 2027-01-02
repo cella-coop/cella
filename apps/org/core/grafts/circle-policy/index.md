@@ -1,29 +1,33 @@
 +++
 title = "circle-policy"
-updated = 2026-12-28
+updated = 2027-01-02
 +++
 
 Core's graft joining the circles to the policy register, two of org's
 core feats that know nothing of each other
 ([core grafts](../../../../../_corpus/doc/architecture/feats.md#core-grafts)).
-A mandate, a right, open books' disclosure values, the publication and
+A mandate, open books' disclosure values, the publication and
 the org's particulars are each a policy's: a sentence a circle adopted by motion, its values
 marked in it. The circles keep them in their own tables by the policy's
 id ([circle](../../feats/circle/index.md#mandates)), and the register keeps
 the policy ([policy](../../feats/policy/index.md)); this graft reads the one
-and writes the other, through the circles' writes.
+and writes the other, through the circles' writes. It is also how the
+circles read the law: the legal mandates of the org's form, which no
+motion adopts, the register keeps as `policy.legal`, and this graft
+hands them to the circles by the one function they read them by
+([legal mandates](../../feats/circle/index.md#legal-mandates)).
 
 ## Schema
 
 `circle_policy` (`server/drivers/pg/`) holds no table, only what reads both:
 
 - `001-circle-policy.sql`: a policy's values as the register types them,
-  a mandate's or a right's cap with the currency it is written in
+  a mandate's cap with the currency it is written in
   (`circle_policy.mandated`, `circle_policy.disclosure_of`,
   `circle_policy.publication_of`, `circle_policy.particulars_of`,
   `circle_policy.marks_of`), what is wrong
   with them for their kind (`circle_policy.mandate_flaw`,
-  `circle_policy.right_flaw`, `circle_policy.disclosure_flaw`), the
+  `circle_policy.disclosure_flaw`), the
   mandate a mandate policy is issued under (`circle_policy.parent_of`, by
   the circles' `circle.parent_for`), the copies of a policy as it is
   adopted and ends, and the guards over them.
@@ -33,14 +37,19 @@ and writes the other, through the circles' writes.
   signed in while the org publishes its register read every policy,
   its wordings and its values ([who reads the
   structure](../../feats/circle/index.md#who-reads-the-structure)), and the
-  forms and their defaults are registries every reader reads. And
+  forms, their defaults and their legal mandates are registries every
+  reader reads. And `circle_policy.law(day)`, the legal mandates of the
+  org's form in force on a day (`policy.law`), each grantee as the
+  circles name it, `person`, the members of every circle (`members:*`)
+  or of the root circle (`members:` and its id), and each ended by the
+  `from` of the row superseding it, registered with the circles by
+  `circle.register_law`, which `circle.legal` calls. And
   `circle_policy.says(id)`, a policy's legal wording as it reads, to
   whoever reads the register, by the register's own `policy.says`, which
   no role calls but through it.
 - `003-folds.sql`: how a policy's adoption and end apply to the circles.
 
-It writes no table: a mandate is issued by `circle.issue`, a right
-given by `circle.give`, open books' values set by `circle.disclose`, a
+It writes no table: a mandate is issued by `circle.issue`, open books' values set by `circle.disclose`, a
 publication made by `circle.publish`, the particulars set by
 `circle.particularise`, human-only commands made by `circle.reserve`, and what a policy granted revoked
 by `circle.withdraw`, each the circles' own write
@@ -61,11 +70,10 @@ where its values are unsound or its days meet another's it does not
 replace (`circle.overlap_flaw`); and a mandate policy's values are
 issued as its mandate, by the circle that adopted it, under the mandate
 it holds for the power, and a batch mandate's key, source and slices
-(`circle_policy.batch_of`) as its batch (`circle.batch_terms`), or a
-right policy's given as its right
-(`circle_policy.grant_from`). Values
+(`circle_policy.batch_of`) as its batch (`circle.batch_terms`),
+by `circle_policy.grant_from`. Values
 that grant nothing are refused, saying what is wrong (SQLSTATE
-`09000`). It returns the mandate, or none for a right or a policy of
+`09000`). It returns the mandate, or none for a policy of
 another kind, and every mandate it revoked.
 
 `circle_policy.mandate_ended(policy)`, in the write that ends a
@@ -78,8 +86,8 @@ The founding's first policies, which the register's own part of the
 founding adopts ([policy](../../feats/policy/index.md#founding)), are
 the root circle's, and this graft joins them to it as it joins any
 policy adopted: the register's row-level policies here let read them
-whoever reads the root's structure, and what each grants, a mandate, a
-right or a copy, is made by `granting`, which the founding calls for
+whoever reads the root's structure, and what each grants, a mandate
+or a copy, is made by `granting`, which the founding calls for
 each policy in its motion's order, as the motion feat's adoption
 calls it, so the root holds the form's mandates from the founding day.
 The procedure the root decides by is one of them, a procedure policy
@@ -136,7 +144,7 @@ the replaced policy withdrawn the day this one applies
 (`circle_policy.disclosure_from`), the publication
 (`circle_policy.publication_from`), the particulars
 (`circle_policy.particulars_from`) and a setting
-(`circle_policy.setting_from`), then the mandate or the right
+(`circle_policy.setting_from`), then the mandate
 (`circle_policy.grant_from`); and reads the adoption, with the mandate
 and the revocations those writes return, as its domain event,
 `granted`, evolving what it loaded by it, which refuses in the write a
@@ -169,8 +177,7 @@ The motion feat attaches each to its own actions:
   the write adopted has its mandate, to the grantee, for the power,
   capped, scoped and on the days its values and its policy say, issued
   by the circle that adopted it under the mandate it holds, and a batch
-  mandate its batch, by the key, source and slices it marks; a right
-  policy its right; no policy of another kind has one; a disclosure rule
+  mandate its batch, by the key, source and slices it marks; no policy of another kind has one; a disclosure rule
   has its values in `circle.disclosure`, a publication its parts in
   `circle.publication`, the particulars their values in
   `circle.particulars` and a human-only rule exactly the commands it
@@ -181,7 +188,7 @@ The motion feat attaches each to its own actions:
   commands among it, with every mandate issued under it
   (`circle.outlives`, the first still standing, as a reason).
 - `circle_policy.revokes`, on `motion:policy:end`: the mandate, the
-  right, the disclosure values, the publication, the particulars or the
+  disclosure values, the publication, the particulars or the
   human-only commands of a policy the write ended are revoked by the day
   it ends, and with the mandate every
   mandate issued under it.
@@ -192,7 +199,7 @@ The motion feat attaches each to its own actions:
 
 The motion feat judges a grant's values before its policy exists, as
 its form asks, by the same SQL: `circle_policy.mandate_flaw`,
-`circle_policy.right_flaw`, `circle_policy.disclosure_flaw` and the
+`circle_policy.disclosure_flaw` and the
 circles' `circle.publication_flaw` and `circle.particulars_flaw`
 ([motion](../../../feats/motion/index.md)). A mandate's grantee is one
 mark: a role it has, `{role: finance}`; a circle it has, `{circle: ag}`;
@@ -201,7 +208,10 @@ web}`, that role as held there; or the members of a circle it has,
 `{members: web}`, or of every circle, `{members: every}`, which names no
 role and no circle beside it, a circle there is not refused by name;
 never a person, nor `person`, the grantee no circle holds, marked as a
-role or a circle (`{role: person}`), whose mandates are the law's alone
+role or a circle (`{role: person}`), whose mandates are the law's alone,
+nor a right (`{right: …}`) or the law as its issuer (`{issuer: …}`),
+each refused saying what the law gives is its legal form's legal
+mandate, which no motion grants or adopts
 ([person](../../feats/circle/index.md#person), [the members of a
 circle](../../feats/circle/index.md#the-members-of-a-circle)).
 `circle_policy.mandated` reads it as the grantee's id, `members:web` or
@@ -211,7 +221,11 @@ circle its holder holds the role in or is a member of, `held`, the record their 
 is held for, or `holder`, its holder's own
 ([mandates](../../feats/circle/index.md#mandates)); any other
 is refused, naming the four, and `holder` on a circle as a whole too,
-since a collective mandate has no holder of its own.
+since a collective mandate has no holder of its own, and `holder` over a
+power an op needs that registers neither whose record it concerns nor
+its record as its actor's own (`circle.own`), naming that op, since the
+mandate would reach none of its records ([whose a record
+is](../../feats/circle/index.md#whose-a-record-is)).
 
 ## Folds
 
@@ -221,12 +235,12 @@ the motion feat's own folds, run `circle_policy.mandate_from` or
 `circle_policy.mandate_ended` on the register as it then stands, the
 mandate's id pinned to the entry's (`circle.pin_mandate`), and refuse a
 mandate or a revocation other than the entry's. `granting` answers the
-right a right policy gives by its id too, and the disclosure and the
-first human-only command a rule makes, which the founding's granting
+disclosure and the first human-only command a rule makes by their ids
+too, which the founding's granting
 part carries for each first policy
 ([founding](../../../grafts/membership-motion/index.md#folds)): where
 an entry says one, the fold pins its id to the entry's
-(`circle.pin_right`, `circle.pin_disclosure`, `circle.pin_human_only`)
+(`circle.pin_disclosure`, `circle.pin_human_only`)
 and refuses one other than it, so a founding after one refused, whose
 grant moved their sequences, folds row for row. A publication's and
 the particulars' ids are in no entry, so they come from their
@@ -250,7 +264,7 @@ the shell, as circle's is handed an admission, since the graft names no
 motion. Granted, a mandate policy makes its mandate under the entry's
 id, issued by the circle that adopted it, to the grantee its marks
 name, for their power, per, procedure and scope, on the policy's days;
-a right policy its right; a rule each copy its marks make, open books'
+a rule each copy its marks make, open books'
 values, the publication, the particulars or a setting; and what the
 policy it replaces granted is revoked the day it applies, its copies by
 their policy and its mandates by the ids the entry lists. Revoked, what
@@ -263,7 +277,7 @@ bundle, which circle's evolve leaves out as well.
 ## Tests
 
 `_tests/mandate.test.ts` and `_tests/particulars.test.ts` (`cella test
-slice circle-policy`): a mandate's, a right's, a publication's and the
+slice circle-policy`): a mandate's, a publication's and the
 particulars' values held sound, copied as their policy is adopted and
 revoked as it ends, and the guards over them. `_tests/evolve.test.ts`:
 a fixture log of adoptions and ends folded by the SQL folds and

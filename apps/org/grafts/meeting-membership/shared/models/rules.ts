@@ -6,14 +6,9 @@ import { rule, type Day } from '@cella/org-models'
 // `WHEN` its guard refuses under, and its conformance test holds the two
 // equal, and refusing and allowing alike. Who holds a seat in a circle
 // on a day reads core's seats and membership's members, several records:
-// those rules are SQL's alone.
-
-// What `meeting_membership.marks` judges: the member the payload marks,
-// and who wrote it.
-export interface Marking {
-  member: string | null
-  actor: string | null
-}
+// those rules are SQL's alone. A mark of one's own attendance holds
+// none: its op registers whose record it concerns, and core's guard on
+// mark-attendance judges it.
 
 // What `meeting_membership.sits` and `meeting_membership.records` judge:
 // the meeting the payload names, as it names it and as it is, its id,
@@ -26,7 +21,6 @@ export interface Seating {
   actor: string | null
 }
 
-const mark = 'meeting-membership:attendance:mark'
 const record = 'meeting-membership:attendance:record'
 const items = ['meeting:item:add', 'meeting:item:move', 'meeting:item:remove']
 
@@ -40,11 +34,6 @@ export const known = rule<Seating>({
 
 // In the order each guard tries them: the first that refuses says why.
 export const rules = [
-  rule<Marking>({
-    on: mark,
-    when: (s) => s.member.eq(s.actor),
-    refuse: { reason: 'a member marks their own attendance alone', fix: 'Mark yourself, or ask the minutes\' keeper to record another.' },
-  }),
   known,
   rule<Seating>({
     on: items,

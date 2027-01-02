@@ -80,16 +80,20 @@ INSERT INTO cella.keyring (fn, owner) VALUES ('person.verifies(text, bytea, text
 -- Each guard's WHENs are person's rules, shared/models/rules.ts,
 -- compiled by its driver; _tests/conformance.test.ts holds them equal.
 
--- person:device:enrol — a person enrols a device for their own address, signed
--- by one of their current devices (the keyring has checked the signer),
--- and the device was enrolled by this write.
+-- person:device:enrol — a person enrols a device for their own address,
+-- signed by one of their current devices (the keyring has checked the
+-- signer), and the device was enrolled by this write. Whose key it is is
+-- identity, not a power, so this guard keeps it whatever mandate grants
+-- keep-devices, over a circle or the whole org; the op registers whose
+-- address the device is for too (circle-person's `008-own.sql`), which
+-- core's guard on the power judges first.
 CREATE FUNCTION person.enrols(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
     WHEN p.address IS DISTINCT FROM cella.actor() THEN 'a person enrols a device for their own address alone. Sign in as the person the device is for.'
     WHEN d.key IS NULL THEN 'no device ' || coalesce(left(p.key, 16)::text, 'none') || ' is enrolled. Enrol the device the payload names.'
-    WHEN d.address <> cella.actor() OR d.enrolled_by IS DISTINCT FROM cella.device() OR d.enrolled <> cella.verdict_date()
+    WHEN d.address IS DISTINCT FROM p.address OR d.enrolled_by IS DISTINCT FROM cella.device() OR d.enrolled <> cella.verdict_date()
       THEN 'device ' || coalesce(left(p.key, 16)::text, 'none') || ' was not enrolled by this write. Enrol a new device from one of your own.'
   END
   FROM (SELECT payload ->> 'address' AS address, payload ->> 'key' AS key) p

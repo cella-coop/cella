@@ -27,14 +27,15 @@ LEFT JOIN document_membership.reading r ON r.version = a.version AND r.member = 
 -- shared/models/rules.ts, compiled by its driver;
 -- _tests/conformance.test.ts holds them equal.
 
--- document-membership:version:read — the member marks a version read
--- themselves, on the verdict date: one of their own, of a version that
--- exists. A member reads a version once, so the reading is one row.
+-- document-membership:version:read — the member's reading is marked on
+-- the verdict date, of a version that exists. A member reads a version
+-- once, so the reading is one row. That the reading is the actor's own
+-- is core's guard on the power's: the op registers whose record it
+-- concerns (004-own.sql).
 CREATE FUNCTION document_membership.reads(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN p.member IS DISTINCT FROM cella.actor() THEN 'a member may mark only their own reading. Mark a text read as yourself.'
     WHEN v.id IS NULL THEN 'no version ' || coalesce(p.version::text, 'none') || '. Name a version the org holds.'
     WHEN r.read IS DISTINCT FROM cella.verdict_date()
       THEN 'the write did not mark the reading of ' || coalesce(p.version::text, 'none') || ' on its day. Mark the version read.'
@@ -48,8 +49,8 @@ INSERT INTO cella.guard (op, fn, owner) VALUES
   ('document-membership:version:read', 'document_membership.reads(jsonb)', 'document-membership');
 
 -- Marking a text read is every person's right, so an invitee reads what
--- joining asks before their admission; document_membership.reads checks
--- the reading is their own.
+-- joining asks before their admission, reaching only their own reading
+-- (004-own.sql).
 INSERT INTO cella.power (op, power, amount, owner) VALUES
   ('document-membership:version:read', 'mark-read', NULL, 'document-membership');
 

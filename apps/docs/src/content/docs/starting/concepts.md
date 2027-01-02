@@ -1,6 +1,6 @@
 ---
 title: Concepts
-description: Circles, roles, seats, mandates, rights, policies and motions, and how authority flows between them.
+description: Circles, roles, seats, mandates, legal mandates, policies and motions, and how authority flows between them.
 sidebar:
   order: 1
 ---
@@ -54,23 +54,28 @@ contacts, documents and tasks. It may carry:
 - a **cap**: a limit per write ("up to 2 000,00 € a write") or a budget
   over a month or a year;
 - what it **covers**: the whole org, the holder's own circle, a named
-  circle, or the one record the holder's role is held for;
+  circle, the one record the holder's role is held for, or the
+  holder's own records alone, such as their own capital account;
 - its days: from when, and until when.
 
 A **collective mandate** is granted to a circle as a whole. No seat
 brings it: the circle uses it only by passing a motion. Lanterne's
 assembly admits members this way.
 
-## Rights
+## Legal mandates
 
-A **right** is what the org's legal form gives every person, every
-member or every employee as such, to act on what is their own: keeping
-your profile and devices, logging your own time, claiming your own
-expenses. A right opens nobody else's records.
+A **legal mandate** is what the law of the org's legal form gives, to
+every person the org knows or to the members of a circle, naming the
+law by its article: in Lanterne, keeping your own profile, erasing your
+own data once you have left, withdrawing from the org and applying to
+join, among others. No motion grants, changes or ends one, and each covers only its
+holder's own records. Everything else, keeping your devices, logging
+your own time or claiming your own expenses, is a mandate the org
+grants to the members it chooses.
 
 ## Policies and motions
 
-Each mandate, right, rule and procedure is a **policy**: one sentence a
+Each mandate, rule and procedure is a **policy**: one sentence a
 circle adopted by motion, its values marked in it. A **motion** is how
 a circle decides: someone seated in it proposes, the members take a
 stance, and when it closes the app carries out what it decided. See
@@ -85,7 +90,7 @@ stance, and when it closes the app carries out what it decided. See
    days. A mandate's page shows this as its **Chain**.
 3. You hold a role by your seat, and are a member of the circle you sit
    in; the role and the circle's members hold mandates; each mandate
-   grants a power. Your rights sit beside them.
+   grants a power. Your legal mandates sit beside them.
 4. Every write checks this chain on the day it is made. Nothing is
    allowed by omission.
 5. Revoking a mandate revokes every mandate granted under it, the same

@@ -1,9 +1,9 @@
 -- circle-policy, core's graft joining the circles to the policy register:
--- a mandate, a right, open books' disclosure values, the publication and
+-- a mandate, open books' disclosure values, the publication and
 -- the org's particulars are each a policy's, a sentence a circle adopted by motion. Their
 -- values are read here from the register, by its values, never its
 -- wording, and issued by the circles' writes as the policy is adopted
--- (`circle.issue`, `circle.give`, `circle.disclose`, `circle.publish`,
+-- (`circle.issue`, `circle.disclose`, `circle.publish`,
 -- `circle.particularise`),
 -- and revoked as it ends or is replaced (`circle.withdraw`), in the same
 -- write. Neither feat knows the other; this schema holds what reads both.
@@ -21,12 +21,15 @@ RETURN ARRAY(SELECT btrim(x) FROM unnest(string_to_array(literal, ',')) WITH ORD
 -- marks one grantee, a role this feat has, a circle it has, a role every
 -- circle has (`*`) marked with a circle, that role as it is held in that
 -- circle, or the members of a circle it has or of every circle
--- (`{members: web}`, `{members: every}`), never a person nor a right,
--- nor `person`, the grantee no circle holds, whose mandates are the
--- law's, a power in lower case, at
+-- (`{members: web}`, `{members: every}`), never a person, nor
+-- `person`, the grantee no circle holds, whose mandates are the law's,
+-- never issued by the law, whose legal mandates no motion adopts, a power
+-- in lower case, at
 -- most a limit or a budget, each an amount, a budget with its period,
 -- perhaps a procedure by name, perhaps a scope, a circle it has, `own`,
--- `held` or `holder`, `holder` never on a circle as a whole, for `import` perhaps a batch, its key in 64 hex digits, its
+-- `held` or `holder`, `holder` never on a circle as a whole nor over a
+-- power an op needs that registers no person its record concerns
+-- (`circle.own`), which it would reach none of, for `import` perhaps a batch, its key in 64 hex digits, its
 -- source and the slices it writes, each a schema the scope has, all three
 -- or none, and nothing else.
 CREATE FUNCTION circle_policy.mandate_flaw(marked jsonb) RETURNS text
@@ -35,7 +38,10 @@ BEGIN ATOMIC
   SELECT CASE
     WHEN marked ? 'person'
       THEN 'a person holds no mandate: a mandate names the role they hold, as {role: finance}, the members of a circle they are a member of, as {members: web}, or a circle, as {circle: ag}'
-    WHEN marked ? 'right' THEN 'a right is no mandate: it is a policy of its own kind, which the legal form gives'
+    WHEN marked ? 'right'
+      THEN 'a mandate names its grantee, a role, as {role: finance}, the members of a circle, as {members: web}, or a circle, as {circle: ag}: what the law gives every person or member is its legal form''s legal mandate, which no motion grants'
+    WHEN marked ? 'issuer'
+      THEN 'a mandate is issued by the circle whose motion adopts it, never the law: what the law prescribes is its legal form''s legal mandate, which no motion adopts'
     WHEN x.other IS NOT NULL THEN 'a mandate marks its role, members or circle, power, limit, budget, per, procedure, scope, key, source and slices, not ' || x.other
     WHEN num_nonnulls(v.role, v.circle, v.members_of) = 0
       THEN 'a mandate policy names its grantee, a role, as {role: finance}, the members of a circle, as {members: web}, or of every circle, as {members: every}, or a circle, as {circle: ag}, or a role every circle has in one circle, as {role: lead} and {circle: web}'
@@ -68,6 +74,9 @@ BEGIN ATOMIC
       THEN 'a mandate''s scope is a circle, as {scope: web}, or its holder''s own circle, as {scope: own}, or the record they hold the role for, as {scope: held}, or its holder''s own records, as {scope: holder}, not ' || v.scope
     WHEN btrim(v.scope) = 'holder' AND v.circle IS NOT NULL AND v.role IS NULL
       THEN 'a mandate on a circle as a whole is used by its motions and has no holder of its own: {scope: holder} is for a role''s or a circle''s members'' mandate, each holder''s alone'
+    WHEN btrim(v.scope) = 'holder' AND u.op IS NOT NULL
+      THEN '{scope: holder} covers its holder''s own records, and ' || u.op || ', which needs ' || btrim(v.power)
+        || ', registers no person its record concerns, so the mandate would reach none of its records: scope it to a circle, as {scope: web}, or to its holder''s own circle, as {scope: own}'
     WHEN num_nonnulls(v.key, v.source, v.slices) BETWEEN 1 AND 2
       THEN 'a batch mandate marks its key, its source and its slices together, as {key: 3b6a…}, {source: members.csv} and {slices: membership}'
     WHEN v.key IS NOT NULL AND v.power <> 'import' THEN 'only a mandate for import is scoped to a batch, not one for ' || v.power
@@ -90,46 +99,24 @@ BEGIN ATOMIC
   LATERAL (
     SELECT (SELECT k FROM jsonb_object_keys(coalesce(marked, '{}')) k
             WHERE k NOT IN ('role', 'circle', 'members', 'power', 'limit', 'budget', 'per', 'procedure', 'scope', 'key', 'source', 'slices') ORDER BY k LIMIT 1) AS other
-  ) x;
-END;
-
--- What is wrong with a right's values, or null: it marks the people it is
--- given to, every person, member or employee, a power in lower case,
--- perhaps a limit, an amount, and nothing else.
-CREATE FUNCTION circle_policy.right_flaw(marked jsonb) RETURNS text
-LANGUAGE sql STABLE
-BEGIN ATOMIC
-  SELECT CASE
-    WHEN x.other IS NOT NULL THEN 'a right marks its right, power and limit, not ' || x.other
-    WHEN v."right" IS NULL THEN 'a right policy names who it is given to, as {right: member}'
-    WHEN v."right" NOT IN ('person', 'member', 'employee')
-      THEN 'a right is given to every person, member or employee, as {right: member}, not ' || v."right"
-    WHEN coalesce(v.power, '') !~ '^[a-z][a-z-]*$' THEN 'a right names its power in lower case, as {power: log-time}'
-    WHEN v."limit" IS NOT NULL AND (SELECT t.type FROM policy.typed('limit', v."limit") t) <> 'amount'
-      THEN 'a limit is an amount, as 3 000 €, not ' || v."limit"
-    WHEN v."limit" IS NOT NULL AND (SELECT t.currency FROM policy.typed('limit', v."limit") t) <> cella.base()
-      THEN 'a limit is in the org''s base currency, ' || cella.base() || ', which every write it caps is in, not ' || v."limit"
-  END
-  FROM (
-    SELECT marked ->> 'right' AS "right", marked ->> 'power' AS power, marked ->> 'limit' AS "limit"
-  ) v,
+  ) x,
   LATERAL (
-    SELECT (SELECT k FROM jsonb_object_keys(coalesce(marked, '{}')) k
-            WHERE k NOT IN ('right', 'power', 'limit') ORDER BY k LIMIT 1) AS other
-  ) x;
+    SELECT (SELECT p.op FROM cella.power p
+            WHERE p.power = btrim(v.power) AND NOT EXISTS (SELECT FROM circle.own o WHERE o.op = p.op) ORDER BY p.op LIMIT 1) AS op
+  ) u;
 END;
 
--- A mandate or right policy's values as the register types them: its
+-- A mandate policy's values as the register types them: its
 -- grantee, the role or the circle it marks, the circle's role where it
 -- marks both (`circle.circle_role`), or the members of the circle it
--- marks so, every circle's for `every` (`circle.members_of`), or its right, its power, its
+-- marks so, every circle's for `every` (`circle.members_of`), its power, its
 -- limit or budget in the minor units of its currency and its period, its
 -- procedure, its scope, its days, and the currency its limit or budget is
 -- written in, null where it marks neither.
 -- A limit and a budget are in the base, which `circle_policy`'s guards
 -- hold them to, so the one currency it reads of them is that one.
 CREATE FUNCTION circle_policy.mandated(ref text) RETURNS TABLE (
-  grantee text, "right" text, power text, "limit" bigint, budget bigint, per text, procedure text, scope text, "from" date, until date,
+  grantee text, power text, "limit" bigint, budget bigint, per text, procedure text, scope text, "from" date, until date,
   currency char(3)
 )
 LANGUAGE sql STABLE
@@ -138,7 +125,6 @@ BEGIN ATOMIC
                     ELSE max(btrim(v.value #>> '{}')) FILTER (WHERE v.name = 'members') END),
                   circle.circle_role(max(v.value #>> '{}') FILTER (WHERE v.name = 'circle'), max(v.value #>> '{}') FILTER (WHERE v.name = 'role')),
                   max(v.value #>> '{}') FILTER (WHERE v.name = 'role'), max(v.value #>> '{}') FILTER (WHERE v.name = 'circle')),
-         max(v.value #>> '{}') FILTER (WHERE v.name = 'right'),
          max(v.value #>> '{}') FILTER (WHERE v.name = 'power'),
          max((v.value #>> '{}')::bigint) FILTER (WHERE v.name = 'limit' AND v.type = 'amount'),
          max((v.value #>> '{}')::bigint) FILTER (WHERE v.name = 'budget' AND v.type = 'amount'),
@@ -149,7 +135,7 @@ BEGIN ATOMIC
          max(v.currency) FILTER (WHERE v.name IN ('limit', 'budget') AND v.type = 'amount')
   FROM policy.policy p
   LEFT JOIN policy.value v ON v.policy = p.id
-  WHERE p.id = mandated.ref AND p.kind IN ('mandate', 'right')
+  WHERE p.id = mandated.ref AND p.kind = 'mandate'
   GROUP BY p.id, p.applies, p.ends;
 END;
 
@@ -550,37 +536,30 @@ BEGIN ATOMIC
 END;
 
 -- Copies a mandate policy's values into the mandate they grant, with its
--- issuer and the mandate it is issued under (`circle.issue`), or a right
--- policy's into the right (`circle.give`), in the write that adopts it.
--- Returns the mandate, or null for a right or a policy of another kind;
+-- issuer and the mandate it is issued under (`circle.issue`), in the
+-- write that adopts it. Returns the mandate, or null for a policy of
+-- another kind;
 -- values that grant nothing are refused (SQLSTATE 09000).
 CREATE FUNCTION circle_policy.grant_from(ref text) RETURNS bigint
 LANGUAGE plpgsql AS $$
 DECLARE
-  k text;
   marked jsonb;
   wrong text;
   made bigint;
 BEGIN
-  SELECT p.kind INTO k FROM policy.policy p WHERE p.id = ref AND p.kind IN ('mandate', 'right');
-  IF k IS NULL THEN
+  IF NOT EXISTS (SELECT FROM policy.policy p WHERE p.id = ref AND p.kind = 'mandate') THEN
     RETURN NULL;
   END IF;
   marked := (SELECT jsonb_object_agg(v.name, v.literal) FROM policy.value v WHERE v.policy = ref);
-  wrong := CASE k WHEN 'mandate' THEN circle_policy.mandate_flaw(marked) ELSE circle_policy.right_flaw(marked) END;
+  wrong := circle_policy.mandate_flaw(marked);
   IF wrong IS NOT NULL THEN
     RAISE EXCEPTION '%', wrong USING ERRCODE = 'triggered_action_exception';
   END IF;
-  IF k = 'mandate' THEN
-    SELECT circle.issue(ref, m.grantee, p.circle, circle_policy.parent_of(ref), m.power, cella.amount(m."limit"), cella.amount(m.budget),
-                        m.per, m.procedure, m.scope, m."from", m.until, m.currency) INTO made
-    FROM circle_policy.mandated(ref) m
-    JOIN policy.policy p ON p.id = ref;
-    PERFORM circle.batch_terms(made, b.key, b.source, b.slices) FROM circle_policy.batch_of(ref) b;
-  ELSE
-    PERFORM circle.give(ref, m."right", m.power, cella.amount(m."limit"), m."from", m.until, m.currency)
-    FROM circle_policy.mandated(ref) m;
-  END IF;
+  SELECT circle.issue(ref, m.grantee, p.circle, circle_policy.parent_of(ref), m.power, cella.amount(m."limit"), cella.amount(m.budget),
+                      m.per, m.procedure, m.scope, m."from", m.until, m.currency) INTO made
+  FROM circle_policy.mandated(ref) m
+  JOIN policy.policy p ON p.id = ref;
+  PERFORM circle.batch_terms(made, b.key, b.source, b.slices) FROM circle_policy.batch_of(ref) b;
   RETURN made;
 END
 $$;
@@ -592,11 +571,11 @@ $$;
 -- parts (`circle_policy.publication_from`), the particulars' into theirs
 -- (`circle_policy.particulars_from`), a setting rule's into the
 -- circle's value (`circle_policy.setting_from`) and a human-only rule's
--- into its commands (`circle_policy.human_only_from`), and a mandate or right
+-- into its commands (`circle_policy.human_only_from`), and a mandate
 -- policy's into what it grants (`circle_policy.grant_from`), in the
 -- write that adopts it, the order the graft's handler appends in.
--- Returns the mandate, or null for a right or a policy of another kind,
--- and the mandates it revoked; values that grant nothing are refused
+-- Returns the mandate, or null for a policy of another kind, and the
+-- mandates it revoked; values that grant nothing are refused
 -- (SQLSTATE 09000).
 CREATE FUNCTION circle_policy.mandate_from(ref text) RETURNS TABLE (mandate bigint, revoked bigint[])
 LANGUAGE plpgsql AS $$
@@ -617,7 +596,7 @@ BEGIN
 END
 $$;
 
--- Revokes the mandate, the right, the disclosure values, the
+-- Revokes the mandate, the disclosure values, the
 -- publication or the particulars of a policy that ended, on the day it ended, in the write
 -- that ends it, and with the mandate every mandate issued under it
 -- (`circle.withdraw`). Returns the mandate, or null, and the mandates it
@@ -639,22 +618,19 @@ $$;
 -- motion:policy:adopt, which the motion feat attaches it to — a mandate
 -- policy the write adopted has its mandate, to the grantee, issued by
 -- the circle that adopted it under the parent it holds, for the
--- power, capped and on the days its values and its policy say, and a
--- right policy its right; the mandate or the right of the policy it
--- replaces is revoked by the day it applies, and with that mandate every
--- mandate issued under it; a policy of another kind has neither; and a
+-- power, capped and on the days its values and its policy say; the
+-- mandate of the policy it replaces is revoked by the day it applies, and with that mandate every
+-- mandate issued under it; a policy of another kind has none; and a
 -- rule's copies, its human-only commands among them, are exactly what
 -- it marks, on its days, and the replaced one's revoked with it.
 CREATE FUNCTION circle_policy.grants(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN r.kind NOT IN ('mandate', 'right') AND (m.id IS NOT NULL OR g.id IS NOT NULL)
-      THEN r.id || ', a ' || r.kind || ', grants no mandate and gives no right'
-    WHEN r.kind = 'mandate' AND (m.id IS NULL OR g.id IS NOT NULL)
+    WHEN r.kind <> 'mandate' AND m.id IS NOT NULL
+      THEN r.id || ', a ' || r.kind || ', grants no mandate'
+    WHEN r.kind = 'mandate' AND m.id IS NULL
       THEN r.id || ' grants no mandate: its values are copied as it is adopted'
-    WHEN r.kind = 'right' AND (g.id IS NULL OR m.id IS NOT NULL)
-      THEN r.id || ' gives no right: its values are copied as it is adopted'
     WHEN r.kind = 'mandate' AND NOT EXISTS (
       SELECT FROM circle_policy.mandated(r.id) v
       WHERE (m.grantee, m.power, cella.minor(m."limit"), cella.minor(m.budget), m.per, m.scope, m."from", m.until)
@@ -665,11 +641,6 @@ BEGIN ATOMIC
     WHEN r.kind = 'mandate' AND (SELECT ROW(b.key, b.source, b.slices) FROM circle.batch b WHERE b.mandate = m.id)
       IS DISTINCT FROM (SELECT ROW(v.key, v.source, v.slices) FROM circle_policy.batch_of(r.id) v)
       THEN 'mandate ' || m.id || ' is not scoped to the batch ' || r.id || ' marks: its key, source and slices are copied as it is adopted'
-    WHEN r.kind = 'right' AND NOT EXISTS (
-      SELECT FROM circle_policy.mandated(r.id) v
-      WHERE (g."right", g.power, cella.minor(g."limit"), g."from", g.until)
-        IS NOT DISTINCT FROM (v."right", v.power, v."limit", v."from", v.until)
-    ) THEN 'right ' || g.id || ' is not what ' || r.id || ' marks'
     WHEN r.kind = 'rule' AND EXISTS (SELECT FROM circle_policy.disclosure_of(r.id)) AND NOT EXISTS (
       SELECT FROM circle_policy.disclosure_of(r.id) v
       JOIN circle.disclosure s ON s.policy = r.id
@@ -710,7 +681,6 @@ BEGIN ATOMIC
     WHEN EXISTS (SELECT FROM circle.human_only s WHERE s.policy = r.id) AND NOT EXISTS (SELECT FROM circle_policy.human_only_of(r.id))
       THEN r.id || ' marks no human-only command, and makes some'
     WHEN EXISTS (SELECT FROM circle.mandate o WHERE o.policy = r.replaces AND (o.revoked IS NULL OR o.revoked > r.applies))
-      OR EXISTS (SELECT FROM circle.right o WHERE o.policy = r.replaces AND o.revoked IS DISTINCT FROM r.applies)
       OR EXISTS (SELECT FROM circle.disclosure o WHERE o.policy = r.replaces AND o.revoked IS DISTINCT FROM r.applies)
       OR EXISTS (SELECT FROM circle.publication o WHERE o.policy = r.replaces AND o.revoked IS DISTINCT FROM r.applies)
       OR EXISTS (SELECT FROM circle.particulars o WHERE o.policy = r.replaces AND o.revoked IS DISTINCT FROM r.applies)
@@ -721,12 +691,11 @@ BEGIN ATOMIC
   END
   FROM policy.policy r
   LEFT JOIN circle.mandate m ON m.policy = r.id
-  LEFT JOIN circle.right g ON g.policy = r.id
   WHERE r.id = payload ->> 'policy';
 END;
 
--- motion:policy:end, which the motion feat attaches it to — the mandate or
--- the right of a policy the write ended is revoked by the day it ends,
+-- motion:policy:end, which the motion feat attaches it to — the mandate
+-- of a policy the write ended is revoked by the day it ends,
 -- and with the mandate every mandate issued under it, as are its copies,
 -- its human-only commands among them.
 CREATE FUNCTION circle_policy.revokes(payload jsonb) RETURNS text
@@ -736,8 +705,6 @@ BEGIN ATOMIC
     (SELECT 'mandate ' || m.id || ' of ' || r.id || ' is not revoked the day it ends'
      FROM circle.mandate m WHERE m.policy = r.id AND r.kind = 'mandate' AND (m.revoked IS NULL OR m.revoked > r.ends)),
     (SELECT circle.outlives(m.id, r.ends) FROM circle.mandate m WHERE m.policy = r.id AND r.kind = 'mandate'),
-    (SELECT 'right ' || g.id || ' of ' || r.id || ' is not revoked the day it ends'
-     FROM circle.right g WHERE g.policy = r.id AND r.kind = 'right' AND g.revoked IS DISTINCT FROM r.ends),
     (SELECT 'the disclosure values of ' || r.id || ' are not revoked the day it ends'
      FROM circle.disclosure s WHERE s.policy = r.id AND s.revoked IS DISTINCT FROM r.ends),
     (SELECT 'the publication of ' || r.id || ' is not revoked the day it ends'

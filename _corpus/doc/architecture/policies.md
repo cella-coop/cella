@@ -1,6 +1,6 @@
 +++
 title = "Policies"
-updated = 2026-12-28
+updated = 2027-01-01
 +++
 
 # Policies
@@ -83,10 +83,13 @@ other gives (`motion.as_strict`,
 [protected policies](../../../apps/org/feats/motion/index.md#protected-policies)).
 A policy naming a procedure looser than the one its own motion is decided
 by would protect it from nothing, and is refused; one stricter, or one
-neither stricter nor looser, protects it. Rights, and mandates that hand
-out mandates (granting, revoking and seating), start protected: Lanterne's
-founding motion adopts them protected by its extraordinary assembly's
-procedure, so a motion ending a right is decided by it.
+neither stricter nor looser, protects it. The mandates taking a form's open defaults, and mandates
+that hand out mandates (granting, revoking and seating), start
+protected: Lanterne's founding motion adopts them protected by its
+extraordinary assembly's procedure, so a motion ending its members'
+mandate to draw on their account is decided by it. A legal mandate is
+no policy: the law's, by the pack of the org's legal form, no motion
+adopts, replaces or ends it ([legal forms](../forms.md)).
 
 **A motion's requirements are the procedures on its mandate's chain**,
 never one the motion chooses. A procedure rides on a mandate, a value of
@@ -145,12 +148,16 @@ election, are built in, and name the policy that adopts them once their
 scope's root does, and no other circle's policy. A mandate policy's grantee, a role, a circle's members or a circle, power, limit
 or budget and procedure are copied by core into `circle.mandate`, which
 `circle_person.may` reads for a role's or a circle's members' and the motion feat for a
-circle's, and a right policy's right, power and limit into
-`circle.right`, which `circle_person.entitled` reads, through the motion feat, whose adoption
+circle's, through the motion feat, whose adoption
 and ending of a policy are the motion feat's with core's copy
 in the same write
-([mandates](../../../apps/org/core/feats/circle/index.md#mandates)). A new
-circle's default mandate bundle is read from the same rows: the mandate
+([mandates](../../../apps/org/core/feats/circle/index.md#mandates)). A
+legal mandate is no policy and has no copy: the form's pack enacts it
+into `policy.legal`, which core's graft circle-policy maps to its
+grantees for `circle.legal(day)`, and `circle_person.lawful` reads
+beside the mandates
+([legal mandates](../../../apps/org/core/feats/circle/index.md#legal-mandates)).
+A new circle's default mandate bundle is read from `circle.mandate`'s rows: the mandate
 policies of the assembly on the members of every circle, who read
 their circle's records, and on the roles every circle has (`*`), which
 act on them, by `{scope: own}`, so an org changes the template by adopting and ending
@@ -238,8 +245,10 @@ parameter and what the form offers
   own features, which names a circle no other org has. Its installs,
   circles and roles are the org's state once carried out.
 - **No person, no class**: a template names no person and grants no
-  support; its grants are mandates on a circle or a role, and the form's
-  rights.
+  support; its grants are mandates on a circle, a role or the members
+  of the root circle, to whom it grants each open default until the
+  template work says otherwise; it carries none of the form's legal
+  mandates, which are the law's.
 - **The founding names it**: the founding names the template its
   founding motion started from, if any, by the generator's version, its
   parameters and its hash, and its guard refuses one whose parameters

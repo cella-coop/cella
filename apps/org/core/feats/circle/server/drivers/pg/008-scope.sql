@@ -42,12 +42,16 @@ END;
 
 -- How an op reads whose record its payload concerns, the person a
 -- mandate scoped `holder` must be to cover it: `fn`, `(payload jsonb) →
--- text`, that person's address, or null where the record is no one's.
--- Each slice registers it for its own ops by `circle.lets_own`, in its
--- migration, and never inserts the row itself.
+-- text`, that person's address, or null where the record is no one's;
+-- or no `fn`, for an op whose payload names only its record's id or whose
+-- record the write itself makes, whose record is its actor's own, its
+-- feat's guard holding that it is (`circle.lets_actor_own`).
+-- Each slice registers it for its own ops by `circle.lets_own` or
+-- `circle.lets_actor_own`, in its migration, and never inserts the row
+-- itself.
 CREATE TABLE circle.own (
   op text PRIMARY KEY CHECK (op ~ '^[a-z-]+:[a-z-]+:[a-z-]+$'),
-  fn regprocedure NOT NULL,
+  fn regprocedure,
   owner text NOT NULL CHECK (owner ~ '^[a-z][a-z-]*$')
 );
 
@@ -95,10 +99,35 @@ $$;
 
 REVOKE EXECUTE ON FUNCTION circle.lets_own(text, regprocedure, text) FROM PUBLIC;
 
+-- Registers that `op`'s record is its actor's own, for an op whose
+-- payload names only its record's id or whose record the write itself
+-- makes, so no function of the payload reads whose it is: its feat's own
+-- guard holds that the record is the actor's, and core's guard on its
+-- power takes the actor as its person (`circle_person.whose`). Each op
+-- registered so is one `tools/whose.mjs` lists with why, a list that
+-- only shrinks; an op registered twice is refused, naming the slice that
+-- registered it.
+CREATE FUNCTION circle.lets_actor_own(op text, owner text) RETURNS void
+LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
+DECLARE
+  held text;
+BEGIN
+  SELECT o.owner INTO held FROM circle.own o WHERE o.op = lets_actor_own.op;
+  IF held IS NOT NULL THEN
+    RAISE EXCEPTION USING ERRCODE = '09000', MESSAGE = format(
+      '%s registers whose record %s concerns, which %s registered; an op registers it once', lets_actor_own.owner, lets_actor_own.op, held);
+  END IF;
+  INSERT INTO circle.own (op, fn, owner) VALUES (lets_actor_own.op, NULL, lets_actor_own.owner);
+END
+$$;
+
+REVOKE EXECUTE ON FUNCTION circle.lets_actor_own(text, text) FROM PUBLIC;
+
 -- Whose record a write of `op` concerns, by its payload: the person its
 -- registered function reads (`circle.own`), or null where the op
 -- registers none or the record is no one's, so a mandate scoped `holder`
--- covers no write of it.
+-- covers no write of it, or where it registers its record as its
+-- actor's own, which `circle_person.whose` reads.
 CREATE FUNCTION circle.whose(op text, payload jsonb) RETURNS text
 LANGUAGE plpgsql STABLE SET search_path = pg_catalog, pg_temp AS $$
 DECLARE

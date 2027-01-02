@@ -67,7 +67,7 @@ for (const p of every) {
       assert.equal(outcome.state, 'settled', outcome.reason)
       const rows = async (sql: string) => (await db.query(sql)).rows
       const [entry] = await rows(`SELECT form -> 'template' AS template FROM cella.log WHERE n = 1`)
-      assert.deepEqual(entry.template, { version: 1, parameters: { form: p.form, kind: p.kind, size: p.size, books: p.books }, hash: terms.template.hash })
+      assert.deepEqual(entry.template, { version: 2, parameters: { form: p.form, kind: p.kind, size: p.size, books: p.books }, hash: terms.template.hash })
       const medium = p.size === 'medium'
       assert.deepEqual(await rows(`SELECT id, procedure FROM circle.circle WHERE assembly`), [{ id: 'ag', procedure: medium ? 'majority' : 'consent' }])
       assert.deepEqual(

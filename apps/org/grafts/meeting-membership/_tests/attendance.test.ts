@@ -1,7 +1,7 @@
 // Attendance, on a database holding the app's core, the meeting and
 // member feats and this graft: a mark is a register per member, taken
-// only while the meeting is scheduled and only of an active member, and
-// `meeting_membership.marks` refuses a mark not the actor's own. Run by
+// only while the meeting is scheduled and only of an active member, and a
+// mark registers whose record it concerns, the member it names. Run by
 // `cella test slice meeting-membership`.
 
 import { after, before, test } from 'node:test'
@@ -77,7 +77,9 @@ test('only an active member attends, and only a meeting that exists', async () =
   await refused(`INSERT INTO meeting_membership.attendance (meeting, member, status) VALUES ('nowhere', $1, 'present')`, [malik], /no meeting nowhere/)
 })
 
-test('outside a write there is no actor, so no mark is the actor\'s own', async () => {
-  const { rows } = await db.query<{ r: string }>('SELECT meeting_membership.marks($1) AS r', [{ meeting: 'coordination-2026-10-26', member: malik }])
-  assert.equal(rows[0].r, "a member marks their own attendance alone. Mark yourself, or ask the minutes' keeper to record another.")
+test('a mark of one\'s own attendance has no guard of the graft\'s: the op registers whose record it concerns, the member the payload names, and core\'s guard on mark-attendance judges it', async () => {
+  const { rows: guards } = await db.query(`SELECT fn::text FROM cella.guard WHERE op = 'meeting-membership:attendance:mark' AND owner = 'meeting-membership'`)
+  assert.deepEqual(guards, [])
+  const { rows } = await db.query<{ whose: string | null }>('SELECT circle.whose($1, $2) AS whose', ['meeting-membership:attendance:mark', { meeting: 'coordination-2026-10-26', member: malik }])
+  assert.equal(rows[0].whose, malik)
 })

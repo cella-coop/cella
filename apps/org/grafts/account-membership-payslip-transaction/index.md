@@ -1,6 +1,6 @@
 +++
 title = "account-membership-payslip-transaction"
-updated = 2026-12-28
+updated = 2027-01-01
 +++
 
 An associate's subscription paid in monthly instalments withheld from
@@ -69,7 +69,7 @@ assembly's, unless the write that makes it names another.
 
 ## Commands
 
-`account:capital:spread` (confluent, `spread-capital`, every member's right), served on a member's own page
+`account:capital:spread` (confluent, `spread-capital`, a mandate the org grants, scoped to its holder), served on a member's own page
 while they owe some: what they owe is spread over as many monthly
 instalments as they choose, each rounded up to the cent, from the verdict
 date on. The statutes' ceiling counts every instalment the subscription
@@ -88,11 +88,20 @@ a circle its payload names (`circle_person.register_owning`,
 [permission
 propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)).
 
+Whose record it concerns, the member its payload names, the graft
+registers for the account feat, whose payload names no member of its
+own: `account_membership_payslip_transaction.whose(jsonb)`, by
+`circle.lets_own` (`server/drivers/pg/006-own.sql`). Core's guard on the
+power judges it: the right, `spread-capital`, or a mandate scoped
+`holder`, covers the actor's own subscription alone.
+
 ## Guards
 
 - `account_membership_payslip_transaction.spreads`, on `account:capital:spread`:
   they owe something, no more instalments than the statutes' clauses
-  allow less those already withheld from their pay, the plan was set by this write, and it is their own.
+  allow less those already withheld from their pay, and the plan was
+  set by this write. That it is the actor's own is core's guard on the
+  power's, by whose record the op registers.
 - `account_membership_payslip_transaction.deducted`, on `payslip:run:pay`: the
   payment withheld exactly each instalment due, each recorded as paid in
   through pay, and its entry posts exactly those lines beyond the run's
@@ -104,7 +113,7 @@ propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagati
 The spread guard's conditions are this graft's rules, declared once as
 data in `shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture/record-changes.md#guards-from-rules)), the
-four above in that order; a plan's instalments and each are compared to
+three above in that order; a plan's instalments and each are compared to
 the payload's where it names its instalments. `deducted` reads every
 instalment of the month and its payment's lines, several records, and is
 `sqlOnly`. The spread guard stays hand-written SQL, the authority, and
@@ -187,8 +196,9 @@ this graft's: `keeps`, which the pay write calls, records it by SQL.
 
 `_tests/instalments.test.ts` (`cella test slice
 account-membership-payslip-transaction`): a plan beyond the statutes'
-instalments, one this write did not set and one not the actor's own are
-refused; paying a run withholds an instalment in its own entry, the bank
+instalments and one this write did not set are refused, and whose it
+is, the member its payload names (`circle.whose`), is left to core's
+guard on the power; paying a run withholds an instalment in its own entry, the bank
 paying less by it and the capital account holding it, and both the
 payment's guards pass; a payment that withholds less is refused; an
 instalment never exceeds what is owed; spreading again over more than

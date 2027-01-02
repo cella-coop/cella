@@ -907,7 +907,7 @@ fn unread(rel: &str) -> bool {
 /// true: no module but these and the tools' tests imports one, and no
 /// command of the CLI's but `cella check` runs one
 /// (`a_check_s_tool_is_read_by_the_checks_alone`).
-const CHECKS: [&str; 28] = [
+const CHECKS: [&str; 30] = [
     "tools/attachments.mjs",
     "tools/brand.mjs",
     "tools/calls.mjs",
@@ -923,6 +923,7 @@ const CHECKS: [&str; 28] = [
     "tools/forms.mjs",
     "tools/guarded.mjs",
     "tools/guards.mjs",
+    "tools/legal.mjs",
     "tools/linking.mjs",
     "tools/names.mjs",
     "tools/powers.mjs",
@@ -935,6 +936,7 @@ const CHECKS: [&str; 28] = [
     "tools/states.mjs",
     "tools/tabs.mjs",
     "tools/ui-check.mjs",
+    "tools/whose.mjs",
     "tools/writes.mjs",
 ];
 

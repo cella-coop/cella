@@ -1,8 +1,8 @@
 -- Who may act: whether a seat counts on a day, the mandates a person
--- holds by their seats and the rights they hold as a person, the
+-- holds by their seats and the legal mandates the law gives them, the
 -- authority every read asks and the guard on every op with a power. It
--- reads the seats and the mandates, the circles', and the people and the
--- rights they hold, the people's, so it is this graft's, in core: no feat
+-- reads the seats and the mandates, the circles', and the people, the
+-- people's, so it is this graft's, in core: no feat
 -- outside core holds the authority, and removing one changes no other
 -- slice's authorization.
 
@@ -245,6 +245,41 @@ BEGIN ATOMIC
   );
 END;
 
+-- The legal mandates in force a person holds on a day, the law's beside
+-- the seats' (`circle.legal`): one granted to `person` by their being a
+-- person core's person knows (`person.known`), and one granted to the
+-- members of a circle or of every circle by a circle membership of theirs
+-- that counts there on the day (`counts`), as `holds` reads a mandate
+-- granted to them; never by an agent, whose mandates its operator gives,
+-- and never by a support mandate, which is no circle membership. It holds
+-- no seat's circle, so its scope alone says what it reaches (`reaches`):
+-- each is scoped to its holder's own, and opens no one else's rows. `may`,
+-- `uncapped` and `why_not` read it beside `holds`, and a person's page
+-- lists it.
+CREATE FUNCTION circle_person.lawful(person text, day date)
+RETURNS TABLE (id text, grantee text, power text, scope text, currency char(3), "limit" cella.amount, "from" date, until date, says text, source text)
+LANGUAGE sql STABLE
+BEGIN ATOMIC
+  SELECT l.id, l.grantee, l.power, l.scope, l.currency, l."limit", l."from", l.until, l.says, l.source
+  FROM circle.legal(lawful.day) l
+  WHERE lawful.person IS NOT NULL
+    AND NOT EXISTS (SELECT FROM person.person p WHERE p.address = lawful.person AND p.kind = 'agent')
+    AND CASE WHEN l.grantee = 'person' THEN person.known(lawful.person, lawful.day)
+      ELSE EXISTS (
+        SELECT FROM circle.seat p
+        WHERE p.member = lawful.person AND p.held IS NULL
+          AND l.grantee IN (circle.members_of('*'), circle.members_of(p.circle))
+          AND (p.since IS NULL OR p.since <= lawful.day)
+          AND (p.until IS NULL OR p.until > lawful.day)
+          AND circle_person.counts(lawful.person, p.circle, lawful.day))
+    END;
+END;
+
+COMMENT ON FUNCTION circle_person.lawful(text, date) IS 'audience: shared: the legal mandates a person holds on a day, the law''s, which every reader reads';
+-- The guards' role calls it too: `empowered`, the guard on every op with
+-- a power, asks `refused`, which asks `may`, which reads it.
+GRANT EXECUTE ON FUNCTION circle_person.lawful(text, date) TO cella_app, cella_guards;
+
 -- Whether a person may use a power over a record of the circle `about`
 -- on a day: a mandate they hold (`holds`) grants it, whose scope covers
 -- the record's owning circle from its seat's circle, as a support mandate's its
@@ -260,6 +295,8 @@ END;
 -- person the write's record is of, as its op registers it
 -- (`circle.whose`), which a mandate scoped `holder` covers where it is
 -- the actor; none, as every read asks, and no such mandate grants it.
+-- A legal mandate the actor holds (`lawful`) grants it the same way, by
+-- its scope alone, the one question being whether a mandate grants it.
 CREATE FUNCTION circle_person.may(actor text, power text, cents bigint, about text, day date, whose text DEFAULT NULL) RETURNS boolean
 LANGUAGE sql STABLE
 BEGIN ATOMIC
@@ -269,6 +306,11 @@ BEGIN ATOMIC
     WHERE m.power = may.power
       AND circle_person.reaches(m.scope, h.circle, h.within, may.about, may.actor, may.whose)
       AND (m."limit" IS NULL OR may.cents IS NULL OR may.cents <= cella.minor(m."limit"))
+  ) OR EXISTS (
+    SELECT FROM circle_person.lawful(may.actor, may.day) l
+    WHERE l.power = may.power
+      AND circle_person.reaches(l.scope, NULL, NULL, may.about, may.actor, may.whose)
+      AND (l."limit" IS NULL OR may.cents IS NULL OR may.cents <= cella.minor(l."limit"))
   );
 END;
 
@@ -276,7 +318,8 @@ END;
 -- on a day, by the same mandates as `may`: every circle for a mandate
 -- marking no scope, the seat's circle for `own`, the circle it names for
 -- any other, and none for `holder`, which covers no circle's records
--- (`reaches`). A right is never read here: it opens no one else's rows.
+-- (`reaches`). A legal mandate is never read here: each is its holder's
+-- own, and opens no one else's rows.
 CREATE FUNCTION circle_person.covered(actor text, power text, day date) RETURNS text[]
 LANGUAGE sql STABLE
 BEGIN ATOMIC
@@ -290,52 +333,9 @@ BEGIN ATOMIC
   );
 END;
 
--- A right needs no seat, and is no mandate: the actor holds it where
--- core's person says they are one of the people it names on the day
--- (`person.holds`), every person, every member or every employee. A
--- right lets each act on what is their own, which the feat's guard
--- checks, and so opens no one else's rows: it is never the authority
--- reads ask (`may`), only what a write may use beside a seat's mandates.
--- The rights in force a person holds on a day are read in one place, as
--- the seats' mandates are by `holds`: `entitled` asks it, and a person's
--- page lists it, each right with its kind, power and limit. It runs as
--- its owner, so a person who is no member, and reads no row of
--- `circle.right`, reads the rights they hold: to the app's reader it
--- answers for themselves, or for anyone where they are a member
--- (`circle.inside`), and otherwise nothing; a write's transaction, where
--- `entitled` asks it, and a superuser's session read it whole.
-CREATE FUNCTION circle_person.rights(person text, day date)
-RETURNS TABLE (id bigint, "right" text, power text, "limit" cella.amount)
-LANGUAGE sql STABLE SECURITY DEFINER
-SET search_path = pg_catalog, pg_temp
-BEGIN ATOMIC
-  SELECT m.id, m."right", m.power, m."limit"
-  FROM circle.right m
-  WHERE ((SELECT circle.whole()) OR rights.person = cella.reader() OR (SELECT circle.inside()))
-    AND (m."from" IS NULL OR m."from" <= rights.day)
-    AND (m.until IS NULL OR m.until > rights.day)
-    AND (m.revoked IS NULL OR m.revoked > rights.day)
-    AND person.holds(rights.person, m."right", rights.day);
-END;
-COMMENT ON FUNCTION circle_person.rights(text, date) IS 'audience: shared: the rights a person holds, which a non-member reads no row of, it keeps for that person, a member of the scope and a write';
--- The guards' role calls it too: `empowered`, the guard on every op with
--- a power, asks `refused`, which asks `entitled`, which reads it.
-REVOKE EXECUTE ON FUNCTION circle_person.rights(text, date) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION circle_person.rights(text, date) TO cella_app, cella_guards;
-
-CREATE FUNCTION circle_person.entitled(actor text, power text, cents bigint, day date) RETURNS boolean
-LANGUAGE sql STABLE
-BEGIN ATOMIC
-  SELECT EXISTS (
-    SELECT FROM circle_person.rights(entitled.actor, entitled.day) r
-    WHERE r.power = entitled.power
-      AND (r."limit" IS NULL OR entitled.cents IS NULL OR entitled.cents <= cella.minor(r."limit"))
-  );
-END;
-
 -- Whether an actor holds a power on a day by a mandate with neither a
--- limit nor a budget, or a right with no limit, as `may` and `entitled`
--- read them: what allows a write naming
+-- limit nor a budget, or a legal mandate with no limit, as `may` reads
+-- them: what allows a write naming
 -- an amount in another currency than the base, which no limit in the
 -- base may judge until foreign exchange is built.
 CREATE FUNCTION circle_person.uncapped(actor text, power text, about text, day date, whose text DEFAULT NULL) RETURNS boolean
@@ -347,8 +347,9 @@ BEGIN ATOMIC
     WHERE m.power = uncapped.power AND m."limit" IS NULL AND m.budget IS NULL
       AND circle_person.reaches(m.scope, h.circle, h.within, uncapped.about, uncapped.actor, uncapped.whose)
   ) OR EXISTS (
-    SELECT FROM circle_person.rights(uncapped.actor, uncapped.day) r
-    WHERE r.power = uncapped.power AND r."limit" IS NULL
+    SELECT FROM circle_person.lawful(uncapped.actor, uncapped.day) l
+    WHERE l.power = uncapped.power AND l."limit" IS NULL
+      AND circle_person.reaches(l.scope, NULL, NULL, uncapped.about, uncapped.actor, uncapped.whose)
   );
 END;
 
@@ -376,7 +377,7 @@ CREATE FUNCTION circle_person.why_not(actor text, power text, cents bigint, abou
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   WITH held AS (
-    SELECT m.id, CASE WHEN k.members THEN 'the members' ELSE p.role END AS grantee, k.members, m.issuer, m.currency, m."limit", m.budget, m.per, m.scope, m."from", m.until, m.revoked,
+    SELECT m.id, 'mandate ' || m.id AS label, CASE WHEN k.members THEN 'the members' ELSE p.role END AS grantee, k.members, m.issuer, m.currency, m."limit", m.budget, m.per, m.scope, m."from", m.until, m.revoked,
       p.circle AS seated, p.until AS ended, p.held AS record,
       (p.since IS NULL OR p.since <= why_not.day) AND (p.until IS NULL OR p.until > why_not.day) AS sitting,
       (m."from" IS NULL OR m."from" <= why_not.day) AND (m.until IS NULL OR m.until > why_not.day)
@@ -389,7 +390,7 @@ BEGIN ATOMIC
     CROSS JOIN LATERAL (SELECT m.grantee IN (circle.members_of('*'), circle.members_of(p.circle)) AS members) k
     WHERE p.member = why_not.actor AND m.power = why_not.power AND NOT circle.templated(m.grantee, m.scope)
     UNION ALL
-    SELECT m.id, 'every person', false, m.issuer, m.currency, m."limit", m.budget, m.per, m.scope, m."from", m.until, m.revoked,
+    SELECT m.id, 'mandate ' || m.id, 'every person', false, m.issuer, m.currency, m."limit", m.budget, m.per, m.scope, m."from", m.until, m.revoked,
       NULL, NULL, NULL,
       person.known(why_not.actor, why_not.day)
         AND NOT EXISTS (SELECT FROM person.person p WHERE p.address = why_not.actor AND p.kind = 'agent'),
@@ -399,6 +400,17 @@ BEGIN ATOMIC
       (m."limit" IS NULL OR why_not.cents IS NULL OR why_not.cents <= cella.minor(m."limit"))
     FROM circle.mandate m
     WHERE m.grantee = 'person' AND m.power = why_not.power
+    UNION ALL
+    SELECT NULL::bigint, 'legal mandate ' || l.id || ', the law''s by ' || l.source,
+      CASE WHEN l.grantee = 'person' THEN 'every person' ELSE 'the members' END, l.grantee <> 'person',
+      coalesce(circle.assembly(), 'the root circle'), l.currency, l."limit", NULL::cella.amount, NULL::text, l.scope, l."from", l.until, NULL::date,
+      NULL, NULL, NULL,
+      EXISTS (SELECT FROM circle_person.lawful(why_not.actor, why_not.day) x WHERE x.id = l.id),
+      true,
+      circle_person.reaches(l.scope, NULL, NULL, why_not.about, why_not.actor, why_not.whose),
+      (l."limit" IS NULL OR why_not.cents IS NULL OR why_not.cents <= cella.minor(l."limit"))
+    FROM circle.legal(why_not.day) l
+    WHERE l.power = why_not.power
   ),
   holders AS (
     SELECT string_agg(DISTINCT h.said, ', ' ORDER BY h.said) AS said
@@ -437,7 +449,7 @@ BEGIN ATOMIC
     WHEN circle_person.may(why_not.actor, why_not.power, why_not.cents, why_not.about, why_not.day, why_not.whose) THEN NULL
     WHEN EXISTS (SELECT FROM held h WHERE h.sitting AND h.standing AND h.covering AND h.within) THEN (
       SELECT 'the actor holds no mandate for ' || w.power
-        || ': mandate ' || h.id || ' grants it to ' || h.grantee || ' in ' || h.seated
+        || ': ' || h.label || ' grants it to ' || h.grantee || ' in ' || h.seated
         || ', on a seat that does not count there: ' || coalesce(circle_person.unseated(why_not.actor, h.seated, why_not.day), 'none')
         || '; a seat that counts would allow it'
       FROM held h, wanted w
@@ -445,7 +457,7 @@ BEGIN ATOMIC
       ORDER BY h.id LIMIT 1)
     WHEN EXISTS (SELECT FROM held h WHERE h.sitting AND h.standing AND h.covering) THEN (
       SELECT 'the actor holds no mandate for ' || w.power
-        || ': mandate ' || h.id || ' grants it to ' || h.grantee || coalesce(' in ' || h.seated, '')
+        || ': ' || h.label || ' grants it to ' || h.grantee || coalesce(' in ' || h.seated, '')
         || ' ' || circle.cap(h."limit", h.budget, h.per, h.currency) || ', issued by ' || h.issuer
         || '; a motion of ' || h.issuer || ' raising its limit to ' || cella.money(why_not.cents, h.currency)
         || coalesce(', or a tenure of a role holding it up to that, ' || o.said || ',', '') || ' would allow it'
@@ -454,7 +466,7 @@ BEGIN ATOMIC
       ORDER BY cella.minor(h."limit") DESC, h.id LIMIT 1)
     WHEN EXISTS (SELECT FROM held h WHERE h.sitting AND h.standing AND h.scope IS DISTINCT FROM 'holder') THEN (
       SELECT 'the actor holds ' || why_not.power || ' by no mandate covering ' || w.about || '''s records'
-        || ': mandate ' || h.id || ' grants it to ' || h.grantee || ' in ' || h.seated
+        || ': ' || h.label || ' grants it to ' || h.grantee || ' in ' || h.seated
         || ' over ' || CASE h.scope WHEN 'own' THEN h.seated || '''s records'
              WHEN 'held' THEN coalesce(h.record, 'no record') || ' alone, the record its tenure is held for'
              ELSE h.scope || '''s records' END || ', issued by ' || h.issuer
@@ -465,7 +477,7 @@ BEGIN ATOMIC
       WHERE h.sitting AND h.standing AND h.scope IS DISTINCT FROM 'holder'
       ORDER BY h.id LIMIT 1)
     WHEN EXISTS (SELECT FROM held h WHERE h.sitting AND h.standing) THEN (
-      SELECT 'the actor holds ' || why_not.power || ' by no mandate covering ' || w.about || '''s records: mandate ' || h.id || ' grants it to ' || h.grantee
+      SELECT 'the actor holds ' || why_not.power || ' by no mandate covering ' || w.about || '''s records: ' || h.label || ' grants it to ' || h.grantee
         || coalesce(' in ' || h.seated, '') || ' over its holder''s own records alone'
         || ', and the write concerns ' || CASE WHEN why_not.whose IS NULL THEN 'a record that is no one''s' ELSE 'another person''s' END
         || '; ' || coalesce('a tenure of a role holding it there, ' || o.said || ', or ', '')
@@ -475,7 +487,7 @@ BEGIN ATOMIC
       ORDER BY h.id LIMIT 1)
     WHEN EXISTS (SELECT FROM held h WHERE h.sitting AND h.covering) THEN (
       SELECT 'the actor holds no mandate for ' || w.power
-        || ': mandate ' || h.id || ' grants it to ' || h.grantee || coalesce(' in ' || h.seated, '') || CASE
+        || ': ' || h.label || ' grants it to ' || h.grantee || coalesce(' in ' || h.seated, '') || CASE
           WHEN h.revoked <= why_not.day THEN ', revoked on ' || h.revoked
           WHEN h.until <= why_not.day THEN ', expired on ' || h.until
           ELSE ' from ' || h."from" || ', not yet'
@@ -485,7 +497,7 @@ BEGIN ATOMIC
       ORDER BY coalesce(h.revoked, h.until, h."from") DESC, h.id LIMIT 1)
     WHEN EXISTS (SELECT FROM held h WHERE h.standing AND h.covering AND h.ended <= why_not.day) THEN (
       SELECT 'the actor holds no mandate for ' || w.power
-        || ': mandate ' || h.id || ' grants it to ' || h.grantee || ' in ' || h.seated
+        || ': ' || h.label || ' grants it to ' || h.grantee || ' in ' || h.seated
         || CASE WHEN h.members THEN ', whose circle membership ended on ' || h.ended || '; a circle membership of ' || h.seated || ' again would allow it'
              ELSE ', whose tenure ended on ' || h.ended || '; a tenure of ' || h.grantee || ' again would allow it' END
       FROM held h, wanted w
@@ -501,16 +513,16 @@ BEGIN ATOMIC
 END;
 
 -- Why a person may not use a power over a record of the circle `about`
--- on a day, for an amount: NULL where a seat's mandate (`may`) or a right
--- (`entitled`) grants it, else the reason `why_not` gives. The guard asks
+-- on a day, for an amount: NULL where a mandate, a seat's or the law's,
+-- grants it (`may`); else the reason `why_not` gives, a holder-scoped
+-- one's on another person's record in words naming no one. The guard asks
 -- it of a write as it is made (`empowered`), and a page of the writes it
 -- offers before they are made (`judged`), so both judge by this one
 -- function.
 CREATE FUNCTION circle_person.refused(actor text, power text, cents bigint, about text, day date, whose text DEFAULT NULL) RETURNS text
 LANGUAGE sql STABLE
 RETURN CASE
-  WHEN circle_person.may(refused.actor, refused.power, refused.cents, refused.about, refused.day, refused.whose)
-    OR circle_person.entitled(refused.actor, refused.power, refused.cents, refused.day) THEN NULL
+  WHEN circle_person.may(refused.actor, refused.power, refused.cents, refused.about, refused.day, refused.whose) THEN NULL
   ELSE circle_person.why_not(refused.actor, refused.power, refused.cents, refused.about, refused.day, refused.whose)
 END;
 
@@ -695,14 +707,36 @@ BEGIN ATOMIC
   SELECT o.circle, o.power FROM circle_person.owning_of(cella.action(), owning_circles.payload) o;
 END;
 
+-- Whose record a write of `op` concerns, for the guard on its power: the
+-- person its op registers (`circle.whose`), null where its payload names
+-- none; or, for an op its slice registers as its actor's own
+-- (`circle.lets_actor_own`, each one `tools/whose.mjs` lists), whose
+-- payload names only its record's id or whose record the write itself
+-- makes, the actor, since its feat's guard keeps "their own" until its
+-- payload names its person: a mandate scoped `holder` covers it as the
+-- actor's, and the feat's guard refuses another's. Any other op
+-- registers no person, and the answer is null, so a mandate scoped
+-- `holder` reaches none of its records.
+CREATE FUNCTION circle_person.whose(actor text, op text, payload jsonb) RETURNS text
+LANGUAGE sql STABLE
+RETURN CASE WHEN EXISTS (SELECT FROM circle.own o WHERE o.op = whose.op AND o.fn IS NULL) THEN whose.actor
+  ELSE circle.whose(whose.op, whose.payload) END;
+
 -- Why an actor may not bind the records a write of `op` binds past its
 -- own, on a day: the first end, in `owning_of`'s order, whose record is
 -- not there, or over whose circle they lack the power its feat names, as
 -- `refused` says it, with no amount, and over which no mandate scoped
 -- `held` they hold by a tenure held for that very record, its Ref the
 -- end's `kind` and id, gives it (`held_for`); null where they may bind
--- them all, or where the op binds nothing. Its reason names the op and
--- the end's circle first, and never a person.
+-- them all, or where the op binds nothing. An end judged under the op's
+-- own power is judged as the record's own, with the person the write's
+-- record is of (`circle_person.whose`), so a mandate scoped `holder`
+-- binds it only where the write covers the actor's own record, as
+-- attaching a receipt to one's own expense binds that expense; an end
+-- under another power concerns another record, whose person only a
+-- registration of the op says (`circle.whose`), so the legal
+-- `post-approved` binds no entry of an approval registering none. Its
+-- reason names the op and the end's circle first, and never a person.
 CREATE FUNCTION circle_person.unbound(actor text, op text, payload jsonb, day date) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
@@ -718,7 +752,10 @@ BEGIN ATOMIC
   CROSS JOIN LATERAL (
     SELECT o.circle, o.n, CASE
       WHEN o.circle IS NOT NULL AND NOT coalesce(circle_person.held_for(unbound.actor, o.power, NULL, r.record, o.circle, unbound.day), false)
-        THEN circle_person.refused(unbound.actor, o.power, NULL, o.circle, unbound.day)
+        THEN circle_person.refused(unbound.actor, o.power, NULL, o.circle, unbound.day,
+          CASE WHEN o.power = (SELECT p.power FROM cella.power p WHERE p.op = unbound.op)
+            THEN circle_person.whose(unbound.actor, unbound.op, unbound.payload)
+            ELSE circle.whose(unbound.op, unbound.payload) END)
     END AS why
   ) e
   WHERE e.n > 1 AND (e.circle IS NULL OR e.why IS NOT NULL)
@@ -837,7 +874,7 @@ RETURN coalesce(circle_person.answers_for(answers.actor, circle_person.operator_
 -- authority to act at all, short-lived, renewed by the agent itself and
 -- revoked by its operator. It is no mandate of a policy's
 -- (`circle.mandate`), which grants a power: an agent's powers are still
--- its seats' and rights', bounded by its operator's (`unoperated`), and
+-- its seats', bounded by its operator's (`unoperated`), and
 -- this says only whether it may write today, and over which circle's
 -- records. `scope` is a circle, or none for the whole org; `term` the
 -- whole days it holds past the day it is granted or renewed, 1 to 7;
@@ -927,12 +964,12 @@ END;
 
 -- Why an agent's operator does not give it a power over a record of the
 -- circle `about` on a day, or null where it does, or where the actor is
--- no agent. A right every person holds is the agent's own, as anyone's
--- (`entitled`); a power held by a mandate passes only where its operator
+-- no agent. A legal mandate is never an agent's, being a person's alone
+-- (`lawful`); a power held by a mandate passes only where its operator
 -- gives it: a person operating it holds it too (`refused`); a role, by a
 -- mandate in force granted to it covering the record's circle, within
 -- its limit; a circle, by having issued a mandate the agent holds that
--- covers it. With no operator, an agent uses no power but its rights.
+-- covers it. With no operator, an agent uses no power at all.
 -- A power by a mandate over a record of a circle its agent's mandate's
 -- scope does not cover is refused before them (`unscoped`). It names the
 -- role or the circle, never a person.
@@ -940,8 +977,7 @@ CREATE FUNCTION circle_person.unoperated(actor text, power text, cents bigint, a
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN NOT circle_person.agent(unoperated.actor)
-      OR circle_person.entitled(unoperated.actor, unoperated.power, unoperated.cents, unoperated.day) THEN NULL
+    WHEN NOT circle_person.agent(unoperated.actor) THEN NULL
     WHEN circle_person.unscoped(unoperated.actor, unoperated.about) IS NOT NULL
       THEN circle_person.unscoped(unoperated.actor, unoperated.about)
     WHEN o.agent IS NULL
@@ -1015,23 +1051,27 @@ RETURN coalesce(
 -- every circle the write changes or binds (`owning_circles`), judged in
 -- order and refused at the first they lack. First the action's power
 -- over the record the write concerns, on the verdict date, by a seat's
--- mandate whose scope covers its owning circle, or by a right, within
--- the mandate's limit for the amount the payload names. A mandate's or a
--- right's limit is in the org's base until foreign exchange is built,
+-- mandate whose scope covers its owning circle, or by a legal mandate, within
+-- the mandate's limit for the amount the payload names. A mandate's
+-- limit is in the org's base until foreign exchange is built,
 -- so an amount in another currency, the payload's `currency`, is refused
 -- before any limit is compared, never judged against one: a write that
--- names one is allowed only by a mandate or a right with no limit,
+-- names one is allowed only by a mandate with no limit,
 -- judged with no amount. The record's circle is `owning_circle`'s: read
 -- from the record where its op registered how, so a body's save or a
 -- comment is judged over its record's own circle and never one its
 -- payload names, and refused where there is no such record; otherwise
 -- the payload's. Then the power each end its link binds names, over
 -- that end's circle, with no amount (`unbound`). Whose the record is, as
--- its op registers it (`circle.whose`), is passed on as `whose`, so a
+-- its op registers it, or the actor for an op registered as its actor's
+-- own (`circle_person.whose`), is passed on as `whose`, so a
 -- mandate scoped `holder` covers the write where the record is the
--- actor's own. This is the one guard
--- that reads a permission's scope: no slice checks it again. A right
--- reaches the whole org. Refused, `why_not` says by what mandate,
+-- actor's own, so no slice checks
+-- "their own" again for an op it registers. This is the one guard that
+-- reads a permission's scope: no slice checks it again. A mandate
+-- scoped `holder` covers an op registered as its actor's own as the
+-- actor's, whose feat's guard keeps "their own" until it registers its
+-- person, and no record of an op registering neither. Refused, `why_not` says by what mandate,
 -- missing or exceeded, and what would fix it. An agent's power is judged
 -- with its operator's (`acting`); that its entry names its operator is
 -- `human`'s, core's agent check on every command.
@@ -1047,7 +1087,7 @@ BEGIN ATOMIC
     WHEN w.about IS NULL THEN w.op || ' concerns no record there is: a write names a record of the org'
     WHEN w.cents IS NOT NULL AND w.currency <> cella.base()
       AND NOT circle_person.uncapped(cella.actor(), w.power, w.about, cella.verdict_date(), w.whose)
-      THEN w.op || ' names an amount in ' || w.currency || ', and a mandate''s or a right''s limit is in the org''s base, '
+      THEN w.op || ' names an amount in ' || w.currency || ', and a mandate''s limit is in the org''s base, '
         || cella.base() || ', until foreign exchange is built: record it in ' || cella.base()
         || ', or have it made by someone whose mandate for ' || w.power || ' has no limit'
     ELSE circle_person.acting(cella.actor(), w.power, CASE WHEN w.currency = cella.base() THEN w.cents END, w.about, cella.verdict_date(), w.whose)
@@ -1056,7 +1096,7 @@ BEGIN ATOMIC
     SELECT p.op, p.power, p.amount, (payload ->> p.amount)::bigint AS cents,
       coalesce(payload ->> 'currency', cella.base()) AS currency,
       circle_person.owning_circle(payload) AS about,
-      circle.whose(p.op, payload) AS whose
+      circle_person.whose(cella.actor(), p.op, payload) AS whose
     FROM cella.power p
     WHERE p.op = cella.action() AND NOT cella.by_scope()
   ) w;
@@ -1103,8 +1143,11 @@ RETURN coalesce(
 -- the reader holds the power at all. Given the payload the write would
 -- carry, it judges each end the op binds too (`unbound`), after the
 -- record's own circle, and reads whose the record is from it
--- (`circle.whose`), so a mandate scoped `holder` covers it as it would
--- the write; with none, such a mandate covers nothing. It runs as its owner, so it reads the
+-- (`circle_person.whose`), so a mandate scoped `holder` covers it as it
+-- would the write; with none, as a page asks of the writes it offers
+-- before any is made, the record of an op that registers whose it is is
+-- taken as the reader's own, so a mandate scoped `holder` offers the write and the notary judges whose
+-- it is once its payload names it. It runs as its owner, so it reads the
 -- seats, the mandates and what bars a seat whole, as the guard reads them
 -- as the guards role, and it judges the reader alone (`cella.reader()`):
 -- a scalar, it says only what making the write would say to them.
@@ -1119,7 +1162,9 @@ BEGIN ATOMIC
     circle_person.unmandated(cella.reader(), cella.verdict_date()),
     circle_person.reserved(cella.reader(), judged.op, cella.verdict_date()),
     (SELECT coalesce(
-       circle_person.acting(cella.reader(), p.power, NULL, judged.about, cella.verdict_date(), circle.whose(p.op, judged.payload)),
+       circle_person.acting(cella.reader(), p.power, NULL, judged.about, cella.verdict_date(),
+         CASE WHEN judged.payload IS NULL AND EXISTS (SELECT FROM circle.own o WHERE o.op = p.op) THEN cella.reader()
+           ELSE circle_person.whose(cella.reader(), p.op, judged.payload) END),
        CASE WHEN judged.payload IS NOT NULL THEN circle_person.unbound(cella.reader(), p.op, judged.payload, cella.verdict_date()) END)
      FROM cella.power p
      WHERE p.op = judged.op

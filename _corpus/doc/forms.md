@@ -1,6 +1,6 @@
 +++
 title = "Legal forms"
-updated = 2026-12-29
+updated = 2027-01-01
 +++
 
 # Legal forms
@@ -10,9 +10,10 @@ SCOP SARL in France, a cooperativa de trabajo asociado in Spain, a
 worker cooperative corporation in California, a co-operative society in
 Great Britain or a worker cooperative in Quebec, and in cella a set of
 ready-made policies, its
-**default policies**: the rights the law gives, the procedures it asks,
-the rules with the law's floors, and the mandates and rights cella
-suggests where no law speaks. Cella offers the forms; an org chooses
+**default policies**: the procedures the law asks, the rules with the
+law's floors, and the mandates cella suggests where no law speaks; and
+its **legal mandates**, the powers the law gives outright, which no
+motion adopts. Cella offers the forms; an org chooses
 one, and cella makes keeping to it easy without choosing for it. The
 register keeps each form and its defaults (`policy.form`,
 `policy.default`, [the register](../../apps/org/core/feats/policy/index.md)).
@@ -50,6 +51,29 @@ the policy action's `takes`, worded and protected as the default reads:
 a motion that takes one worded otherwise is refused as it is proposed
 and again as it is carried out, saying so. An org takes its form's
 defaults at founding; Lanterne's founding motion takes the SCOP SARL's.
+
+**Open defaults.** A mandate default whose wording names no grantee,
+"Those the org grants it to hold {power: keep-devices}, …", is an open
+default (a name coined here): the policy taking it names whom it is
+granted to, a grantee clause of its own followed by the default's words
+from `{power:` on, and several policies of a circle may take it, one per
+grantee (`policy.open`). Each carries no source, being cella's practice,
+and is protected by `extraordinary`. A template grants each to the
+members of the root circle
+([templates](architecture/policies.md#templates)).
+
+**Legal mandates.** What the law gives outright is no default: it is a
+legal mandate of the form, id `form:key` (`scop-sarl-fr:keep-profile`),
+which the form's pack enacts (`policy.enact`, `policy.legal`) and no
+motion adopts, replaces or ends. It names its grantee, `person` (every
+person the org knows), `root` (the members of the root circle) or
+`every` (the members of every circle), its power, scope and limit, what
+it lets its holder do, and the law it states, by its article, with the
+days it holds from and until; a later row superseding it ends it on its
+own `from`, and a repeal is one with no power. An org holds its form's
+from its founding (`policy.founded()`, `policy.law(day)`), and the
+guards read them beside the mandates ([legal
+mandates](../../apps/org/core/feats/circle/index.md#legal-mandates)).
 
 **Leaving.** An org leaves a default by motion: one that replaces the
 policy taking it with a policy that takes none, or ends it. Each
@@ -106,7 +130,6 @@ and by which motion ([generated documents](../../apps/org/feats/document/index.m
 | `admit-member` | mandate | the assembly admits members, by motion | loi n° 47-1775 art. 7 |
 | `suspend-member` | mandate | the assembly suspends a member, by motion | cella |
 | `exclude-member` | mandate | the assembly excludes a member, by motion | loi n° 47-1775 art. 7; Code de commerce art. L231-6 |
-| `erase-own-data` | right, protected | every person who has left erases their own personal data, within the holds the law keeps | GDPR art. 17 |
 | `adopt-policy` | mandate, protected | the assembly adopts policies, the statutes' among them | Code de commerce art. L223-30 |
 | `end-policy` | mandate, protected | the assembly ends policies | Code de commerce art. L223-30 |
 | `approve-distribution` | mandate | the assembly approves a year's distribution | loi n° 47-1775 art. 8; loi n° 78-763 art. 33 |
@@ -115,22 +138,18 @@ and by which motion ([generated documents](../../apps/org/feats/document/index.m
 | `create-circle` | mandate | the assembly creates a circle, by motion, which holds the default bundle from that day | cella |
 | `amend-circle` | mandate | the assembly changes a circle's name, purpose or procedure, by motion, its id kept, and makes and changes its roles | cella |
 | `arrange-features` | mandate | the assembly arranges the coop's layout of features at the root, and which of its groups and features any circle shows, by motion; a circle may be given it over itself, to choose what it shows | cella |
-| `withdraw-membership` | right, protected | every member withdraws from the coop by their own action | Code de commerce art. L231-6 |
-| `keep-profile` | right, protected | every person keeps their own profile | GDPR art. 16 |
-| `keep-devices` | right, protected | every person enrols and revokes their own devices | cella |
-| `keep-agents` | right, protected | every person grants, renews and revokes the mandates of the agents they answer for | cella |
-| `upload-file` | right, protected | every person uploads a file | cella |
-| `accept-invitation` | right, protected | every person takes up their invitation | cella |
-| `file-record` | right, protected | every person files a record of their own | cella |
-| `mark-read` | right, protected | every person marks an adopted text read | cella |
-| `record-import` | right, protected | every person records an import of their own | cella |
-| `draw-account` | right, protected | every member draws on their own account | cella |
-| `spread-capital` | right, protected | every member spreads what they owe for their shares | cella |
-| `mark-attendance` | right, protected | every member marks their own attendance | cella |
-| `save-report` | right, protected | every member saves a report of their own | cella |
-| `log-time` | right, protected | every employee logs their own time | cella |
-| `claim-expense` | right, protected | every employee claims their expenses | cella |
-| `apply-membership` | right, protected | every employee employed a year applies to join, and the assembly must rule on it | loi n° 78-763, as the CG Scop's model statutes put it |
+| `keep-devices` | mandate, open, protected | its grantees enrol and revokes their own devices | cella |
+| `keep-agents` | mandate, open, protected | its grantees grant, renew and revoke the mandates of the agents they answer for | cella |
+| `upload-file` | mandate, open, protected | its grantees upload a file | cella |
+| `file-record` | mandate, open, protected | its grantees file a record of their own, over their own alone | cella |
+| `mark-read` | mandate, open, protected | its grantees mark an adopted text read, over their own alone | cella |
+| `record-import` | mandate, open, protected | its grantees record an import of their own | cella |
+| `draw-account` | mandate, open, protected | its grantees draw on their own account, over their own alone | cella |
+| `spread-capital` | mandate, open, protected | its grantees spread what they owe for their shares, over their own alone | cella |
+| `mark-attendance` | mandate, open, protected | its grantees mark their own attendance, over their own alone | cella |
+| `save-report` | mandate, open, protected | its grantees save a report of their own | cella |
+| `log-time` | mandate, open, protected | its grantees log their own time | cella |
+| `claim-expense` | mandate, open, protected | its grantees claim their expenses | cella |
 | `work-share` | rule | at least 25 % of each year's surplus goes to all the employees as the work share | loi n° 78-763 art. 33 |
 | `reserves` | rule | at least 15 % of each year's surplus goes to the reserves | loi n° 78-763 art. 33 |
 | `human-only-votes` | rule | only a person, never an agent, votes | cella |
@@ -150,22 +169,35 @@ The templates cella generates take those their parameters call for
 ([templates](architecture/policies.md#templates)); a coop founded without one
 takes them or not, as Lanterne's founding takes all seven.
 
-Every protected default is protected by `extraordinary`. The right to
-withdraw is worded on every person, `{right: person}`, since the
-withdrawal ends the membership on its own verdict date: the guard that
-the membership is the actor's own, active or suspended until then, is
-the membership feat's, so only a member withdraws. The right to erase
-is every person's too: the membership feat's guard holds it to one's
-own data, once one has left, and the notary keeps restricted what the
-law keeps (GDPR art. 17(3)(b) and (e);
-[personal data](trust.md#personal-data)). The right to apply is every
-employee's: the application is the applicant's own, by the membership
-feat's guard, made once they have worked a year, by the
-employment-membership graft's, and puts the motion to admit them to the
-assembly in the same write, by membership-motion's, so the
+Its legal mandates, each over its holder's own alone (`{scope: holder}`):
+
+| Legal mandate | Grantee | Lets its holder | Law |
+|---|---|---|---|
+| `withdraw-membership` | every person | withdraw their own membership | Code de commerce art. L231-6 |
+| `erase-own-data` | every person | erase their own personal data once they have left, within the holds the law keeps | GDPR art. 17 |
+| `keep-profile` | every person | keep their own profile and contact details | GDPR art. 16 |
+| `post-approved` | every person | post the entry their own withdrawal makes to their own account, until it is settled | Code de commerce art. L231-6 |
+| `apply-membership` | the members of every circle | apply to join once they have worked a year, which the assembly must rule on | loi n° 78-763, as the CG Scop's model statutes put it |
+
+Every protected default is protected by `extraordinary`. The legal
+mandate to withdraw is every person's, `person`, since the withdrawal
+ends the membership on its own verdict date: its holder scope holds it
+to the actor's own membership, and the guard that it is active or
+suspended until then is the membership feat's, so only a member
+withdraws. The one to erase is every person's too: its holder scope
+holds it to one's own data, the membership feat's guard to one who has
+left, and the notary keeps restricted what the law keeps (GDPR art.
+17(3)(b) and (e); [personal data](trust.md#personal-data)). The one to
+apply is the members' of every circle, an employee being a member of
+their working circle by their hire: the application is the applicant's
+own, by its holder scope, made once they have worked a year, by the
+employment-membership graft's guard, and puts the motion to admit them
+to the assembly in the same write, by membership-motion's, so the
 assembly must rule on it as it rules on any motion. The year is the
-guard's and not a value of the policy's: a coop that rewords it changes
-no guard ([the membership feat](../../apps/org/feats/membership/index.md)). A rule's
+guard's and not a value of the legal mandate's
+([the membership feat](../../apps/org/feats/membership/index.md)).
+Taking up an invitation needs no power and no default: its authority is
+the link the invitation made under `invite-member`. A rule's
 values are named for no feat, so no guard reads them: they bind by the
 members' judgement, as the law's floors do until a feat reads them.
 
@@ -197,10 +229,13 @@ practice, worded alike, and these apart:
 | `adopt-policy` | mandate, protected | the assembly adopts policies, the statutes' among them | Ley 27/1999 art. 21.2 |
 | `end-policy` | mandate, protected | the assembly ends policies | Ley 27/1999 art. 21.2 |
 | `approve-distribution` | mandate | the assembly approves the year's accounts and what its surplus goes to | Ley 27/1999 art. 21.2 |
-| `withdraw-membership` | right, protected | every member withdraws from the coop by their own action | Ley 27/1999 art. 17 |
-| `apply-membership` | right, protected | every employee employed a year applies to join, and the assembly must rule on it | cella |
+| `apply-membership` | mandate, open, protected | its grantees apply to join once employed a year, over their own alone, and the assembly must rule on it | cella |
 | `reserves` | rule | at least 20 % of each year's cooperative surplus goes to the compulsory reserve fund | Ley 27/1999 art. 55 and 58.1 |
 | `education-fund` | rule | at least 5 % of each year's cooperative surplus goes to the education and promotion fund | Ley 27/1999 art. 56 and 58.1 |
+
+Its legal mandates, each every person's and over their own alone:
+`withdraw-membership` and `post-approved` (Ley 27/1999 art. 17),
+`erase-own-data` (GDPR art. 17) and `keep-profile` (GDPR art. 16).
 
 Its quorum of half the members is the law's on an assembly's first
 call; on its second call the law asks a tenth of the members, or a
@@ -239,10 +274,13 @@ defaults that are cella's practice, worded alike, and these apart:
 | `adopt-policy` | mandate, protected | the members adopt policies, the articles' and bylaws' among them | Corporations Code §12330(b) and §12502(a) |
 | `end-policy` | mandate, protected | the members end policies | Corporations Code §12330(b) and §12502(a) |
 | `approve-distribution` | mandate | the members approve a year's distribution | cella |
-| `withdraw-membership` | right, protected | every member resigns at any time by their own action | Corporations Code §12430(a) |
-| `apply-membership` | right, protected | every employee employed a year applies to join, and the members must rule on it | cella |
-| `erase-own-data` | right, protected | every person who has left erases their own personal data | cella |
-| `keep-profile` | right, protected | every person keeps their own profile | cella |
+| `apply-membership` | mandate, open, protected | its grantees apply to join once employed a year, over their own alone, and the members must rule on it | cella |
+| `erase-own-data` | mandate, open, protected | its grantees who have left erase their own personal data, over their own alone | cella |
+| `keep-profile` | mandate, open, protected | its grantees keep their own profile, over their own alone | cella |
+
+Its legal mandates, each every person's and over their own alone:
+`withdraw-membership`, resigning at any time by their own action, and
+`post-approved` (Corporations Code §12430(a)).
 
 The law's quorum is the lesser of 250 members or a twentieth of the
 voting power, and a bylaw may set another (§12462(a)); where it is under
@@ -265,9 +303,9 @@ year's distribution among them, until a coop seats one. It sets no floor
 on the surplus, so the form offers no rule; what returns to the
 worker-members by their patronage is each coop's (§12201, §12243(b)).
 California's privacy law binds a business only past thresholds a small
-coop does not reach (Civil Code §1798.140(d)), so the rights to erase
-and to keep one's profile are cella's practice, worded as the SCOP
-SARL's. Not yet defaults: the fair procedure the law asks to expel or
+coop does not reach (Civil Code §1798.140(d)), so erasing one's data
+and keeping one's profile are open defaults, cella's practice, citing no
+section, worded as the SCOP SARL's legal mandates say them. Not yet defaults: the fair procedure the law asks to expel or
 suspend a member, fifteen days' notice and a hearing five days before
 it takes effect (§12431(c)); the notice of a members' meeting, ten days
 or, for one of worker-members alone given in person, 48 hours (§12461(a));
@@ -299,10 +337,13 @@ SARL's defaults that are cella's practice, worded alike, and these apart:
 | `adopt-policy` | mandate, protected | the general meeting adopts policies, the society's rules among them | CCBS Act 2014 s. 14, matter 5, and s. 16 |
 | `end-policy` | mandate, protected | the general meeting ends policies | CCBS Act 2014 s. 14, matter 5, and s. 16 |
 | `approve-distribution` | mandate | the general meeting approves the year's accounts and how its profits are applied | CCBS Act 2014 s. 14, matter 12 |
-| `withdraw-membership` | right, protected | every member withdraws from the society by their own action | CCBS Act 2014 s. 14, matter 11 |
-| `erase-own-data` | right, protected | every person erases their own personal data once they have left | UK GDPR art. 17 |
-| `keep-profile` | right, protected | every person keeps their own profile and contact details | UK GDPR art. 16 |
+| `apply-membership` | mandate, open, protected | its grantees apply to join once employed a year, over their own alone, and the general meeting must rule on it | cella |
 | `share-cap` | rule | no member holds more than 100 000 GBP of the society's withdrawable shares | CCBS Act 2014 s. 24 and s. 14, matter 7 |
+
+Its legal mandates, each every person's and over their own alone:
+`withdraw-membership` and `post-approved` (CCBS Act 2014 s. 14, matter
+11), `erase-own-data` (UK GDPR art. 17) and `keep-profile` (UK GDPR art.
+16).
 
 The Act sets few figures of its own: it asks a society's rules to provide
 for the matters its section 14 numbers, among them how its meetings are
@@ -338,7 +379,10 @@ the circle `ag`. The building lane has not read the Act closely enough
 to cite a section of it, so every default is cella's practice, its
 source empty, and each is worded as California's form words it, key
 for key, so the two hash alike: its procedures, the mandates of every
-circle's members, the assembly's collective mandates and the rights. Like
+circle's members, the assembly's collective mandates and the open
+defaults, withdrawing, erasing one's data, keeping one's profile and
+applying to join among them, each over its holder's own alone; citing no
+section, it enacts no legal mandate. Like
 California's, it offers no rule on the surplus: the general reserve and
 the patronage refunds the Act asks of a coop wait on a reading of it, and
 a coop sets them by its own rule until then. Not yet defaults: whatever

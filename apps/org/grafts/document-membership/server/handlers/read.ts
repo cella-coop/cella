@@ -30,9 +30,10 @@ const loading = (version: string, open: Open) => async (db: Db): Promise<void> =
 // command read as its domain event, `read`, by the actor on the verdict
 // date, and evolved on the reading loaded, one marked already keeping
 // its first day; judged by document-membership's rules over the reading
-// evolve leaves, in the rule's words, so anyone's but the actor's own is
-// refused; and appended. `document_membership.reads` judges it again as
-// the notary settles it, the authority. The payload names the version's
+// evolve leaves, in the rule's words; and appended.
+// `document_membership.reads` judges it again as the notary settles it,
+// the authority, and core's guard on the power holds it to the actor's
+// own, as the op registers whose record it concerns. The payload names the version's
 // circle, which the guards read.
 export const reading = (input: Read, open: Open): Write<Marked & { circle: string }> => ({
   op,

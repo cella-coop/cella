@@ -68,14 +68,18 @@ END;
 
 -- membership:member:withdraw — a member leaves by their own right: the
 -- membership is the actor's own, and the write left it exited on the
--- verdict date, by withdrawal. The lifecycle (`membership.moves`) lets only an active or
--- a suspended member exit, so no one withdraws who was not a member.
+-- verdict date, by withdrawal. The lifecycle (`membership.moves`) lets
+-- only an active or a suspended member exit, so no one withdraws who was
+-- not a member. Whose membership it is is identity, not a power, so this
+-- guard keeps it whatever mandate grants withdraw-membership; the op
+-- registers whose record it concerns too (023-own.sql), which core's
+-- guard on the power judges first.
 CREATE FUNCTION membership.withdraws(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
     WHEN p.address IS DISTINCT FROM cella.actor()
-      THEN 'a member withdraws, applies and erases for themselves alone. Sign in as the member it is of.'
+      THEN 'a member withdraws and erases for themselves alone. Sign in as the member it is of.'
     WHEN m.address IS NULL THEN 'no such member. Name a member the org holds.'
     WHEN m.status <> 'exited' OR m.exited IS DISTINCT FROM cella.verdict_date() OR m.exit IS DISTINCT FROM 'withdrew'
       THEN 'the write did not withdraw the member on its day. Withdraw as an active or suspended member.'
@@ -85,17 +89,16 @@ BEGIN ATOMIC
 END;
 
 -- membership:member:apply — an employee asks to join by their own right:
--- the applicant is the actor, and the write left them invited, having
--- applied on the verdict date. One who is or was a member does not apply.
--- That they have worked a year is the employment-membership graft's
--- guard, and that the write put the motion to admit them,
--- membership-motion's.
+-- the write left them invited, having applied on the verdict date. One
+-- who is or was a member does not apply. That the applicant is the actor
+-- is core's guard on the power's: the op registers whose record it
+-- concerns (023-own.sql). That they have worked a year is the
+-- employment-membership graft's guard, and that the write put the motion
+-- to admit them, membership-motion's.
 CREATE FUNCTION membership.applies(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN p.address IS DISTINCT FROM cella.actor()
-      THEN 'a member withdraws, applies and erases for themselves alone. Sign in as the member it is of.'
     WHEN m.address IS NULL THEN 'no such member. Name a member the org holds.'
     WHEN m.status <> 'invited'
       THEN 'the applicant is ' || coalesce(m.status::text, 'none') || ', and only someone not yet a member applies. Apply before you are a member.'

@@ -49,7 +49,7 @@ test('each of the eight templates carries registered kinds, installs feats the b
     const made = templates.generate(p, g)
     assert.ok('template' in made, `${JSON.stringify(p)}: ${'refused' in made ? made.refused.reason : ''}`)
     const t = made.template
-    assert.equal(t.name, `${p.form}/worker/${p.size}/${p.books}@1`)
+    assert.equal(t.name, `${p.form}/worker/${p.size}/${p.books}@2`)
     assert.deepEqual(templates.generate(p, await given(p.form)), made, 'the same parameters give the same template')
     hashes.add(t.hash)
     assert.deepEqual(t.actions.map((a) => a.kind).filter((k) => !kinds.has(k)), [], t.name)

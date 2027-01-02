@@ -8,7 +8,7 @@ import type { Open } from '../ports/index.ts'
 // mandate its id, as its terms make them (`copies`): the replaced
 // policy's grant withdrawn the day this one applies, with every mandate
 // issued under its mandate, then each copy, then the mandate, issued by
-// the circle that adopted it under the mandate it holds, or the right;
+// the circle that adopted it under the mandate it holds;
 // and the adoption read, with the mandate and the revocations those
 // writes return, as the graft's domain event, `granted`, evolved on what
 // was loaded, which refuses a policy granted already or a mandate its
@@ -20,7 +20,7 @@ import type { Open } from '../ports/index.ts'
 export async function granting(tx: Db, policy: string, open: Open): Promise<Granted> {
   const port = open(tx)
   const { terms, applies, state } = await port.load(policy)
-  const made = await port.grant(policy, terms.replaces, applies, copies(terms), terms.kind === 'mandate' || terms.kind === 'right')
+  const made = await port.grant(policy, terms.replaces, applies, copies(terms), terms.kind === 'mandate')
   evolve(state, { type: 'granted', n: 0, policy, terms, applies, mandate: made.mandate, revoked: made.revoked })
   return made
 }

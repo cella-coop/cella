@@ -160,7 +160,7 @@ test('a payment in moves what it pays from 1012 to her account; beyond what she 
   assert.match(none, /the member has no subscription to pay/)
 })
 
-test('draws add up against the limit, and the guard refuses one not the actor\'s own', async () => {
+test('draws add up against the limit, and the guard refuses one past it, leaving whose draw it is to core\'s guard on the power', async () => {
   const draw = async (cents: number) => {
     await db.query('BEGIN')
     const { rows } = await db.query<{ id: string }>(`INSERT INTO transaction.entry (date, label) VALUES ('2026-10-31', 'Draw') RETURNING id`)
@@ -177,10 +177,12 @@ test('draws add up against the limit, and the guard refuses one not the actor\'s
   const { drawn } = await one<{ drawn: string }>('SELECT drawn FROM account_membership_transaction.drawn WHERE member = $1', [hugo])
   assert.equal(drawn, '30000')
   const beyond = await draw(30000)
-  // Outside a write there is no actor, so the guard says first that it is
-  // not the actor's own; the limit it reads is the view's.
+  // Outside a write there is no actor, and the guard asks nothing of it:
+  // whose draw it is, the member the payload names, core's guard on the
+  // power judges (`circle.whose`). The limit it reads is the view's.
   const r = await one<{ r: string }>('SELECT account_membership_transaction.draws($1) AS r', [{ member: hugo, amount: commitment, entry: beyond }])
-  assert.match(r.r, /^a member draws only on their own account\. Sign in as the member who draws\.$/)
+  assert.match(r.r, /^a draw of 30000 cents brings what the member drew to 60000 cents, past their draw limit of \d+ cents\. Draw no more than is left of it\.$/)
+  assert.equal((await one<{ whose: string }>('SELECT circle.whose($1, $2) AS whose', ['account:account:draw', { member: hugo, entry: beyond }])).whose, hugo)
   const left = await one<{ drawn: string; allowance: string }>('SELECT drawn, allowance FROM account_membership_transaction.drawn WHERE member = $1', [hugo])
   assert.ok(whole(left.drawn) > whole(left.allowance))
 })

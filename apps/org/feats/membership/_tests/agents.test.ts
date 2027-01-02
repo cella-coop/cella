@@ -2,10 +2,11 @@
 // circles, and the person and membership feats: an agent is a person of
 // kind `agent`, and only an agent has an operator, a person of kind
 // `person`, a role or a circle; `circle_person.acting` lets an agent a
-// power by a mandate only where its operator gives it, and a right every
-// person holds as anyone's; `circle_person.unnamed` refuses an agent's
-// entry naming no operator, or another than its own. Run by `cella test
-// slice membership`.
+// power by a mandate only where its operator gives it, a mandate to
+// `person` passing through an operator who is a person themselves, never
+// the agent's own; `circle_person.unnamed` refuses an agent's entry
+// naming no operator, or another than its own. Run by `cella test slice
+// membership`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -82,7 +83,15 @@ before(async () => {
        ($1, $2, NULL), ($3, $4, NULL), ($5, NULL, 'agents-finance'), ($6, NULL, 'ag'), ($7, NULL, 'brand')`,
     [scribe, camille, courier, hugo, clerk, keeper, stray],
   )
-  await db.query(`INSERT INTO circle.right ("right", power, policy, "from") VALUES ('person', 'agents-keep', 'm-2026-090/4', '2021-03-01')`)
+  // Camille, a person, holds it as every known person does; every agent
+  // here also holds brand's own copy of agents-lead, scoped to its own
+  // seat, which `about` null asks nothing of, so each clears its own
+  // gate and what decides it is its operator's (`unoperated`).
+  await db.query(
+    `INSERT INTO circle.mandate (grantee, issuer, power, policy, "from", scope) VALUES
+       ('person', 'ag', 'agents-keep', 'm-2026-090/4', '2021-03-01', NULL),
+       (circle.circle_role('brand', 'agents-lead'), 'ag', 'agents-keep', 'm-2026-090/5', '2021-03-01', 'own')`,
+  )
 })
 
 after(async () => {
@@ -135,8 +144,9 @@ test('an agent holds nothing its own mandates do not give it, whatever its opera
   assert.equal(await acting(camille, 'agents-approve', 'web'), null, 'a person is judged as ever')
 })
 
-test('a right every person holds is an agent\'s own, operator or none', async () => {
-  for (const agent of [scribe, clerk, stray, orphan]) {
-    assert.equal(await acting(agent, 'agents-keep', null), null, agent)
-  }
+test('a mandate granted to person passes to an agent through a person operator alone, never a role\'s, a circle\'s or none', async () => {
+  assert.equal(await acting(scribe, 'agents-keep', null), null, 'Camille, its operator, holds it as a person')
+  assert.match((await acting(clerk, 'agents-keep', null))!, /operated by agents-finance, which no mandate in force grants agents-keep/)
+  assert.match((await acting(stray, 'agents-keep', null))!, /operated by brand, which issued no mandate it holds for agents-keep/)
+  assert.match((await acting(orphan, 'agents-keep', null))!, /an agent with no operator/)
 })

@@ -17,14 +17,15 @@ COMMENT ON COLUMN person.person.address IS 'not personal: the pseudonymous addre
 -- erasure erases and restricts is JSON, compared as `jsonb`, which the
 -- builder has no term for: that WHEN is its sqlOnly rule, by hand.
 
--- person:person:forget — a person erases their own contact details, and
--- no one else's, and nothing more.
+-- person:person:forget — the write erases someone's contact details, and
+-- nothing more. Whose they are the op registers (circle-person's `008-own.sql`), and
+-- core's guard on its power judges it: a right, or a mandate scoped
+-- holder, covers the actor's own details alone.
 CREATE FUNCTION person.forgets(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
     WHEN p.subject IS NULL THEN 'the write erases nothing. Name whose contact details to erase.'
-    WHEN p.subject IS DISTINCT FROM cella.actor() THEN 'a person erases their own contact details alone. Sign in as the person whose details they are.'
     WHEN p.erased IS DISTINCT FROM '["contact"]'::jsonb OR p.restricted IS DISTINCT FROM '[]'::jsonb
       THEN 'a person erases their contact details alone. Erase the class contact, and restrict nothing.'
   END

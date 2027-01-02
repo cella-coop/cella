@@ -73,9 +73,10 @@ const approved = (m: Month | undefined, then = '') => {
 // rules, then inserted, the feat's trigger making the member's
 // month in the entry's circle if it is the month's first there. A log
 // into an approved month is refused before evolve in that trigger's
-// words; `timesheet.logs` checks again that it is the actor's own time, on
-// a day that has come. A graft that files the entry under something of
-// its own, as a project, runs this in its own write.
+// words; `timesheet.logs` checks again that it is on a day that has come,
+// and core's guard on its power judges whose time it is. A graft that
+// files the entry under something of its own, as a project, runs this in
+// its own write.
 export const logging = (input: Log, open: Open): Write<Logged> => ({
   op: 'timesheet:entry:log' satisfies Command,
   request: input,
@@ -171,8 +172,9 @@ const moving = async (port: Timesheets, op: Command, input: Period, s: Evolved, 
 // Submits a member's month in a circle on the verdict date; submitting
 // again keeps the first day, and an approved month is refused before
 // evolve in `timesheet.stays_approved`' words. `timesheet.submits` checks
-// again it is the actor's own and has time of that circle in it; their
-// month of another circle stays as it stands. A graft that submits it
+// again it has time of that circle in it, and core's guard on its power
+// judges whose month it is; their month of another circle stays as it
+// stands. A graft that submits it
 // under a write of its own runs this.
 export const submitting = (input: Period, open: Open): Write<Submitted, Evolved> => ({
   op: 'timesheet:period:submit' satisfies Command,

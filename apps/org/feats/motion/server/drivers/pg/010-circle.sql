@@ -9,8 +9,8 @@
 -- mandate, the circle of the mandate's role, the circle that is its
 -- grantee, the circle a circle's role is held in or whose members it
 -- names. A role every working circle has (`*`) is the assembly's to
--- grant, and so are the members of every circle and a right, which reach
--- every circle: none names one.
+-- grant, and so are the members of every circle, who reach every
+-- circle: none names one.
 CREATE VIEW motion.circle_action WITH (security_invoker = true) AS
 SELECT m.motion, m.n, m.kind, m.args,
        CASE m.kind
@@ -29,13 +29,12 @@ SELECT m.motion, m.n, m.kind, m.args,
          )
        END AS circle
 FROM motion.action m
-WHERE (m.kind = 'policy' AND m.args ->> 'kind' IN ('mandate', 'right'))
-  OR (m.kind = 'end' AND EXISTS (SELECT FROM circle.mandate x WHERE x.policy = m.args ->> 'policy'))
-  OR (m.kind = 'end' AND EXISTS (SELECT FROM circle.right x WHERE x.policy = m.args ->> 'policy'));
+WHERE (m.kind = 'policy' AND m.args ->> 'kind' = 'mandate')
+  OR (m.kind = 'end' AND EXISTS (SELECT FROM circle.mandate x WHERE x.policy = m.args ->> 'policy'));
 
 -- The circle an action a motion of `decider` carries concerns, read by
 -- the op that carries it out from its arguments at the proposal, or from
--- its write's payload: for a mandate or a right adopted or ended, the
+-- its write's payload: for a mandate adopted or ended, the
 -- circle `motion.circle_action` names; for another policy, the deciding
 -- circle's own; for a write naming a circle, that circle, as a seat's;
 -- for one naming a role, the role's circle; and for any other, as an
@@ -47,7 +46,7 @@ LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
     WHEN concerns.op = 'motion:policy:adopt' THEN coalesce(
-      CASE WHEN concerns.args ->> 'kind' IN ('mandate', 'right') THEN coalesce(
+      CASE WHEN concerns.args ->> 'kind' = 'mandate' THEN coalesce(
         motion.marked(concerns.args ->> 'wording') ->> 'circle',
         nullif(btrim(motion.marked(concerns.args ->> 'wording') ->> 'members'), 'every'),
         (SELECT nullif(r.circle, '*') FROM circle.role r WHERE r.id = motion.marked(concerns.args ->> 'wording') ->> 'role')
@@ -343,12 +342,10 @@ END;
 -- applies to, and the motion's circle may decide it: for a mandate
 -- policy, whose values core's circles holds sound (`circle_policy.mandate_flaw`),
 -- about the role's circle, and the procedure it asks, if any, is one the
--- motion feat holds or the motion adopts; for a right policy, whose
--- values it holds sound (`circle_policy.right_flaw`), about every circle; for
--- the end of a mandate's policy, the motion's circle is on its chain as
--- an issuer, the one that issued it or one that issued a mandate it is
--- issued under, the assembly on every chain; for the end of a right's,
--- the assembly. And each end or replacement of a policy granting the assembly a
+-- motion feat holds or the motion adopts; for the end of a mandate's
+-- policy, the motion's circle is on its chain as an issuer, the one that
+-- issued it or one that issued a mandate it is issued under, the assembly
+-- on every chain. And each end or replacement of a policy granting the assembly a
 -- collective `adopt-policy` mandate with no `until`
 -- (`circle.sovereign_by`) leaves it, with the actions before it, still
 -- keeping one in force on the verdict date (`circle.sovereignty`):
@@ -375,8 +372,6 @@ BEGIN ATOMIC
     SELECT CASE
       WHEN m.kind = 'policy' AND m.args ->> 'kind' = 'mandate' AND circle_policy.mandate_flaw(motion.marked(m.args ->> 'wording')) IS NOT NULL
         THEN circle_policy.mandate_flaw(motion.marked(m.args ->> 'wording'))
-      WHEN m.kind = 'policy' AND m.args ->> 'kind' = 'right' AND circle_policy.right_flaw(motion.marked(m.args ->> 'wording')) IS NOT NULL
-        THEN circle_policy.right_flaw(motion.marked(m.args ->> 'wording'))
       WHEN m.kind = 'policy' AND m.args ->> 'kind' = 'mandate' AND v.procedure IS NOT NULL
         AND NOT EXISTS (SELECT FROM motion.procedure o WHERE o.id = v.procedure)
         AND NOT EXISTS (
@@ -390,10 +385,7 @@ BEGIN ATOMIC
         THEN d.circle || ' may not decide to revoke mandate ' || x.id || ' in ' || coalesce(m.circle, 'every working circle')
           || ': it issued neither it nor a mandate it is issued under'
       WHEN m.kind = 'policy' AND NOT motion.decides(d.circle, coalesce(m.circle, '*'))
-        OR (m.kind = 'end' AND x.id IS NULL AND NOT motion.decides(d.circle, '*'))
-        THEN d.circle || ' may not decide to '
-          || CASE m.kind WHEN 'policy' THEN CASE m.args ->> 'kind' WHEN 'right' THEN 'give a right' ELSE 'grant a mandate' END ELSE 'end a right' END
-          || ' in ' || coalesce(m.circle, 'every working circle')
+        THEN d.circle || ' may not decide to grant a mandate in ' || coalesce(m.circle, 'every working circle')
     END AS r
     FROM motion.circle_action m
     JOIN motion.motion d ON d.id = m.motion

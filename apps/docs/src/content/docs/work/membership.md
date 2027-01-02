@@ -1,12 +1,12 @@
 ---
 title: Membership
-description: Invite someone to join, take up an invitation, propose an admission, apply by right, withdraw, and erase your data once you have left.
+description: Invite someone to join, take up an invitation, propose an admission, apply to join, withdraw, and erase your data once you have left.
 feats: [membership]
 sidebar:
   order: 1
 ---
 
-Membership records who belongs to the org, from invited to gone, and the shares each member holds. It decides nothing itself: the assembly admits, suspends, reinstates and excludes members by motion, and a member withdraws by their own right. Every org has it.
+Membership records who belongs to the org, from invited to gone, and the shares each member holds. It decides nothing itself: the assembly admits, suspends, reinstates and excludes members by motion, and a member withdraws on their own word. Every org has it.
 
 ## What you see
 
@@ -49,7 +49,7 @@ The motion goes to the assembly by its procedure ([Motions](/deciding/motions/))
 
 Once an employee's probation is over, the **Membership** tab's **Admission** section fills in this proposal from their candidacy: **Propose the admission**.
 
-## How to apply to join by right
+## How to apply to join
 
 An employee who has worked a year may apply themselves.
 
@@ -80,10 +80,10 @@ Once you have left, your own **Membership** tab offers **Erase my data**. Choose
 - **Invite** or give a new link: a holder of the invite power. In Lanterne, every member, by the mandate on the members of the assembly.
 - **Take up** an invitation: the person it invites.
 - **Admit, suspend, reinstate, exclude**: the assembly, by a motion that passes.
-- **Apply**: an employee of a year, for themselves.
-- **Withdraw**: an active or suspended member, for themselves.
-- **Erase**: a former member, for themselves.
-- **File a record** or **mark a text read**: the member, on their own page.
+- **Apply**: an employee of a year, for themselves, by law where the org's legal form gives it (in Lanterne, every circle's members, so every employee).
+- **Withdraw**: an active or suspended member, for themselves, by law where the org's legal form gives it, as in Lanterne.
+- **Erase**: a former member, for themselves, by law where the org's legal form gives it, as in Lanterne.
+- **File a record** or **mark a text read**: the member, on their own page, by the org's grant (in Lanterne, every circle's members).
 
 A suspended member votes nowhere and uses no power until reinstated.
 
@@ -101,7 +101,7 @@ A suspended member votes nowhere and uses no power until reinstated.
 | "the member has taken up their invitation" | They need no new link. |
 | "the member holds no device to sign with: they take up their invitation first" | Have them open their link before the admission closes. |
 | "the member is suspended already, since (day)" | Nothing to do: the change is made. |
-| "a member withdraws, applies and erases for themselves alone" | Sign in as the member it is of. |
+| "the actor holds *power* by no mandate covering *circle*'s records: … over its holder's own records alone, and the write concerns another person's" | Sign in as the member it is of. |
 | "the member is active, and only a member who has left is erased" | Withdraw first. |
 
 ## Where it connects

@@ -183,7 +183,11 @@ test('a proposal adopts only a sound policy of a kind, applying no earlier than 
   assert.equal(await asks({ kind: 'rule', wording: 'Remote work is two days a week' }), null)
   assert.match((await asks({ kind: 'rule', wording: '{rate: 20 %}, then {rate: 20 %}' })) ?? '', /rate is marked twice/)
   assert.match((await asks({ kind: 'rule', wording: 'at least {minimum: 10} shares' })) ?? '', /minimum is 10: a rule's value says which way is stricter/)
-  assert.match((await asks({ kind: 'custom', wording: 'x' })) ?? '', /a policy is a mandate, a right, a rule or a procedure, not custom/)
+  assert.match((await asks({ kind: 'custom', wording: 'x' })) ?? '', /a policy is a mandate, a rule or a procedure, not custom/)
+  assert.match(
+    (await asks({ kind: 'right', wording: 'x' })) ?? '',
+    /a policy is a mandate, a rule or a procedure, not right: what the law gives every person or member is its legal form's legal mandate, which no motion adopts, and the rest a mandate the org grants/,
+  )
   assert.match((await asks({ kind: 'rule', wording: 'x', from: '2026-11-14' })) ?? '', /applies at the earliest from 2026-11-21/)
   assert.match((await asks({ kind: 'rule', wording: 'x', from: '1 December' })) ?? '', /written YYYY-MM-DD/)
   assert.match((await asks({ kind: 'rule', wording: 'x', replaces: 'm-2026-001/1' })) ?? '', /no rule of ag in force on 2026-11-21 is m-2026-001\/1$/)
@@ -447,7 +451,7 @@ test('a lawyer\'s review stands over a default offered again as it reads, and is
     await offer({ source: 'Code du travail, art. L1321-2', protected: 'two-thirds', since: '2026-12-02', legal: `${refusing}, by name` })
     assert.equal(await reviewed(), null, 'offered on another wording, it is reviewed anew')
     await review()
-    await offer({ source: 'Code du travail, art. L1321-2', protected: 'two-thirds', since: '2026-12-03', legal: `${refusing}, by name`, kind: 'right' })
+    await offer({ source: 'Code du travail, art. L1321-2', protected: 'two-thirds', since: '2026-12-03', legal: `${refusing}, by name`, kind: 'procedure' })
     assert.equal(await reviewed(), null, 'offered as another kind, it is reviewed anew')
   } finally {
     await db.query('ROLLBACK')

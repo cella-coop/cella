@@ -154,11 +154,11 @@ test('a device planted beside a signed write commits nothing, the table it plant
   assert.deepEqual({ head: await head(), runs: await runs(), devices: await devices() }, before)
 })
 
-test('the app writes no device, tenure, mandate or right but by their owners\' functions', async () => {
+test('the app writes no device, tenure, mandate or legal mandate but by their owners\' functions', async () => {
   const other = await one<{ address: string }>('SELECT address FROM person.device WHERE address <> $1 LIMIT 1', [camille])
   const tenure = await one<{ id: string }>('SELECT id FROM circle.tenure LIMIT 1')
   const mandate = await one<{ id: string }>('SELECT id FROM circle.mandate LIMIT 1')
-  const right = await one<{ id: string }>('SELECT id FROM circle.right LIMIT 1')
+  const legal = await one<{ id: string }>('SELECT id FROM policy.legal LIMIT 1')
   const writes: [string, unknown[]][] = [
     [`INSERT INTO person.device (key, alg, address, label, enrolled) VALUES (decode(repeat('ab', 32), 'hex'), 'ed25519', $1, 'planted', cella.verdict_date())`, [other.address]],
     [`UPDATE person.device SET revoked = cella.verdict_date() WHERE address = $1`, [other.address]],
@@ -167,8 +167,8 @@ test('the app writes no device, tenure, mandate or right but by their owners\' f
     [`UPDATE circle.tenure SET until = cella.verdict_date() WHERE id = $1`, [tenure.id]],
     [`INSERT INTO circle.mandate (grantee, issuer, power, policy, "from") VALUES (circle.assembly(), circle.assembly(), 'adopt-policy', 'planted', cella.verdict_date())`, []],
     [`UPDATE circle.mandate SET revoked = cella.verdict_date() WHERE id = $1`, [mandate.id]],
-    [`INSERT INTO circle.right ("right", power, policy, "from") VALUES ('person', 'adopt-policy', 'planted', cella.verdict_date())`, []],
-    [`UPDATE circle.right SET revoked = cella.verdict_date() WHERE id = $1`, [right.id]],
+    [`INSERT INTO policy.legal (id, form, key, grantee, power, scope, says, source) VALUES ('scop-sarl-fr:planted', 'scop-sarl-fr', 'planted', 'person', 'adopt-policy', 'holder', 'planted', 'planted')`, []],
+    [`UPDATE policy.legal SET until = cella.verdict_date() WHERE id = $1`, [legal.id]],
   ]
   for (const [sql, values] of writes) {
     await app.query('BEGIN')
@@ -176,7 +176,7 @@ test('the app writes no device, tenure, mandate or right but by their owners\' f
       await recording(app)
       await assert.rejects(app.query(sql, values), (e: Error & { code?: string }) => {
         assert.equal(e.code, '42501', `${sql}: ${e.message}`)
-        assert.match(e.message, /permission denied for table (device|tenure|mandate|right)/)
+        assert.match(e.message, /permission denied for table (device|tenure|mandate|legal)/)
         return true
       })
     } finally {

@@ -75,8 +75,10 @@
 // models/commands.ts (commands); that a plugin holds no memory (plugins);
 // through sql-check.mjs every SQL file's boundaries, through currency.mjs
 // a request's currency, through writes.mjs that no slice writes a table
-// it does not own, through powers.mjs every command's power and fold and
-// a body or threads kept whole, through states.mjs each status against
+// it does not own, through powers.mjs every command's power and fold, the
+// person each op a holder-scoped mandate covers registers (whose.mjs) and
+// a body or threads kept whole, through legal.mjs every legal mandate as
+// it was fingerprinted, through states.mjs each status against
 // its CHECK, and through reasons.mjs that no reason shows a person
 // (boundaries); through guards.mjs that a slice registering a guard holds
 // a conformance test (ruled); through calls.mjs, forms.mjs and events.mjs

@@ -30,7 +30,7 @@ When the app refuses a change, it says why and what would allow it.
 
 ## In this section
 
-- [Concepts](/starting/concepts/): circles, roles, mandates, rights,
+- [Concepts](/starting/concepts/): circles, roles, mandates, legal mandates,
   policies and motions, and how authority flows between them.
 - [Signing in](/starting/signing-in/): your devices, your profile and
   what you see of yourself and others.

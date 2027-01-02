@@ -1,6 +1,6 @@
 +++
 title = "UI"
-updated = 2026-12-30
+updated = 2027-01-01
 +++
 
 The shell's design system (`@cella/org-ui`): the tokens, the one shell,
@@ -1675,7 +1675,7 @@ typed, saying why; a proposal closes it empty.
 The Settings section opens on Account, the acting person's own
 settings at `/settings/account`, which the account menu at the
 sidebar's foot links to as well: a `Settings` form of their name, email
-and phone, each saved by `profile`, every person's right on their own,
+and phone, each saved by `profile`, by the legal mandate `keep-profile` where the org's form enacts one, on their own,
 and their theme, light, dark or the system's, saved in its cookie and
 worn as it is chosen, each saved as it is left; and
 under it their devices, the one their session signs with marked as this

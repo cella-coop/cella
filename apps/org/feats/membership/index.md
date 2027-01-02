@@ -1,6 +1,6 @@
 +++
 title = "Membership"
-updated = 2026-12-28
+updated = 2027-01-01
 +++
 
 A person's membership, from invited to exited, with the shares they hold.
@@ -17,13 +17,13 @@ what belonging adds.
 | `POST /api/membership/invite` | confluent | each item alone | a fact; two invitations do no harm |
 | `POST /api/membership/link` | confluent | each item alone | a fact; two links do no harm, and the first taken up ends them all |
 | `POST /api/membership/accept` | ordered | all or nothing | enrols the invitee's first device, ordered against revoke as any enrolment |
-| `membership:member:apply` | confluent | each item alone | an employee asks to join by their own right; a fact, once to a person, made by membership-motion's `apply` with the motion that puts it to the assembly |
+| `membership:member:apply` | confluent | each item alone | an employee asks to join, over their own application; a fact, once to a person, made by membership-motion's `apply` with the motion that puts it to the assembly |
 | `POST /api/membership/admit` | ordered | each item alone | changes who votes |
 | `POST /api/membership/suspend` | ordered | each item alone | changes who votes |
 | `POST /api/membership/reinstate` | ordered | each item alone | changes who votes |
-| `POST /api/membership/withdraw` | ordered | all or nothing | a member leaves by their own right; their capital's freeze and withdrawal follow it |
+| `POST /api/membership/withdraw` | ordered | all or nothing | a member leaves by their own action, by the law's legal mandate; their capital's freeze and withdrawal follow it |
 | `POST /api/membership/exclude` | ordered | each item alone | the assembly's motion ends a membership; the capital's freeze and withdrawal follow it |
-| `POST /api/membership/erase` | ordered | all or nothing | a person who has left erases their own personal data by their right; erasure wins over every update |
+| `POST /api/membership/erase` | ordered | all or nothing | a person who has left erases their own personal data by the law's legal mandate; erasure wins over every update |
 | `membership:member:found`, from the founding | ordered, `first` | all or nothing | the founders' memberships, once, in the log's first entry |
 
 Every command takes a list of items and answers one shape, `Called`
@@ -71,19 +71,20 @@ check.
 | Action | Power or check | Lanterne |
 |---|---|---|
 | invite, link | `invite-member` | every member, through the assembly's `member` role |
-| accept | `accept-invitation`, every person's right: the invitee, signed by the device it enrols | whoever holds the link |
-| apply | `apply-membership`, every employee's right: the application is the actor's own, and they have worked a year | each employee of a year, of their own application |
+| accept | none: its check is `link`, the link its invitation made under `invite-member`, which `membership.accepts` judges whole: the invitee the link names, an invitation still open, signed by the first device it enrols | whoever holds the link |
+| apply | `apply-membership`, over the actor's own application alone (`{scope: holder}`), and they have worked a year | each employee of a year, of their own application, by the legal mandate `scop-sarl-fr:apply-membership` to the members of every circle |
 | admit | `admit-member`, a collective mandate: the cited motion admits the member and carried | the assembly, by consent |
-| withdraw | `withdraw-membership`, every person's right: the membership is the actor's own, active or suspended until the write | each member, of their own membership |
+| withdraw | `withdraw-membership`, over the actor's own membership alone (`{scope: holder}`), whatever mandate grants the power, active or suspended until the write | each member, of their own membership, by the legal mandate `scop-sarl-fr:withdraw-membership` to every person |
 | suspend, exclude | `suspend-member`, `exclude-member`, collective mandates: the cited motion suspends or excludes the member, and carried | the assembly, by motion |
 | reinstate | `suspend-member`, the collective mandate that suspends: the cited motion reinstates the suspended member, and carried | the assembly, by motion |
-| erase | `erase-own-data`, every person's right: the membership is the actor's own, and they have left | each former member, of their own data |
+| erase | `erase-own-data`, over the actor's own membership alone (`{scope: holder}`), whatever mandate grants the power, and they have left | each former member, of their own data, by the legal mandate `scop-sarl-fr:erase-own-data` to every person |
 | found | none: its check is `first`, the log's first entry, before any policy grants a power | the founders, before the log |
 
-`004-powers.sql` registers invite's, apply's, withdraw's and erase's powers in `cella.power`, and `008-link.sql` link's and accept's; the writes a motion carries
+`004-powers.sql` registers invite's, apply's, withdraw's and erase's powers in `cella.power`, and `008-link.sql` link's; accept registers none; the writes a motion carries
 are listed in `motion.cites`, with their powers, by the `membership-motion` graft;
 found's label declares the check `first` in a power's place, as the
-founding's does.
+founding's does, and accept's the check `link`, which the powers check
+accepts on that op alone.
 
 ## Founding
 
@@ -126,7 +127,7 @@ founder a membership holds already.
   `exited`, `suspended` and `reinstated` bounding the latest suspension:
   a suspension sets its day and clears `reinstated`, a reinstatement sets
   `reinstated` and keeps `suspended`. For an exited member, how they
-  left, `exit`: `withdrew` by their own right or
+  left, `exit`: `withdrew` by their own action or
   `excluded` by a motion, set by the write that made them exited and
   none before. A trigger lets a status move only along that lifecycle,
   and once: a write setting the status it holds already is refused, even
@@ -196,10 +197,10 @@ founder a membership holds already.
   rather than reading the status, so a past day reads the same whatever
   moves after it, an exit after a reinstatement among them; the record
   keeps the latest suspension alone, so a day inside an earlier one, since
-  lifted, reads as active. It is who holds every
-  member's right: `009-active.sql` registers it with core's person as
-  `member`, by `person.register_right`
-  ([rights](../../core/feats/circle/index.md#rights)).
+  lifted, reads as active. Membership registers no power of
+  its own on it: what the members hold is what the org grants the members
+  of a circle, and the law's legal mandates
+  ([legal mandates](../../core/feats/circle/index.md#legal-mandates)).
 
 Every record names its owning circle, `circle`, a foreign key into
 core's circles ([owning
@@ -212,6 +213,18 @@ judge their power over the member's own circle, read by
 (`circle_person.register_owning`, [permission
 propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)).
 
+`withdraw`, `apply` and `erase` each register whose record they
+concern, the member their payload names, read by `membership.whose(jsonb)`
+(`circle.lets_own`, `023-own.sql`), so core's guard on the power judges
+whose it is: a mandate or a legal mandate scoped to its holder
+(`{scope: holder}`) covers only the actor's own. An application's
+guard checks it no further. A withdrawal and an erasure are the
+member's own act whatever mandate grants their power, since whose
+membership it is is identity, not a power, so `membership.withdraws`
+and `membership.erases` still refuse anyone but the member, and a
+mandate for `withdraw-membership` or `erase-own-data` over a circle or
+the whole org withdraws or erases no one else.
+
 ## Records on file
 
 A member's records on file, such as their signed subscription form or
@@ -223,8 +236,9 @@ Membership declares a member's attachments socket in its models,
 `server/drivers/pg/018-attach.sql` by `blob.lets_attach`, finding a member's
 circle and the person their record concerns, themselves, by
 `membership.holding`, which finds no record of one who has left.
-`file-record` is every person's right, and a right reaches only a record
-of one's own, so a member, or an invitee, files their own records on
+`file-record` is granted as the org's founding says (in Lanterne, to the
+members of every circle), over its holder's own records alone
+(`{scope: holder}`), so a member, or a worker in their circle, files their own records on
 `members/<address>` by blob's own command, `blob:attachment:attach`,
 each a blob of class `profile` about them, erased with their profile,
 and never another's: circle-person's guard refuses it in words naming
@@ -252,13 +266,13 @@ acceptance commits to it, as the invitation's and as the device's.
 
 - `membership.invites`, on `membership:member:invite`: the write invited the member, on the verdict date.
 - `membership.carries`, on `membership:member:invite`: the link its payload names, if any, is the member's, made by this write.
-- `membership.applies`, on `membership:member:apply`: the applicant is the actor, and the write left them invited, having applied on the verdict date; one who is a member, or was, does not apply. That they have worked a year is the `employment-membership` graft's guard on the same action, and that the write put the motion to admit them, `membership-motion`'s.
+- `membership.applies`, on `membership:member:apply`: the write left the applicant invited, having applied on the verdict date; one who is a member, or was, does not apply. That they have worked a year is the `employment-membership` graft's guard on the same action, and that the write put the motion to admit them, `membership-motion`'s.
 - `membership.links`, on `membership:member:link`: the member is invited and has not taken up their invitation, and the link was made by this write.
 - `membership.accepts`, on `membership:member:accept`: the actor is whom the link invites, still invited; the invitation was taken up by this write, by the device it enrolled, which signed it (`cella.device()`): enrolled under their address, by no device, on the verdict date.
 - `membership.admitted`, on `membership:member:admit`: the write left the member active, since the verdict date, holding shares. The `membership-motion` graft runs it again for each member a motion's close admits.
-- `membership.withdraws`, on `membership:member:withdraw`: the member is the actor, and the write left them exited on the verdict date, `exit` `withdrew`; the lifecycle lets only an active or a suspended member exit.
+- `membership.withdraws`, on `membership:member:withdraw`: the member is the actor, whatever mandate grants `withdraw-membership`, and the write left them exited on the verdict date, `exit` `withdrew`; the lifecycle lets only an active or a suspended member exit.
 - `membership.ends`, on `membership:member:suspend`, `:reinstate` and `:exclude`: the write left the member suspended on the verdict date with `reinstated` cleared, so the two bound the latest suspension, active again from a suspension on the verdict date, `reinstated`, or exited with `exit` `excluded` on the verdict date. A carried one refused is forgone in the log with its reason, so the reason names no one: its rule's words, which name the member by no address.
-- `membership.erases`, on `membership:member:erase`: the member is the actor and has left, and the write erased every class of their personal data, at once or restricted.
+- `membership.erases`, on `membership:member:erase`: the member is the actor, whatever mandate grants `erase-own-data`, and has left, and the write erased every class of their personal data, at once or restricted.
 - `membership.founds`, on `membership:member:found`: membership's part of a founding is never settled alone, whatever the log holds: `membership's part of a founding, the founders' memberships, is never a write of its own: it is written inside the founding's write, the log's first entry. Found the org through membership-motion:scope:found.`
 
 Each guard's conditions are membership's rules, declared once as data in
@@ -369,12 +383,12 @@ the notary settles it, the authority.
   invitation taken up already or a device enrolled already is refused
   before the notary. An acceptance changes no membership either.
 - `admit` (ordered), and `admitting`, its state alone, which the close of the deciding motion runs in its own transaction: evolve makes an invited member active since the verdict date with their shares. It then makes them a member of the root circle by core's published circle membership write, `joining` ([circle](../../core/feats/circle/index.md#seats)), by a motion of whatever circle or by none, so the root circle counts them while they are active, a plain circle membership with no role (the port's `root`), and they hold what the org grants the members of the root circle ([every power from a mandate](../../../../_corpus/doc/architecture/commands.md#every-power-from-a-mandate)); a refused circle membership refuses the admission. A member admitted already, even that day, or suspended or exited, is refused before evolve, and an address no membership holds by `membership.admitted`'s words, `no such member. Name a member the org holds.` Submits `{ member, shares, motion, circle, seat }`, the root circle and the seat that made them its member, which circle folds (`circle.fold_admitting`).
-- `withdraw` (ordered): the member leaves by their own right, signing it themselves: evolve sets the status `exited`, its day and `exit` `withdrew`; submits `{ member }`, citing no motion. Someone withdrawing another is refused by the guards, a member who left withdrawing again before evolve, and someone who is no member before the notary.
+- `withdraw` (ordered): the member leaves by their own action, under the law's legal mandate, signing it themselves: evolve sets the status `exited`, its day and `exit` `withdrew`; submits `{ member }`, citing no motion. Someone withdrawing another is refused by the guards, a member who left withdrawing again before evolve, and someone who is no member before the notary.
 - `suspend`, `exclude` (ordered): evolve sets the status and its day, a suspension clearing the day the last was lifted and an exclusion setting `exit` `excluded`; submit `{ member, motion }`. A member suspended or exited already, even that day, is refused before evolve, and an address no membership holds by `membership.ends`' words, `no such member. Name a member the org holds.` `membership-motion` carries them out when the motion that asks them passes, and a refused one is forgone with its reason.
 - `reinstate` (ordered): evolve makes a suspended member active again, keeping the day of their suspension, so a day inside it reads as not active (`membership.active`); submits `{ member, motion }`. A member invited, active or exited is refused before evolve. `membership-motion` carries it out when the motion that asks it passes.
 - `crediting`, inside another write's transaction: loads the member, adds shares to what they hold and appends it, refusing a member not active on the verdict date (`membership.active`). It is no action of its own: the write that runs it and its guards decide how many, as `account-membership-returns-transaction`'s `employ` adds the shares an associate's part of the work share buys, that graft's fold credits them (`membership.fold_credit`), and membership's evolve applies them as `credited`, handed by that graft.
 - `found` (ordered, `first`): its write, `founding` in `./api`, whose state and payload the founding's write runs inside its own, reads the log empty, a log holding an entry refused, then loads each founder's membership on the write's transaction, one held already refused. Evolve invites each founder from none and admits them on the verdict date with their shares, and the append inserts each; it submits `{ founders: [{ member, shares }] }`. A founding naming no founder, a founder named twice and one holding no share are refused before anything is loaded.
-- `erase` (ordered): a person who has left erases their own personal data by their right, signing it themselves: submits `{ member, erasure }`, citing no motion, the erasure of every class of their personal data, which the notary carries out as it settles: their name and contact details deleted from the vault and redacted, payroll, receipts and the books restricted until their clocks run out. Someone erasing another, or a member who has not left, is refused by the guards. It changes no membership, so it loads none.
+- `erase` (ordered): a person who has left erases their own personal data under the law's legal mandate, signing it themselves: submits `{ member, erasure }`, citing no motion, the erasure of every class of their personal data, which the notary carries out as it settles: their name and contact details deleted from the vault and redacted, payroll, receipts and the books restricted until their clocks run out. Someone erasing another, whatever mandate they hold, or a member who has not left, is refused by the guards. It changes no membership, so it loads none.
 
 A command maps each item to the write its handler makes of one and runs
 them as one call (core db's `call`), the atomic its label declares:
@@ -440,7 +454,7 @@ asks each kind of person what bars a seat. This feat says it of the
 members, and holds the shares, the capital, the joining and the
 leaving; it holds no authority, and a scope without it bars no seat.
 Its slice serves the shell `may`, whether a person holds a power over a
-circle's records on the verdict date, by a mandate or a right, as
+circle's records on the verdict date, by a mandate or a legal mandate, as
 circle-person's guard asks it, which core body's live session asks as
 its editors edit ([the live
 session](../../core/libs/body/index.md#the-live-session)); and `judges`, why
@@ -467,9 +481,6 @@ is `server/api/seats.ts` and `client/api/views/seats.ts`.
   among them, but a later suspension: the record keeps the latest
   suspension's days alone, as said above. Core's `circle_person.counts`
   asks it beside whether the person is one the org knows.
-- `member`, the right every active member holds (`009-active.sql`),
-  registered by `person.register_right`: whom core's `person.holds`
-  names for a right given to every member.
 
 Lanterne: Camille holds the manager role by a tenure from 20 June 2024
 until 20 June 2028, and acts alone under its mandates while it runs.
@@ -482,8 +493,9 @@ members, and does none of these; Camille's `commit` mandate, up to
 seat's mandate. Inès, invited and employed, no member yet, sits in Web
 since her hire: she holds what is granted to the members of every
 circle there, proposing and discussing in Web, and none of what is
-granted to the assembly's members; beside them, a
-person's rights and an employee's. Paul, gone, holds a person's alone.
+granted to the assembly's members; beside them, the legal mandates the
+law gives every person and the members of every circle. Paul, gone,
+holds those given every person alone.
 
 In the shell, `membership/seats` adds a circle's seats to its page, on
 its Roles tab under its roles, one row per person with every role they hold in it, and how many sit in it
@@ -530,20 +542,19 @@ refusing that one by its place; an admission
 of someone holding no device is refused and leaves nothing, and one of
 someone who took it up enrols nothing more.
 Its inviter acts by a mandate of a seat that counts, and the invitee
-takes it up by a person's right, as `circle_person.empowered` asks.
+takes it up by the link alone, no power, as the check `link` declares.
 `counts.test.ts`, `may.test.ts` and `rights.test.ts`, on core's authority with this feat's standing registered: a seat counts in
 the assembly for an active member and elsewhere for anyone known whom
 membership had not suspended or let go on the day, a past day reading
 the same before and after its holder leaves; a mandate's scope covers the
 records of its circle, its holder's own or the whole org, and a seat
-with no mandate covers none; and a right is held by
-whoever core's person says is one of its people, with no seat, and
-`circle_person.rights` lists a right exactly where `entitled` grants its
-power. `powers` (`cella test e2e powers`) reads the Authority tab of
-every Lanterne person against `may` and `entitled`, power by power,
+with no mandate covers none; and a legal mandate is held by whoever
+its grantee names, every person core's person knows or the members of a
+circle, and `circle_person.lawful` lists one exactly where `may` grants
+its power by it. `powers` (`cella test e2e powers`) reads the Authority tab of
+every Lanterne person against `may`, power by power,
 each signed in as the person whose page it is, Inès as herself, who
-is no member and so finds her rights alone, no mandate her seats hold;
-and a non-member reading another's tab finds no right on it.
+is no member and so finds her legal mandates alone, no mandate her seats hold.
 `moves.test.ts`: a status moves only along the lifecycle, each move
 once, and a suspension written to leave `reinstated` set is refused by
 `membership.ends`, the handler's clearing it.
@@ -636,8 +647,8 @@ asks them to confirm and signs `erase`. Seats and powers are this
 feat's `membership/seats` ([seats](#seats)).
 
 A person's page has an Authority tab: what they may do on the verdict date,
-power by power, each as `circle_person.may` and `circle_person.entitled`
-answer it and through what. A power held by a seat names the circle it
+power by power, each as `circle_person.may` answers it and through
+what. A power held by a seat names the circle it
 is held in, the role, the tenure that holds the role, from and until,
 or, for one granted to the circle's members, `member of <circle>`, and the mandate, with its
 limit per write, or its budget and its period, said to be unchecked,
@@ -649,18 +660,16 @@ two seats or two mandates, lists each, and a mandate of a role held for
 a record lists once for each record its holder holds the role for, each
 line the one tenure held for that record, so every line is its own
 row. A power held by a
-right names what the person is, person, member or employee, that gives
-it, and covers what is their own. It reads `circle_person.holds` and
-`circle_person.rights`, the two places a person's mandates and rights are
-read, and joins them only to the tenure, the circles and the mandate or
-right they name, a seat's tenure by the record `holds` names it held
+legal mandate says it is the law's and by which article (`Through: the
+law, GDPR art. 16`), and covers what is their own. It reads
+`circle_person.holds` and `circle_person.lawful`, the two places a
+person's mandates and legal mandates are read, and joins them only to the
+tenure, the circles and the mandate they name, a seat's tenure by the record `holds` names it held
 for, or none, so it lists exactly what the guard grants. Whoever
 reads the person's seats, a member, reads the mandates they hold by
 them, and a non-member reads none, not even on their own page; their
-rights the person reads on their own page, member or not, by
-`circle_person.rights`, and a member reads them on anyone's, while a
-non-member reading another's page reads none, and no reader learns
-from the tab a right they neither hold nor read as a member ([who
+legal mandates, the law's, `circle_person.lawful` answers any reader
+([who
 reads it](../../core/feats/circle/index.md#who-reads-the-structure)).
 A tab with no line says "No power you may read on this day", which is
 true of a person who holds none and of a reader who may read none of
@@ -725,7 +734,7 @@ Camille's subscription form is on her member record, filed by herself.
 
 The grafts joining membership read it only through the queries its server api declares, `server/api/queries.ts`, never its tables: `membership.roster`, each member and invitee, their status and the days it changed, a view in `server/drivers/pg/019-queries.sql` reading as its reader under the member's row-level policies ([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)). account-membership, account-membership-returns, document-membership, employment-membership, meeting-membership, membership-motion, membership-project, membership-task, membership-timesheet and the capital triples account-membership-transaction and account-membership-returns-transaction read it, their guards as `cella_guards`, who reads the whole.
 
-It serves the reader's own powers as a query too, `membership.powers`, `GET /api/membership/powers`, a view in `server/drivers/pg/020-powers.sql` reading as its reader: the rows their Powers tab lists, each mandate their seats give them and each right they hold on the verdict date, both read by one function, `membership.powers_of`, which the tab reads for whichever person it shows; its limit and budget are minor units, `limit_minor` and `budget_minor`, and a right's kind is `right_kind`. A client with no page reads it to show only the commands its person may make ([user commands](../../../../_corpus/doc/architecture/shells.md#user-commands)). A person who has left holds no seat and reads no mandate through it, only the rights they still hold as one of the people a right names, every person's, which are their own; reading's e2e (`cella test e2e reading`) holds that, Paul reading through it his own rights and nothing of the org's.
+It serves the reader's own powers as a query too, `membership.powers`, `GET /api/membership/powers`, a view in `server/drivers/pg/020-powers.sql` reading as its reader: the rows their Powers tab lists, each mandate their seats give them and each legal mandate they hold on the verdict date, both read by one function, `membership.powers_of`, which the tab reads for whichever person it shows; its limit and budget are minor units, `limit_minor` and `budget_minor`, and a legal mandate's law, the article it states, is `law`. A client with no page reads it to show only the commands its person may make ([user commands](../../../../_corpus/doc/architecture/shells.md#user-commands)). A person who has left holds no seat and reads no mandate through it, only the legal mandates the law gives every person, which are over their own; reading's e2e (`cella test e2e reading`) holds that, Paul reading through it his own legal mandates and nothing of the org's.
 
 The grafts joining membership call the functions it publishes as queries too, each commented `'query: …'` and reading as its caller, a graft's guard as `cella_guards` ([queries in SQL](../../../../_corpus/doc/architecture/package.md#queries-in-sql)): `membership.active`, whether a person is an active member on a day. A function of its own that reads its tables and is not published so, a graft is refused a call of.
 

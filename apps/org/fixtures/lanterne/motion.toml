@@ -75,7 +75,7 @@ args = { kind = "mandate", wording = "The members of the {members: ag} circle ho
 
 [[motion.action]]
 kind = "policy"
-args = { kind = "right", wording = "Every {right: employee} holds {power: log-time}, to log, correct and submit their own time", protected = "extraordinary", takes = "scop-sarl-fr:log-time" }
+args = { kind = "mandate", wording = "The members of the {members: web} circle hold {power: log-time}, to log, correct and submit their own time, over the records of its {scope: holder} alone", protected = "extraordinary", takes = "scop-sarl-fr:log-time" }
 
 [[motion.action]]
 kind = "policy"
@@ -256,12 +256,11 @@ args = { kind = "mandate", wording = "The {circle: ag} circle holds {power: susp
 kind = "policy"
 args = { kind = "mandate", wording = "The {circle: ag} circle holds {power: exclude-member}, to exclude a member, by motion", takes = "scop-sarl-fr:exclude-member" }
 
-# Among them, a right: one who has left erases their own personal data
-# by their own action, no motion's, within the holds the law keeps.
-# Protected as every right is.
+# Among them, a working circle's mandate: Brand's members log their own
+# time, as every working circle's do.
 [[motion.action]]
 kind = "policy"
-args = { kind = "right", wording = "Every {right: person} holds {power: erase-own-data}, to erase their own personal data once they have left", protected = "extraordinary", takes = "scop-sarl-fr:erase-own-data" }
+args = { kind = "mandate", wording = "The members of the {members: brand} circle hold {power: log-time}, to log, correct and submit their own time, over the records of its {scope: holder} alone", protected = "extraordinary", takes = "scop-sarl-fr:log-time" }
 
 [[motion.action]]
 kind = "policy"
@@ -299,60 +298,61 @@ args = { kind = "mandate", wording = "The {circle: coordination} circle holds {p
 kind = "policy"
 args = { kind = "mandate", wording = "The {circle: coordination} circle holds {power: seat-member}, to give and end seats in the working circles, by motion", protected = "extraordinary" }
 
-# The rights: mandates people hold as such, with no seat, granted by the
-# assembly to the whole org. Every person keeps their profile and
-# devices, uploads files, takes up an invitation, files their records,
-# marks a text read and records an import; every member draws on their
-# account, spreads what they owe, marks their attendance and saves a
-# report; every employee logs their own time and claims their expenses.
-# Each is protected by the extraordinary assembly's procedure.
+# The open mandates: powers people hold as such, with no seat, granted
+# by the assembly to the whole org or to a circle's members. Every
+# circle's members keep their devices, upload files, file their
+# records, mark a text read and record an import; the ag circle's
+# members draw on their account, spread what they owe, mark their
+# attendance and save a report; and each working circle's members log
+# their own time and claim their expenses. Each is protected by the
+# extraordinary assembly's procedure.
 [[motion.action]]
 kind = "policy"
-args = { kind = "right", wording = "Every {right: person} holds {power: keep-profile}, to keep their own profile and contact details", protected = "extraordinary", takes = "scop-sarl-fr:keep-profile" }
+args = { kind = "mandate", wording = "The members of the {members: marketing} circle hold {power: log-time}, to log, correct and submit their own time, over the records of its {scope: holder} alone", protected = "extraordinary", takes = "scop-sarl-fr:log-time" }
 
 [[motion.action]]
 kind = "policy"
-args = { kind = "right", wording = "Every {right: person} holds {power: keep-devices}, to enrol and revoke their own devices", protected = "extraordinary", takes = "scop-sarl-fr:keep-devices" }
+args = { kind = "mandate", wording = "The members of {members: every} circle hold {power: keep-devices}, to enrol and revoke their own devices, over the records of its {scope: holder} alone", protected = "extraordinary", takes = "scop-sarl-fr:keep-devices" }
 
 [[motion.action]]
 kind = "policy"
-args = { kind = "right", wording = "Every {right: person} holds {power: upload-file}, to upload a file of the coop's", protected = "extraordinary", takes = "scop-sarl-fr:upload-file" }
+args = { kind = "mandate", wording = "The members of {members: every} circle hold {power: upload-file}, to upload a file of the coop's", protected = "extraordinary", takes = "scop-sarl-fr:upload-file" }
 
 [[motion.action]]
 kind = "policy"
-args = { kind = "right", wording = "Every {right: person} holds {power: accept-invitation}, to take up their invitation to join", protected = "extraordinary", takes = "scop-sarl-fr:accept-invitation" }
+args = { kind = "mandate", wording = "The members of the {members: operations} circle hold {power: log-time}, to log, correct and submit their own time, over the records of its {scope: holder} alone", protected = "extraordinary", takes = "scop-sarl-fr:log-time" }
 
 [[motion.action]]
 kind = "policy"
-args = { kind = "right", wording = "Every {right: person} holds {power: file-record}, to file a record of their own", protected = "extraordinary", takes = "scop-sarl-fr:file-record" }
+args = { kind = "mandate", wording = "The members of {members: every} circle hold {power: file-record}, to file a record of their own, over the records of its {scope: holder} alone", protected = "extraordinary", takes = "scop-sarl-fr:file-record" }
 
 [[motion.action]]
 kind = "policy"
-args = { kind = "right", wording = "Every {right: person} holds {power: mark-read}, to mark a text the coop adopted read", protected = "extraordinary", takes = "scop-sarl-fr:mark-read" }
+args = { kind = "mandate", wording = "The members of {members: every} circle hold {power: mark-read}, to mark a text the coop adopted read, over the records of its {scope: holder} alone", protected = "extraordinary", takes = "scop-sarl-fr:mark-read" }
 
 [[motion.action]]
 kind = "policy"
-args = { kind = "right", wording = "Every {right: person} holds {power: record-import}, to record an import of their own", protected = "extraordinary", takes = "scop-sarl-fr:record-import" }
+args = { kind = "mandate", wording = "The members of {members: every} circle hold {power: record-import}, to record an import of their own, over the records of its {scope: holder} alone", protected = "extraordinary", takes = "scop-sarl-fr:record-import" }
 
 [[motion.action]]
 kind = "policy"
-args = { kind = "right", wording = "Every {right: member} holds {power: draw-account}, to draw on their own account within its draw limit", protected = "extraordinary", takes = "scop-sarl-fr:draw-account" }
+args = { kind = "mandate", wording = "The members of the {members: ag} circle hold {power: draw-account}, to draw on their own account within its draw limit, over the records of its {scope: holder} alone", protected = "extraordinary", takes = "scop-sarl-fr:draw-account" }
 
 [[motion.action]]
 kind = "policy"
-args = { kind = "right", wording = "Every {right: member} holds {power: spread-capital}, to spread what they owe for their shares over their pay", protected = "extraordinary", takes = "scop-sarl-fr:spread-capital" }
+args = { kind = "mandate", wording = "The members of the {members: ag} circle hold {power: spread-capital}, to spread what they owe for their shares over their pay, over the records of its {scope: holder} alone", protected = "extraordinary", takes = "scop-sarl-fr:spread-capital" }
 
 [[motion.action]]
 kind = "policy"
-args = { kind = "right", wording = "Every {right: member} holds {power: mark-attendance}, to mark their own attendance at a meeting", protected = "extraordinary", takes = "scop-sarl-fr:mark-attendance" }
+args = { kind = "mandate", wording = "The members of the {members: ag} circle hold {power: mark-attendance}, to mark their own attendance at a meeting, over the records of its {scope: holder} alone", protected = "extraordinary", takes = "scop-sarl-fr:mark-attendance" }
 
 [[motion.action]]
 kind = "policy"
-args = { kind = "right", wording = "Every {right: member} holds {power: save-report}, to save a report of their own", protected = "extraordinary", takes = "scop-sarl-fr:save-report" }
+args = { kind = "mandate", wording = "The members of the {members: ag} circle hold {power: save-report}, to save a report of their own, over the records of its {scope: holder} alone", protected = "extraordinary", takes = "scop-sarl-fr:save-report" }
 
 [[motion.action]]
 kind = "policy"
-args = { kind = "right", wording = "Every {right: employee} holds {power: claim-expense}, to claim their expenses and file their receipts", protected = "extraordinary", takes = "scop-sarl-fr:claim-expense" }
+args = { kind = "mandate", wording = "The members of the {members: web} circle hold {power: claim-expense}, to claim their expenses and file their receipts, over the records of its {scope: holder} alone", protected = "extraordinary", takes = "scop-sarl-fr:claim-expense" }
 
 # The law's floors on each year's surplus, as the SCOP SARL's defaults
 # state them: at least a quarter to all the employees as the work share,
@@ -367,21 +367,17 @@ args = { kind = "rule", wording = "At least {work_share: 25 % | more is stricter
 kind = "policy"
 args = { kind = "rule", wording = "At least {reserve_share: 15 % | more is stricter} of each year's surplus goes to the reserves", friendly = "At least 15 % of the surplus is kept in reserve.", takes = "scop-sarl-fr:reserves" }
 
-# The right to withdraw: a member leaves by their own action, no
-# motion's. It is worded on every person, since the withdrawal ends the
-# membership on its own verdict date; the membership feat holds it to
-# their own. Protected as every right is.
+# Among them, a working circle's mandate: Brand's members claim their own
+# expenses, as every working circle's do.
 [[motion.action]]
 kind = "policy"
-args = { kind = "right", wording = "Every {right: person} holds {power: withdraw-membership}, to withdraw their own membership", protected = "extraordinary", takes = "scop-sarl-fr:withdraw-membership" }
+args = { kind = "mandate", wording = "The members of the {members: brand} circle hold {power: claim-expense}, to claim their expenses and file their receipts, over the records of its {scope: holder} alone", protected = "extraordinary", takes = "scop-sarl-fr:claim-expense" }
 
-# The right to apply: an employee who
-# has worked a year asks to join by their own action, which puts their
-# admission to the assembly, and the assembly must rule on it.
-# Protected as every right is.
+# Among them, a working circle's mandate: Marketing's members claim
+# their own expenses, as every working circle's do.
 [[motion.action]]
 kind = "policy"
-args = { kind = "right", wording = "Every {right: employee} holds {power: apply-membership}, to apply to join once they have worked a year, which the assembly must rule on", protected = "extraordinary", takes = "scop-sarl-fr:apply-membership" }
+args = { kind = "mandate", wording = "The members of the {members: marketing} circle hold {power: claim-expense}, to claim their expenses and file their receipts, over the records of its {scope: holder} alone", protected = "extraordinary", takes = "scop-sarl-fr:claim-expense" }
 
 # How a circle is made: the assembly creates one by motion, and it holds
 # the default bundle from that day, the mandates on its members and on
@@ -467,11 +463,12 @@ args = { kind = "rule", wording = "Only a person, never an agent, hires or opens
 kind = "policy"
 args = { kind = "rule", wording = "Only a person, never an agent, decides who is a member: {human_only: account:own:withdraw, membership:member:admit, membership:member:exclude, membership:member:invite, membership:member:reinstate, membership:member:suspend, membership:member:withdraw}", takes = "scop-sarl-fr:human-only-membership" }
 
-# Every person keeps the mandates of the agents they answer for, a right
-# protected by the extraordinary assembly's procedure as the others are.
+# Every circle's members keep the mandates of the agents they answer
+# for, a mandate protected by the extraordinary assembly's procedure as
+# the others are.
 [[motion.action]]
 kind = "policy"
-args = { kind = "right", wording = "Every {right: person} holds {power: keep-agents}, to grant, renew and revoke the mandates of the agents they answer for", protected = "extraordinary", takes = "scop-sarl-fr:keep-agents" }
+args = { kind = "mandate", wording = "The members of {members: every} circle hold {power: keep-agents}, to grant, renew and revoke the mandates of the agents they answer for, over the records of its {scope: holder} alone", protected = "extraordinary", takes = "scop-sarl-fr:keep-agents" }
 
 # Whoever approves or pays a bill, an expense, an invoice or a pay run
 # posts its entry in the books with it, on the assembly's behalf: the
@@ -493,6 +490,12 @@ args = { kind = "mandate", wording = "The {role: lead} role holds {power: post-a
 [[motion.action]]
 kind = "policy"
 args = { kind = "mandate", wording = "The {role: print-buyer} role holds {power: post-approved}, to post in the books the entries of the bills of the {scope: brand} circle it approves" }
+
+# Among them, a working circle's mandate: Operations' members claim
+# their own expenses, as every working circle's do.
+[[motion.action]]
+kind = "policy"
+args = { kind = "mandate", wording = "The members of the {members: operations} circle hold {power: claim-expense}, to claim their expenses and file their receipts, over the records of its {scope: holder} alone", protected = "extraordinary", takes = "scop-sarl-fr:claim-expense" }
 
 # The founders decided it: the four members since 1 March 2021, each
 # seated in the assembly that day, consented, Paul among them.

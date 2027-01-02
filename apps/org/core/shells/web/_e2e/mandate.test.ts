@@ -7,7 +7,8 @@
 // grantee, or a person, is refused at its proposal, and one the assembly
 // issues is a root, under no circle's mandate; finance and
 // coordination hold theirs through a grantee, and every employee logs
-// their time by right; and an expense in another currency than the base
+// their time by a mandate of their working circle's members, the
+// founding took; and an expense in another currency than the base
 // is refused before a cap in euros is compared, never judged by it,
 // while the same claim in euros is judged and approved. Run by `cella test e2e mandate`.
 
@@ -87,13 +88,13 @@ after(async () => {
   await su.end()
 })
 
-test('Lanterne\'s mandates are policies: the assembly\'s founding motion adopted 60, the bills\' chain four since, m-2026-005 two and m-2026-018 ten', async () => {
+test('Lanterne\'s mandates are policies: the assembly\'s founding motion adopted 78, the packs\' open defaults among them, the bills\' chain four since, m-2026-005 two and m-2026-018 ten', async () => {
   assert.deepEqual(
     await one(
       `SELECT count(*)::int AS mandates, count(*) FILTER (WHERE r.kind = 'mandate' AND r.circle = 'ag' AND r.motion = 'm-2021-001')::int AS adopted
        FROM circle.mandate m JOIN policy.policy r ON r.id = m.policy`,
     ),
-    { mandates: 76, adopted: 60 },
+    { mandates: 94, adopted: 78 },
   )
   assert.deepEqual(
     await one(
@@ -204,24 +205,28 @@ test('a mandate policy naming a person is refused at its proposal by circle_poli
     },
     as(camille),
   )
-  assert.match(reason(right), /a right is no mandate: it is a policy of its own kind, which the legal form gives/)
+  assert.match(reason(right), /what the law gives every person or member is its legal form's legal mandate, which no motion grants/)
 })
 
-test('every employee still logs their time by right, no mandate: the right is the form\'s, given by the founding motion', async () => {
-  assert.deepEqual(
-    await one(
-      `SELECT g."right", r.kind, r.motion, r.protected FROM circle.right g JOIN policy.policy r ON r.id = g.policy WHERE g.power = 'log-time' AND g.revoked IS NULL`,
-    ),
-    { right: 'employee', kind: 'right', motion: 'm-2021-001', protected: 'extraordinary' },
+test('every employee logs their time by a mandate to the members of their working circle, given by the founding motion', async () => {
+  const mandates = await all<{ grantee: string; motion: string; protected: string }>(
+    `SELECT m.grantee, r.motion, r.protected FROM circle.mandate m JOIN policy.policy r ON r.id = m.policy WHERE m.power = 'log-time' AND m.revoked IS NULL ORDER BY m.grantee`,
   )
-  assert.equal((await one<{ n: number }>(`SELECT count(*)::int AS n FROM circle.mandate WHERE power = 'log-time'`)).n, 0)
-  const employees = await all<{ address: string; entitled: boolean; may: boolean }>(
-    `SELECT w.address, circle_person.entitled(w.address, 'log-time', NULL, '2026-12-19') AS entitled,
-            circle_person.may(w.address, 'log-time', NULL, NULL, '2026-12-19') AS may
+  assert.deepEqual(
+    mandates.map((m) => ({ ...m, motion: 'm-2021-001', protected: 'extraordinary' })),
+    [
+      { grantee: 'members:brand', motion: 'm-2021-001', protected: 'extraordinary' },
+      { grantee: 'members:marketing', motion: 'm-2021-001', protected: 'extraordinary' },
+      { grantee: 'members:operations', motion: 'm-2021-001', protected: 'extraordinary' },
+      { grantee: 'members:web', motion: 'm-2021-001', protected: 'extraordinary' },
+    ],
+  )
+  const employees = await all<{ address: string; may: boolean }>(
+    `SELECT w.address, circle_person.may(w.address, 'log-time', NULL, NULL, '2026-12-19', w.address) AS may
      FROM employment.worker w WHERE employment.employed(w.address, '2026-12-19') ORDER BY w.address`,
   )
   assert.ok(employees.length > 0)
-  assert.deepEqual(employees.filter((e) => !e.entitled || e.may), [], 'each holds log-time by right alone')
+  assert.deepEqual(employees.filter((e) => !e.may), [], 'each holds log-time by the mandate of their working circle\'s members')
   await on('2026-12-19')
   settled(await log({ member: julien, day: '2026-12-18', minutes: 90, billable: false, note: 'Supplier reconciliation' }, as(julien)))
 })
@@ -261,7 +266,7 @@ test('an expense in ISK is refused before finance\'s cap in euros is compared, a
   } finally {
     await currency('EUR')
   }
-  assert.match(refused, /names an amount in ISK, and a mandate's or a right's limit is in the org's base, EUR, until foreign exchange is built: record it in EUR, or have it made by someone whose mandate for approve-expense has no limit/)
+  assert.match(refused, /names an amount in ISK, and a mandate's limit is in the org's base, EUR, until foreign exchange is built: record it in EUR, or have it made by someone whose mandate for approve-expense has no limit/)
   assert.equal((await one<{ status: string }>('SELECT status FROM expense.expense WHERE id = $1', [small])).status, 'submitted', 'refused, the claim stands as it was')
   // In euros, the same claim is judged by the caps and approved, its
   // charge posted; an amount in euros past a cap is refused by it, as

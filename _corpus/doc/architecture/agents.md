@@ -1,6 +1,6 @@
 +++
 title = "Agents"
-updated = 2026-12-28
+updated = 2027-01-01
 +++
 
 # Agents
@@ -24,8 +24,8 @@ a slice, a plugin or a graft.
 
 An agent cannot exist without one, and holds no more than its operator
 gives it: a power it uses by a mandate passes only where its operator
-gives that power too, as below, and a right every person holds is its
-own, as it is anyone's. A vote and an action carrying out a motion are
+gives that power too, as below, and it holds no legal mandate, what
+the law gives being a person's alone. A vote and an action carrying out a motion are
 bounded the same way, though no mandate grants either: an agent votes
 only where its operator votes on the motion itself, a person on its
 roll, a role whose seats its procedure calls, the motion's own circle;
@@ -47,9 +47,9 @@ end date: what ends is the mandate. Core's agent check refuses every
 command of an agent holding none in force on the verdict date, its
 renewal among them, so a mandate past its end or revoked is renewed by
 no one and only a new grant restores it; and a mandate scoped to a
-circle refuses a power held by a mandate over another circle's records,
-while a right reaches past it. It grants no power: an agent's powers are
-still its seats' and rights', bounded by its operator's
+circle refuses a power held by a mandate over another circle's records.
+It grants no power: an agent's powers are still its seats', bounded by
+its operator's
 ([circle-person](../../../apps/org/core/grafts/circle-person/index.md#the-agents-mandate)).
 
 | Operator | Who answers on a day | What the agent may hold | A typical agent |

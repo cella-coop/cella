@@ -1,6 +1,6 @@
 +++
 title = "document-membership"
-updated = 2026-12-28
+updated = 2027-01-01
 +++
 
 Who has read the org's texts: a member marks a document's binding
@@ -43,7 +43,7 @@ document-membership reads the feats it joins only through their published querie
 
 | Action | Label | Power | Atomic | Why |
 |---|---|---|---|---|
-| `document-membership:version:read` | confluent | `mark-read`, every person's right | each item alone | a fact a person states of themselves, the invitee's as a member's; marking a version read again changes nothing |
+| `document-membership:version:read` | confluent | `mark-read`, a mandate scoped `holder` the org grants (Lanterne: every circle's members) | each item alone | a fact a person states of themselves, the invitee's as a member's; marking a version read again changes nothing |
 
 A reading is this graft's own record, in the circle of the version it
 is of, judged there by `mark-read`, and binds nothing past it but its
@@ -60,6 +60,12 @@ own circle, read by `document_membership.owning_version(jsonb)`, the
 one `document_membership.owning(id)` reads, never over a circle its
 payload names (`circle_person.register_owning`, [permission
 propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)).
+
+It registers whose record it concerns, the member its payload names,
+read by `document_membership.whose(jsonb)` (`circle.lets_own`,
+`004-own.sql`), so core's guard on `mark-read` judges whose it is: a
+mandate scoped to its holder covers only the actor's own
+reading.
 
 Every command takes a list of items and answers one shape, `Called`
 ([plural calls](../../../../_corpus/doc/architecture/record-changes.md#plural-calls)):
@@ -81,8 +87,9 @@ declares is refused before anything is signed.
 ## Guards
 
 - `document_membership.reads`, on `document-membership:version:read`: the
-  reading is the actor's own, of a version that exists, marked on the
-  verdict date.
+  reading is of a version that exists, marked on the verdict date. That
+  it is the actor's own is core's guard on the power's, as the op
+  registers whose record it concerns.
   A reading of a version not there is refused by the handler before
   anything is written, in the guard's words, `no version <id>. Name a
   version the org holds.`
@@ -138,7 +145,8 @@ again as the notary settles it, the authority.
 
 `_tests/reading.test.ts` (`cella test slice document-membership`): the
 texts each member is to read, a new adoption asking a new reading, and
-the guard outside a write. `_tests/evolve.test.ts`: a fixture log folded
+the guard outside a write, which judges no reading anyone's own, the op
+reading whose it is as the payload's member. `_tests/evolve.test.ts`: a fixture log folded
 by its fold and replayed by its evolve gives the same readings, row for
 row, from the readings the founding carried.
 `_tests/conformance.test.ts` replays a fixture log holding `read` at

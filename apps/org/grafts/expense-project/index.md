@@ -1,6 +1,6 @@
 +++
 title = "expense-project"
-updated = 2026-12-28
+updated = 2027-01-02
 +++
 
 The project an expense was spent for, to bill on to its client; an
@@ -41,7 +41,7 @@ Each reads only a filing whose own record its reader reads: an expense's project
 
 ## Commands
 
-`expense-project:expense:rebill` (confluent, `claim-expense`, every employee's right, each item alone): files an expense
+`expense-project:expense:rebill` (confluent, `claim-expense`, a mandate the org grants, each item alone): files an expense
 under a project, replacing any it was under; the last filing wins.
 
 A filing binds its project too, so it also needs `charge-project` over
@@ -94,7 +94,9 @@ anything is signed.
 
 - `expense_project.files`, on the write: the expense is the actor's own,
   neither refused nor reimbursed, and the project exists and is not
-  archived.
+  archived. A rebill names only its expense, so it registers it as its
+  actor's own (`circle.lets_actor_own`, `004-own.sql`, `tools/whose.mjs`),
+  and core's guard judges a mandate scoped `holder` as the actor's.
   A filing of an expense not there is refused by the handler before
   anything is written, in the guard's words: `no expense <id>. Name an
   expense the org holds.`

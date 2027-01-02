@@ -77,15 +77,15 @@ To pay one, press **Pay repayment** *n* under **Repayments**. It shows repaid at
 
 ## Who may
 
-Each action needs a power, granted by a mandate, a collective mandate or a right the org adopts by motion ([circles](/starting/circles/)).
+Each action needs a power, granted by a mandate or a collective mandate the org adopts by motion, or by law for what the org's legal form gives every person ([circles](/starting/circles/)).
 
 - **Open or close a month**: `close-period`. In Lanterne, the finance role.
 - **Record a payment in**: `record-receipt`, and `record-entry` over the entry's circle. In Lanterne, the finance role.
 - **Pay a repayment**: `repay-capital`, and `record-entry` over the entry's circle. In Lanterne, the finance role.
-- **Draw**: `draw-account`, every member's right, on their own account only.
-- **Spread from your pay**: `spread-capital`, every member's right.
+- **Draw**: `draw-account`, on your own account only. In Lanterne, the members of the assembly.
+- **Spread from your pay**: `spread-capital`, on your own account only. In Lanterne, the members of the assembly.
 - **Adopt terms, subscribe on admission, freeze and withdraw on exclusion**: the motion that adopts the rule, admits or excludes the member, carried out by whoever closes it.
-- **Freeze and withdraw your own capital**: `withdraw-membership`, every person's right, once you have withdrawn.
+- **Freeze and withdraw your own capital**: `withdraw-membership`, once you have withdrawn: every person, by law, over their own, where the org's legal form gives it, as in Lanterne.
 - **Write notes** on an account, a month or terms: `discuss` in its circle, and you must be able to read it.
 
 A capital account, and its payments, draws and repayments, shows only to its member and to whoever holds `repay-capital`, `record-entry`, `carry-books`, `close-period` or `distribute-surplus`. Every other account shows to anyone.
@@ -98,7 +98,7 @@ A capital account, and its payments, draws and repayments, shows only to its mem
 | "*month* closes after the periods before it, and *n* of them are open" | Close the earliest open period first. |
 | "*month* leaves a gap: the books would hold *n* periods over *m* months, and they follow one another with no gap" | Open the month after the latest, or before the first. |
 | "*month* is closed: *entry* cannot post into it" | Date the entry in an open month. |
-| "a member draws only on their own account" | Sign in as the member who draws. |
+| "the actor holds draw-account by no mandate covering *circle*'s records: … over its holder's own records alone, and the write concerns another person's" | Sign in as the member who draws. |
 | "the member's capital account *account* is frozen" | Draw nothing until it is repaid. |
 | "a draw of *amount* cents brings what the member drew to *total* cents, past their draw limit of *limit* cents" | Draw no more than is left of it. |
 | "a payment of *amount* cents exceeds what the member owes on their subscription, *owed* cents" | Pay in no more than they owe. |

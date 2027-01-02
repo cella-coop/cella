@@ -1,11 +1,12 @@
 +++
 title = "employment-timesheet"
-updated = 2026-12-21
+updated = 2027-01-01
 +++
 
 Whose time is, by one's employment. A worker logs, corrects and submits
 their own time, member or not, through the timesheet feat's own writes,
-which need `log-time`, every employee's right; this graft says that an
+which need `log-time`, a mandate the org grants (Lanterne: the members of
+the working circles, each hire's worker among them); this graft says that an
 entry falls within its worker's employment. Declared by `timesheet`.
 
 It holds a rule that needs both feats, which is why it is a graft. What
@@ -32,8 +33,8 @@ member is, and a person is no end ([permission
 propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)).
 Core's guard on the power judges `log-time` over the entry's circle
 alone, never over the assembly, where every worker's employment is, so a
-worker logs their own time by their right and binds no record of
-employment's.
+worker logs their own time by the grant to their working circle's members
+and binds no record of employment's.
 
 The graft has no action of its own, no table and no view: logging,
 correcting, submitting and approving are the timesheet feat's.

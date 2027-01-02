@@ -3,9 +3,9 @@
 -- its members, its patrons its worker-members, one member one vote; and
 -- its default policies, in the SCOP SARL's order: the procedures, the
 -- mandates of every circle's members, the assembly's collective mandates and the
--- rights. It offers no rule on the surplus, whose reserve and patronage
+-- open mandates, whose grantee the org names. It offers no rule on the surplus, whose reserve and patronage
 -- refunds are each coop's by-laws to set until a lawyer has read the
--- Act. Every default here is cella's practice, worded as the SCOP SARL's
+-- Act. It enacts no legal mandate, citing no section. Every default here is cella's practice, worded as the SCOP SARL's
 -- are, and cites no section: the building lane has not read the Act
 -- closely enough to name one, and none is reviewed by a coop lawyer yet
 -- (_corpus/doc/forms.md). Its assembly, the general meeting, is the
@@ -74,54 +74,51 @@ SELECT policy.offer('worker-coop-qc', 'arrange-features', 'mandate',
 SELECT policy.offer('worker-coop-qc', 'install-feats', 'mandate',
   'The {circle: ag} circle holds {power: install-feats}, to install feats in the coop, by motion',
   NULL, NULL, NULL);
-SELECT policy.offer('worker-coop-qc', 'withdraw-membership', 'right',
-  'Every {right: person} holds {power: withdraw-membership}, to withdraw their own membership',
+SELECT policy.offer('worker-coop-qc', 'withdraw-membership', 'mandate',
+  'Those the org grants it to hold {power: withdraw-membership}, to withdraw their own membership, over the records of its {scope: holder} alone',
   NULL, 'extraordinary', NULL);
-SELECT policy.offer('worker-coop-qc', 'erase-own-data', 'right',
-  'Every {right: person} holds {power: erase-own-data}, to erase their own personal data once they have left',
+SELECT policy.offer('worker-coop-qc', 'erase-own-data', 'mandate',
+  'Those the org grants it to hold {power: erase-own-data}, to erase their own personal data once they have left, over the records of its {scope: holder} alone',
   NULL, 'extraordinary', NULL);
-SELECT policy.offer('worker-coop-qc', 'keep-profile', 'right',
-  'Every {right: person} holds {power: keep-profile}, to keep their own profile and contact details',
+SELECT policy.offer('worker-coop-qc', 'keep-profile', 'mandate',
+  'Those the org grants it to hold {power: keep-profile}, to keep their own profile and contact details, over the records of its {scope: holder} alone',
   NULL, 'extraordinary', NULL);
-SELECT policy.offer('worker-coop-qc', 'keep-devices', 'right',
-  'Every {right: person} holds {power: keep-devices}, to enrol and revoke their own devices',
+SELECT policy.offer('worker-coop-qc', 'keep-devices', 'mandate',
+  'Those the org grants it to hold {power: keep-devices}, to enrol and revoke their own devices, over the records of its {scope: holder} alone',
   NULL, 'extraordinary', NULL);
-SELECT policy.offer('worker-coop-qc', 'keep-agents', 'right',
-  'Every {right: person} holds {power: keep-agents}, to grant, renew and revoke the mandates of the agents they answer for',
+SELECT policy.offer('worker-coop-qc', 'keep-agents', 'mandate',
+  'Those the org grants it to hold {power: keep-agents}, to grant, renew and revoke the mandates of the agents they answer for, over the records of its {scope: holder} alone',
   NULL, 'extraordinary', NULL);
-SELECT policy.offer('worker-coop-qc', 'upload-file', 'right',
-  'Every {right: person} holds {power: upload-file}, to upload a file of the coop''s',
+SELECT policy.offer('worker-coop-qc', 'upload-file', 'mandate',
+  'Those the org grants it to hold {power: upload-file}, to upload a file of the coop''s',
   NULL, 'extraordinary', NULL);
-SELECT policy.offer('worker-coop-qc', 'accept-invitation', 'right',
-  'Every {right: person} holds {power: accept-invitation}, to take up their invitation to join',
+SELECT policy.offer('worker-coop-qc', 'file-record', 'mandate',
+  'Those the org grants it to hold {power: file-record}, to file a record of their own, over the records of its {scope: holder} alone',
   NULL, 'extraordinary', NULL);
-SELECT policy.offer('worker-coop-qc', 'file-record', 'right',
-  'Every {right: person} holds {power: file-record}, to file a record of their own',
+SELECT policy.offer('worker-coop-qc', 'mark-read', 'mandate',
+  'Those the org grants it to hold {power: mark-read}, to mark a text the coop adopted read, over the records of its {scope: holder} alone',
   NULL, 'extraordinary', NULL);
-SELECT policy.offer('worker-coop-qc', 'mark-read', 'right',
-  'Every {right: person} holds {power: mark-read}, to mark a text the coop adopted read',
+SELECT policy.offer('worker-coop-qc', 'record-import', 'mandate',
+  'Those the org grants it to hold {power: record-import}, to record an import of their own, over the records of its {scope: holder} alone',
   NULL, 'extraordinary', NULL);
-SELECT policy.offer('worker-coop-qc', 'record-import', 'right',
-  'Every {right: person} holds {power: record-import}, to record an import of their own',
+SELECT policy.offer('worker-coop-qc', 'draw-account', 'mandate',
+  'Those the org grants it to hold {power: draw-account}, to draw on their own account within its draw limit, over the records of its {scope: holder} alone',
   NULL, 'extraordinary', NULL);
-SELECT policy.offer('worker-coop-qc', 'draw-account', 'right',
-  'Every {right: member} holds {power: draw-account}, to draw on their own account within its draw limit',
+SELECT policy.offer('worker-coop-qc', 'spread-capital', 'mandate',
+  'Those the org grants it to hold {power: spread-capital}, to spread what they owe for their shares over their pay, over the records of its {scope: holder} alone',
   NULL, 'extraordinary', NULL);
-SELECT policy.offer('worker-coop-qc', 'spread-capital', 'right',
-  'Every {right: member} holds {power: spread-capital}, to spread what they owe for their shares over their pay',
+SELECT policy.offer('worker-coop-qc', 'mark-attendance', 'mandate',
+  'Those the org grants it to hold {power: mark-attendance}, to mark their own attendance at a meeting, over the records of its {scope: holder} alone',
   NULL, 'extraordinary', NULL);
-SELECT policy.offer('worker-coop-qc', 'mark-attendance', 'right',
-  'Every {right: member} holds {power: mark-attendance}, to mark their own attendance at a meeting',
+SELECT policy.offer('worker-coop-qc', 'save-report', 'mandate',
+  'Those the org grants it to hold {power: save-report}, to save a report of their own, over the records of its {scope: holder} alone',
   NULL, 'extraordinary', NULL);
-SELECT policy.offer('worker-coop-qc', 'save-report', 'right',
-  'Every {right: member} holds {power: save-report}, to save a report of their own',
+SELECT policy.offer('worker-coop-qc', 'log-time', 'mandate',
+  'Those the org grants it to hold {power: log-time}, to log, correct and submit their own time, over the records of its {scope: holder} alone',
   NULL, 'extraordinary', NULL);
-SELECT policy.offer('worker-coop-qc', 'log-time', 'right',
-  'Every {right: employee} holds {power: log-time}, to log, correct and submit their own time',
+SELECT policy.offer('worker-coop-qc', 'claim-expense', 'mandate',
+  'Those the org grants it to hold {power: claim-expense}, to claim their expenses and file their receipts, over the records of its {scope: holder} alone',
   NULL, 'extraordinary', NULL);
-SELECT policy.offer('worker-coop-qc', 'claim-expense', 'right',
-  'Every {right: employee} holds {power: claim-expense}, to claim their expenses and file their receipts',
-  NULL, 'extraordinary', NULL);
-SELECT policy.offer('worker-coop-qc', 'apply-membership', 'right',
-  'Every {right: employee} holds {power: apply-membership}, to apply to join once they have worked a year, which the assembly must rule on',
+SELECT policy.offer('worker-coop-qc', 'apply-membership', 'mandate',
+  'Those the org grants it to hold {power: apply-membership}, to apply to join once they have worked a year, which the assembly must rule on, over the records of its {scope: holder} alone',
   NULL, 'extraordinary', NULL);

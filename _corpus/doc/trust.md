@@ -1,6 +1,6 @@
 +++
 title = "Trust"
-updated = 2026-12-31
+updated = 2027-01-01
 +++
 
 # Trust
@@ -264,12 +264,12 @@ sequenceDiagram
   op's own slice and those extending it, which register its folds, and
   those whose published writes their folds call: at commit the notary
   refuses a row any other state table gained, lost or changed, naming
-  the table, so the app's role cannot plant a device, a tenure, a
-  mandate or a right beside a signed write of another feat
+  the table, so the app's role cannot plant a device, a tenure or a
+  mandate beside a signed write of another feat
   ([span](../../apps/org/core/notary/index.md#span)). Within those
   slices the keyring and authority change only through their owners:
   the app's role holds no insert, update or delete on `person.device`,
-  `circle.tenure`, `circle.mandate` or `circle.right`, each changed only
+  `circle.tenure` or `circle.mandate`, each changed only
   by its owner's functions, which run as their owner and declare their
   audience, so a handler enrols, revokes, seats, ends, issues and
   withdraws only as those functions do
@@ -370,16 +370,18 @@ sequenceDiagram
   one whose record is a circle or keyed by the circle it names, the
   root's where it names none, and an op registered the root's by design
   over the root's, whatever circle its payload names; within its limit for
-  the write's amount, or a right granting it, which reaches the whole
-  org: every person,
-  every member or every employee, as core's person says the actor is one
-  that day. A graft's command that binds records of other circles needs,
+  the write's amount, or a legal mandate of the org's legal form granting
+  it, held by every person the org knows, or by the members of the root
+  circle or of every circle, as `circle_person.lawful` reads that day,
+  and judged by its scope alone. A graft's command that binds records of other circles needs,
   as well, the power each bound record's feat names over that record's
   circle, judged the same way. It is the one guard that reads a permission's scope; a
   record's owning circle grants nothing by itself, and a seat in it
   nothing without a mandate. What is the actor's own (a profile, a device, their time, a
-  claim) needs a right's power, and the feat's guard that the record is
-  theirs; a right opens no one else's rows to read. A write a passed motion carries (an
+  claim) needs a mandate or a legal mandate granting its power, over its
+  holder's own alone (`{scope: holder}`) where the op registers whose
+  record it is, and the feat's guard that the record is theirs where it
+  does not yet; a legal mandate opens no one else's rows to read. A write a passed motion carries (an
   admission, an adoption, a seat) names its power in `motion.cites`
   instead, registered by the graft that cites the motion, and needs a
   collective mandate: the motion feat attaches a guard to every such op
@@ -393,7 +395,7 @@ sequenceDiagram
   before it: its label declares the check `first` and a guard
   enforces it, and `cella check feats` refuses an action that names
   neither, so nothing is allowed by omission. Money leaves a cash account only through writes with their
-  own right and a guard that checks the entry is exactly what they say:
+  own power and a guard that checks the entry is exactly what they say:
   `transaction.pay` and `expense.reimburse` within their power's limit,
   `payslip:run.pay` and `account:capital.repay` under their power, and
   `account.draw` within the member's own draw limit. A mandate's budget, a total over a month or a
@@ -865,12 +867,13 @@ erased until their legal clock runs out.
   one is a guard, the file feat's and the grafts' that see a power over
   what it records.
 - **Erasure** is a write: `membership:member:erase`, a former member's
-  own, by every person's right `erase-own-data`, for all their personal
+  own, by the legal mandate `erase-own-data`, every person's where the
+  org's legal form enacts it, for all their personal
   data, the person's profile with it; `person:person:forget`, the
   person's own, for their optional contact fields; `contact:contact:erase`, under the
   `erase-personal-data` power, for a person among the contacts. No one
   erases another member, and no motion decides it: erasure is the
-  person's right (GDPR art. 17), within the holds the law keeps, art.
+  person's own, by the legal mandate the GDPR gives (art. 17), within the holds the law keeps, art.
   17(3)(b), a legal obligation, and (e), legal claims. So a member who
   has not left is not erased, since the org keeps its register of
   members, and their payroll, receipts and books are restricted, not

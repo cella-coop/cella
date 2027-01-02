@@ -46,7 +46,15 @@ after(async () => {
 
 type Row = Record<string, unknown> & { id: string }
 
-const rows = async (name: string, where: Condition[] = []) => (await read(app, source(name) as Source, { where })) as Row[]
+// The collections it reads, each named by a literal, so a run's reach
+// takes their slices alone rather than every one.
+const sources: Record<string, Source> = {
+  expenses: source('expenses') as Source,
+  files: source('files') as Source,
+  mandates: source('mandates') as Source,
+}
+
+const rows = async (name: string, where: Condition[] = []) => (await read(app, sources[name], { where })) as Row[]
 
 // A field's values over the rows Julien reads, the most held first.
 async function held(name: string, key: string): Promise<string[]> {

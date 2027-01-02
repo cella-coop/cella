@@ -145,6 +145,16 @@ pub fn run(
             Part::Docs => docs::check(repo, steps)?,
             Part::Org => unreachable!("org is its parts, listed above"),
             Part::Rust => {
+                if let Some(rev) = since {
+                    let files = reach::diff(&repo.root, rev)?;
+                    if !files.iter().any(|f| reach::rusty(&repo.root, f)) {
+                        println!(
+                            "{:<22} the diff from {rev} touches nothing cargo reads",
+                            "left out rust"
+                        );
+                        continue;
+                    }
+                }
                 let mut check = repo.cmd("cargo");
                 check.args(["check", "--workspace", "--quiet"]);
                 steps.run("cargo check", &mut [check], quiet)?;

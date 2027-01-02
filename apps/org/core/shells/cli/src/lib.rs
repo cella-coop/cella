@@ -9,6 +9,8 @@ pub mod call;
 mod check;
 pub mod cli;
 #[cfg(feature = "dev")]
+mod clock;
+#[cfg(feature = "dev")]
 mod config;
 mod data;
 mod db;
@@ -21,6 +23,8 @@ mod docs;
 pub mod fold;
 mod key;
 mod keychain;
+#[cfg(feature = "dev")]
+mod observed;
 #[cfg(feature = "dev")]
 mod overlap;
 #[cfg(feature = "dev")]

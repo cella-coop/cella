@@ -1,6 +1,6 @@
 +++
 title = "SQL"
-updated = 2026-12-28
+updated = 2027-01-02
 +++
 
 # SQL
@@ -655,16 +655,40 @@ file anywhere else fails `cella test`:
   check` judges the tree by them and no scenario runs them. `cella test
   --since <rev>` picks its other suites by the same diff: the slice
   tests of each slice sharing a feat with one the diff touches, and all
-  of them where it touches a file outside a slice's package; the Rust
-  tests of the guards, the notary and the CLI, the tools' tests and the
-  pruned tree's where it touches what each reads, a check's tool and a
-  tools' test reaching the tools' tests alone. So a change in one feat
+  of them where it touches a global file outside a slice's package, but
+  a scenario's own file or an `_e2e/` helper, which reaches no slice
+  test; the Rust tests of the guards, the notary and the CLI, the CLI's
+  seed stories, the tools' tests and the pruned tree's where it touches
+  what each reads, a check's tool and a tools' test reaching the tools'
+  tests alone ([the CLI](../../../apps/org/core/shells/cli/index.md#commands)).
+  A file the map places nowhere, neither a slice's, nor a global file,
+  nor one no test reads, such as the forge's flows or a new top-level
+  folder, reaches no suite and no scenario, and where the record below
+  places it not either, the run names it a coverage gap, code or
+  configuration no scenario tests, or inert, a doc or an asset, and says
+  it again as a health line at its end, since the whole suite after
+  merge is the backstop, never a reason to run it before. That map is static, read from the tree; the
+  whole e2e, as the whole suite after merge runs it, also keeps what each
+  scenario was seen to reach, the files its processes load or read and
+  the slices whose tables it changed, whose commands it wrote and whose
+  pages it opened, in a ref of cella's repository pushed to `origin`,
+  keyed by the commit it observed, so every gate reads the same copy;
+  `--since` reads the record of the nearest observed ancestor of the
+  commit it gates, fetched from `origin`, names it, and runs a scenario
+  the static map leaves out where that record says it reaches the diff,
+  and says what the static map missed
+  ([gates](../../../apps/org/core/shells/cli/index.md#gates)). A helper
+  in `_e2e/` the diff removes that no scenario imports now reaches none:
+  what imported it changed with it. So a change in one feat
   runs its slice tests and the scenarios reaching it, and nothing else;
   without `--since` every suite runs, as the whole suite after merge
   does. A diff reaching every scenario, as one touching the core does,
   runs the **smoke set** in their place: the scenarios a line `// tier:
   smoke` marks, a few together under five minutes on three workers on a
-  quiet box, and with them those whose own file the diff changes; the
+  quiet box, and 7 to 11 minutes, with their folds, on the one worker
+  the box's load left each gates run in the week to 1 Jan 2027, since
+  when a landing gate deals its scenarios across three workers whatever
+  the load, and with them those whose own file the diff changes; the
   whole suite judges every scenario in every browser after merge and
   before a release, so CI stays fast and CD thorough
   ([gates](../../../apps/org/core/shells/cli/index.md#gates)). `cella check

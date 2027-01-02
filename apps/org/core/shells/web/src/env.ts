@@ -56,7 +56,7 @@ export const variables = defineEnvVars({
   },
   CELLA_DUE: {
     description:
-      'The writes due: unset, the server closes, as the scope, each motion still open past its deadline as it starts and every minute after; "0" makes none, as the end-to-end scenarios\' servers run, so a motion a scenario leaves open stays open (index.md, "Due writes").',
+      'The writes due: unset, the server closes, as the scope, each motion still open past its deadline as it starts and every minute after; "0" makes none, as the end-to-end scenarios\' servers run, so a motion a scenario leaves open stays open (index.md, "Due writes"). A demo\'s server (`CELLA_DEMO`) makes none whatever it says.',
     schema: (v) => v !== '0',
   },
   CELLA_RELEASE: {

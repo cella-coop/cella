@@ -1,6 +1,6 @@
 +++
 title = "Lanterne"
-updated = 2026-12-28
+updated = 2027-01-01
 +++
 
 # Lanterne
@@ -227,7 +227,24 @@ work for their circle, unbooked, never a project member), and what the coop char
 - **Periods run to today.** The books hold a period for every month from
   July 2026 to the month the fixture is loaded in, each past the last one
   `account.toml` lists open, so a write posting an entry dated today
-  finds its period whatever the day.
+  finds its period whatever the day. The statements' spans grow with
+  them, so a scenario reckons the months, quarters and years it expects
+  from the periods the books hold, never a count fixed on the day it was
+  written, and finds a record by what it is, never by an id or a place
+  in a list a newly seeded row shifts.
+- **Motions keep their deadlines.** A motion the fixture or a scenario
+  seeds keeps the deadline it is seeded with, a day of 2026, never one
+  reckoned from today, since the end-to-end scenarios' servers make no
+  due write ([due writes](../../core/shells/web/index.md#due-writes)):
+  one a scenario seeds open stays open past its deadline until the
+  scenario closes it, and a scenario that means it closed by the scope
+  runs the server's sweep itself, as the governance scenario does. So
+  Inès's admission, m-2026-012, stays open past its 31 October deadline
+  in the browser scenarios, and she reads no circle of the structure
+  until one closes it. A demo's server makes none either, so the
+  authority walk's four motions stay open in every copy of the demo's
+  template for its visitor to close ([the
+  demo](../../../../_corpus/doc/operations.md#the-demo)).
 
 ## Where things stand on 24 October 2026
 

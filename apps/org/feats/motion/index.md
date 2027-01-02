@@ -960,7 +960,9 @@ person's write ([trust](../../../../_corpus/doc/trust.md#three-kinds-of-action))
 still open whose deadline the verdict date has reached, by id alone,
 oldest deadline first, since the scope holds no seat to read them by;
 the slice lists it as its `due` (`@cella/org-db`), naming the
-collection `motions` and its write `close`. The shell asks it as it
+collection `motions` and its write `close`. The shell, but a demo's
+whose clock stands on its story's last day ([due
+writes](../../core/shells/web/index.md#due-writes)), asks it as it
 starts and every minute after, and runs the close the collection's pages
 run, an extension's where one replaces it, as membership-motion's does,
 for each motion it names, one write each, as the scope: begun by

@@ -1,6 +1,6 @@
 import type { Handle, ServerInit } from '@sveltejs/kit/hooks'
 import { building } from '$app/env'
-import { CELLA_DUE, CELLA_RELEASE } from '$app/env/private'
+import { CELLA_DEMO, CELLA_DUE, CELLA_RELEASE } from '$app/env/private'
 import { reading, using } from '#lib/server/db.ts'
 import { entered } from '@cella/org-log/api'
 import { copy } from '#lib/server/device.ts'
@@ -14,9 +14,10 @@ import { lent } from '@cella/org-db'
 // The writes due, made as the scope as the server starts and every minute
 // after (index.md, "Due writes"): a motion still open past its deadline
 // closes itself. A build prerendering pages sweeps nothing, nor a server
-// whose `CELLA_DUE` is "0".
+// whose `CELLA_DUE` is "0", nor a demo's, whose clock stands on its
+// story's last day, where what is due is the story's to leave open.
 export const init: ServerInit = () => {
-  if (CELLA_DUE && !building) {
+  if (CELLA_DUE && !CELLA_DEMO && !building) {
     sweeping(lent((fn) => using(null, fn)).db, (actor) => lent((fn) => using(actor, fn)))
   }
 }

@@ -85,9 +85,15 @@ after(async () => {
 })
 
 test('every span\'s statements, read through the port, are the books\' to the cent', async () => {
-  const all = await spans(port())
-  assert.equal(all.length, 9, 'from July 2026: six months, two quarters and a year')
-  for (const span of all) {
+  // The books hold a period for every month from July 2026 to the month
+  // the fixture is loaded in, so the spans are reckoned from the periods:
+  // each month, and each quarter and year holding one.
+  const months = (await all<{ month: string }>('SELECT month FROM account.period ORDER BY month')).map((p) => p.month)
+  assert.equal(months[0], '2026-07', 'the books begin in July 2026')
+  const held = new Set(months.flatMap((m) => [m, `${m.slice(0, 4)}-Q${Math.ceil(Number(m.slice(5)) / 3)}`, m.slice(0, 4)]))
+  const every = await spans(port())
+  assert.deepEqual(every.map((s) => s.id).sort(), [...held].sort(), 'each month, quarter and year the books hold a period in')
+  for (const span of every) {
     for (const kind of ['income', 'balance'] as const) {
       const { rubrics } = await statement(port(), kind, span)
       const [now, was] = [await sheet(kind, span.since, span.until), await sheet(kind, span.before_since, span.before_until)]

@@ -1,6 +1,6 @@
 +++
 title = "Operations"
-updated = 2026-12-31
+updated = 2027-01-01
 +++
 
 # Operations
@@ -801,7 +801,13 @@ set and the story's clock. Its comment names the template and the label
 the template had, `a copy of <template>: <label>`, so a host knows a
 copy made before the template was built again. Every copy is signed by
 the cluster's demo key, as its template was, and its log verifies; what
-a visitor writes in one changes no other and never the template.
+a visitor writes in one changes no other and never the template. A
+demo's server makes no due write ([due
+writes](../../apps/org/core/shells/web/index.md#due-writes)): its clock
+stands on the story's last day, where the motions the story leaves open
+are past their deadline for the visitor to close, so none closes itself
+and a fresh copy holds its template's log, entry for entry, until a
+visitor writes in it.
 
 This is how a host starts many scopes from one template: per scope, a
 copy made by `cella demo copy`, a server on it, `cella-server` with
